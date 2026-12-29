@@ -759,19 +759,21 @@ bank or a provider's billing, or starts a task.
   hundredths inside the Ledger's limit, a currency that is not three capital letters, a day that
   is not a day of the calendar, or a number too large for the app to read. One such row used to
   keep the whole Ledger from opening. A project, department or agent that is not in the restored
-  world is taken off the row, and the row is kept. Entries are kept, oldest first, only while
-  each currency's revenue and its expenses still add up to a number the page can show. The
-  restore does not list what it left out. Nothing a restore brings back records an occurrence
+  world is taken off the row, and the row is kept. At most as many entries as the Ledger takes
+  are kept, oldest first, so every sum the page shows is still exact. A price written for the
+  scripted provider is left out: a script is not a model. The restore does not list what it
+  left out. Nothing a restore brings back records an occurrence
   by itself.
 
 Screen: **Ledger**, on the Observatory menu (panel id `ledger`). Command line: `ledger list|add|
 edit|remove|summary|recurring|repeat|post|end|price|unprice|costs`.
 
-Checked: `test/harness-ledger.test.js` (4), `test/harness-clock-change.test.js` (dates in
-Chicago and Tokyo), `test/ledger-ui.test.mjs`, the schema 21 fixture,
-`test/enterprise-restore.test.js` (two tests restore a backup edited by hand; both fail with the
-restore rule set aside), and a real-window step in accept:ui. `npm run check`: 826 tests, 825 passed, 1 skipped by design.
-`xvfb-run -a npm run accept:ui`: 99 of 99. Picture: [evidence/ledger.png](evidence/ledger.png).
+Checked: `test/harness-ledger.test.js` (8), `test/ledger-days.test.js` (the tests hold in any
+time zone), `test/harness-clock-change.test.js` (dates in Chicago and Tokyo),
+`test/ledger-ui.test.mjs` (5), the schema 21 fixture, `test/enterprise-restore.test.js` (two
+tests restore a backup edited by hand; both fail with the restore rule set aside), and a
+real-window step in accept:ui that also checks no scripted step is in the model costs. Totals
+for this branch are under the review section below. Picture: [evidence/ledger.png](evidence/ledger.png).
 
 Limits, said plainly: no exchange rates; no taxes or invoices; a budget written at headquarters is
 still a plan and is not compared here yet; a cost alert in money is not built (limits that pause
@@ -820,7 +822,7 @@ mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
   review, approved, published) before the task ended, the report is not put beside it: the
   draft is recorded as ended, and the piece's state, wording, approval and revision stay as
   they were. A task that failed, was cancelled or ended with an empty report leaves no
-  proposal. In the harness a waiting proposal can be dropped in any state and used only in
+  proposal. On the page and in the harness a waiting proposal can be dropped in any state and used only in
   draft, at the revision the owner saw.
 - **Asking again keeps what waits.** A waiting proposal stays, under the name of the agent that
   wrote it, while a new draft is written. It is replaced only when the new task ends with a
@@ -855,16 +857,56 @@ the rule set aside, and the model in them is a stand-in function, not inference)
 (a scripted (not AI) agent writes the proposal), `test/enterprise-restore.test.js` (two tests
 restore a backup edited by hand, one with the hash worked out again for other words; both fail
 with the restore rule set aside), the schema 22 fixture, and a real-window step in accept:ui.
-CAMPAIGNTOTALS
+Totals for this branch are under the review section below.
 Picture: [evidence/campaign-desk.png](evidence/campaign-desk.png).
 
 Limits, said plainly: nothing is published, so there is no sending or posting to gate yet; when
 an integration can publish, it must take only a piece whose approval holds, and that is not
 built. No analytics, SEO checks, advertisement spend or competitor notes. No live model has
 written a draft here. A campaign draft task is still offered the `remember` tool if its agent
-has it (the Sales Floor withholds it from its draft tasks), so a model could save words of its
-draft to memory by its own call; and the task keeps its own report in the task list after the
-owner drops the proposal.
+has it (the Sales Floor withholds it from its draft tasks), so a model could ask to save words
+of its draft to memory, which the owner approves or denies one call at a time; and the task
+keeps its own report in the task list after the owner drops the proposal.
+
+### Independent review of the Ledger and the Campaign Desk (2026-12-28)
+
+Before these two were sent, two reviewers who had not seen how they were written read them
+against this page, AGENTS.md and the owner's brief, and a second pair tried to refute every
+finding by running it. 20 findings were confirmed, 10 for each, none high: 9 medium, 11 low.
+All 20 are fixed. Five workers each took one group of findings in a separate copy of the code
+and proved each fix with a test that fails with the fix set aside; the lead then joined the five
+changes, fixed where they met, and ran every proof again on the joined code.
+
+- **Ledger.** A scripted step is not a model call: it is in no estimate and takes no price. A
+  department the Ledger names can be removed (its rows stay, with no department) instead of
+  the owner being shown a database error. A range typed backwards no longer leaves the page
+  without its controls. A mistyped amount is answered in the form it is typed (12.50), not
+  with the instruction for another form that recorded a hundred times the amount when
+  followed. A restored backup is checked row by row, so one value the app cannot read no
+  longer closes the page. One entry holds at most 4,000,000,000.00, so the most entries of
+  the largest amount still add up exactly. The page and the command line say whose days these
+  are. A recurring item refuses an agent instead of dropping one silently. The tests hold in
+  any time zone, and the page's own refusal of a day the calendar does not have is pinned.
+- **Campaign Desk.** A draft's report stays beside its piece: it is not filed in project memory
+  and starts no workflow, so a dropped proposal is not handed to a later task. A restored
+  backup brings no approval back, also when the stored hash was worked out again for other
+  words. The goal handed to an agent always keeps the owner's request and its closing lines.
+  On the command line the owner is shown the exact words and approves the revision that was
+  read. A scripted agent is called scripted (not AI) where it is picked, while it writes and on
+  its proposal, also after another agent was asked. No two controls share a name. A report
+  that arrives after the piece moved on changes nothing. Asking again keeps the proposal that
+  waits. Removing a piece or a campaign cancels the draft being written for it. The calendar
+  says when it lists the first 500 of more.
+- **Found while joining.** A key-like string astride the place where a quoted part is shortened
+  could leave a piece too short to be known as a key. Both draft requests (Sales Floor and
+  Campaign Desk) now take such strings out before they shorten.
+
+Checked on the joined code (Linux, 2026-12-29): `npm run check`: 875 tests, 874 passed, 0 failed, 1 skipped by design.
+`xvfb-run -a npm run accept:ui`: 100 of 100. Every fix's
+test was run with the fix set aside and failed, whole file by whole file against the code
+before the review (`ledger.js`, `index.js`, `backup.js`, `campaigns.js`, `cli.js`, the two
+pages with `names.mjs`) and again for the two changes made while joining. Not run: Windows and
+macOS, which the hosted checks of the pull request run.
 
 ## The product-launch run, rehearsed end to end (2026-12-28)
 

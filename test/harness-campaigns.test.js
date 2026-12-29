@@ -59,7 +59,7 @@ test('a campaign and its pieces are the organization\'s own plan: checked, dated
   const first = c.addPiece(camp.id, { kind: 'post', channel: 'Harbour board', title: 'Tide charts are here', dueDay: D(2027, 3, 5) });
   const undated = c.addPiece(camp.id, { kind: 'article', title: 'How a chart is made' });
   assert.deepEqual(c.get(camp.id).list.map((p) => p.title), ['Tide charts are here', 'Second note', 'How a chart is made'], 'by day, the undated last');
-  assert.deepEqual(c.calendar({ from: D(2027, 3, 1), to: D(2027, 3, 10) }).map((p) => [p.title, p.campaign]), [['Tide charts are here', 'Spring charts']]);
+  assert.deepEqual(c.calendar({ from: D(2027, 3, 1), to: D(2027, 3, 10) }).pieces.map((p) => [p.title, p.campaign]), [['Tide charts are here', 'Spring charts']]);
   assert.deepEqual(c.get(camp.id).counts, { draft: 3, review: 0, approved: 0, published: 0 });
   assert.deepEqual(c.removePiece(undated.id, undated.revision), { removed: true, cancelled: 0 });
   assert.deepEqual(c.remove(camp.id, c.get(camp.id).revision), { removed: true, cancelled: 0 });
@@ -196,19 +196,22 @@ test('the command line keeps a campaign: pieces, review, approval, the record of
   const made = (await cli('campaign', 'new', '--project', 'launch', '--name', 'Spring charts', '--goal', 'Sell the new tide charts.', '--audience', 'Harbour masters', '--from', '2027-03-01', '--to', '2027-03-31')).text;
   const cid = /Campaign ([0-9a-f]{8}) “Spring charts” is planned\./.exec(made)[1];
   const pid = /Added piece ([0-9a-f]{8}) “Tide charts are here”, a draft\./.exec((await cli('campaign', 'piece', cid, '--kind', 'post', '--title', 'Tide charts are here', '--channel', 'Harbour board', '--day', '2027-03-05')).text)[1];
-  await assert.rejects(cli('campaign', 'submit', pid), /Write the text before sending it for review/);
+  // The owner submits, approves and uses the revision they read in "campaign show".
+  const rev = async () => /revision (\d+)/.exec((await cli('campaign', 'show', pid)).text)[1];
+  await assert.rejects(cli('campaign', 'submit', pid), /Use: campaign submit <piece id> --revision N/);
+  await assert.rejects(cli('campaign', 'submit', pid, '--revision', await rev()), /Write the text before sending it for review/);
   assert.match((await cli('campaign', 'draft', pid, '--agent', 'bo', '--body', 'Short.')).text, /Its report is a proposal; the piece does not change until you use it\./);
   await cli('run');
   assert.match((await cli('campaign', 'show', cid)).text, new RegExp(pid + '  2027-03-05  draft     post    Tide charts are here \\(Harbour board\\)  · a proposal waits'));
-  assert.match((await cli('campaign', 'use', pid)).text, /It is still a draft\./);
-  assert.match((await cli('campaign', 'submit', pid)).text, /is in review\./);
+  assert.match((await cli('campaign', 'use', pid, '--revision', await rev())).text, /It is still a draft\./);
+  assert.match((await cli('campaign', 'submit', pid, '--revision', await rev())).text, /is in review\./);
   await assert.rejects(cli('campaign', 'published', pid), /in review, not approved/);
-  assert.match((await cli('campaign', 'approve', pid)).text, /Approved “Tide charts are here” as it is worded now\. Nothing was published\./);
+  assert.match((await cli('campaign', 'approve', pid, '--revision', await rev())).text, /Approved “Tide charts are here” as worded at revision \d+\. Nothing was published\./);
   assert.match((await cli('campaign', 'reword', pid, '--body', 'Charts, fresh from the press. Today only.')).text, /It is draft: new wording is a new thing to approve\./);
-  await cli('campaign', 'submit', pid);
+  await cli('campaign', 'submit', pid, '--revision', await rev());
   assert.match((await cli('campaign', 'back', pid, '--note', 'Drop the last words.')).text, /is a draft again\./);
   await cli('campaign', 'reword', pid, '--body', 'Charts, fresh from the press.');
-  await cli('campaign', 'submit', pid); await cli('campaign', 'approve', pid);
+  await cli('campaign', 'submit', pid, '--revision', await rev()); await cli('campaign', 'approve', pid, '--revision', await rev());
   assert.match((await cli('campaign', 'published', pid, '--url', 'https://example.com/news/1')).text, /Recorded “Tide charts are here” as published by you at https:\/\/example\.com\/news\/1\. The app published nothing\./);
   await assert.rejects(cli('campaign', 'calendar', '--from', '2027-02-31'), /--from is a day of the calendar like 2027-03-31/, 'a day the calendar does not have is refused, not moved');
   assert.match((await cli('campaign', 'calendar', '--from', '2027-03-01', '--to', '2027-03-31')).text, /published post    Tide charts are here \(Harbour board\)  · https:\/\/example\.com\/news\/1  \[Spring charts\]/);
@@ -456,4 +459,18 @@ test('new wording for a piece in review is a draft again, and the desk keeps up 
   assert.throws(() => c.create({ projectId: project.id, name: 'Campaign 201' }), /The Campaign Desk keeps up to 200 campaigns\./);
   assert.equal(c.list().length, 200);
   assert.equal(c.addPiece(c.list().find((x) => x.name === 'Campaign 2').id, { kind: 'post', title: 'The limit is each campaign\'s own' }).state, 'draft');
+});
+
+test('a key-like string that the cut would fall inside is taken out whole, in a brand note, the goal, the audience and the draft so far', (t) => {
+  const { h, project, ada } = desk(t);
+  const c = h.campaigns, key = 'sk-' + 'a1B2c3D4'.repeat(5);
+  // Each field is longer than the room the first form gives it, with the key astride the cut.
+  h.org.found({ name: 'Tidewater Works' });
+  h.org.addRecord({ kind: 'brand', title: 'Voice', body: 'w'.repeat(385) + ' ' + key + ' and more words after it' });
+  const camp = c.create({ projectId: project.id, name: 'Spring charts', goal: 'g'.repeat(785) + ' ' + key, audience: 'a'.repeat(485) + ' ' + key });
+  const p = c.addPiece(camp.id, { kind: 'post', title: 'Tide charts are here', body: 'b'.repeat(1185) + ' ' + key + ' and the rest of the draft' });
+  const goal = h.task(c.askDraft(p.id, { agentId: ada.id, ask: '' }, p.revision).taskId).goal;
+  assert.ok(goal.length <= 4000 && goal.endsWith(END));
+  assert.equal(/sk-a1B2/.test(goal), false, 'no piece of a key is handed to the agent');
+  assert.equal((goal.match(/\[redacted secret\]|\[redacted…|…/g) || []).length >= 1, true, 'the parts were shortened and the key replaced');
 });

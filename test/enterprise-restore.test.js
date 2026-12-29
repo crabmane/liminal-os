@@ -112,7 +112,7 @@ test('a restored backup keeps only the ledger rows this app would have written, 
     change(db, 'ledger_recurring', 'next_day=next_day+5', m.r.tea.id);
     change(db, 'ledger_recurring', 'anchor=1.5', m.r['half anchor'].id);
     assert.equal(Number(db.prepare("UPDATE model_prices SET currency='usd' WHERE model='small letters'").run().changes), 1);
-    // Entries the Ledger would take one by one, whose sum no JavaScript number can hold.
+    // Many entries of the largest amount the Ledger takes: their sum is still a number it can show.
     const add = db.prepare("INSERT INTO ledger_entries(id,kind,amount,currency,memo,on_day,revision,created_at,updated_at) VALUES(?,'revenue',?,'JPY','flood',?,1,?,?)");
     for (let i = 0; i < 905; i++) add.run(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, LIMITS.amount, flood, NOON + 1 + i, NOON + 1 + i);
   });
@@ -127,8 +127,9 @@ test('a restored backup keeps only the ledger rows this app would have written, 
   assert.deepEqual(after.summary.byProject.concat(after.summary.byDepartment, after.summary.byAgent).map((x) => x.name), ['Charts', 'Sales', 'Ada'], 'no sum is filed under something that is not there');
   assert.deepEqual(after.recurring, before.recurring.filter((x) => !['tea', 'half anchor'].includes(x.memo)));
   assert.deepEqual(after.prices, before.prices.filter((p) => p.model !== 'small letters'));
-  assert.deepEqual(page(r, { from: flood, to: flood }).summary.totals, [{ currency: 'JPY', revenue: 900 * LIMITS.amount, expense: 0, net: 900 * LIMITS.amount, entries: 900 }],
-    'entries are kept only while their sum is still a number the page can show');
+  assert.deepEqual(page(r, { from: flood, to: flood }).summary.totals, [{ currency: 'JPY', revenue: 905 * LIMITS.amount, expense: 0, net: 905 * LIMITS.amount, entries: 905 }],
+    'entries inside the limits are all kept, and their sum is exact');
+  assert.equal(Number.isSafeInteger(LIMITS.entries * LIMITS.amount), true, 'the most entries of the largest amount still add up exactly');
   // The entry that lost its project can be changed again, and a second restore finds nothing more to do.
   const orphan = after.list.entries.find((x) => x.id === e.orphan.id);
   assert.equal(r.ledger.update(orphan.id, { memo: 'mine again' }, orphan.revision).memo, 'mine again');
@@ -238,8 +239,8 @@ test('a restored backup keeps only the campaigns and pieces this app would have 
   // Planted, Borrowed and Loose are as they were before the file was edited; Drafted keeps the draft its own task wrote.
   for (const title of Object.keys(after)) assert.deepEqual(after[title], asRestored(before[title]), title);
   assert.deepEqual([after.Drafted.proposal, after.Drafted.proposalBy, after.Drafted.proposalTaskStatus], ['The new tide charts are in. Come and see.', 'Ada', 'done']);
-  assert.equal(r.campaigns.calendar({}).length, Object.keys(after).length - 1, 'the calendar reads too: every kept piece with a day');
+  assert.equal(r.campaigns.calendar({}).pieces.length, Object.keys(after).length - 1, 'the calendar reads too: every kept piece with a day');
   // The owner can go on working with what is left.
   assert.equal(r.campaigns.updatePiece(after.Loose.id, { body: 'Loose, reworded.' }, after.Loose.revision).body, 'Loose, reworded.');
-  assert.deepEqual(r.campaigns.removePiece(after.Planted.id, after.Planted.revision), { removed: true });
+  assert.deepEqual(r.campaigns.removePiece(after.Planted.id, after.Planted.revision), { removed: true, cancelled: 0 });
 });

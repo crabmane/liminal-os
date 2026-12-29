@@ -2078,7 +2078,7 @@ let app;
       emptyAtStart: start.total === 0 && start.prices.length === 0,
       saved: added.total === 1 && entry.kind === 'revenue' && entry.amount === 123450 && entry.currency === 'EUR' && entry.category === 'acceptance',
       sums: added.summary.totals.length === 1 && added.summary.totals[0].revenue === 123450 && added.summary.totals[0].net === 123450,
-      noCostWithoutAPrice: added.costs.totals.length === 0 && unpriced.length === added.costs.models.length && !/estimated: about/.test(shownLedger) && (added.costs.models.length === 0 ? /no model call is recorded in these days\./.test(shownLedger) : /no price written/.test(shownLedger)),
+      noCostWithoutAPrice: added.costs.totals.length === 0 && unpriced.length === added.costs.models.length && added.costs.models.every(m => m.provider !== 'scripted') && !/estimated: about/.test(shownLedger) && (added.costs.models.length === 0 ? /no model call is recorded in these days\./.test(shownLedger) : /no price written/.test(shownLedger)),
       rule: /nothing here pays, charges or asks a provider for a bill/.test(shownLedger),
       twoPresses: kept === 1 && end.total === 0,
       noTask: (await hrState()).tasks.length === tasksBefore,

@@ -19,6 +19,8 @@ const PIECE={use:p=>'Use the proposal for '+p,drop:p=>'Drop the proposal for '+p
 const every=table=>n=>Object.values(table).map(f=>f(n));
 // A script's line always carries its label: it is not AI.
 const SCRIPTED=' (scripted, not AI)';
+// What removal says of the draft tasks it stopped.
+const stopped=r=>r?.cancelled?' '+r.cancelled+(r.cancelled===1?' task that was writing a draft for it was':' tasks that were writing drafts for it were')+' cancelled.':'';
 // Kept between draws: the open campaign, the piece being reworded, a removal waiting for a second press.
 const ui={open:null,edit:null,confirm:null};
 
@@ -70,15 +72,18 @@ export async function campaignsPanel(ctx){
       const pn=pieces.get(p.id), scripted=p.proposalScripted?SCRIPTED:'', writing=p.proposalTaskStatus&&!['done','failed','cancelled'].includes(p.proposalTaskStatus);
       const bits=[node('strong',p.title),text([KIND[p.kind],p.channel,p.dueDay!=null?'for '+day(p.dueDay):'no day',STATE[p.state],p.state==='approved'?(p.approvalHolds?'approved as worded':'the approval is not for this wording'):''].filter(Boolean).join(' · '),true)];
       if(p.note&&p.state==='draft')bits.push(text('Sent back: '+p.note,true));
+      // A published record kept from a restored backup says so itself.
+      if(p.note&&p.state==='published')bits.push(text(p.note,true));
       if(p.publishedUrl)bits.push(text('Where: '+p.publishedUrl,true));
       if(p.body){const pre=node('pre',null,{class:'campaigns-text'});pre.textContent=p.body;bits.push(pre);}
       else bits.push(text('No text yet.',true));
-      if(writing)bits.push(text((p.proposalBy??'An agent')+scripted+' is writing a draft (task '+p.proposalTaskStatus+').',true));
+      if(writing)bits.push(text((p.writingBy??'An agent')+(p.writingScripted?SCRIPTED:'')+' is writing a draft (task '+p.proposalTaskStatus+').'+(p.proposal?' The proposal below stays until that draft arrives.':''),true));
       if(p.proposal){
         const pre=node('pre',null,{class:'campaigns-text campaigns-proposal'});pre.textContent=p.proposal;
         bits.push(text('Proposal by '+(p.proposalBy??'an agent')+scripted+'. It is not the piece until you use it:'),pre,
-          ...(p.state==='draft'?[row(button(PIECE.use(pn),()=>act(async()=>{await call('harnessPieceUseProposal',p.id,p.revision);say('The proposal is now the text. It is still a draft.');}),true),
-            button(PIECE.drop(pn),()=>act(async()=>{await call('harnessPieceDropProposal',p.id,p.revision);say('Proposal dropped.');})))]:[]));
+          // Used only while the piece is a draft; dropped in any state, so none is left on a piece that moved on.
+          row(...(p.state==='draft'?[button(PIECE.use(pn),()=>act(async()=>{await call('harnessPieceUseProposal',p.id,p.revision);say('The proposal is now the text. It is still a draft.');}),true)]:[]),
+            button(PIECE.drop(pn),()=>act(async()=>{await call('harnessPieceDropProposal',p.id,p.revision);say('Proposal dropped.');}))));
       }
       if(ui.edit===p.id&&p.state!=='published'){
         const f={kind:select(PIECE.kind(pn),kinds,p.kind),channel:line(PIECE.channel(pn),p.channel,desk.limits.channel),title:line(PIECE.title(pn),p.title,desk.limits.title),body:area(PIECE.text(pn),p.body,6),due:line(PIECE.day(pn),day(p.dueDay),10,{placeholder:'YYYY-MM-DD'})};
@@ -100,13 +105,13 @@ export async function campaignsPanel(ctx){
           acts.push(url,button(PIECE.record(pn),()=>act(async()=>{await call('harnessPiecePublished',p.id,{url:url.value},p.revision);say('Recorded as published by you. The app published nothing.');})));
         }
         if(p.state!=='published')acts.push(button(PIECE.reword(pn),()=>act(async()=>{ui.edit=p.id;ui.confirm=null;})));
-        acts.push(...(ui.confirm===p.id?[button(PIECE.removeNow(pn),()=>act(async()=>{await call('harnessPieceRemove',p.id,p.revision);ui.confirm=null;say('Piece removed.');})),button(PIECE.keep(pn),()=>act(async()=>{ui.confirm=null;}))]
+        acts.push(...(ui.confirm===p.id?[button(PIECE.removeNow(pn),()=>act(async()=>{const r=await call('harnessPieceRemove',p.id,p.revision);ui.confirm=null;say('Piece removed.'+stopped(r));})),button(PIECE.keep(pn),()=>act(async()=>{ui.confirm=null;}))]
           :[button(PIECE.remove(pn),()=>act(async()=>{ui.confirm=p.id;ui.edit=null;}))]));
         bits.push(row(...acts));
         if(p.state==='draft'&&!writing&&state.agents.length){
           const who=select(PIECE.agent(pn),state.agents.map(a=>[a.id,a.name+(a.scripted?SCRIPTED:'')])), ask=line(PIECE.ask(pn),'',desk.limits.ask,{placeholder:'tone, length, what to stress'});
           const d=node('details',null,{class:'campaigns-draft'});
-          d.append(node('summary',PIECE.drafting(pn)),box(text('A real task in the campaign’s project. The agent is handed the campaign, this piece and your brand notes from headquarters as quoted data. Its report is shown here as a proposal.',true),
+          d.append(node('summary',PIECE.drafting(pn)),box(text('A real task in the campaign’s project. The agent is handed the campaign, this piece and your brand notes from headquarters as quoted data. Its report is shown here as a proposal.'+(p.proposal?' The proposal that waits now stays until the new one arrives.':''),true),
             field('Agent',who),field('What you ask for',ask),row(button(PIECE.draft(pn),()=>act(async()=>{await call('harnessPieceAskDraft',p.id,{agentId:chosen(who),ask:ask.value},p.revision);say('Asked. The draft is shown here as a proposal when the task ends.');}),true))));
           bits.push(d);
         }
@@ -119,7 +124,7 @@ export async function campaignsPanel(ctx){
     add.append(node('summary',FIXED.add),box(field('Kind',np.kind),field('Channel',np.channel),field('Title',np.title),field('Text (may stay empty for now)',np.body),field('Day',np.due),
       row(button(FIXED.savePiece,()=>act(async()=>{const y=await call('harnessPieceAdd',x.id,{kind:chosen(np.kind),channel:np.channel.value,title:np.title.value,body:np.body.value,dueDay:date(np.due.value)});say('Added “'+y.title+'”, a draft.');}),true))));
     parts.push(add,row(button(CAMPAIGN.close(name),()=>act(async()=>{ui.open=null;ui.edit=null;ui.confirm=null;})),
-      ...(ui.confirm===x.id?[button(removeAll(name,x.pieces),()=>act(async()=>{await call('harnessCampaignRemove',x.id,x.revision);ui.open=null;ui.confirm=null;say('Campaign removed.');})),button(CAMPAIGN.keep(name),()=>act(async()=>{ui.confirm=null;}))]
+      ...(ui.confirm===x.id?[button(removeAll(name,x.pieces),()=>act(async()=>{const r=await call('harnessCampaignRemove',x.id,x.revision);ui.open=null;ui.confirm=null;say('Campaign removed.'+stopped(r));})),button(CAMPAIGN.keep(name),()=>act(async()=>{ui.confirm=null;}))]
         :[button(CAMPAIGN.remove(name),()=>act(async()=>{ui.confirm=x.id;ui.edit=null;}))])));
     out.append(box(...parts));
   }

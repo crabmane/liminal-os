@@ -116,10 +116,12 @@ try {
     const camp = /Campaign ([0-9a-f]{8})/.exec(cli('campaignNew', 'campaign', 'new', '--project', 'atlas', '--name', 'Spring charts', '--goal', 'Sell the new charts.', '--from', '2027-03-01', '--to', '2027-03-31').out)?.[1];
     if (camp) {
       const piece = (label, title, body) => /Added piece ([0-9a-f]{8})/.exec(cli(label, 'campaign', 'piece', camp, '--kind', 'post', '--title', title, ...(body ? ['--body', body] : []), '--day', '2027-03-05').out)?.[1];
+      // The owner submits and approves the revision that "campaign show" printed beside the words.
+      const read = (label, id) => ['--revision', found(/revision (\d+)/, cli(label, 'campaign', 'show', id).out) || '1'];
       const out = piece('pieceOut', 'Charts are here', 'The new charts are in.');
-      if (out) { cli('pieceSubmit', 'campaign', 'submit', out); cli('pieceApprove', 'campaign', 'approve', out); cli('piecePublished', 'campaign', 'published', out, '--url', 'https://example.com/news/1'); }
+      if (out) { cli('pieceSubmit', 'campaign', 'submit', out, ...read('pieceRead', out)); cli('pieceApprove', 'campaign', 'approve', out, ...read('pieceRead2', out)); cli('piecePublished', 'campaign', 'published', out, '--url', 'https://example.com/news/1'); }
       const waits = piece('pieceWaits', 'Second note', 'More charts soon.');
-      if (waits) cli('pieceSubmit2', 'campaign', 'submit', waits);
+      if (waits) cli('pieceSubmit2', 'campaign', 'submit', waits, ...read('pieceRead3', waits));
       const drafted = piece('pieceDrafted', 'Third note');
       if (drafted) { cli('pieceDraft', 'campaign', 'draft', drafted, '--agent', 'bo', '--body', 'Short.'); cli('pieceRun', 'run'); }
     }

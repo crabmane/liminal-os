@@ -30,7 +30,8 @@ function stage(t, prefix) {
     return el;
   };
   const group = (...els) => { const d = node('div'); d.append(...els.filter(Boolean)); return d; };
-  const ctx = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return api[key](...args); }, act: fn => fn(), say() {}, open() {}, node,
+  const said = []; // every notice the page gave, in order
+  const ctx = { call: async (key, ...args) => { if (args.length > 3) throw Error('Unknown operation.'); return api[key](...args); }, act: fn => fn(), say(m) { said.push(m); }, open() {}, node,
     button: (label, fn) => { const b = node('button', label); b.addEventListener('click', fn); return b; },
     row: group, box: group, text: s => node('p', s) };
   const draw = async () => {
@@ -42,7 +43,7 @@ function stage(t, prefix) {
     return { el, names, count: name => names.filter(n => n === name).length,
       press: async name => { const b = [...el.querySelectorAll('button')].filter(x => x.textContent === name); assert.equal(b.length, 1, name); b[0].dispatchEvent(new document.defaultView.Event('click')); await pause(); } };
   };
-  return { api, harness, draw };
+  return { api, harness, draw, said };
 }
 
 test('no two controls of the Campaign Desk are called the same, whatever a piece is titled', async t => {
@@ -132,6 +133,63 @@ test('the Campaign Desk says a scripted agent is scripted (not AI) where it is p
   const month = await api.harnessCampaignCalendar({ from: Date.UTC(2027, 2, 1), to: Date.UTC(2027, 2, 31) });
   assert.deepEqual([month.pieces.map(p => [p.title, p.campaign]), month.total], [[['By the script', 'Spring charts']], 1]);
   assert.throws(() => api.harnessCampaignCalendar({ from: Date.UTC(2027, 2, 31), to: Date.UTC(2027, 2, 1) }), /The last day is before the first\./);
+  await page.press('Close Spring charts');
+});
+
+test('the Campaign Desk names who is writing apart from who wrote what waits, lets a proposal be dropped on a piece that moved on, shows a restored record\'s note, and says what a removal stopped', async t => {
+  const { api, harness, draw, said } = stage(t, 'liminal-ui-campaign-seams-');
+  const ada = harness.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'Charts, by the script.' }] } }); await pause();
+  const bea = harness.createAgent({ name: 'Bea', profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  api.harnessProjectCreate({ name: 'Launch' });
+  const camp = api.harnessCampaignCreate({ projectId: api.harnessState().projects[0].id, name: 'Spring charts' });
+  const piece = () => api.harnessCampaign(camp.id).list[0];
+  api.harnessPieceAdd(camp.id, { kind: 'post', title: 'Tide charts', body: 'The charts are in.' });
+  const taskOf = () => harness.get('SELECT proposal_task_id AS id FROM campaign_pieces WHERE id=?', piece().id).id;
+
+  // Ada, a script, is asked and her task ends: her line waits as a proposal.
+  api.harnessPieceAskDraft(piece().id, { agentId: ada.id, ask: 'Short.' }, piece().revision);
+  harness.finish(taskOf(), 'done', { result: 'Charts, by the script.' });
+  // Then Bea, a model, is asked too. While Bea's task waits, Ada's line is still the proposal.
+  api.harnessPieceAskDraft(piece().id, { agentId: bea.id, ask: 'Longer.' }, piece().revision);
+  assert.deepEqual((({ proposal, proposalBy, proposalScripted, writingBy, writingScripted }) => ({ proposal, proposalBy, proposalScripted, writingBy, writingScripted }))(piece()),
+    { proposal: 'Charts, by the script.', proposalBy: 'Ada', proposalScripted: true, writingBy: 'Bea', writingScripted: false });
+  let page = await draw();
+  await page.press('Open Spring charts');
+  page = await draw();
+  const lines = () => [...page.el.querySelectorAll('p')].map(p => p.textContent);
+  assert.ok(lines().includes('Bea is writing a draft (task queued). The proposal below stays until that draft arrives.'), 'the writer is named, and is not called a script');
+  assert.ok(lines().includes('Proposal by Ada (scripted, not AI). It is not the piece until you use it:'), 'what waits keeps its own author and its label');
+  assert.equal(lines().some(s => /Bea \(scripted/.test(s) || /^Ada.* is writing/.test(s)), false);
+
+  // Bea's task ends without a report, and the owner sends the piece on. The proposal can still
+  // be dropped there, and can no longer be used.
+  harness.finish(taskOf(), 'failed', { error: 'The model could not be reached.' });
+  api.harnessPieceSubmit(piece().id, piece().revision);
+  page = await draw();
+  assert.deepEqual([page.count('Drop the proposal for Tide charts'), page.count('Use the proposal for Tide charts')], [1, 0]);
+  assert.ok(lines().includes('Proposal by Ada (scripted, not AI). It is not the piece until you use it:'), 'the label stays on a proposal whose newest task was another agent\'s');
+  await page.press('Drop the proposal for Tide charts');
+  assert.deepEqual([piece().proposal, piece().state, said.at(-1)], ['', 'review', 'Proposal dropped.']);
+
+  // A published record kept from a restored backup shows the note that says so.
+  api.harnessPieceApprove(piece().id, piece().revision);
+  api.harnessPiecePublished(piece().id, { url: 'https://example.com/news/1' }, piece().revision);
+  harness.run('UPDATE campaign_pieces SET note=? WHERE id=?', 'This record came from a restored backup. Its approval cannot be checked here.', piece().id);
+  page = await draw();
+  assert.ok(lines().includes('This record came from a restored backup. Its approval cannot be checked here.'));
+  assert.equal(lines().some(s => /^Sent back: /.test(s)), false, 'a note on a published record is not called a reason it was sent back');
+
+  // Removing a piece whose draft is being written cancels that task, and the page says so.
+  api.harnessPieceAdd(camp.id, { kind: 'post', title: 'Second piece', body: 'Soon.' });
+  const second = () => api.harnessCampaign(camp.id).list.find(p => p.title === 'Second piece');
+  api.harnessPieceAskDraft(second().id, { agentId: ada.id, ask: 'Short.' }, second().revision);
+  const writing = harness.get('SELECT proposal_task_id AS id FROM campaign_pieces WHERE id=?', second().id).id;
+  page = await draw();
+  await page.press('Remove Second piece');
+  page = await draw();
+  await page.press('Remove Second piece for good');
+  assert.deepEqual([said.at(-1), harness.task(writing).status], ['Piece removed. 1 task that was writing a draft for it was cancelled.', 'cancelled']);
+  page = await draw();
   await page.press('Close Spring charts');
 });
 

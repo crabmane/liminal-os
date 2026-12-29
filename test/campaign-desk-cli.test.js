@@ -136,3 +136,27 @@ test('a proposal is called scripted by the task that wrote it, not by what its a
   assert.deepEqual(read(two.id), ['Charts, fresh from the press.', 'Bo', true]);
   assert.deepEqual(c.calendar({}).pieces, [], 'pieces without a day are not on the calendar');
 });
+
+test('the command line names who is writing a draft, and says what removing a piece or a campaign stopped', async () => {
+  const dir = folder('campaign-desk-writing-');
+  const cli = commandLine(dir);
+  const script = path.join(dir, 'bo.json');
+  fs.writeFileSync(script, JSON.stringify([{ say: 'Charts, fresh from the press.' }]));
+  await cli('agent', 'add', '--name', 'Bo', '--profession', 'Scout', '--provider', 'scripted', '--script', script);
+  await cli('project', 'add', '--name', 'Launch');
+  const cid = /Campaign ([0-9a-f]{8})/.exec((await cli('campaign', 'new', '--project', 'launch', '--name', 'Spring charts')).text)[1];
+  const piece = async (title) => /Added piece ([0-9a-f]{8})/.exec((await cli('campaign', 'piece', cid, '--kind', 'post', '--title', title)).text)[1];
+  const first = await piece('Tide charts'), second = await piece('Lamp hours');
+  // Asked, and no run yet: both drafts are still to be written.
+  await cli('campaign', 'draft', first, '--agent', 'bo');
+  await cli('campaign', 'draft', second, '--agent', 'bo');
+  const shown = (await cli('campaign', 'show', cid)).text;
+  assert.match(shown, /Tide charts  · Bo \(scripted, not AI\) is writing a draft/);
+  assert.doesNotMatch(shown, /a proposal waits/);
+  assert.match((await cli('campaign', 'unpiece', first)).text, /^Removed “Tide charts”\. 1 task\(s\) writing a draft for it were cancelled\.$/);
+  assert.match((await cli('campaign', 'remove', cid)).text, /^Removed “Spring charts” and its 1 piece\(s\)\. 1 task\(s\) writing a draft for it were cancelled\.$/);
+  // Nothing was left to run: both tasks ended as cancelled, and a run finds no work.
+  await cli('run');
+  const h = new Harness(dir);
+  try { assert.deepEqual(h.tasks().map((x) => x.status), ['cancelled', 'cancelled']); } finally { h.close(); }
+});

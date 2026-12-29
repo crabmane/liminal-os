@@ -359,6 +359,12 @@ test('a long record gives way to the owner\'s request: the goal always fits, and
   assert.ok(task.goal.includes(ask), 'the owner\'s request is handed over whole');
   assert.match(task.goal, /Name: Mara Voss/);
   assert.match(task.goal, /Notes: n+…/, 'the notes were shortened to make room');
+  // A key-like string that the cut would fall inside is taken out whole, not left as a first half.
+  const key = 'sk-' + 'a1B2c3D4'.repeat(5);
+  const k = c.add({ name: 'Key Holder', notes: 'n'.repeat(1185) + ' ' + key });
+  c.log(k.id, { kind: 'note', body: 'y'.repeat(185) + ' ' + key });
+  const handed = h.task(c.draft(k.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' }).taskId).goal;
+  assert.equal(/sk-a1B2/.test(handed), false, 'no piece of a key is handed over, in the notes or in an entry');
   // A short request leaves room for the whole of what a draft is handed.
   const short = h.task(c.draft(m.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' }).taskId);
   assert.equal((short.goal.match(/- \d{4}-\d{2}-\d{2} call:/g) || []).length, 5);

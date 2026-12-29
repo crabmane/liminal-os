@@ -454,6 +454,8 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
   const row = (x) => `${short(x.id)}  ${x.run.padEnd(8)} ${x.name}  [${x.projectName}]  ${x.pieces} piece(s): ${Object.entries(x.counts).map(([k, n]) => `${k} ${n}`).join(', ')}`;
   // Who wrote a proposal. A script's line always carries its label: it is not AI.
   const by = (p) => (p.proposalBy ?? 'an agent') + (p.proposalScripted ? ' (scripted, not AI)' : '');
+  const writer = (p) => (p.writingBy ?? 'an agent') + (p.writingScripted ? ' (scripted, not AI)' : '');
+  const stopped = (r) => (r.cancelled ? ` ${r.cancelled} task(s) writing a draft for it were cancelled.` : '');
   // The exact words, each line under a mark, so that text cannot pass for anything else on the screen.
   const quoted = (text, mark) => { for (const l of String(text).split('\n')) out(`      ${mark} ${l}`); };
   const exact = (title, body) => { out(`      title: ${title}`); if (body) quoted(body, '|'); else out('      (no text yet)'); };
@@ -471,7 +473,7 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     return c.pieceMap(c.fresh(c.piece(pick(rest[0], 'campaign_pieces', 'piece')), n));
   };
   const closing = 'Nothing is published from here. An approval is for the exact wording; "published" is your own record.';
-  const line = (p) => `  ${short(p.id)}  ${day(p.dueDay)}  ${p.state.padEnd(9)} ${p.kind.padEnd(7)} ${p.title}${p.channel ? ` (${p.channel})` : ''}${p.proposal ? `  · a proposal waits, written by ${by(p)}` : p.proposalTaskStatus && !['done', 'failed', 'cancelled'].includes(p.proposalTaskStatus) ? `  · ${by(p)} is writing a draft` : ''}${p.note ? `  · sent back: ${p.note}` : ''}${p.publishedUrl ? `  · ${p.publishedUrl}` : ''}`;
+  const line = (p) => `  ${short(p.id)}  ${day(p.dueDay)}  ${p.state.padEnd(9)} ${p.kind.padEnd(7)} ${p.title}${p.channel ? ` (${p.channel})` : ''}${p.proposal ? `  · a proposal waits, written by ${by(p)}` : ''}${p.writingBy ? `  · ${writer(p)} is writing a draft` : ''}${p.note ? (p.state === 'published' ? `  · ${p.note}` : `  · sent back: ${p.note}`) : ''}${p.publishedUrl ? `  · ${p.publishedUrl}` : ''}`;
   switch (sub) {
     case 'list': { const list = c.list(); if (o.json) { out(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No campaigns.'); for (const x of list) out(row(x)); return 0; }
     case 'show': {
@@ -500,10 +502,10 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     }
     case 'new': { const x = c.create({ projectId: byName(h.projects(), o.project, 'project').id, ...fields() }); out(`Campaign ${short(x.id)} “${x.name}” is planned.`); return 0; }
     case 'edit': { const x = camp(); const y = c.update(x.id, { ...fields(), ...(o.state === undefined ? {} : { run: o.state }) }, x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Saved “${y.name}” (${y.run}).`); return 0; }
-    case 'remove': { const x = camp(); c.remove(x.id, x.revision); out(`Removed “${x.name}” and its ${x.pieces} piece(s).`); return 0; }
+    case 'remove': { const x = camp(); const r = c.remove(x.id, x.revision); out(`Removed “${x.name}” and its ${x.pieces} piece(s).${stopped(r)}`); return 0; }
     case 'piece': { const x = camp(); const p = c.addPiece(x.id, words()); out(`Added piece ${short(p.id)} “${p.title}”, a draft.`); return 0; }
     case 'reword': { const p = piece(); const y = c.updatePiece(p.id, words(), p.revision); out(y.revision === p.revision ? 'Nothing changed.' : `Saved “${y.title}”. It is ${y.state === 'review' ? 'in review' : y.state}${p.state !== y.state ? ': new wording is a new thing to approve' : ''}.`); return 0; }
-    case 'unpiece': { const p = piece(); c.removePiece(p.id, p.revision); out(`Removed “${p.title}”.`); return 0; }
+    case 'unpiece': { const p = piece(); const r = c.removePiece(p.id, p.revision); out(`Removed “${p.title}”.${stopped(r)}`); return 0; }
     case 'submit': { const p = read('submit'); const y = c.submit(p.id, p.revision); out(`“${p.title}” is in review. It is now revision ${y.revision}. The title and text you sent, as worded at revision ${p.revision}:`); exact(p.title, p.body); return 0; }
     case 'approve': { const p = read('approve'); const y = c.approve(p.id, p.revision); out(`Approved “${p.title}” as worded at revision ${p.revision}. Nothing was published. It is now revision ${y.revision}. The title and text you approved:`); exact(p.title, p.body); return 0; }
     case 'back': { const p = piece(); c.sendBack(p.id, o.note === undefined ? {} : { note: o.note }, p.revision); out(`“${p.title}” is a draft again.`); return 0; }

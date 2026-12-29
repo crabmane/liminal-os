@@ -29,7 +29,7 @@ const LAST = 32503680000000; // the year 3000
 const STALE = 'This record changed since you opened it. Reload and try again.';
 const MAX_STEP = 1e9;
 // As the Treasury counts: only a recorded call the harness could have written.
-const GOOD = `json_valid(data) AND json_type(data,'$.tokensIn')='integer' AND json_type(data,'$.tokensOut')='integer'
+const GOOD = `json_valid(data) AND json_type(data,'$.provider')='text' AND json_type(data,'$.model')='text' AND json_type(data,'$.tokensIn')='integer' AND json_type(data,'$.tokensOut')='integer'
   AND json_extract(data,'$.tokensIn') BETWEEN 0 AND ${MAX_STEP} AND json_extract(data,'$.tokensOut') BETWEEN 0 AND ${MAX_STEP}`;
 // A scripted step is not a model call: the scripted provider is not AI, uses no tokens and has no
 // price. It is left out of the estimate, as the Treasury keeps it out of model use.
@@ -304,8 +304,9 @@ class Ledger {
 // Ledger's own limits, a currency that is not three capitals, a day that is not a UTC midnight, a
 // kind or a rhythm it does not keep, a category or memo that is not one line. A project,
 // department, agent or recurring item that is not there is taken off the row, since the Ledger
-// allows none. Entries are kept, oldest first, only while each currency's revenue and expense
-// still add up to a number this app can show. Nothing here posts, pays or starts anything.
+// allows none. Kept rows are within the Ledger's own limits (so many entries, each so large), so
+// every sum the page shows is still exact. A price written for the scripted provider is dropped:
+// a script is not a model. Nothing here posts, pays or starts anything.
 const { untrusted } = require('./db');
 function restoreLedger(db) {
   const whole = (x, min, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(x) && x >= min && x <= max;
@@ -328,16 +329,9 @@ function restoreLedger(db) {
     recurring.add(r.id);
     known('ledger_recurring', r, [['project_id', 'projects'], ['department_id', 'departments']]);
   }
-  const sums = new Map();
-  const fits = (r) => {
-    const key = r.currency + r.kind, total = (sums.get(key) ?? 0) + r.amount;
-    if (!Number.isSafeInteger(total)) return false;
-    sums.set(key, total);
-    return true;
-  };
   let entries = 0;
   for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM ledger_entries ORDER BY created_at, id')) {
-    const ok = entries < LIMITS.entries && typeof r.id === 'string' && UUID.test(r.id) && money(r) && on(r.on_day) && fits(r);
+    const ok = entries < LIMITS.entries && typeof r.id === 'string' && UUID.test(r.id) && money(r) && on(r.on_day);
     if (!ok) { drop('ledger_entries', r); continue; }
     entries++;
     known('ledger_entries', r, [['project_id', 'projects'], ['department_id', 'departments'], ['agent_id', 'agents']]);
@@ -345,7 +339,7 @@ function restoreLedger(db) {
   }
   let prices = 0;
   for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM model_prices ORDER BY provider, model')) {
-    const ok = prices < LIMITS.prices && words(r.provider, 40, true) && words(r.model, 120, true) && whole(r.input_per_million, 0, LIMITS.price) && whole(r.output_per_million, 0, LIMITS.price)
+    const ok = prices < LIMITS.prices && words(r.provider, 40, true) && r.provider.toLowerCase() !== 'scripted' && words(r.model, 120, true) && whole(r.input_per_million, 0, LIMITS.price) && whole(r.output_per_million, 0, LIMITS.price)
       && letters(r.currency) && whole(r.revision, 1) && whole(r.updated_at, 0);
     if (!ok) { drop('model_prices', r); continue; }
     prices++;

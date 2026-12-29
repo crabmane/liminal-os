@@ -412,13 +412,14 @@ class Crm {
       this.room(id);
       const day = (at) => new Date(at).toISOString().slice(0, 10);
       const history = h.all("SELECT kind, body, at FROM crm_entries WHERE contact_id=? AND kind IN ('note','call','meeting','message','stage') ORDER BY at DESC, rowid DESC LIMIT 5", id)
-        .map((e) => `- ${day(e.at)} ${e.kind}: ${clip(e.body.replace(/\s+/g, ' '), 200)}`);
+        .map((e) => `- ${day(e.at)} ${e.kind}: ${clip(tools.redact(e.body).replace(/\s+/g, ' '), 200)}`);
       // The request and the record share one goal. A long record gives way, notes first and
       // then the oldest history, so the owner's own request is never the part that is cut.
       const made = (notes, entries) => {
         const record = [`Name: ${c.name}`, c.company && `Company: ${c.company}`, `Stage: ${c.stage}`,
           `Consent to be contacted: ${c.consent === 'granted' ? 'granted' : 'not recorded'}${c.consentNote ? ` (${c.consentNote})` : ''}`,
-          c.tags.length && `Tags: ${c.tags.join(', ')}`, c.notes && notes && `Notes: ${clip(c.notes, notes)}`,
+          c.tags.length && `Tags: ${c.tags.join(', ')}`, // Key-like strings go before the notes are shortened: a key cut in two would not be known as one.
+          c.notes && notes && `Notes: ${clip(tools.redact(c.notes), notes)}`,
           history.length && entries && `Recent history, newest first:\n${history.slice(0, entries).join('\n')}`].filter(Boolean).join('\n');
         return 'Write a short draft for the owner of this organization to read. Nothing you write is sent to anyone: it is filed on the contact\'s record, and the owner decides what happens next.\n\n'
           + `What the owner asks for: ${ask}\n\n`
