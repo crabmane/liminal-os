@@ -185,7 +185,8 @@ city's log. Nothing costs anything.
 | Ultra-lightweight | 180 lines, no windows or street furniture, one block of view |
 | 2D map (lightest) | no 3D at all |
 
-If the city stays under 20 frames a second it tells you once where the lighter presets are. What
+If the city stays under 20 frames a second it tells you once where the lighter presets are, in a
+quiet moment, never on top of something it just told you. What
 was measured, and on what, is in [PERFORMANCE.md](PERFORMANCE.md).
 
 ![The Retro PS1 preset](pictures/03-retro-ps1-preset.png)

@@ -32,6 +32,7 @@ export const FLAT = 'flat'; // the 2D city, for a device without WebGL2 or by ch
 // is centred on its anchor and may be 200 px wide, so the corner counts 100 px wider than it is.
 export const labelClear = (x, y, w, h, minimap = true, legend = false) => !(x < 290 && y < (minimap ? 312 : 72) + (legend ? 130 : 0)) && y < h - 64 && y > 20;
 export const SLOW_FPS = 20, SLOW_SECONDS = 5; // below this for this long, the owner is told about the lighter presets
+export const QUIET_MS = 4000; // the hint waits until the app's notice line has been still this long
 // The first key set for an action, as it is written on screen.
 const keyFor = (keys, action) => keyLabel((keys?.[action]?.length ? keys[action] : DEFAULT_KEYS[action])[0]);
 // The line of help under the picture, written from the keys as they are set now, so a changed key is
@@ -933,9 +934,10 @@ export function cityView(ctx) {
       stats.textContent = isFlat() ? fps + ' fps · 2D map' : `${fps} fps · ${s.instances} solids · ${s.width}×${s.height} · ${world.loaded} blocks`;
       layer.dataset.fps = String(fps);
       // A machine that stays slow is told once where the lighter choices are. Nothing is switched
-      // for the owner. A hidden window draws slowly on purpose, so it does not count.
+      // for the owner. A hidden window draws slowly on purpose, so it does not count. The hint is
+      // nobody's answer, so it waits for a quiet moment: it never replaces what an action just said.
       if (!isFlat() && prefs.preset !== 'lite' && !doc.hidden && fps > 0 && fps < SLOW_FPS) {
-        if (++slowFor >= SLOW_SECONDS && !slowTold) { slowTold = true; ctx.say(`The city is drawing ${fps} frames a second on this device. "${PRESETS.lite.label}" and "2D map (lightest)" in its graphics list are lighter.`); }
+        if (++slowFor >= SLOW_SECONDS && !slowTold && (ctx.saidAgo?.() ?? Infinity) >= QUIET_MS) { slowTold = true; ctx.say(`The city is drawing ${fps} frames a second on this device. "${PRESETS.lite.label}" and "2D map (lightest)" in its graphics list are lighter.`); }
       } else slowFor = 0;
     }
   }
