@@ -26,6 +26,13 @@ const KEY_ENV = /^[A-Z][A-Z0-9_]{1,63}$/;
 const MAX_RESPONSE = 1024 * 1024;
 const MAX_SCRIPT = 50;
 const MAGNITUDE_ENDPOINT = 'http://127.0.0.1:10100/inference/v1';
+// Ollama silently cuts a conversation longer than its context, so each request asks for one that
+// fits. The sizes double, because a different size makes Ollama load the model again. A model's own
+// context length is only known by asking Ollama first, so the cap here is fixed; Ollama itself
+// lowers a larger request to what the model can do.
+const MIN_CONTEXT = 4096, MAX_CONTEXT = 131072;
+const MARGIN = 1.3; // the estimate counts bytes, and code or Chinese text takes more tokens than it says
+const REPLY_ROOM = 2048; // left for the reply when the task sets no cap on it
 
 function endpointUrl(raw, { remote = false } = {}) {
   let u;
@@ -104,6 +111,11 @@ const label = (c) => c.kind === 'worker' ? `${label(c.provider)} on ${c.worker ?
 const base = (c) => c.kind === 'worker' ? c.provider : c;
 const isScripted = (c) => base(c).kind === 'scripted';
 const estimate = (s) => Math.ceil(Buffer.byteLength(typeof s === 'string' ? s : JSON.stringify(s)) / 4);
+function contextSize(tokens) {
+  let size = MIN_CONTEXT;
+  while (size < tokens && size < MAX_CONTEXT) size *= 2;
+  return size;
+}
 
 // An error that means the model could not be reached at all: nothing answered, or the service
 // said it is unavailable. The runner moves to an agent's fallback only on these. A refusal, a
@@ -166,11 +178,12 @@ function parseArgs(raw) {
 async function ollamaChat(c, { messages, tools, signal, timeoutMs, maxOutputTokens }) {
   const body = {
     model: c.model, stream: false, tools,
-    ...(maxOutputTokens ? { options: { num_predict: maxOutputTokens } } : {}),
     messages: messages.map((m) => m.role === 'assistant'
       ? { role: 'assistant', content: m.content || '', ...(m.toolCalls?.length ? { tool_calls: m.toolCalls.map(t => ({ function: { name: t.name, arguments: t.arguments || {} } })) } : {}) }
       : m.role === 'tool' ? { role: 'tool', tool_name: m.toolName, content: m.content } : { role: m.role, content: m.content }),
   };
+  body.options = { num_ctx: contextSize((estimate(body.messages) + (tools?.length ? estimate(tools) : 0)) * MARGIN + (maxOutputTokens || REPLY_ROOM)),
+    ...(maxOutputTokens ? { num_predict: maxOutputTokens } : {}) };
   const j = await postJSON(c.endpoint + '/api/chat', body, { signal, timeoutMs, name: 'Ollama' });
   const msg = j.message;
   if (!msg || typeof msg !== 'object') throw Error('Ollama answered without a message.');

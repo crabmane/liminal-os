@@ -101,10 +101,10 @@ class HarnessHub {
     const runner = new Runner(harness, opts);
     if (paused) runner.paused = true;
     const off = harness.events.on(event => this.send(worldId, event));
-    w = { harness, runner, off, linkError: null };
+    w = { harness, runner, off };
     this.worlds.set(worldId, w);
     // The worker link lives with the runner: only the process that runs this world opens it.
-    if (runner.start()) harness.workers.resume().then((error) => { w.linkError = error; }, () => {});
+    if (runner.start()) harness.workers.resume().catch(() => {});
     return w;
   }
   // Opens the worker link. A network address (not this computer only) is confirmed by the main
@@ -112,14 +112,11 @@ class HarnessHub {
   async listenWorkers(worldId, root, opts, { host = '127.0.0.1', port = workerLink.DEFAULT_PORT } = {}) {
     const w = this.open(worldId, root, opts);
     if (!w.runner.active) throw Error(`This world is running in another process (pid ${w.runner.owner}). Open the worker link there.`);
-    const s = await w.harness.workers.listen({ host: String(host), port: Number(port) });
-    w.linkError = null;
-    return s;
+    return w.harness.workers.listen({ host: String(host), port: Number(port) });
   }
   workersView(worldId, root, opts) {
-    const { harness, linkError } = this.open(worldId, root, opts);
-    const W = harness.workers;
-    return { ...W.status(), linkError, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
+    const W = this.open(worldId, root, opts).harness.workers;
+    return { ...W.status(), linkError: W.linkError, retrying: !!W.retry, defaultPort: workerLink.DEFAULT_PORT, addresses: workerLink.addresses(), workers: W.list(), jobs: W.recent({ limit: 20 }) };
   }
   close(worldId) {
     const w = this.worlds.get(worldId);
@@ -129,13 +126,16 @@ class HarnessHub {
     w.off(); w.runner.close(); w.harness.close();
   }
   closeAll() { for (const id of [...this.worlds.keys()]) this.close(id); }
-  // Recorded token use for the Server Room: what the providers reported (or the harness estimated).
+  // Recorded model use for the Server Room and the city: what the providers reported (or the harness
+  // estimated), from the model steps. A scripted step is not AI, and time spent running tools is not
+  // model time, so neither is counted.
   usage(worldId, root, opts) {
     const { harness } = this.open(worldId, root, opts);
-    const r = harness.get(`SELECT COUNT(*) AS tasks, COALESCE(SUM(json_extract(usage,'$.tokensIn')),0) AS tokensIn,
-      COALESCE(SUM(json_extract(usage,'$.tokensOut')),0) AS tokensOut, COALESCE(MAX(json_extract(usage,'$.estimated')),0) AS estimated,
-      COALESCE(SUM(json_extract(usage,'$.ms')),0) AS ms FROM tasks`);
-    return { tasks: r.tasks, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
+    const r = harness.get(`SELECT (SELECT COUNT(*) FROM tasks) AS tasks, COUNT(*) AS calls, COALESCE(SUM(json_extract(d,'$.tokensIn')),0) AS tokensIn,
+      COALESCE(SUM(json_extract(d,'$.tokensOut')),0) AS tokensOut, COALESCE(MAX(json_extract(d,'$.estimated')),0) AS estimated,
+      COALESCE(SUM(json_extract(d,'$.ms')),0) AS ms
+      FROM (SELECT CASE WHEN json_valid(data) THEN data END AS d FROM events WHERE type='step.model') WHERE json_extract(d,'$.provider')<>'scripted'`);
+    return { tasks: r.tasks, calls: r.calls, tokensIn: r.tokensIn, tokensOut: r.tokensOut, estimated: !!r.estimated, modelSeconds: Math.round(r.ms / 100) / 10 };
   }
   // Stop All covers every open world, like the rest of the app's dispatch.
   stopAll() { for (const w of this.worlds.values()) if (!w.runner.paused) w.runner.stopAll(); }
@@ -451,7 +451,8 @@ class HarnessHub {
         const r = use().harness.memory.summarize({ agentId: input.agentId, projectId: input.projectId, scope: input.scope });
         return { taskId: r.task.id, title: r.task.title, count: r.count };
       },
-      harnessMemoryConsolidate: () => use().harness.memory.consolidate(),
+      harnessMemoryDuplicates: () => use().harness.memory.duplicates(),
+      harnessMemoryConsolidate: (input) => use().harness.memory.consolidate(input),
       harnessMemoryExportData: () => use().harness.memory.export(),
       harnessMemoryImportData: (data) => use().harness.memory.import(data),
       // Automation Plant: workflows the runner really executes. Saving checks the whole graph.

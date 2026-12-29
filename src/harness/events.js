@@ -80,13 +80,15 @@ const TYPES = Object.freeze({
   'plugin.run': { plugin: 's', tool: 's', by: ['agent', 'user'], outcome: ['ok', 'error', 'timeout', 'refused', 'stopped'], ms: 'i' },
   'worker.enrolled': { worker: 's', name: 's' },
   'worker.link': { worker: 's', name: 's', state: ['online', 'offline'], reason: 's?' },
+  // The saved link opened by itself after it could not at first.
+  'worker.listening': { host: 's', port: 'i' },
   'worker.revoked': { worker: 's', name: 's' },
   'worker.job': { jobId: 's', need: 's', worker: 's?', outcome: ['done', 'failed', 'requeued', 'cancelled', 'timeout'], attempt: 'i', ms: 'i?', reason: 's?' },
   'task.state': { status: TASK_STATES, reason: 's?' },
   'task.budget': { limit: 's', used: 'i', max: 'i' },
   'step.model': { seq: 'i', provider: 's', model: 's', tokensIn: 'i', tokensOut: 'i', estimated: 'b', ms: 'i', toolCalls: 'i', worker: 's?', departmentId: 's?', departmentName: 's?' },
   'step.tool': { seq: 'i', callId: 's', tool: 's', risk: 's', outcome: ['ok', 'error', 'denied', 'refused'], summary: 's?' },
-  'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's' },
+  'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's', target: 's?' },
   'approval.decided': { approvalId: 's', decision: ['approved', 'denied', 'void'] },
   'provider.error': { provider: 's', message: 's' },
   // The Model Lab: the owner's fallbacks for an agent, a call that moved to the next model, and a

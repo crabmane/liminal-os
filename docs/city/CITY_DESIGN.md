@@ -58,7 +58,7 @@ an Open button, so no tool needs walking to reach.
   `liveOf` turns that into one reading for a building's type. The share of lit windows, the line
   on the card and the mark on the sign all come from that reading. A type with no source is
   scenery and says so. Details: [BUILDING_API.md](BUILDING_API.md).
-- **The city reads, it does not ask for more.** Two read-only calls that other panels already
+- **The city reads, it does not ask for more.** Three read-only calls that other panels already
   use; no new operation, no write, no model call.
 - **Scenes stand for recorded events** (`scenes.mjs`, M15). `scenesOf` counts the same recorded
   state once more, and `scenesAt` says what one building shows for it:
