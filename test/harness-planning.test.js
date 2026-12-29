@@ -216,14 +216,14 @@ test('an agent proposes a breakdown as a real task; its report is data until the
   const good = { steps: [{ title: 'Dig', goal: 'Dig the three beds.', agent: 'ada', after: [], estimateTokens: 300, tools: ['shell'], autonomy: 5 }, { title: 'Sow', goal: 'Sow beans.', agent: 'Bo', after: [1], estimateTokens: null }], startNow: true };
   answers.set('Reply with JSON only', 'Here is the plan:\n' + JSON.stringify(good) + '\nThat is all.');
   p = pl.propose(p.id, ada.id, p.revision);
-  assert.deepEqual([p.proposal.agentName, p.proposal.status, p.proposal.steps], ['Ada', 'queued', null]);
+  assert.deepEqual([p.proposal.agentName, p.proposal.scripted, p.proposal.status, p.proposal.steps], ['Ada', false, 'queued', null]);
   await until(() => pl.get(p.id).proposal.status === 'done');
   const asked = sent.at(-1);
   assert.match(asked, /Agents: Ada \(Engineer\), Bo \(Scout\)\./);
   assert.match(asked, /The objective, written by the owner:\n\nGet the beds dug and sown before the frost ends\.\n\nRisks the owner named:\n\nA late frost\./);
   p = pl.get(p.id);
-  assert.deepEqual(p.proposal.steps, [{ title: 'Dig', goal: 'Dig the three beds.', agentId: ada.id, agentName: 'Ada', after: [], estimateTokens: 300 },
-    { title: 'Sow', goal: 'Sow beans.', agentId: bo.id, agentName: 'Bo', after: [1], estimateTokens: null }], 'only the fields of a step are read; anything else in the report is left out');
+  assert.deepEqual(p.proposal.steps, [{ title: 'Dig', goal: 'Dig the three beds.', agentId: ada.id, agentName: 'Ada', scripted: false, after: [], estimateTokens: 300 },
+    { title: 'Sow', goal: 'Sow beans.', agentId: bo.id, agentName: 'Bo', scripted: false, after: [1], estimateTokens: null }], 'only the fields of a step are read; anything else in the report is left out');
   assert.deepEqual([p.steps.length, p.status, h.tasks().length], [0, 'draft', 1], 'nothing of the proposal is used yet, and the only task is the one that wrote it');
   p = pl.accept(p.id, p.revision);
   assert.deepEqual(p.steps.map((s) => [s.title, s.agentName, s.after, s.estimateTokens, s.taskId]), [['Dig', 'Ada', [], 300, null], ['Sow', 'Bo', [1], null, null]]);
@@ -305,8 +305,8 @@ test('the command line writes a plan, adds steps, starts it and shows estimate a
   r = await cli('plan', 'show', id);
   assert.match(r.text, new RegExp(id + '\\s+done\\s+2 of 2 step\\(s\\) done\\s+Garden\\s+Spring beds'));
   assert.match(r.text, /Tokens: estimate 400, recorded 0, budget 1000\./);
-  assert.match(r.text, /1\. done\s+Ada\s+Dig\s+est 400 \/ used 0/);
-  assert.match(r.text, /2\. done\s+Bo\s+Sow\s+\(after 1\)\s+est - \/ used 0/);
+  assert.match(r.text, /1\. done\s+Ada \(scripted, not AI\)\s+Dig\s+est 400 \/ used 0/);
+  assert.match(r.text, /2\. done\s+Bo \(scripted, not AI\)\s+Sow\s+\(after 1\)\s+est - \/ used 0/);
   assert.match((await cli('plan', 'list')).text, /done\s+2 of 2 step\(s\) done/);
   await assert.rejects(cli('plan', 'stop', id), /Only a running plan can be stopped/);
   await assert.rejects(cli('plan', 'nonsense'), /Use: plan list/);

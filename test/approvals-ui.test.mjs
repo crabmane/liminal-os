@@ -51,7 +51,7 @@ test('the Approval Office shows what waits, and approving or denying there decid
   // Two requests that read the same each carry their own id; one that reads like no other needs none.
   await until(() => btn('Approve ' + nameOf(older)) && btn('Approve ' + nameOf(newer)) && btn('Deny Bo’s write file in “Tide table”'));
   assert.match(panel.textContent, /Waiting for you \(3\)/);
-  assert.match(panel.textContent, /Ada wants to write file/);
+  assert.match(panel.textContent, /Ada \(scripted, not AI\) wants to write file/);
   assert.match(panel.textContent, /This changes a file or a record · task “Field note” in Garden · autonomy level 5 · waiting /);
   assert.match(panel.textContent, /notes\.md/);
   assert.match(panel.textContent, /Nothing has been decided yet\./);
@@ -88,9 +88,9 @@ test('the Approval Office shows what waits, and approving or denying there decid
   await until(() => btn('Approval Office'));
   btn('Approval Office').click();
   await until(() => /Decided \(3\)/.test(panel.textContent));
-  assert.match(panel.textContent, /Approved and carried out · Ada · write file · task “Field note”/);
-  assert.match(panel.textContent, /Denied · Ada · write file · task “Field note”/);
-  assert.match(panel.textContent, /Approved and carried out · Bo · write file · task “Tide table”/);
+  assert.match(panel.textContent, /Approved and carried out · Ada \(scripted, not AI\) · write file · task “Field note”/);
+  assert.match(panel.textContent, /Denied · Ada \(scripted, not AI\) · write file · task “Field note”/);
+  assert.match(panel.textContent, /Approved and carried out · Bo \(scripted, not AI\) · write file · task “Tide table”/);
   assert.match(panel.textContent, /Nothing is waiting\./);
 });
 

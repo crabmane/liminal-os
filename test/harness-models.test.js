@@ -378,3 +378,46 @@ test('the command line shows a route, adds and removes a fallback, and checks it
   assert.match((await cli('models', 'unfallback', 'ada')).text, /Ada now falls back to 1 model\(s\)\./);
   await assert.rejects(cli('models', 'nonsense'), /Use: models/);
 });
+
+test('a reply that begins and never comes whole is a model that is away: the fallback is asked, and a whole bad reply still is not', async (t) => {
+  const got = { stalls: 0, drops: 0, bad: 0, b: 0 };
+  const head = { 'content-type': 'application/json' };
+  const make = (fn) => http.createServer((req, res) => { req.resume(); req.on('end', () => fn(res)); });
+  const stalls = make((res) => { got.stalls++; res.writeHead(200, head); res.write('{'); }); // begins, and then nothing
+  const drops = make((res) => { got.drops++; res.writeHead(200, head); res.write('{"model":'); setTimeout(() => res.destroy(), 20); });
+  const bad = make((res) => { got.bad++; res.writeHead(200, head); res.end('{"model":'); }); // whole, and not JSON
+  const b = make((res) => { got.b++; res.writeHead(200, head); res.end(JSON.stringify({ model: 'm', choices: [{ message: { role: 'assistant', content: 'from B' } }], usage: { prompt_tokens: 5, completion_tokens: 2 } })); });
+  const all = [stalls, drops, bad, b], opened = [];
+  await Promise.all(all.map((s) => new Promise((r) => s.listen(0, '127.0.0.1', r))));
+  t.after(async () => { for (const x of opened) { try { x.close(); } catch {} } await Promise.all(all.map((s) => new Promise((x) => { s.closeAllConnections?.(); s.close(x); }))); });
+  const at = (s) => ({ kind: 'openai-compatible', model: 'm', endpoint: 'http://127.0.0.1:' + s.address().port + '/v1' });
+  const messages = [{ role: 'user', content: 'Say hello.' }];
+  const ask = (s, over = {}) => providers.chat(providers.validate(at(s)), { messages, tools: [], timeoutMs: 200, ...over });
+  await assert.rejects(ask(stalls), (e) => { assert.equal(e.unreachable, true); assert.match(e.message, /began to answer and did not finish within/); return true; });
+  await assert.rejects(ask(drops, { timeoutMs: 5000 }), (e) => { assert.equal(e.unreachable, true); assert.match(e.message, /closed the connection before its reply was complete/); return true; });
+  await assert.rejects(ask(bad, { timeoutMs: 5000 }), (e) => { assert.notEqual(e.unreachable, true); assert.match(e.message, /did not answer with JSON/); return true; });
+  // The owner's own stop in the middle of a reply is a stop, never a reason to ask another model.
+  const stop = new AbortController();
+  setTimeout(() => stop.abort(), 60);
+  await assert.rejects(ask(stalls, { timeoutMs: 5000, signal: stop.signal }), (e) => { assert.equal(e.aborted, true); assert.notEqual(e.unreachable, true); return true; });
+
+  // Through the real runner, with a dropped connection: the fallback answers, once.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-models-partial-'));
+  removeLater(dir);
+  const h = new Harness(dir), r = new Runner(h);
+  opened.push(r, { close: () => { if (h.db.isOpen) h.close(); } });
+  const project = h.createProject({ name: 'Atlas' });
+  const run = async (first, title) => {
+    const a = h.createAgent({ name: title, profession: 'Engineer', provider: at(first) });
+    h.models.setFallbacks(a.id, [at(b)], h.models.route(a.id).revision);
+    const task = h.createTask({ projectId: project.id, agentId: a.id, title, goal: 'Say hello.' });
+    const end = Date.now() + 8000;
+    while (!['done', 'failed'].includes(h.task(task.id).status)) { if (Date.now() > end) throw Error('timed out: ' + h.task(task.id).status); await new Promise((x) => setTimeout(x, 10)); }
+    return h.task(task.id);
+  };
+  r.start();
+  const moved = await run(drops, 'Dropped');
+  assert.deepEqual([moved.status, moved.result, got.b], ['done', 'from B', 1]);
+  const failed = await run(bad, 'Bad reply');
+  assert.deepEqual([failed.status, got.b], ['failed', 1], 'a model that answered badly fails the task, and its text goes to no other model');
+});

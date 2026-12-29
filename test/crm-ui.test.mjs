@@ -122,6 +122,8 @@ test('the Sales Floor keeps a contact, records consent, files an agent’s draft
   assert.equal(api.harnessState().tasks.length, 0, 'no task was made');
 
   await until(() => btn('Ask for a draft for Mara Voss'));
+  assert.match(control('Agent for the draft for Mara Voss').querySelector('option[value="' + ada.id + '"]').textContent, /^Ada \(scripted, not AI\)$/);
+  assert.doesNotMatch(control('Agent for the draft for Mara Voss').querySelector('option[value="' + eve.id + '"]').textContent, /scripted/, 'an agent with a real model is not labelled');
   choose('Agent for the draft for Mara Voss', ada.id); choose('Project for the draft for Mara Voss', project.id);
   field('Request for the draft for Mara Voss', 'A short hello after the fair.');
   btn('Ask for a draft for Mara Voss').click();
@@ -132,7 +134,7 @@ test('the Sales Floor keeps a contact, records consent, files an agent’s draft
   btn('Close Mara Voss').click();
   await until(() => btn('Open Mara Voss'));
   btn('Open Mara Voss').click();
-  await until(() => /Draft by Ada · task done/.test(panel.querySelector('.crm-history')?.textContent ?? ''));
+  await until(() => /Draft by Ada \(scripted, not AI\) · task done/.test(panel.querySelector('.crm-history')?.textContent ?? ''));
   assert.match(panel.querySelector('.crm-history').textContent, /Dear Mara, the tide tables are ready\./);
 
   // The filter is applied by the harness; put away and brought back; deleted on the second press.
@@ -161,4 +163,29 @@ test('the Sales Floor keeps a contact, records consent, files an agent’s draft
   btn('Delete Mara Voss and its history for good').click();
   await until(() => contacts().length === 0 && /None yet\. Add one below\./.test(panel.textContent));
   assert.match(notice(), /Deleted\. 1 task written for it keeps its own record in Command Mode\./);
+});
+
+test('a draft whose task waits for an approval is said to wait for you, not to have ended', async t => {
+  const { crmPanel } = await import('../src/ui/crm-panel.mjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-ui-crm-wait-'));
+  const hub = new HarnessHub();
+  t.after(() => { hub.closeAll(); fs.rmSync(root, { recursive: true, force: true }); });
+  const api = hub.actions(() => ({ id: 'w', root, paused: true }));
+  const { harness } = hub.open('w', root, { paused: true });
+  const { document } = parseHTML('<!doctype html><html><body></body></html>');
+  const node = (tag, text, attrs = {}) => { const el = document.createElement(tag); if (text != null) el.textContent = text; for (const [k, v] of Object.entries(attrs ?? {})) el.setAttribute(k, v); return el; };
+  const group = (...els) => { const d = node('div'); d.append(...els.filter(Boolean)); return d; };
+  const ctx = { call: async (key, ...args) => api[key](...args), act: fn => fn(), say() {}, open() {}, node, row: group, box: group, text: s => node('p', s),
+    button: (label, fn) => { const b = node('button', label); b.addEventListener('click', fn); return b; } };
+  const ada = harness.createAgent({ name: 'Ada', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'x' }] } }), project = harness.createProject({ name: 'Sales' });
+  const m = harness.crm.add({ name: 'Mara Voss' });
+  const { taskId } = harness.crm.draft(m.id, { agentId: ada.id, projectId: project.id, ask: 'A hello.' });
+  let el = await crmPanel(ctx);
+  await [...el.querySelectorAll('button')].find(b => b.textContent.includes('Mara Voss')).dispatchEvent(new document.defaultView.Event('click'));
+  const history = async () => { el = await crmPanel(ctx); return el.querySelector('.crm-history')?.textContent ?? ''; };
+  assert.match(await history(), /Draft by Ada \(scripted, not AI\) · task queuedNot written yet: the task is queued\./);
+  harness.setStatus(taskId, 'running'); harness.setStatus(taskId, 'approval');
+  assert.match(await history(), /Not written yet: the task waits for your approval\./);
+  harness.finish(taskId, 'failed', { error: 'x' });
+  assert.match(await history(), /The task ended without a report\./);
 });

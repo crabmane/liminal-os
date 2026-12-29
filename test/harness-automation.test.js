@@ -433,3 +433,18 @@ test('blueprint recovery validates the run identity and copies only the original
     assert.equal(reopened.tasks().length,0);
   } finally {reopened.close();}
 });
+
+test('a task may be named with up to 80 characters, so a workflow and a step with long names still make their task', (t) => {
+  const { h, project, agent: hire } = world(t), agent = hire('Ada', 'Done.');
+  const make = (title) => h.createTask({ projectId: project.id, agentId: agent.id, title, goal: 'Go.' });
+  assert.equal(make('t'.repeat(80)).title.length, 80);
+  assert.throws(() => make('t'.repeat(81)), /Enter a task name \(1–80 characters\)/);
+  assert.throws(() => make('two\nlines'), /Enter a task name/);
+  assert.throws(() => h.createProject({ name: 'p'.repeat(61) }), /Enter a project name \(1–60 characters\)/, 'and a project keeps its own limit');
+  assert.equal(h.createProject({ name: 'p'.repeat(60) }).name.length, 60);
+  const w = wf(h, project, [{ id: 'a', kind: 'agent', title: 'S'.repeat(40), agentId: agent.id, goal: 'Go.' }], { name: 'W'.repeat(40) });
+  const run = h.automation.start(w.id);
+  const made = h.tasks().find((x) => x.title.startsWith('W'.repeat(40)));
+  assert.ok(made, JSON.stringify(h.automation.run(run.id ?? run)).slice(0, 400));
+  assert.equal(made.title, 'W'.repeat(40) + ' · ' + 'S'.repeat(36) + '…');
+});

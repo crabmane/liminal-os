@@ -332,3 +332,17 @@ test('the command line labels a memory, keeps retention rules and asks for a sum
   assert.match((await cli('memory', 'unretain', id)).text, /Rule removed\. Nothing was deleted\./);
   assert.match((await cli('memory', 'retention')).text, /No retention rules/);
 });
+
+test('a summary can be asked for whatever the project is called: the task\'s name is cut inside the project\'s, and fits', (t) => {
+  const { h } = world(t);
+  const ada = h.createAgent({ name: 'Ada', profession: 'Engineer', provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  // A short name is whole; a long one, also one of characters that count double, is cut at a whole character.
+  for (const [name, title] of [['Quay', /\(Quay\)$/], ['N'.repeat(60), /\(N+…\)$/], ['\u{1F6A2}'.repeat(30), /\((?:\u{1F6A2})+…\)$/u]]) {
+    const project = h.createProject({ name });
+    h.memory.create({ scope: 'project', ownerId: project.id, title: 'Tides', body: 'Low tide is at six.' });
+    const { task } = h.memory.summarize({ agentId: ada.id, projectId: project.id, scope: 'project' });
+    assert.ok(task.title.length <= 80, `${task.title.length}: ${task.title}`);
+    assert.match(task.title, title);
+    assert.match(task.title, /^Summary of /);
+  }
+});

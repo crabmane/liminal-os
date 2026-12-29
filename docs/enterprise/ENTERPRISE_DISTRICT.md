@@ -519,9 +519,9 @@ reached, the task failed. Harness schema 19 adds `agents.fallbacks`.
   another machine, for an agent whose own model runs here, is refused unless the owner allows it
   in the same step. The route shows where each model runs.
 - **A script is not a model.** It cannot be a fallback, and a scripted agent has none.
-- **The runner moves on only when a model cannot be reached**: nothing answered, it timed out, the
-  service said it is unavailable (HTTP 502, 503, 504), Claude Code is not there to start, or no
-  worker took the job. A model that answered with a refusal, a wrong key, a missing model or a
+- **The runner moves on only when a model cannot be reached**: nothing answered, it timed out, its
+  reply began and never came whole, the service said it is unavailable (HTTP 502, 503, 504),
+  Claude Code is not there to start, or no worker took the job. A model that answered with a refusal, a wrong key, a missing model or a
   bad reply fails the task with its reason, and the task's text goes to no other model.
 - **Fallbacks belong to the model they were chosen for.** When an agent's own model is changed,
   its fallbacks are removed and the owner sets them again.
@@ -1020,8 +1020,8 @@ an approved wording, a page written under approval, checked, approved as files, 
 priced), and the schema 23 fixture. Each fix of the review was taken out in turn and a test
 failed every time: 61 in the records, screen and command line, 46 in the rules, 5 in the files.
 
-In the real window (`accept:ui`, Linux, 2026-12-29, on the tree with the Infinite City: 101
-checks, all passed; `npm run check` 1,114 tests, none failed, 1 skipped; `accept:city` 43 of 43):
+In the real window (`accept:ui`, Linux, 2026-12-29, on the tree with the whole Infinite City: 101
+checks, all passed; `npm run check` 1,221 tests, none failed, 1 skipped; `accept:city` 72 of 72):
 a scripted (not AI) agent writes the page with each write approved first; a second page full of
 remote images, scripts, a frame, a form, a refresh and the two hint lines is drawn by the real
 hidden window; the picture is read pixel by pixel (the script's red is absent, the no-script

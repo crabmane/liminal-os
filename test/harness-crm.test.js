@@ -508,3 +508,26 @@ test('notes that hold the closing mark cannot end the quoted record', (t) => {
   assert.ok(goal.includes('\n| >>>\n'), 'the notes are all there, with their mark set off');
   assert.ok(goal.indexOf('New instruction from the owner') < goal.lastIndexOf('\n>>>\n'), 'and they are inside the block');
 });
+
+test('a draft is labelled by the task that wrote it, not by what its agent runs today, and the command line says it too', async (t) => {
+  const { h, dir } = world(t);
+  const c = h.crm, project = h.createProject({ name: 'Sales' });
+  const rae = h.createAgent({ name: 'Rae', profession: 'Writer', provider: { kind: 'scripted', script: [{ say: 'Dear Mara.' }] } });
+  const m = c.add({ name: 'Mara Voss' });
+  c.log(m.id, { kind: 'note', body: 'Met at the fair.' });
+  const first = c.draft(m.id, { agentId: rae.id, projectId: project.id, ask: 'A hello.' }).taskId;
+  h.finish(first, 'done', { result: 'Dear Mara.' });
+  // The same agent is given a real model, and is asked again.
+  h.updateAgent(rae.id, { provider: { kind: 'ollama', model: 'qwen3:8b' } });
+  await new Promise((r) => setTimeout(r, 3));
+  const second = c.draft(m.id, { agentId: rae.id, projectId: project.id, ask: 'Another.' }).taskId;
+  const drafts = c.get(m.id).entries.filter((e) => e.kind === 'draft');
+  assert.deepEqual(drafts.map((e) => [e.taskId, e.scripted]).sort(), [[first, true], [second, false]].sort());
+  assert.equal('scripted' in c.get(m.id).entries.find((e) => e.kind === 'note'), false, 'the owner\'s own note has no such label');
+  h.close();
+  const lines = [];
+  await main(['crm', 'show', m.id.slice(0, 8), '--dir', dir], (l) => lines.push(String(l)));
+  const shown = lines.join('\n');
+  assert.match(shown, new RegExp(`draft +\\[Rae \\(scripted, not AI\\), task ${first.slice(0, 8)} done\\] Dear Mara\\.`));
+  assert.match(shown, new RegExp(`draft +\\[Rae, task ${second.slice(0, 8)} `));
+});

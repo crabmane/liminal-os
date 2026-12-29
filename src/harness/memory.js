@@ -28,6 +28,7 @@ const DAY = 86400000;
 const STALE = 'This rule changed since you opened it. Reload and try again.';
 const SUMMARY = Object.freeze({ memories: 40, chars: 600 });
 const TITLE_MAX = 120;
+const TASK_TITLE = 80; // the most a task's name holds
 const BODY_MAX = 8000;
 const MAX_MEMORIES = 10000;
 const INGEST_MAX = 1024 * 1024;
@@ -340,7 +341,11 @@ class Memory {
     const hits = this.h.all(`SELECT * FROM memories WHERE scope=? AND owner_id IS ? AND kind<>'summary' ORDER BY updated_at DESC, n DESC LIMIT ${SUMMARY.memories}`, input.scope, ownerId).map(r => this.map(r));
     if (!hits.length) throw Error('That layer holds nothing to summarize.');
     const name = this.ownerName(input.scope, ownerId);
-    const title = `Summary of ${LAYER[input.scope]}${name ? ` (${name})` : ''}`.slice(0, TITLE_MAX);
+    // The title names a task first: a long owner's name is cut inside its brackets, never the words around it.
+    const of = `Summary of ${LAYER[input.scope]}`, room = TASK_TITLE - of.length - ' ()'.length;
+    let owner = name ?? '';
+    if (owner.length > room) { const kept = Array.from(owner); while (kept.join('').length >= room) kept.pop(); owner = kept.join('').trimEnd() + '…'; }
+    const title = owner ? `${of} (${owner})` : of;
     const goal = `Write a summary of the ${hits.length} ${hits.length === 1 ? 'memory' : 'memories'} you are given below, for later readers: what is known, what was decided and what is still open. Keep names, dates and figures exact. Use only what is quoted; where the memories disagree, say so. Your report is the summary.`;
     return this.h.events.transaction(() => {
       const t = this.h.createTask({ projectId: project.id, agentId: agent.id, title, goal });

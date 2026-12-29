@@ -3,6 +3,7 @@
 // module scope because every action re-renders the panel.
 const LAYERS={colony:'Colony',agent:'Agent',department:'Department',project:'Project'};
 const PAGE=20;
+const SCRIPTED=' (scripted, not AI)';
 const KINDS={note:'Note',preference:'Preference',decision:'Decision',outcome:'Outcome',correction:'Correction',summary:'Summary'};
 const SOURCE={task:'Task reports',agent:'Agents’ own notes',user:'Notes you wrote',import:'Imported memories'};
 const mem={layer:'',owner:'',kind:'',q:'',page:0,open:null,edit:null,confirm:null,expire:false,
@@ -168,7 +169,7 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     if(!owners.project.some(([id])=>id===x.projectId))x.projectId=owners.project[0]?.[0]??'';
     s.append(node('h3','Ask for a summary'),text('One agent is handed up to 40 of the newest memories of a layer it may read, as quoted data, and writes a report. The report is filed in the project as a summary, and what the agent was handed is recorded. With a scripted (not AI) agent the report is the script’s.',true));
     if(!owners.agent.length||!owners.project.length){s.append(text('Needs an agent and a project.',true));return s;}
-    s.append(row(pick('Summary by',owners.agent,x.agentId,(v)=>{x.agentId=v;}),pick('Summary filed in',owners.project,x.projectId,(v)=>{x.projectId=v;}),
+    s.append(row(pick('Summary by',state.agents.map((a)=>[a.id,a.name+(a.scripted?SCRIPTED:'')]),x.agentId,(v)=>{x.agentId=v;}),pick('Summary filed in',owners.project,x.projectId,(v)=>{x.projectId=v;}),
       pick('Summary of',[['project','That project’s memory'],['colony','Colony knowledge'],['department','The agent’s department memory'],['agent','The agent’s own notes']],x.scope,(v)=>{x.scope=v;}),
       button('Ask for a summary',()=>act(async()=>{const r=await call('harnessMemorySummarize',{agentId:x.agentId,projectId:x.projectId,scope:x.scope});say('Asked for “'+r.title+'” from '+r.count+' memor'+(r.count===1?'y':'ies')+'. The report is filed when the task is done.');}))));
     return s;

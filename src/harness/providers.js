@@ -128,17 +128,20 @@ async function postJSON(url, body, { headers = {}, signal, timeoutMs, name, priv
   }
   const reader = res.body?.getReader();
   const chunks = []; let size = 0;
-  try {
-    for (;;) {
-      const { done, value } = reader ? await reader.read() : { done: true };
-      if (done) break;
-      size += value.length;
-      if (size > MAX_RESPONSE) { await reader.cancel(); throw Error(`${name}'s reply was larger than ${MAX_RESPONSE / 1024} KB.`); }
-      chunks.push(value);
+  for (;;) {
+    let part;
+    try { part = reader ? await reader.read() : { done: true }; }
+    catch (e) {
+      if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
+      // The address answered and the reply never came whole: no model's answer was had, so this is
+      // a model that is away, like one that never answered at all.
+      if (e?.name === 'TimeoutError') throw unreachable(`${name} began to answer and did not finish within ${Math.round(timeoutMs / 1000)} s.`);
+      throw unreachable(`${name} closed the connection before its reply was complete.`);
     }
-  } catch (e) {
-    if (signal?.aborted) throw Object.assign(Error('Stopped.'), { aborted: true });
-    throw e;
+    if (part.done) break;
+    size += part.value.length;
+    if (size > MAX_RESPONSE) { try { await reader.cancel(); } catch {} throw Error(`${name}'s reply was larger than ${MAX_RESPONSE / 1024} KB.`); }
+    chunks.push(part.value);
   }
   const text = Buffer.concat(chunks).toString('utf8');
   let json = null;
