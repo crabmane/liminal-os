@@ -2,7 +2,7 @@
 
 <!-- Made by scripts/infinity-manifest.js from MANIFEST.json. Do not edit by hand. -->
 
-Updated 2026-12-29. **45.1%** of the 289 features the directive asks for, and 43.6% with the 21 optional experiments counted.
+Updated 2026-12-29. **45.4%** of the 289 features the directive asks for, and 43.9% with the 21 optional experiments counted.
 
 A feature counts by its value, and inside it each acceptance criterion counts by its weight. A criterion is met only with a named proof. The number does not count pull requests or lines.
 
@@ -12,7 +12,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 
 | Area | Done | implemented | partial | missing | experimental | blocked | deprecated |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2. Universal Command Center | 38% | 3 | 5 | 7 |  |  |  |
+| 2. Universal Command Center | 43% | 4 | 5 | 6 |  |  |  |
 | 3. Adaptive local AI | 47% | 3 | 12 | 3 |  |  |  |
 | 4. Agent civilization | 63% | 6 | 9 |  |  |  |  |
 | 5. Memory palace and knowledge graph | 39% | 3 | 6 | 5 |  |  |  |
@@ -38,7 +38,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 | Phase | Features | Done |
 | --- | ---: | ---: |
 | 2. Security, reliability, backups and performance | 54 | 43% |
-| 3. Command center, AI runtime and knowledge graph | 47 | 42% |
+| 3. Command center, AI runtime and knowledge graph | 47 | 44% |
 | 4. Agents, automation and distributed computing | 62 | 46% |
 | 5. Personal cloud, creative studio and integrations | 44 | 12% |
 | 6. Worlds, graphics, accessibility and customization | 65 | 61% |
@@ -64,7 +64,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 | Universal file search | partial | 25% | source tests | Agents can search text lines inside one project folder; the person has no file search screen. | A user search by file name and content across folders they choose. |  |
 | Semantic document search | partial | 25% | source tests | Imported documents are stored as memories and searched by keyword (SQLite FTS5) only. | Search by meaning; there is no embedding or vector index. |  |
 | Clipboard history | missing | 0% | nothing yet | Nothing reads or keeps the clipboard. | An opt-in history with recall and clear. |  |
-| Calculator and unit conversions | missing | 0% | nothing yet | There is no calculator or converter. | Arithmetic and unit conversion from the command box. |  |
+| Calculator and unit conversions | implemented | 100% | source tests | Station Finder previews bounded local arithmetic and compatible length, mass, temperature and data conversions; explicit = prefix never navigates. | nothing |  |
 | System controls | missing | 0% | nothing yet | Only the app's own display and sound can be changed. | Volume, brightness, power or similar controls of the computer. |  |
 | Agent management | implemented | 100% | source tests | Command Mode adds and edits agents, queues and cancels tasks, and approves or denies writes. | nothing |  |
 | Workflow execution | implemented | 100% | source tests | The Automation Plant runs saved workflows now or on a schedule and shows each run's recorded state. | nothing |  |

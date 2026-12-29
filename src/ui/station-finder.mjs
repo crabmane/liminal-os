@@ -1,3 +1,4 @@
+import { commandCalculation } from './calculator.mjs';
 import { GENRES } from './dream-radio.mjs';
 // Navigation only. IDs and destinations come from the same catalogs as the
 // desktop, map and roster. A query never becomes an action or an IPC argument.
@@ -62,11 +63,15 @@ export function stationFinder({ node, snapshot, navigate }) {
   const dialog = get('dialog'), input = get('query'), list = get('results');
   const route = get('route'), preview = get('preview'), clear = get('clear');
   let recent = [], entries = [], results = [], index = 0, origin;
+  let calculated = false;
   function reset() {
     if (dialog.open) dialog.close();
     entries = results = [];
+    calculated = false;
     origin = null;
     list.replaceChildren();
+    route.hidden = true;
+    input.removeAttribute('aria-invalid');
     input.value = preview.textContent = '';
     input.removeAttribute('aria-activedescendant');
   }
@@ -104,6 +109,21 @@ export function stationFinder({ node, snapshot, navigate }) {
     navigate(fresh, trip);
   }
   function draw(keep) {
+    const calculation = commandCalculation(input.value);
+    calculated = calculation !== null;
+    input.removeAttribute('aria-invalid');
+    if (calculated) {
+      results = [];
+      index = 0;
+      route.hidden = true;
+      clear.hidden = !recent.length;
+      list.replaceChildren();
+      input.removeAttribute('aria-activedescendant');
+      if (!calculation.ok) input.setAttribute('aria-invalid', 'true');
+      get('count').textContent = 'Local calculator';
+      preview.textContent = calculation.text;
+      return;
+    }
     results = matches(entries, input.value, recent);
     clear.hidden = !recent.length;
     get('count').textContent = results.length + (results.length === 1 ? ' match' : ' matches');
@@ -135,7 +155,7 @@ export function stationFinder({ node, snapshot, navigate }) {
   input.addEventListener('input', () => draw());
   input.addEventListener('keydown', e => {
     if (e.isComposing || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    if (e.key === 'Enter') { e.preventDefault(); choose(results[index]); }
+    if (e.key === 'Enter') { e.preventDefault(); if (!calculated) choose(results[index]); }
     else if (results.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       select((index + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
