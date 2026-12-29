@@ -225,13 +225,16 @@ test('the command line keeps a campaign: pieces, review, approval, the record of
 // desk does when the piece, or the request, changes under it.
 
 // A world with two agents whose stand-in model says what the test tells it to (`say.text`).
+// `say.act(goal, turn)` gives the tool calls of one answer, and `say.tools` is what was offered last.
 function desk(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-campaigns-'));
   removeLater(dir);
-  const h = new Harness(dir), sent = [], say = { text: 'A draft.' };
+  const h = new Harness(dir), sent = [], say = { text: 'A draft.', act: () => [], tools: [] };
   const r = new Runner(h, { chat: async (config, request) => {
     sent.push(request.messages.map((m) => String(m.content)).join('\n---\n'));
-    return { text: say.text, toolCalls: [], model: 'm', usage: { input: 10, output: 5, estimated: false } };
+    const goal = String(request.messages.find((x) => x.role === 'user').content), turn = request.messages.filter((x) => x.role === 'assistant').length;
+    if (goal.startsWith('Write ')) say.tools = (request.tools || []).map((d) => d.function.name);
+    return { text: say.text, toolCalls: say.act(goal, turn), model: 'm', usage: { input: 10, output: 5, estimated: false } };
   } });
   t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
   const project = h.createProject({ name: 'Launch' });
@@ -287,6 +290,33 @@ test('a draft\'s report is kept beside the piece and nowhere else: not in projec
   // The event that recorded the request still names the task once the piece is gone.
   assert.deepEqual(c.remove(camp.id, c.get(camp.id).revision), { removed: true, cancelled: 0 });
   assert.deepEqual([asked.taskId, sub.id, late.id, again.taskId].map((id) => c.holds(id)?.taskId), [asked.taskId, asked.taskId, asked.taskId, again.taskId]);
+});
+
+test('the event log repeats nothing of a piece or of its draft, and the draft\'s task is not offered the memory tool', async (t) => {
+  const { h, r, say, project, ada, memories } = desk(t), c = h.campaigns;
+  h.autonomy.set(ada.id, 5, h.autonomy.of(ada.id).revision);
+  say.text = 'SECRET charts at half price.';
+  say.act = (goal, turn) => (goal.startsWith('Look at') ? [] : [
+    [{ id: 'c1', name: 'delegate', arguments: { agent: 'Bob', title: 'Check SECRET charts', goal: 'Look at the SECRET charts.' } }],
+    [{ id: 'c2', name: 'remember', arguments: { scope: 'project', title: 'SECRET', body: 'SECRET charts at half price.' } }],
+    [{ id: 'c3', name: 'write_file', arguments: { path: 'SECRET.md', content: 'SECRET charts at half price.' } }]][turn] || []);
+  const camp = c.create({ projectId: project.id, name: 'SECRET campaign', goal: 'SECRET goal' });
+  const p = c.addPiece(camp.id, { kind: 'email', title: 'SECRET charts are here' }), asked = c.askDraft(p.id, { agentId: ada.id, ask: 'SECRET ask' }, p.revision);
+  assert.equal(h.task(asked.taskId).title, 'Campaign Desk: a draft of an e-mail', 'a task\'s title is in the event log, so it names only the kind of piece');
+  r.start();
+  await until(() => h.approvals().length === 1);
+  assert.match(h.approvals()[0].summary, /SECRET\.md/, 'the owner decides on the whole request');
+  h.decide(h.approvals()[0].id, 'approved');
+  await until(() => h.task(asked.taskId).status === 'done');
+  const log = h.events.list({ limit: 1000 }).sort((a, b) => a.id - b.id), of = (type) => log.filter((e) => e.type === type).map((e) => e.data);
+  assert.deepEqual(log.filter((e) => /SECRET/.test(JSON.stringify(e.data))).map((e) => e.type), []);
+  assert.deepEqual(of('task.created').map((d) => d.title), ['Campaign Desk: a draft of an e-mail', 'Sub-task of draft ' + asked.taskId.slice(0, 8)]);
+  assert.deepEqual(of('step.tool').map((d) => [d.tool, d.outcome]), [['delegate', 'ok'], ['remember', 'refused'], ['write_file', 'ok']]);
+  assert.deepEqual(of('approval.requested').map((d) => d.summary), ['write file in a task that writes a draft for you. Read the request in the Approval Office.']);
+  assert.deepEqual([say.tools.includes('write_file'), say.tools.includes('remember'), memories()], [true, false, []]);
+  r.close();
+  assert.deepEqual(['post', 'email', 'article', 'ad', 'page', 'other'].map((kind) => { const q = c.addPiece(camp.id, { kind, title: 'x' }); return h.task(c.askDraft(q.id, { agentId: ada.id, ask: '' }, q.revision).taskId).title; }),
+    ['a post', 'an e-mail', 'an article', 'an advertisement', 'a page', 'a piece'].map((x) => 'Campaign Desk: a draft of ' + x));
 });
 
 test('the goal handed to a draft task fits a task\'s goal: the owner\'s request, the title and the closing lines are whole, and the quoted parts give way', (t) => {
@@ -387,6 +417,29 @@ test('asking again keeps the proposal that waits until the new task ends with a 
   h.finish(ask(bob), 'done', { result: 'Second draft.' });
   assert.deepEqual(see(), ['Second draft.', 'Bob', 'done'], 'a new report takes its place');
   assert.deepEqual(events('campaign.proposal').map((e) => e.data.state), ['asked', 'ready', 'asked', 'ended', 'asked', 'ended', 'asked', 'ended', 'asked', 'ready']);
+});
+
+test('a waiting proposal is labelled by the task that wrote it, whatever its agent runs today and however a later request ended', (t) => {
+  const { h, project } = desk(t), c = h.campaigns, camp = c.create({ projectId: project.id, name: 'Spring charts' });
+  const MODEL = { kind: 'ollama', model: 'qwen3:8b' }, SCRIPT = { kind: 'scripted', script: [{ say: 'x' }] };
+  const label = (id) => { const g = c.pieceMap(c.piece(id)), l = c.get(camp.id).list.find((y) => y.id === id); assert.deepEqual([l.proposalBy, l.proposalScripted], [g.proposalBy, g.proposalScripted]); return [g.proposal, g.proposalBy, g.proposalScripted]; };
+  const ends = { open: () => {}, cancelled: (id) => h.cancelTask(id), failed: (id) => h.finish(id, 'failed', { error: 'The model stopped.' }), 'ended without a report': (id) => h.finish(id, 'done', { result: ' \n ' }) };
+  for (const [first, second, scripted] of [[SCRIPT, MODEL, true], [MODEL, SCRIPT, false]]) for (const [how, end] of Object.entries(ends)) {
+    const sid = h.createAgent({ name: `Sid ${scripted} ${how}`, provider: first }), p = c.addPiece(camp.id, { kind: 'post', title: `${scripted} ${how}` });
+    h.finish(c.askDraft(p.id, { agentId: sid.id, ask: '' }, p.revision).taskId, 'done', { result: 'The charts are in.' });
+    h.updateAgent(sid.id, { provider: second });
+    const again = c.askDraft(p.id, { agentId: sid.id, ask: '' }, c.piece(p.id).revision);
+    end(again.taskId);
+    assert.deepEqual(label(p.id), ['The charts are in.', sid.name, scripted], `${scripted ? 'a script wrote it' : 'a model wrote it'}, and the second request is ${how}`);
+    if (how === 'open') assert.deepEqual([again.writingBy, again.writingScripted], [sid.name, !scripted], 'who is writing now is said apart');
+  }
+  // A record that does not say who wrote it: no name, and never a model's work.
+  const eve = h.createAgent({ name: 'Eve', provider: MODEL }), p = c.addPiece(camp.id, { kind: 'post', title: 'Unknown' });
+  const asked = c.askDraft(p.id, { agentId: eve.id, ask: '' }, p.revision);
+  h.finish(asked.taskId, 'done', { result: 'The charts are in.' });
+  assert.deepEqual(label(p.id), ['The charts are in.', 'Eve', false]);
+  h.run("DELETE FROM events WHERE type='campaign.proposal' AND task_id=?", asked.taskId);
+  assert.deepEqual(label(p.id), ['The charts are in.', null, true]);
 });
 
 test('removing a piece or a campaign cancels the draft being written for it, in the same change, and says how many tasks that stopped', (t) => {

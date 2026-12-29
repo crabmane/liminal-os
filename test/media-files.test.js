@@ -66,7 +66,7 @@ function watch(t, { onRead = () => {}, onOpen = () => {}, flags = (f) => f } = {
 }
 
 test('the lists the rest of the studio builds on', () => {
-  assert.deepEqual(Object.keys(media).sort(), ['LIMITS', 'MEDIA_KINDS', 'TYPES', 'bringIn', 'inspect', 'list', 'parseSubtitles', 'sniff']);
+  assert.deepEqual(Object.keys(media).sort(), ['LIMITS', 'MEDIA_KINDS', 'TYPES', 'bringIn', 'inspect', 'list', 'parseSubtitles', 'sniff', 'stopBringIns']);
   assert.deepEqual(Object.keys(media.TYPES), ['png', 'jpeg', 'gif', 'webp', 'svg', 'mp4', 'webm', 'mp3', 'wav']);
   assert.deepEqual({ ...media.TYPES.jpeg }, { kind: 'image', label: 'JPEG', ext: ['jpg', 'jpeg', 'jfif'] });
   assert.deepEqual({ ...media.MEDIA_KINDS }, { image: 'image', thumbnail: 'image', video: 'video', audio: 'audio' });
@@ -131,11 +131,40 @@ test('a file of the workspace is read, typed and hashed', async () => {
   assert.deepEqual({ ...await media.inspect(ws, 'notes.txt'), mtimeMs: 0 }, { rel: 'notes.txt', sha256: sha('words'), bytes: 5, type: null, mtimeMs: 0 });
 });
 
+test('other sound behind an ID3 tag is named and not taken for an MP3', async () => {
+  // A tag of `n` bytes, as some programs also put in front of AAC and FLAC. With bit 4 of the flags the tag has a footer of ten more.
+  const id3 = (n, rest, footer = false) => cat('ID3', Buffer.from([4, 0, footer ? 0x10 : 0, 0, n >> 14, n >> 7 & 127, n & 127]), Buffer.alloc(n + (footer ? 10 : 0)), rest);
+  const aac = cat(hex('fff150800d7ffc'), Buffer.alloc(200));
+  for (const [body, saw] of [[aac, 'an AAC sound file'], ['fLaC', 'a FLAC sound file'], ['OggS', 'an Ogg file']]) {
+    for (const head of [id3(35, body), id3(300, body), id3(35, body, true)]) assert.deepEqual(media.sniff(head), { type: null, saw });
+  }
+  const ws = workspace({ 'song.mp3': id3(35, aac), 'real.mp3': id3(35, MP3) });
+  await refused(media.inspect(ws, 'song.mp3', { kind: 'audio' }), 'song.mp3 is an AAC sound file, and an audio production takes MP3 or WAV.', ws);
+  assert.deepEqual(media.list(ws, { kind: 'audio' }).files.map((f) => f.rel), ['real.mp3']);
+  // Anything else behind the tag, and a tag that is longer than what is read, stays an MP3.
+  for (const head of [id3(35, MP3), id3(35, Buffer.alloc(300)), id3(35, ''), id3(17269, aac).subarray(0, 4096), id3(4086, aac).subarray(0, 4096)]) assert.deepEqual(media.sniff(head), { type: 'mp3' });
+});
+
+test('an SVG with a namespace prefix is refused as what it is', async () => {
+  const words = 'an SVG whose elements carry a namespace prefix, which this app does not take', ns = 'http://www.w3.org/2000/svg';
+  const et = `<ns0:svg xmlns:ns0="${ns}" width="8" height="8"><ns0:circle r="4" /></ns0:svg>`;
+  for (const head of [et, `<?xml version='1.0' encoding='utf-8'?>\n${et}`, `<svg:svg width="${'8'.repeat(200)}" xmlns="http://example.com/" xmlns:svg = '${ns}'>`]) assert.deepEqual(media.sniff(Buffer.from(head)), { type: null, saw: words });
+  // A prefix that is not bound to SVG in that same tag makes it no SVG.
+  for (const head of ['<svg:svg/>', '<a:svg xmlns:a="http://example.com/">', `<a:svg xmlns:b="${ns}">`, `<a:svg><b xmlns:a="${ns}"/>`]) {
+    assert.deepEqual(media.sniff(Buffer.from(head)), { type: null, saw: 'plain text' });
+    assert.deepEqual(media.sniff(Buffer.from('<?xml version="1.0"?>' + head)), { type: null, saw: 'an XML file' });
+  }
+  const ws = workspace({ 'et.svg': et });
+  await refused(media.inspect(ws, 'et.svg', { kind: 'image' }), `et.svg is ${words}. Save it as plain SVG, then try again.`, ws);
+  await refused(media.inspect(ws, 'et.svg', { kind: 'audio' }), `et.svg is ${words}, and an audio production takes MP3 or WAV.`, ws);
+});
+
 test('a type that does not fit the production is refused with what the bytes are', async () => {
-  const ws = workspace({ 'clip.mp4': MP4, 'page.png': HTML, 'words.mp3': 'just words', 'movie.png': MP4, 'photo.jpg': ftyp('heic'), 'a.webm': ebml('matroska'), 'song.wav': MP3, 'pic.svg': SVG });
+  const ws = workspace({ 'clip.mp4': MP4, 'page.png': HTML, 'words.mp3': 'just words', 'movie.png': MP4, 'photo.jpg': ftyp('heic'), 'a.webm': ebml('matroska'), 'song.wav': MP3, 'pic.svg': SVG, 'voice.webm': WEBM });
   const images = 'PNG, JPEG, GIF, WebP or SVG.';
-  await refused(media.inspect(ws, 'clip.mp4', { kind: 'image' }), `clip.mp4 is an MP4 video, and an image production takes ${images}`, ws);
-  await refused(media.inspect(ws, 'movie.png', { kind: 'thumbnail' }), `movie.png is an MP4 video, and a thumbnail production takes ${images}`, ws);
+  await refused(media.inspect(ws, 'clip.mp4', { kind: 'image' }), `clip.mp4 is an MP4 file, and this app takes MP4 as video. An image production takes ${images}`, ws);
+  await refused(media.inspect(ws, 'movie.png', { kind: 'thumbnail' }), `movie.png is an MP4 file, and this app takes MP4 as video. A thumbnail production takes ${images}`, ws);
+  await refused(media.inspect(ws, 'voice.webm', { kind: 'audio' }), 'voice.webm is a WebM file, and this app takes WebM as video. An audio production takes MP3 or WAV.', ws);
   await refused(media.inspect(ws, 'page.png', { kind: 'image' }), `page.png is an HTML page, and an image production takes ${images}`, ws);
   await refused(media.inspect(ws, 'photo.jpg', { kind: 'image' }), `photo.jpg is a HEIC image, and an image production takes ${images}`, ws);
   await refused(media.inspect(ws, 'words.mp3', { kind: 'audio' }), 'words.mp3 is plain text, and an audio production takes MP3 or WAV.', ws);
@@ -205,7 +234,7 @@ test('a named pipe is refused and does not hang', { skip: !POSIX }, async () => 
     clearTimeout(timer);
     fs.closeSync(fs.openSync(pipe, fs.constants.O_RDWR | fs.constants.O_NONBLOCK)); // lets a reader that did wait go
   }
-  assert.deepEqual(media.list(ws), { files: [], more: false });
+  assert.deepEqual(media.list(ws), { files: [], more: false, leftOut: 0, tooLarge: 0 });
 });
 
 test('a file that changes while it is read gives no hash', async (t) => {
@@ -353,6 +382,26 @@ test('a file swapped for a link or a pipe after it was seen is not followed, not
   }
 });
 
+test('files the file tools refuse by name are counted, and only those that fit', { skip: !POSIX }, () => {
+  const ws = workspace({ 'a.png': PNG, 'Ready?.png': PNG, 'Scene 1: intro.png': PNG, 'back\\slash.png': PNG, 'What?.txt': 'words', 'Why?.mp3': MP3,
+    'Act 1: shots/one.png': PNG, 'Act 1: shots/deeper/two.png': PNG, 'Act 1: shots/three.txt': 'words', '.git/x.png': PNG, 'Act 1: shots/.GIT/y.png': PNG, 'Git: how to.png': PNG });
+  fs.symlinkSync(path.join(ws, 'a.png'), path.join(ws, 'Link?.png'));
+  fs.writeFileSync(path.join(ws, '.bring-in-00000000-0000-4000-8000-000000000000.part'), PNG);
+  const got = media.list(ws, { kind: 'image' });
+  assert.deepEqual([got.files.map((f) => f.rel), got.leftOut, got.tooLarge, got.more], [['a.png'], 6, 0, false]);
+  assert.equal(media.list(ws, { kind: 'audio' }).leftOut, 1);
+  assert.equal(media.list(ws, { kind: 'video' }).leftOut, 0);
+});
+
+test('a file over the size limit is not offered, and is counted', async () => {
+  const ws = workspace({ 'small.mp4': MP4, 'large.mp4': cat(MP4, Buffer.alloc(100)), 'large.png': cat(PNG, Buffer.alloc(4000)) }), limits = { bytes: MP4.length };
+  const got = media.list(ws, { kind: 'video', limits });
+  assert.deepEqual([got.files.map((f) => f.rel), got.tooLarge, got.leftOut, got.more], [['small.mp4'], 1, 0, false]);
+  assert.equal((await media.inspect(ws, 'small.mp4', { kind: 'video', limits })).bytes, MP4.length, 'what is listed is taken');
+  await refused(media.inspect(ws, 'large.mp4', { kind: 'video', limits }), /is the most a media file may be/);
+  assert.equal(media.list(ws, { kind: 'video' }).files.length, 2);
+});
+
 test('links are not listed and not followed', { skip: !POSIX }, () => {
   const ws = workspace({ 'in/a.png': PNG, 'secret/s.png': PNG });
   fs.symlinkSync(path.join(ws, 'secret', 's.png'), path.join(ws, 'in', 'l.png'));
@@ -423,12 +472,88 @@ test('nothing is overwritten: a taken name gets a number', async (t) => {
   assert.equal(fs.readFileSync(path.join(ws, 'media', 'a.png'), 'utf8'), 'mine');
 
   // A file turns up under the free name at the last moment, when the copy is complete.
-  const seen = watch(t, { onOpen: (file, how) => { if (how === 'wx' && file.endsWith('late.png')) fs.writeFileSync(file, 'just in time'); } });
+  const open = fs.openSync;
+  let turned = 0;
+  t.mock.method(fs, 'openSync', (file, how, ...rest) => { if (how === 'wx' && String(file).endsWith('late.png') && !turned++) fs.writeFileSync(file, 'just in time'); return open.call(fs, file, how, ...rest); });
   fs.renameSync(src, path.join(from, 'late.png'));
   assert.equal((await media.bringIn(path.join(from, 'late.png'), ws)).rel, 'media/late-2.png');
   assert.equal(fs.readFileSync(path.join(ws, 'media', 'late.png'), 'utf8'), 'just in time');
-  assert.ok(seen.opened.length);
+  assert.equal(turned, 1);
   assert.equal(parts(ws).some((f) => f.endsWith('.part')), false);
+});
+
+test('nothing can be written under the name between its claim and the copy', async () => {
+  const from = workspace({ 'logo.png': PNG }), ws = workspace();
+  const to = path.join(ws, 'media', 'logo.png');
+  for (let round = 0; round < 25; round++) {
+    // Another part of the app, in the moments in which this one waits for something.
+    let done = false, empty = 0;
+    const look = () => { if (done) return; try { if (!fs.statSync(to).size) { empty++; fs.writeFileSync(to, 'an approved write'); } } catch { /* not there yet */ } setImmediate(look); };
+    look();
+    try { assert.equal((await media.bringIn(path.join(from, 'logo.png'), ws)).rel, 'media/logo.png'); } finally { done = true; }
+    assert.equal(empty, 0, 'the empty file that holds the name was seen, and what was written into it is lost');
+    fs.rmSync(to);
+  }
+});
+
+test('contents that are known already are not kept twice', async (t) => {
+  const from = workspace({ 'copy.png': PNG }), ws = workspace({ 'art/logo.png': PNG }), src = path.join(from, 'copy.png');
+  const is = { sha256: sha(PNG), bytes: PNG.length, type: 'png' }, asked = [];
+  const got = await media.bringIn(src, ws, { kind: 'image', known: async (hash) => { asked.push([hash, parts(ws).length, parts(ws)[0].endsWith('.part')]); return { assetId: 'x', version: 3, path: 'art/logo.png' }; } });
+  assert.deepEqual(got, { rel: 'art/logo.png', ...is, already: true });
+  assert.deepEqual(asked, [[sha(PNG), 1, true]], 'asked once, before the copy has a name');
+  assert.deepEqual(parts(ws), []);
+  assert.deepEqual(await media.bringIn(src, ws, { known: async () => null }), { rel: 'media/copy.png', ...is });
+  await t.test('and a question that fails leaves nothing behind', async () => {
+    await assert.rejects(media.bringIn(src, ws, { known: async () => { throw Error('The database is closed.'); } }), { message: 'The database is closed.' });
+    assert.deepEqual(parts(ws), ['copy.png']);
+  });
+});
+
+test('what a crash left of a copy is removed by the next one, and a copy that still runs is not', async (t) => {
+  const id = '00000000-0000-4000-8000-00000000000', left = (n) => `.bring-in-${id}${n}.part`;
+  const from = workspace({ 'a.png': PNG, 'b.png': cat(PNG, Buffer.alloc(600 * 1024)) });
+  const keep = { 'media/x.part': 'mine', ['media/' + left(3) + '.txt']: 'mine', ['media/sub/' + left(4)]: 'mine', [left(5)]: 'mine', ['media/' + left(6) + '/x.txt']: 'a folder' };
+  const ws = workspace({ ['media/' + left(1)]: 'half', ['media/' + left(2)]: 'half', ...keep });
+  assert.equal(media.list(ws).files.length, 0);
+  assert.equal(parts(ws).includes(left(1)), true, 'looking at the files removes nothing: the command line does that too, beside the window');
+  let first = null;
+  watch(t, { onRead: (n, file) => {
+    if (first || !file.endsWith('b.png') || !parts(ws).some((f) => /^\.bring-in-.*\.part$/.test(f) && !f.includes(id))) return; // not before its part file is there
+    first = media.bringIn(path.join(from, 'a.png'), ws);
+  } });
+  const second = await media.bringIn(path.join(from, 'b.png'), ws);
+  assert.deepEqual([second.rel, second.bytes, (await first).rel], ['media/b.png', PNG.length + 600 * 1024, 'media/a.png']);
+  for (const rel of Object.keys(keep)) assert.equal(fs.existsSync(path.join(ws, ...rel.split('/'))), true, rel);
+  assert.deepEqual(parts(ws), [left(3) + '.txt', left(6), 'a.png', 'b.png', 'sub', 'x.part'].sort());
+});
+
+test('nothing is swept through a link', { skip: !POSIX }, async () => {
+  const name = '.bring-in-00000000-0000-4000-8000-000000000001.part', outside = workspace({ [name]: 'not ours', 'x.txt': 'x' }), from = workspace({ 'a.png': PNG });
+  const ws = workspace(), other = workspace({ 'media/y.txt': 'y' });
+  fs.symlinkSync(outside, path.join(ws, 'media'));
+  await refused(media.bringIn(path.join(from, 'a.png'), ws), /is not a real folder/);
+  assert.equal(fs.readFileSync(path.join(outside, name), 'utf8'), 'not ours');
+  fs.symlinkSync(path.join(outside, 'x.txt'), path.join(other, 'media', name));
+  await media.bringIn(path.join(from, 'a.png'), other);
+  assert.equal(fs.lstatSync(path.join(other, 'media', name)).isSymbolicLink(), true);
+});
+
+test('when the app quits, a copy that runs stops and leaves nothing', async (t) => {
+  const from = workspace({ 'a.png': cat(PNG, Buffer.alloc(900 * 1024)) }), ws = workspace(), src = path.join(from, 'a.png');
+  let during = null, after = null;
+  const seen = watch(t, { onRead: (n) => { if (n === 2) { during = parts(ws); media.stopBringIns(); after = parts(ws); } } });
+  await refused(media.bringIn(src, ws), 'Reading a.png was stopped.', from);
+  assert.match(during.join(), /^\.bring-in-[0-9a-f-]{36}\.part$/);
+  assert.deepEqual([after, parts(ws)], [[], []], 'it is gone before the call returns: the app does not wait');
+  assert.equal(seen.reads, 2);
+  // At the very end, when all is copied and only the name is missing.
+  t.mock.restoreAll();
+  await refused(media.bringIn(src, ws, { known: async () => { media.stopBringIns(); return null; } }), 'Bringing in a.png was stopped.', from);
+  assert.deepEqual(parts(ws), []);
+  // Stopping is about the copies of that moment. The next one is not refused for it.
+  media.stopBringIns();
+  assert.equal((await media.bringIn(src, ws)).rel, 'media/a.png');
 });
 
 test('a name that is taken 999 times is refused', async () => {
@@ -443,13 +568,15 @@ test('a name in a sentence is short and cannot turn the line around', { skip: !P
   fs.writeFileSync(path.join(from, 'a\nb\u202egnp.html'), HTML);
   await refused(media.bringIn(path.join(from, 'a\nb\u202egnp.html'), ws, { kind: 'audio' }), 'a?b?gnp.html is an HTML page, and an audio production takes MP3 or WAV.');
   await refused(media.inspect(ws, 'z\u202e' + 'z'.repeat(200)), `z?${'z'.repeat(77)}\u2026 cannot be found.`);
+  // What shows nothing is a “?” too, as on the page: two names that look alike are told apart.
+  await refused(media.inspect(ws, 'a\u200b\u00ad\u061c\u2060\u2800\ufeff.png'), 'a??????.png cannot be found.');
 });
 
 test('a file of the wrong type is refused before anything is written', async () => {
   const from = workspace({ 'page.png': HTML, 'clip.mp4': MP4, 'empty.png': '' }), ws = workspace();
   const at = (name) => path.join(from, name);
   await refused(media.bringIn(at('page.png'), ws, { kind: 'image' }), 'page.png is an HTML page, and an image production takes PNG, JPEG, GIF, WebP or SVG.', from);
-  await refused(media.bringIn(at('clip.mp4'), ws, { kind: 'image' }), 'clip.mp4 is an MP4 video, and an image production takes PNG, JPEG, GIF, WebP or SVG.', from);
+  await refused(media.bringIn(at('clip.mp4'), ws, { kind: 'image' }), 'clip.mp4 is an MP4 file, and this app takes MP4 as video. An image production takes PNG, JPEG, GIF, WebP or SVG.', from);
   await refused(media.bringIn(at('page.png'), ws), 'page.png is an HTML page, and a production takes PNG, JPEG, GIF, WebP, SVG, MP4, WebM, MP3 or WAV.', from);
   await refused(media.bringIn(at('empty.png'), ws), 'empty.png is empty.', from);
   await refused(media.bringIn(at('none.png'), ws), 'none.png cannot be found.', from);
@@ -515,7 +642,7 @@ test('a copy that fails leaves no partial file and no name behind', async (t) =>
   });
   await t.test('the finished copy cannot be given its name', async (t2) => {
     const { from, ws } = make();
-    t2.mock.method(fs.promises, 'rename', async () => { throw full(); });
+    t2.mock.method(fs, 'renameSync', () => { throw full(); });
     await refused(media.bringIn(path.join(from, 'a.png'), ws), written, ws);
     assert.deepEqual(parts(ws), []);
   });
@@ -563,6 +690,19 @@ test('a fault in subtitles is refused with its line', () => {
   for (const text of [undefined, null, 7, Buffer.from(SRT)]) assert.throws(() => media.parseSubtitles(text), { message: 'Give the subtitles as text.' });
 });
 
+test('an arrow in the text of a cue is text in SRT, and is told as what it is in WebVTT', () => {
+  const words = ['Press File --> Export', '-->', 'a --> b --> c', 'At 10:30 --> 11:15', '12 --> 14', '--> 00:00:02,000'];
+  for (const line of words) {
+    assert.deepEqual(media.parseSubtitles(SRT.replace('Second line.', line)), { format: 'srt', cues: 2 }, line);
+    assert.throws(() => media.parseSubtitles(vtt(`00:01.000 --> 00:02.000\n${line}`)), { message: 'Line 4: WebVTT does not allow --> in the text of a cue. Write it in another way, such as ->.' }, line);
+  }
+  assert.throws(() => media.parseSubtitles(vtt('NOTE a --> b')), { message: 'Line 3: WebVTT does not allow --> in a NOTE block. Write it in another way, such as ->.' });
+  // Times under a missing empty line are a cue that would be lost, also when they are not well written.
+  for (const times of ['00:00:05,000 --> 00:00:06,000', '0:00:05.000 --> 0:00:06.000', ' 00:05-->00:06', '00:00:05,000  -->  00:00:06,000 X1:1']) {
+    assert.throws(() => media.parseSubtitles(SRT.replace('Second line.', times)), { message: 'Line 4: there are times inside the text of a cue. Leave an empty line, without even a space in it, before the next cue.' }, times);
+  }
+});
+
 test('subtitles have a limit of characters and of cues', () => {
   const cues = (n) => vtt(Array.from({ length: n }, () => '00:01.000 --> 00:02.000\nx\n').join('\n'));
   assert.equal(media.parseSubtitles(cues(5000)).cues, 5000);
@@ -577,7 +717,8 @@ test('hostile subtitles of the full length are judged in a moment', () => {
   const texts = [fill('', '\n'), fill('', ' '), fill('', '\r'), fill('', '1'), fill('', '1\n'), fill('', '1 ', 'x'), fill('1', ' ', 'x'), fill('1\n00:00:01,000', ' ', 'x'), fill('1\n00:00:01,000 --> 00:00:02,000', ' ', 'x'),
     fill('1\n00:00:01,000 --> 00:00:02,000\n', ' \t', 'x'), fill('1\n00:00:01,000 --> 00:00:02,000\n', '-- >'), fill('', '-->'), fill('1\n', '00:'),
     fill('WEBVTT', ' '), fill('WEBVTT\n', 'a\n'), fill('WEBVTT\n\n', '1'), fill('WEBVTT\n\n', '00:'), fill('WEBVTT\n\n', 'NOTE\n\n'), fill('WEBVTT\n\n00:01.000', '\t', 'x'),
-    fill('WEBVTT\n\n00:01.000 --> 00:02.000', ' ', '\u2028'), fill('WEBVTT\n\n00:01.000 --> 00:02.000 ', 'a:b '), fill('WEBVTT\n\n00:01.000 --> 00:02.000\n', '--')];
+    fill('WEBVTT\n\n00:01.000 --> 00:02.000', ' ', '\u2028'), fill('WEBVTT\n\n00:01.000 --> 00:02.000 ', 'a:b '), fill('WEBVTT\n\n00:01.000 --> 00:02.000\n', '--'),
+    ...['00:', '0', '00:00', '1:1 --', '1:1 -->'].map((x) => fill('1\n00:00:01,000 --> 00:00:02,000\n', x))];
   for (const text of texts) {
     assert.ok(text.length > n - 10 && text.length <= n);
     const from = process.hrtime.bigint();

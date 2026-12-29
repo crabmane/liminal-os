@@ -573,9 +573,11 @@ const api = {
     if(worlds.activeId!==worldId)throw Error('The active world changed. Open the Media Studio and bring the file in again.');
     // Asked again: the dialog may have been open for long, and nothing is copied for a production that moved on.
     if(harness.media.get(id).revision!==revision)throw Error(MEDIA_STALE);
-    const got=await mediaFiles.bringIn(selected.filePaths[0],harness.project(item.projectId).workspace,{kind:item.kind});
+    // Contents that are registered here already keep the place they have: no second copy is made of them.
+    const known=typeof harness.media.standing==='function'?sha=>harness.media.standing(id,sha):undefined;
+    const got=await mediaFiles.bringIn(selected.filePaths[0],harness.project(item.projectId).workspace,{kind:item.kind,known});
     try{return await harness.media.register(id,{path:got.rel},revision);}
-    catch(err){if(!err.code)err.message+=' The copy is in the project as '+got.rel+' and can be registered from the list of its files.';throw err;}
+    catch(err){if(!err.code&&!got.already)err.message+=' The copy is in the project as '+got.rel+' and can be registered from the list of its files.';throw err;}
   },
   harnessPatchExport:async(projectId)=>{
     const {harness}=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});
@@ -748,6 +750,7 @@ app.on('will-quit', (event) => {
   clearInterval(nightTimer);chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();
   for(const id of hub.worlds.keys())seal.forget(stationWorld(id));
   sitePreviewer?.close();
+  mediaFiles.stopBringIns();
   hub.closeAll();
   for(const scope of modules.values()){scope.staff.close();scope.layout.close();scope.eco.close();scope.colony.close();}
   worlds?.close();

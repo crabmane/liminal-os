@@ -7,8 +7,8 @@
 // started with, so editing a workflow never changes a run already under way.
 const { randomUUID } = require('node:crypto');
 const { TERMINAL } = require('./events');
-const { CHECK_NAME, MAX_RUNNING } = require('./devtools');
-const { inside } = require('./tools');
+const { CHECK_NAME, MAX_RUNNING, leftOut } = require('./devtools');
+const { inside, redact } = require('./tools');
 const { Watches } = require('./watch');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
@@ -605,7 +605,7 @@ class Automation {
     } else if (s.kind === 'commit') {
       try {
         const c = h.dev.commit(def.projectId, s.message, { by: 'workflow', author: `${def.name} (workflow)` });
-        this.setStep(r, s, 'done', { output: `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).` });
+        this.setStep(r, s, 'done', { output: `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).${c.tooBig.length ? ` ${redact(leftOut(c.tooBig))}` : ''}` });
       } catch (e) { this.stepFailed(r, s, `Could not commit: ${e.message}`); }
     } else if (s.kind === 'condition') {
       const src = rows.get(s.step);

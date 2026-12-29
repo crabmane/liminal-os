@@ -148,7 +148,7 @@ export async function sitesPanel(ctx){
     if(x.state==='draft'&&!x.task?.open&&state.agents.length){
       const agent=c.select('agent',SITE.agent(name),state.agents.map(a=>[a.id,a.name+(a.scripted?SCRIPTED:'')])), ask=c.line('ask',SITE.ask(name),'',desk.limits.ask,{placeholder:'what the pages should say and hold'});
       const d=c.fold('asking','sites-ask',SITE.asking(name));
-      d.append(box(text('A real task in the site’s project. The agent is handed the brief and your brand notes from headquarters as quoted data, and writes files into '+x.folder+'/. Each write waits for your approval, and the agent needs autonomy level 2 to write at all.',true),
+      d.append(box(text('A real task in the site’s project. The agent is handed the brief and your three newest active brand notes from headquarters, each shortened if it is long, as quoted data, and writes files into '+x.folder+'/. Each write waits for your approval, and the agent needs autonomy level 2 to write at all.',true),
         field('Agent',agent),field('What you ask for',ask),row(button(SITE.write(name),()=>act(async()=>{
           const y=await call('harnessSiteAsk',x.id,{agentId:chosen(agent),ask:ask.value},x.revision);c.forget('ask','agent');c.unfold('asking');
           // A brief longer than a task's goal holds is handed in part, and the owner is told how much.

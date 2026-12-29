@@ -41,6 +41,7 @@ const FOLDER = 'media';   // where a file that is brought in goes, inside the wo
 const NAME = 80;          // the longest name such a file gets
 const TRIES = 999;
 const PART = /^\.bring-in-[0-9a-f-]{36}\.part$/; // a copy that is still being written
+const REPO = /^(\.git|git~\d+)[ .]*$/i; // the repository folder, in the spellings the file tools refuse
 const DEVICE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i;
 const NOFOLLOW = fs.constants.O_NOFOLLOW || 0;
 const NONBLOCK = fs.constants.O_NONBLOCK || 0;
@@ -51,8 +52,8 @@ const size = (n) => (n >= GB ? `${+(n / GB).toFixed(2)} GB` : n >= MB ? `${+(n /
 const refusal = (why, message) => Object.assign(Error(message), { why });
 const an = (word) => (/^[MSia]/.test(word) ? 'an' : 'a'); // an MP4, an SVG, an image, an audio production
 const either = (words) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words.at(-1)}` : words[0]);
-// A name as it goes into a sentence: no control or direction-changing character, and not too long.
-const shown = (name) => { const s = name.replace(/[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '?'); return s.length > NAME ? s.slice(0, NAME - 1) + '…' : s; };
+// A name as it goes into a sentence: no character that hides or turns the reading direction, and not too long.
+const shown = (name) => { const s = tools.legible(name); return s.length > NAME ? s.slice(0, NAME - 1) + '…' : s; };
 
 // ---- What a file is, from its first bytes ----
 
@@ -108,10 +109,18 @@ const frame = (b) => b.length >= 4 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0 &&
 // bytes of its length (each below 128) have to be right as well.
 const tagged = (b) => b.length >= 10 && latin(b, 0, 3) === 'ID3' && b[3] >= 2 && b[3] <= 4 && b[4] !== 0xff && b.subarray(6, 10).every((x) => x < 0x80);
 
+// Other sound may carry the same tag. It is named when it is seen right behind a tag that ends inside
+// the head. A longer tag (one with a cover) or anything else behind it counts as MP3.
+function behindTag(b) {
+  const at = 10 + (b[6] << 21 | b[7] << 14 | b[8] << 7 | b[9]) + (b[5] & 0x10 ? 10 : 0), mark = latin(b, at, at + 4);
+  return mark === 'fLaC' ? 'a FLAC sound file' : mark === 'OggS' ? 'an Ogg file' : b[at] === 0xff && (b[at + 1] & 0xf6) === 0xf0 ? 'an AAC sound file' : null;
+}
+
 // No control character but tabs and line ends. The encoding is not judged here: an SVG may be in an
 // older one than UTF-8, and the signs that matter below are the same in both.
 const isText = (b) => b.every((x) => x > 31 || (x > 8 && x < 14));
 const UNKNOWN = 'a file of a kind this app does not know';
+const PREFIXED = 'an SVG whose elements carry a namespace prefix, which this app does not take';
 // The first element of a text, past a mark for the encoding, an XML declaration, a doctype and comments.
 function firstElement(t) {
   let at = t.startsWith('\ufeff') ? 1 : 0, xml = false, doctype = '';
@@ -119,7 +128,7 @@ function firstElement(t) {
     while (/\s/.test(t.charAt(at))) at++;
     const close = t.startsWith('<?xml', at) ? '?>' : t.startsWith('<!--', at) ? '-->' : '';
     const doc = close || doctype ? null : /^<!doctype\s+([^\s>[]+)/i.exec(t.slice(at, at + 200));
-    if (!close && !doc) { const el = /^<([a-z][^\s/>]*)[\s/>]/i.exec(t.slice(at, at + 100)); return { xml, doctype, name: el ? el[1] : '' }; }
+    if (!close && !doc) { const el = /^<([a-z][^\s/>]*)[\s/>]/i.exec(t.slice(at, at + 100)); return { xml, doctype, name: el ? el[1] : '', at }; }
     let end = t.indexOf(close || '>', at + 4);
     if (doc) {
       doctype = doc[1].toLowerCase();
@@ -130,12 +139,18 @@ function firstElement(t) {
     at = end + (close || '>').length;
   }
 }
+// <ns0:svg xmlns:ns0="http://www.w3.org/2000/svg">, as some tools write it: the prefix has to be bound in that same tag.
+function prefixedSvg(t, { name, at }) {
+  const prefix = /^([\w.-]+):svg$/.exec(name)?.[1];
+  return !!prefix && t.slice(at).split('>', 1)[0].split(`xmlns:${prefix}`).slice(1).some((x) => /^\s{0,9}=\s{0,9}(["'])http:\/\/www\.w3\.org\/2000\/svg\1/.test(x));
+}
 function text(b) {
-  const first = firstElement(b.toString('utf8'));
+  const t = b.toString('utf8'), first = firstElement(t);
   if (!first) return { type: null, saw: `text with no first element in its first ${size(HEAD)}` };
   // A page may well have an <svg> as its first element: <!doctype html><svg>. The doctype decides.
   if (first.name === 'svg' && (!first.doctype || first.doctype === 'svg')) return { type: 'svg' };
   if (first.doctype === 'html' || /^(html|head|body|title|meta|script|style|div|p)$/i.test(first.name)) return { type: null, saw: 'an HTML page' };
+  if (prefixedSvg(t, first)) return { type: null, saw: PREFIXED };
   if (first.xml) return { type: null, saw: 'an XML file' };
   // Only the head was read, so a character that is cut off at its end is no fault.
   try { new TextDecoder('utf-8', { fatal: true }).decode(b, { stream: true }); } catch { return { type: null, saw: UNKNOWN }; }
@@ -159,7 +174,8 @@ function sniff(head) {
     const doc = docType(b);
     return doc === 'webm' ? { type: 'webm' } : { type: null, saw: doc === 'matroska' ? 'a Matroska video' : 'a relative of WebM that this app does not take' };
   }
-  if (tagged(b) || frame(b)) return { type: 'mp3' };
+  if (tagged(b)) { const saw = behindTag(b); return saw ? { type: null, saw } : { type: 'mp3' }; }
+  if (frame(b)) return { type: 'mp3' };
   const other = OTHERS.find(([mark]) => latin(b, 0, mark.length) === mark);
   if (other) return { type: null, saw: other[1] };
   return isText(b) ? text(b) : { type: null, saw: UNKNOWN };
@@ -175,9 +191,12 @@ const wanted = (kind) => {
 // The sentence says what the bytes are, whatever the name says.
 function misfit(name, { type, saw }, kind) {
   const want = wanted(kind), t = type && TYPES[type];
+  const takes = either(Object.values(TYPES).filter((x) => !want || x.kind === want).map((x) => x.label));
+  if (saw === PREFIXED && (!want || want === 'image')) return refusal('type', `${name} is ${saw}. Save it as plain SVG, then try again.`);
+  // Whether there is a picture in an MP4 or a WebM is not known here, so neither is called a video.
+  if (t?.kind === 'video') return refusal('type', `${name} is ${an(t.label)} ${t.label} file, and this app takes ${t.label} as video. ${an(kind) === 'an' ? 'An' : 'A'} ${kind} production takes ${takes}.`);
   const is = t ? `${an(t.label)} ${t.label} ${NOUN[t.kind]}` : saw;
-  const takes = Object.values(TYPES).filter((x) => !want || x.kind === want).map((x) => x.label);
-  return refusal('type', `${name} is ${is}, and ${want ? `${an(kind)} ${kind}` : 'a'} production takes ${either(takes)}.`);
+  return refusal('type', `${name} is ${is}, and ${want ? `${an(kind)} ${kind}` : 'a'} production takes ${takes}.`);
 }
 function notOpened(e, name) {
   if (e.code === 'ELOOP' || e.code === 'EMLINK') return refusal('link', `${name} is a link. Links are not followed: choose the file itself.`);
@@ -265,13 +284,16 @@ function peek(abs) {
 
 // The nearest folders are looked at first, so a folder of very many files deep down does not use up
 // the walk before the files near the top are seen. `more` says that this is not everything: there
-// were more entries, deeper folders or more files than the limits allow.
+// were more entries, deeper folders or more files than the limits allow. Files that fit the kind and
+// still cannot be registered are counted and not listed, so nobody is told that there are none:
+// `leftOut` for those the file tools refuse by name (their own, or that of a folder they are in), and
+// `tooLarge` for those over the limit.
 function list(root, { kind, limits } = {}) {
   const lim = { ...LIMITS, ...limits }, want = wanted(kind), top = workspace(root);
   const files = [], folders = [{ prefix: '', level: 0 }];
-  let seen = 0, more = false;
+  let seen = 0, more = false, leftOut = 0, tooLarge = 0;
   for (let i = 0; i < folders.length && seen <= lim.walk; i++) {
-    const { prefix, level } = folders[i];
+    const { prefix, level, refused } = folders[i];
     let handle;
     try { handle = fs.opendirSync(path.join(top, prefix)); } catch { if (!i) throw Error('The folder of this project cannot be opened.'); continue; }
     try {
@@ -279,24 +301,27 @@ function list(root, { kind, limits } = {}) {
         if (++seen > lim.walk) { more = true; break; }
         if (PART.test(e.name)) continue;
         const rel = prefix + e.name;
-        let at;
         // What the file tools would refuse could never be registered: a link, .git in every spelling
         // and a name that is not allowed. A backslash in a name reads as a folder, so it is left out too.
-        try { at = tools.inside(top, rel); } catch { continue; }
-        if (at.rel !== rel) continue;
+        let named = false;
+        if (!refused) try { named = tools.inside(top, rel).rel === rel; } catch { /* refused */ }
+        if (!named && REPO.test(e.name.replace(/[^ -~]/g, ''))) continue; // its files are Git's own, so they are not counted either
         if (e.isDirectory()) {
           if (level >= lim.depth) more = true;
-          else folders.push({ prefix: rel + '/', level: level + 1 });
+          else folders.push({ prefix: rel + '/', level: level + 1, refused: !named });
         } else if (e.isFile()) {
           let got = null;
-          try { got = peek(at.abs); } catch { /* one file that cannot be read is left out */ }
-          if (got && got.type && (!want || TYPES[got.type].kind === want)) files.push({ rel, ...got });
+          try { got = peek(path.join(top, prefix, e.name)); } catch { /* one file that cannot be read is left out */ }
+          if (!got || !got.type || (want && TYPES[got.type].kind !== want)) continue;
+          if (!named) leftOut++;
+          else if (got.bytes > lim.bytes) tooLarge++;
+          else files.push({ rel, ...got });
         }
       }
     } catch { /* a folder that cannot be read to its end: what was seen of it stays */ } finally { handle.closeSync(); }
   }
   files.sort((a, b) => b.mtimeMs - a.mtimeMs || (a.rel < b.rel ? -1 : 1));
-  return { files: files.slice(0, lim.list), more: more || files.length > lim.list };
+  return { files: files.slice(0, lim.list), more: more || files.length > lim.list, leftOut, tooLarge };
 }
 
 // ---- Bringing a file in ----
@@ -316,30 +341,60 @@ function safeName(source, type) {
 
 // Gives the finished copy its name. The name is claimed first with an empty file that is only made
 // if nothing is there, and the copy then takes the place of that empty file: a file that turns up
-// at the last moment is never replaced.
-async function settle(part, dir, { stem, ext }) {
+// at the last moment is never replaced. Nothing is waited for from the claim to the rename: another
+// part of this app could write into the empty file in between, and that would be lost.
+function settle(part, dir, { stem, ext }) {
   for (let n = 1; n <= TRIES; n++) {
     const tail = `${n > 1 ? `-${n}` : ''}.${ext}`, name = stem.slice(0, NAME - tail.length) + tail, to = path.join(dir, name);
-    try { await (await fs.promises.open(to, 'wx')).close(); } catch (e) { if (e.code === 'EEXIST') continue; throw e; }
-    try { await fs.promises.rename(part, to); } catch (e) { await fs.promises.rm(to, { force: true }).catch(() => {}); throw e; }
+    try { fs.closeSync(fs.openSync(to, 'wx')); } catch (e) { if (e.code === 'EEXIST') continue; throw e; }
+    try { fs.renameSync(part, to); } catch (e) { try { fs.rmSync(to, { force: true }); } catch { /* the first fault is the one to tell */ } throw e; }
     return name;
   }
   throw Error(`${FOLDER}/ already holds ${TRIES} files with this name. Give the file another name and try again.`);
 }
 
+// The copies this process is writing: the part file of each, and what stops it.
+const running = new Map();
+// A copy that a crash or a power cut ended is never finished, and list does not show it. Only the
+// app's window brings files in, so a part file that is not one of ours is such a leftover.
+function sweep(dir) {
+  try {
+    if (!fs.lstatSync(dir).isDirectory() || fs.realpathSync(dir) !== dir) return; // never through a link
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const part = path.join(dir, e.name);
+      if (PART.test(e.name) && e.isFile() && !running.has(part)) fs.rmSync(part, { force: true });
+    }
+  } catch { /* no media/ yet, or it cannot be read: the copy itself says what is wrong */ }
+}
+// For the moment the app quits: the copies stop, and their part files go at once, as no code that
+// waits would still run.
+function stopBringIns() {
+  for (const [part, stop] of running) {
+    stop.abort();
+    try { fs.rmSync(part, { force: true }); } catch { /* the next bring-in sweeps it */ }
+  }
+}
+
 // Copies one file the owner picked, from anywhere on this computer, into <workspace>/media. The
 // file is read once: the bytes that are checked, the bytes that are hashed and the bytes that are
 // written are the same ones. The copy has a name of its own until it is complete.
-async function bringIn(source, root, { kind, limits } = {}) {
+// `known(sha256)` may answer { path }, the place in the workspace where the caller already has these
+// contents. The copy is dropped then, and the answer is that place with `already`.
+async function bringIn(source, root, { kind, limits, known = null } = {}) {
   if (typeof source !== 'string' || source.includes('\0') || !path.isAbsolute(source)) throw Error('Choose one file on this computer.');
   const dir = path.join(workspace(root), FOLDER), part = path.join(dir, `.bring-in-${randomUUID()}.part`);
   const name = shown(path.basename(source)) || 'That place';
   const unwritten = (e) => { throw e.code ? Error(`${name} could not be copied into ${FOLDER}/ of this project. Check that the folder can be written to and that the disk has room, then try again.`) : e; };
   const elsewhere = () => Error(`${FOLDER}/ in this project is not a real folder. Nothing is written through a link or over a file: move it away and try again.`);
+  const stop = new AbortController();
+  const going = () => { if (stop.signal.aborted) throw refusal('stopped', `Bringing in ${name} was stopped.`); };
   let out = null;
+  sweep(dir);
+  running.set(part, stop);
   try {
-    const got = await readThrough(source, name, { kind, limits, typed: true, begin: async () => {
+    const got = await readThrough(source, name, { kind, limits, signal: stop.signal, typed: true, begin: async () => {
       try {
+        going();
         try { fs.mkdirSync(dir); } catch (e) { if (e.code !== 'EEXIST') throw e; }
         if (!fs.lstatSync(dir).isDirectory()) throw elsewhere();
         out = await fs.promises.open(part, 'wx');
@@ -350,11 +405,16 @@ async function bringIn(source, root, { kind, limits } = {}) {
     const file = out;
     out = null;
     await file.close().catch(unwritten);
-    const as = await settle(part, dir, safeName(source, got.type)).catch(unwritten);
-    return { rel: `${FOLDER}/${as}`, sha256: got.sha256, bytes: got.bytes, type: got.type };
+    const is = { sha256: got.sha256, bytes: got.bytes, type: got.type }, at = known ? await known(got.sha256) : null;
+    if (at) return { rel: at.path, ...is, already: true };
+    going();
+    let as;
+    try { as = settle(part, dir, safeName(source, got.type)); } catch (e) { unwritten(e); }
+    return { rel: `${FOLDER}/${as}`, ...is };
   } finally {
     if (out) await out.close().catch(() => {});
     await fs.promises.rm(part, { force: true }).catch(() => {}); // gone already when the copy got its name
+    running.delete(part);
   }
 }
 
@@ -365,6 +425,8 @@ async function bringIn(source, root, { kind, limits } = {}) {
 const SRT_TIMES = /^(\d{2}):([0-5]\d):([0-5]\d),(\d{3})[ \t]+-->[ \t]+(\d{2}):([0-5]\d):([0-5]\d),(\d{3})[ \t]*$/;
 const VTT_TIMES = /^(?:(\d{2,4}):)?([0-5]\d):([0-5]\d)\.(\d{3})[ \t]+-->[ \t]+(?:(\d{2,4}):)?([0-5]\d):([0-5]\d)\.(\d{3})(?:[ \t].*)?$/;
 const VTT_BLOCK = /^(NOTE|STYLE|REGION)(?:[ \t]|$)/;
+// A line of an SRT text that is meant as times, well written or not. An arrow anywhere else is text.
+const TIMED = /^[ \t]*\d{1,4}:\d{1,2}[^>]{0,40}-->[ \t]*\d{1,4}:\d/;
 const millis = (h, m, s, ms) => ((Number(h || 0) * 60 + Number(m)) * 60 + Number(s)) * 1000 + Number(ms);
 
 function parseSubtitles(input) {
@@ -377,10 +439,13 @@ function parseSubtitles(input) {
   const over = (i) => i >= lines.length || (vtt ? lines[i] === '' : lines[i].trim() === '');
   let at = 0, cues = 0, before = 0;
   // The lines up to the next empty one. Times among them are a cue that would go uncounted here and
-  // that a player may well show, so they are refused wherever they are.
+  // that a player may well show, so they are refused. WebVTT allows no arrow here at all.
   const rest = (what) => {
     const from = at;
-    for (; !over(at); at++) if (lines[at].includes('-->')) throw fault(at, `there are times inside ${what}. Leave an empty line, without even a space in it, before the next cue.`);
+    for (; !over(at); at++) {
+      if (TIMED.test(lines[at])) throw fault(at, `there are times inside ${what}. Leave an empty line, without even a space in it, before the next cue.`);
+      if (vtt && lines[at].includes('-->')) throw fault(at, `WebVTT does not allow --> in ${what}. Write it in another way, such as ->.`);
+    }
     return at - from;
   };
   if (vtt) rest('the lines under WEBVTT');
@@ -406,4 +471,4 @@ function parseSubtitles(input) {
   return { format: vtt ? 'vtt' : 'srt', cues };
 }
 
-module.exports = { TYPES, LIMITS, MEDIA_KINDS, sniff, inspect, list, bringIn, parseSubtitles };
+module.exports = { TYPES, LIMITS, MEDIA_KINDS, sniff, inspect, list, bringIn, stopBringIns, parseSubtitles };
