@@ -1502,6 +1502,10 @@ It also showed one limit of what is in main: a world backup does not carry works
 design of `src/core/backup.js`), so after a restore the record says what was written but the
 file itself is not there. That is written under Known limits, not changed here.
 
+### Hiring preset mounted selection follow-up (2026-12-29)
+
+PR 283's first exact head `606dd615` failed the HR UI test on all five hosted platforms at the research preset preview, before native acceptance. The mounted select fixture did not retain the chosen option when the loop toggled every option's selected property. The corrected selector clears the older selected attributes first, then selects the one named option last; the mounted test explicitly asserts the selected template before exercising the resulting preview and real hire. The focused real-harness/component tests passed, with the prior City and command-preview regressions (13/13), and CORE rehearsal passed. The locked DOM dependency is unavailable locally; the installed Chromium launcher also has no browser binary here. Hosted mounted and native validation are still required.
+
 ## Acceptance (owner's list)
 
 Seventeen checks, tracked one by one in the status file: create an organization; hire specialized

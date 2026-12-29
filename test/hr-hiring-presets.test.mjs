@@ -13,6 +13,8 @@ function page(api) {
     tag,attrs,text,children:[],listeners:{},selected:false,raw:'',
     append(...items){this.children.push(...items);},
     getAttribute(k){return this.attrs[k];},
+    setAttribute(k,v){this.attrs[k]=v;if(k==='selected')this.selected=true;},
+    removeAttribute(k){delete this.attrs[k];if(k==='selected')this.selected=false;},
     addEventListener(k,cb){this.listeners[k]=cb;},
     get value(){return this.tag==='select'?(this.children.find(c=>c.selected)??this.children[0])?.attrs.value??'':this.raw;},
     set value(v){if(this.tag==='select')for(const o of this.children)o.selected=o.attrs.value===v;else this.raw=v;}
@@ -34,7 +36,8 @@ test('role presets are editable drafts; explicit hire records class without new 
   const field=label=>nodes.find(n=>n.attrs['aria-label']===label);
   const template=field('Hiring role template'),job=field('Sub-agent profession'),cls=field('Hiring professional class'),name=field('Sub-agent name');
   assert.equal(template.children.length,10);
-  template.value='security';template.listeners.change();
+  template.children.find(o=>o.attrs.value==='security').setAttribute('selected','');
+  assert.equal(template.value,'security');template.listeners.change();
   assert.equal(job.value,'Sentinel');assert.equal(cls.value,'security-analyst');
   assert.equal(api.harnessState().agents.length,1);assert.equal(api.harnessState().tasks.length,0);
   job.value='Engineer';job.listeners.change();

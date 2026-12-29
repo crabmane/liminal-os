@@ -28,7 +28,15 @@ export function hiringApplication(ctx,state,registry,leads,expanded){
   const name=node('input',null,{type:'text',maxlength:40,'aria-label':'Sub-agent name',placeholder:'e.g. Ren'});
   const preview=node('p',null,{'aria-live':'polite'});
   const read=(s,fallback)=>s.value??fallback;
-  const set=(s,value)=>{for(const o of s.children)o.selected=o.getAttribute('value')===value;};
+  // Clear the old default first, then set the requested option last. The selected
+  // attribute also keeps the mounted DOM fixture in step with native selection.
+  const set=(s,value)=>{
+    const options=[...s.children], chosen=options.find(o=>o.getAttribute('value')===value);
+    if(!chosen)return;
+    for(const o of options)o.removeAttribute('selected');
+    chosen.setAttribute('selected','');
+    chosen.selected=true;
+  };
   const describe=()=>{
     const c=catalog.find(c=>c.id===read(professional,''));
     preview.textContent=c?c.name+': '+c.title+' — '+c.goal:'No professional class selected.';

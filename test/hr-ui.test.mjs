@@ -35,7 +35,9 @@ test('Residential HR desk hires, assigns, confirms firing and rehires on the act
   btn('HR Department').click();
   await until(() => btn('Hire sub-agent'));
   const preset = panel.querySelector('[aria-label="Hiring role template"]');
-  for (const opt of preset.querySelectorAll('option')) opt.selected = opt.getAttribute('value') === 'researcher';
+  for (const opt of preset.querySelectorAll('option[selected]')) opt.removeAttribute('selected');
+  preset.querySelector('option[value="researcher"]').setAttribute('selected','');
+  assert.equal(preset.value,'researcher');
   preset.dispatchEvent(new window.Event('change'));
   assert.match(panel.textContent, /Compare local research sources/);
   assert.equal(api.harnessState().agents.length, 1);
