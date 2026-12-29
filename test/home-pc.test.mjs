@@ -17,7 +17,7 @@ function room(over = {}) {
   const h = {
     doc: document, root, window, calls: [], said: [], opened: [], closedCount: 0, fail: {}, hold: {},
     agents: [agent('a1', 'June'), agent('a2', 'Moss', { scripted: true, providerLabel: 'Scripted demo', provider: { kind: 'scripted' } })],
-    projects: [{ id: 'pr', name: 'Room chats' }], approvals: [], tasks: {}, talks: {}, lines: [],
+    projects: [{ id: 'pr', name: 'Room chats' }], approvals: [], routes: [], tasks: {}, talks: {}, lines: [],
     st: { desk: { name: 'NIGHTDESK', paper: 'skyline', accent: 'amber', scan: true, picture: null, icons: {} }, pictures: [], notes: [{ id: 'n1', title: 'First', text: 'one' }] },
     // The world's name keeps one test's drafts apart from another's.
     d: { worldLabel: 'w' + ++worlds, projectId: 'pr', crew: [{ id: 'c1', label: 'Ada', role: 'Builder' }, { id: 'a1', label: 'June', role: 'AI', agent: true }], paused: false },
@@ -26,6 +26,7 @@ function room(over = {}) {
       if (h.fail[name]) throw Error(h.fail[name]);
       if (h.hold[name]) await h.hold[name](args);
       if (name === 'harnessState') return { agents: h.agents, projects: h.projects, approvals: h.approvals };
+      if (name === 'harnessModels') return { routes: h.routes, moved: [] };
       if (name === 'homeTalks') return [...(h.talks[args[0]] ?? [])];
       if (name === 'harnessTask') { if (!h.tasks[args[0]]) throw Error('No such task.'); return { task: { ...h.tasks[args[0]] }, messages: [], calls: [] }; }
       if (name === 'harnessTaskCreate') { const t = { id: 't' + (Object.keys(h.tasks).length + 1), status: 'running' }; h.tasks[t.id] = t; return { ...t }; }
@@ -94,6 +95,10 @@ test('icons open with Enter, Escape closes the menu, then the window, then the P
   esc(); assert.equal(h.$('.pc-menu').hidden, true); assert.ok(h.$('[data-app="control"]'));
   esc(); assert.equal(h.$('[data-app="control"]'), null);
   esc(); assert.equal(h.closedCount, 1);
+});
+test('the Finder\'s key and F6 pass through the PC, every other key stays in it', () => {
+  const h = room(), heard = []; h.root.parentNode.addEventListener('keydown', (e) => heard.push(e.key)); h.pc.show(); const at = h.$('.pc-screen');
+  h.fire(at, 'keydown', { key: 'k', ctrlKey: true }); h.fire(at, 'keydown', { key: 'F6' }); h.fire(at, 'keydown', { key: 'k' }); h.fire(at, 'keydown', { key: 'c' }); assert.deepEqual(heard, ['k', 'F6']); h.pc.hide();
 });
 
 test('a message to an agent becomes its task, and its state is followed to the answer', async () => {
@@ -311,6 +316,10 @@ test('the chat says where a message goes', () => {
   assert.match(of({ kind: 'claude-code', model: '' }), /Anthropic under your sign-in/);
   const far = of({ kind: 'worker', provider: { kind: 'ollama', model: 'q', endpoint: 'http://127.0.0.1:11434' } }); assert.match(far, /another machine/); assert.doesNotMatch(far, /this computer/);
   assert.match(honesty({ scripted: true }), /not AI/);
+  // Somebody who may stand in for it is named, and where they are.
+  const here = { provider: { kind: 'ollama', model: 'q', endpoint: 'http://127.0.0.1:11434' }, providerLabel: 'ollama q' };
+  assert.match(honesty(here, { fallbacks: [{ where: 'here', label: 'magnitude m', place: 'on this computer' }, { where: 'cloud', label: 'Claude Code sonnet', place: 'at a service on the internet' }] }), /If it cannot be reached, your message goes to Claude Code sonnet at a service on the internet instead/);
+  assert.doesNotMatch(honesty(here, { fallbacks: [{ where: 'here', label: 'magnitude m', place: 'on this computer' }] }), /cannot be reached/); assert.match(honesty(here, null), /Model Lab lists who else/);
 });
 
 test('an approval names what is asked for, rings once, and focus stays on a control that is drawn again', async () => {
@@ -326,4 +335,22 @@ test('an approval names what is asked for, rings once, and focus stays on a cont
   h.fire(h.button('Approve run command'), 'click'); await until(() => h.sent('harnessDecide').length, 'decided');
   h.tasks[id].status = 'running'; h.approvals = []; event(h, id); await until(() => /is thinking/.test(h.$('.pc-log').textContent), 'goes on');
   assert.ok(held.isConnected && held.textContent === 'Stop', 'focus is on the new Stop button'); assert.match(h.$('[data-app="chat"] .pc-status').textContent, /Use of run command approved/); h.pc.hide();
+});
+
+// The page's own idea of what has the focus, which the stand-in page does not keep.
+const focused = (h) => { let held = h.doc.body; Object.defineProperty(h.doc, 'activeElement', { configurable: true, get: () => (held?.isConnected ? held : h.doc.body) }); h.window.HTMLElement.prototype.focus = function () { if (!this.closest('[hidden]')) held = this; }; return () => h.doc.activeElement; };
+
+test('the message box has the keyboard once it is there, a held task says why it waits, and a stand-in is named', async () => {
+  const h = room(), at = focused(h); h.routes = [{ agentId: 'a1', fallbacks: [{ where: 'cloud', label: 'Claude Code opus', place: 'at a service on the internet' }] }];
+  h.pc.show(); await chatOpen(h, 'a1'); assert.equal(at(), h.$('[data-app="chat"] textarea')); await until(() => /Claude Code opus at a service/.test(h.$('.pc-where').textContent), 'the stand-in');
+  h.type(at(), 'Hello'); h.fire(h.button('Send'), 'click'); await until(() => h.sent('homeTalkKeep').length, 'sent'); const id = h.sent('homeTalkKeep')[0][1];
+  h.tasks[id].status = 'queued'; h.agents[0].state = 'blocked'; event(h, id); await until(() => /a spending limit is reached/.test(h.$('.pc-log').textContent), 'held'); h.agents[0].state = 'idle'; event(h, id); await until(() => /will start soon/.test(h.$('.pc-log').textContent), 'free again'); h.pc.hide();
+});
+test('a send that fails after its window was closed is still said', async () => {
+  const h = room(); h.pc.show(); const box = await chatOpen(h, 'a1'), g = gate(); h.hold.harnessTaskCreate = async () => { await g.wait(); throw Error('That agent is held.'); };
+  h.type(box, 'Hello'); h.fire(h.button('Send'), 'click'); await until(() => h.sent('harnessTaskCreate').length, 'asked'); h.fire(h.$('[aria-label="Close Switchboard"]'), 'click'); g.open(); await until(() => h.said.includes('June: That agent is held.'), 'said'); h.pc.hide();
+});
+test('picking a note keeps the focus in the list', () => {
+  const h = room(), at = focused(h); h.st.notes.push({ id: 'n2', title: 'Second', text: 'two' }); h.pc.show('notes'); h.$('[data-note="n2"]').focus(); h.fire(h.$('[data-note="n2"]'), 'click');
+  assert.equal(at().getAttribute('data-note'), 'n2'); assert.equal(at().getAttribute('aria-pressed'), 'true'); h.pc.hide();
 });
