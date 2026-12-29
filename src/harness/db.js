@@ -331,6 +331,74 @@ const MIGRATIONS = Object.freeze([
     CREATE INDEX campaign_pieces_campaign ON campaign_pieces(campaign_id, due_day);
     CREATE INDEX campaign_pieces_task ON campaign_pieces(proposal_task_id) WHERE proposal_task_id IS NOT NULL;
   `),
+  // 23: the Web Studio (Enterprise District). A site names a folder of a project's workspace. An
+  // approval, a check and a picture each keep the hash of the files they were made for. The files
+  // themselves and the pictures are not in the database.
+  (db) => db.exec(`
+    CREATE TABLE sites(
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), name TEXT NOT NULL, folder TEXT NOT NULL, brief TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','review','approved')),
+      approved_sha TEXT, approved_at INTEGER, note TEXT NOT NULL DEFAULT '', task_id TEXT REFERENCES tasks(id),
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, UNIQUE(project_id, folder));
+    CREATE INDEX sites_task ON sites(task_id) WHERE task_id IS NOT NULL;
+    CREATE TABLE site_checks(
+      id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE, content_sha TEXT NOT NULL, rules_version INTEGER NOT NULL,
+      pages INTEGER NOT NULL, findings TEXT NOT NULL, at INTEGER NOT NULL);
+    CREATE INDEX site_checks_site ON site_checks(site_id, at);
+    CREATE TABLE site_previews(
+      id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE, page TEXT NOT NULL, content_sha TEXT NOT NULL,
+      width INTEGER NOT NULL, height INTEGER NOT NULL, png_sha TEXT NOT NULL, bytes INTEGER NOT NULL, served INTEGER NOT NULL, blocked INTEGER NOT NULL,
+      blank INTEGER NOT NULL CHECK(blank IN (0,1)), at INTEGER NOT NULL);
+    CREATE INDEX site_previews_site ON site_previews(site_id, page, width);
+  `),
+  // 24: the Media Studio (Enterprise District). A production is a text the owner approves, or a file
+  // of the project's workspace of which only the path, the hash and the size are kept, one row for
+  // each version. A piece of a campaign can have approved files attached to it. No file is in the
+  // database.
+  (db) => db.exec(`
+    CREATE TABLE productions(
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+      kind TEXT NOT NULL CHECK(kind IN ('script','storyboard','subtitles','carousel','voice_script','image','thumbnail','video','audio')),
+      name TEXT NOT NULL, brief TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','review','approved')),
+      approved_sha TEXT, approved_at INTEGER, note TEXT NOT NULL DEFAULT '', proposal TEXT NOT NULL DEFAULT '',
+      proposal_task_id TEXT REFERENCES tasks(id), proposal_agent_id TEXT REFERENCES agents(id),
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX productions_task ON productions(proposal_task_id) WHERE proposal_task_id IS NOT NULL;
+    CREATE TABLE production_assets(
+      id TEXT PRIMARY KEY, production_id TEXT NOT NULL REFERENCES productions(id) ON DELETE CASCADE, path TEXT NOT NULL, sha256 TEXT NOT NULL,
+      bytes INTEGER NOT NULL, type TEXT NOT NULL, version INTEGER NOT NULL, seen_mtime INTEGER, registered_at INTEGER NOT NULL,
+      UNIQUE(production_id, sha256));
+    CREATE TABLE campaign_piece_assets(
+      piece_id TEXT NOT NULL REFERENCES campaign_pieces(id) ON DELETE CASCADE, asset_id TEXT NOT NULL REFERENCES production_assets(id),
+      sha256 TEXT NOT NULL, attached_at INTEGER NOT NULL, PRIMARY KEY(piece_id, asset_id));
+    CREATE INDEX campaign_piece_assets_asset ON campaign_piece_assets(asset_id);
+  `),
+  // 25: what starts a workflow from outside a run: a changed file, a new commit or a call. One row
+  // per workflow (watch.js says what each column means). Of a webhook's secret only the sha256 is here.
+  (db) => db.exec(`
+    CREATE TABLE workflow_watch(
+      workflow_id TEXT PRIMARY KEY REFERENCES workflows(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('file','commit','webhook')),
+      state TEXT, candidate TEXT, pending_at INTEGER, pending_note TEXT, secret_sha TEXT, checked_at INTEGER, problem TEXT);
+  `),
+  // 26: the Communications Tower. What the owner lets another program on this computer read. A
+  // project_id of NULL is all projects, which the owner chose as such. Of a secret only its SHA-256
+  // is kept. A call is recorded without what was asked or answered, the newest 2000 of them. A
+  // request is work another program proposed: it waits for the owner's decision.
+  (db) => db.exec(`
+    CREATE TABLE mcp_grants(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, capabilities TEXT NOT NULL, project_id TEXT REFERENCES projects(id), secret_hash TEXT,
+      status TEXT NOT NULL CHECK(status IN ('active','revoked')), expires_at INTEGER, revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>=1),
+      created_at INTEGER NOT NULL, last_used_at INTEGER, revoked_at INTEGER);
+    CREATE TABLE mcp_calls(
+      n INTEGER PRIMARY KEY AUTOINCREMENT, grant_id TEXT NOT NULL, tool TEXT NOT NULL, outcome TEXT NOT NULL CHECK(outcome IN ('ok','refused','error')),
+      project_id TEXT, bytes INTEGER NOT NULL DEFAULT 0 CHECK(bytes>=0), at INTEGER NOT NULL);
+    CREATE TABLE mcp_requests(
+      id TEXT PRIMARY KEY, grant_id TEXT NOT NULL, tool TEXT NOT NULL, args TEXT NOT NULL, digest TEXT NOT NULL, summary TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('pending','approved','denied','done','failed','void')), result_ref TEXT, error TEXT,
+      created_at INTEGER NOT NULL, decided_at INTEGER);
+    CREATE INDEX mcp_requests_open ON mcp_requests(grant_id, status);
+  `),
 ]);
 
 function refuseNewer(db, known) {
@@ -342,7 +410,10 @@ function refuseNewer(db, known) {
 function migrate(db, migrations = MIGRATIONS) {
   const have = refuseNewer(db, migrations.length);
   for (let v = have; v < migrations.length; v++) {
-    tx(db, () => { migrations[v](db); db.exec(`PRAGMA user_version=${v + 1}`); });
+    tx(db, () => {
+      if (refuseNewer(db, migrations.length) > v) return; // another process took this step while this one waited
+      migrations[v](db); db.exec(`PRAGMA user_version=${v + 1}`);
+    });
   }
   return migrations.length;
 }
@@ -356,14 +427,27 @@ function damaged(e) {
   return Object.assign(Error(`This world's harness.db is damaged${detail}. It was left unchanged. Restore a world backup, or move harness.db aside to start the harness empty.`), { code: 'HARNESS_DB_DAMAGED' });
 }
 
+// The change to WAL does not wait like other writes: while another process has the file for a moment, it fails
+// at once, whatever busy_timeout says. So it is asked for again, for as long as the others would wait.
+function useWal(db) {
+  for (const until = Date.now() + 5000; ;) {
+    try { return db.exec('PRAGMA journal_mode=WAL'); } catch (e) { if ((e.errcode & 255) !== 5 || Date.now() > until) throw e; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+  }
+}
+
 function openHarnessDb(file, { migrations = MIGRATIONS } = {}) {
   let db;
   try {
     db = new DatabaseSync(file);
+    db.exec('PRAGMA busy_timeout=5000'); // first, and it writes nothing: another process may hold the file for a moment
     refuseNewer(db, migrations.length); // before any pragma that would rewrite the file header
+    db.exec('BEGIN; SELECT 1 FROM sqlite_schema'); // one read: the check opens the search table, which fails while another process changes the schema
     const check = db.prepare('PRAGMA quick_check(1)').get()?.quick_check;
     if (check !== 'ok') throw Error(`damaged: ${check}`);
-    db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;');
+    db.exec('COMMIT');
+    useWal(db);
+    db.exec('PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;');
     migrate(db, migrations);
     return db;
   } catch (e) { try { db?.close(); } catch {} throw damaged(e); }
@@ -387,4 +471,9 @@ function untrusted(db, sql, ...args) {
   });
 }
 
-module.exports = { openHarnessDb, migrate, tx, untrusted, MIGRATIONS, SCHEMA: MIGRATIONS.length };
+// The database did not take a write, and may take the same one later: another process holds it, it
+// cannot be written now, the disk failed or is full. Whatever was refused has not happened, and SQLite
+// may have undone the whole transaction with it, so a transaction it came through is always left.
+const refusedWrite = (e) => e?.code === 'ERR_SQLITE_ERROR' && [5, 8, 10, 13].includes(e.errcode & 255);
+
+module.exports = { openHarnessDb, migrate, tx, untrusted, refusedWrite, MIGRATIONS, SCHEMA: MIGRATIONS.length };

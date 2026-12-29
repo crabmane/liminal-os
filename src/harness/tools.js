@@ -70,11 +70,27 @@ function checkArgs(name, args) {
 }
 
 // Secrets that look like keys are masked before tool output is stored or shown to a model.
-const SECRETS = [/\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\bgithub_pat_[A-Za-z0-9_]{40,}/g, /\bglpat-[A-Za-z0-9_-]{20,}/g,
+const SECRETS = [/\blmcp_[A-Za-z0-9_-]{43}/g, /\bsk-[A-Za-z0-9_-]{20,}/g, /\bgh[pousr]_[A-Za-z0-9]{30,}/g, /\bgithub_pat_[A-Za-z0-9_]{40,}/g, /\bglpat-[A-Za-z0-9_-]{20,}/g,
   /\b[rs]k_(?:live|test)_[A-Za-z0-9]{16,}/g, /\bhf_[A-Za-z0-9]{30,}/g, /\bnpm_[A-Za-z0-9]{36}\b/g, /\bAKIA[0-9A-Z]{16}\b/g, /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, /\bAIza[0-9A-Za-z_-]{35}\b/g];
 const redact = (s) => SECRETS.reduce((t, re) => t.replace(re, '[redacted secret]'), s);
+// The characters that show nothing or turn the reading direction, so that one name looks like another.
+// One set for every path that is shown, the same as place() has on the page: a “?” in a sentence, and
+// a code in a terminal (cli.js), which would obey some of them.
+const UNSEEN = /[\p{Default_Ignorable_Code_Point}\p{Cc}\u2028\u2029\u2800\ufff9-\ufffb]/gu;
+const legible = (s) => s.replace(UNSEEN, '?');
+// Quoted data is handed to a model between a line of <<< and a line of >>>. A line of the data
+// that begins with either is set off, so the data cannot end its own block.
+const unmark = (s) => String(s).replace(/^([ \t]*)(<<<|>>>)/gm, '$1| $2');
 const clip = (s, max = OUT_MAX) => (s.length > max ? s.slice(0, max) + `\n[cut at ${max} characters]` : s);
+
+// A repository's own folder holds settings that can name a program for Git to run (a filter or a
+// text conversion, switched on by a .gitattributes line). A file tool that could write there would
+// turn one approved write into a program run, so no file tool reaches it, to read or to write.
+// The test is the one Git itself makes for a tree entry: any letter case, the short name Windows
+// gives the folder, and the characters macOS leaves out when it compares names.
+const HFS_IGNORED = /[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g;
+const repoFolder = (name) => { const n = name.replace(HFS_IGNORED, '').toLowerCase(); return n === '.git' || /^git~\d+$/.test(n); };
 
 function inside(root, rel = '.') {
   if (typeof rel !== 'string' || rel.length > 400 || /[\x00-\x1f]/.test(rel)) throw Error('Give a short relative path.');
@@ -83,12 +99,13 @@ function inside(root, rel = '.') {
   const parts = norm.split('/').filter(p => p && p !== '.');
   if (parts.includes('..')) throw Error('Paths must stay inside the project workspace.');
   if (parts.some(p => RESERVED.test(p) || /[<>"|?*]/.test(p) || /[ .]$/.test(p))) throw Error('That file name is not allowed.');
+  if (parts.some(repoFolder)) throw Error('The repository folder (.git) is not reached through file tools. Use the repository tools.');
   let cur = root;
   for (const p of parts) {
     cur = path.join(cur, p);
     let st;
     try { st = fs.lstatSync(cur); } catch (e) { if (e.code === 'ENOENT') break; throw e; }
-    if (st.isSymbolicLink()) throw Error('Symbolic links are not followed.');
+    if (st.isSymbolicLink()) throw Object.assign(Error('Symbolic links are not followed.'), { why: 'link' }); // `why`: for the caller, as in media-files.js
   }
   return { abs: path.join(root, ...parts), rel: parts.join('/') || '.' };
 }
@@ -126,7 +143,7 @@ function fileState(args, workspace) {
 function* walk(root, dir = root, count = { n: 0 }) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (count.n >= WALK_MAX) return;
-    if (e.isSymbolicLink()) continue;
+    if (e.isSymbolicLink() || repoFolder(e.name)) continue;
     const abs = path.join(dir, e.name);
     if (e.isDirectory()) yield* walk(root, abs, count);
     else if (e.isFile()) { count.n++; yield abs; }
@@ -187,10 +204,17 @@ function run(name, args, workspace, { was } = {}) {
 }
 
 // What the approval card shows: the tool, the file and the start of the content.
+const SUMMARY_MAX = 600;
 function summary(name, args) {
   if (name === 'remember') return `Save to ${String(args.scope || 'agent').slice(0, 20)} memory: “${String(args.title).slice(0, 120)}”\n${String(args.body || '').slice(0, 600)}`;
-  if (name === 'write_file') return `Write ${Buffer.byteLength(args.content || '', 'utf8')} bytes to ${String(args.path).slice(0, 200)}:\n${String(args.content || '').slice(0, 600)}`;
+  if (name === 'write_file') {
+    const content = String(args.content || ''), chars = Array.from(content);
+    // An approval is for the whole file. When only its start fits here, the summary says so, so that nobody approves the rest unread without knowing it.
+    // Whole characters are counted and cut, never half of a pair.
+    return `Write ${Buffer.byteLength(content, 'utf8')} bytes to ${String(args.path).slice(0, 200)}:\n${chars.slice(0, SUMMARY_MAX).join('')}`
+      + (chars.length > SUMMARY_MAX ? `\n[These are the first ${SUMMARY_MAX} of ${chars.length} characters. Read the whole file before you approve: the Approval Office shows it, and so does "approvals show".]` : '');
+  }
   return `${name} ${canonical(args).slice(0, 400)}`;
 }
 
-module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, fileState, inside, readText, redact, summary, OUT_MAX };
+module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, fileState, inside, repoFolder, readText, redact, UNSEEN, legible, unmark, summary, OUT_MAX, SUMMARY_MAX };

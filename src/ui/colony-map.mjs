@@ -33,7 +33,7 @@ export const DISTRICTS=freeze([
   D('mall','02','Infinite Mall','INFINITE MALL',[165,162],4.5,'#ffb86b','#8d84b6','Plugin stores, themes, sample storefronts and the receipt counter.',
     {tool:freeze(['Plugin Store','market']),more:freeze([freeze(['Sales Floor','crm']),freeze(['Campaign Desk','campaigns']),freeze(['Ecosystem Wing','ecosystem'])]),enter:freeze([freeze(['Storefront','shop']),freeze(['Customer Service','outbox'])])}),
   D('engineering','03','Engineering District','ENGINEERING',[130,-85],4.2,'#6fb0ff','#39456b','Developer offices: repositories, checks and the offline test bench.',
-    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
+    {tool:freeze(['Engineering Lab','lab']),more:freeze([freeze(['Web Studio','web']),freeze(['Employee Office','office'])]),enter:freeze([freeze(['Arcade QA','arcade'])])}),
   D('archive','04','The Archive','ARCHIVE',[-130,-85],4.2,'#c7a6ff','#58507f','Colony memory and documents: search, edit, export.',
     {tool:freeze(['Memory Archive','memory']),more:freeze([freeze(['Knowledge Library','library'])]),enter:freeze([freeze(['Archive','archive'])])}),
   D('observatory','05','The Observatory','OBSERVATORY',[250,-180],4.2,'#bcd0ff','#3b4468','System resources on this device, model usage and costs.',
@@ -47,11 +47,11 @@ export const DISTRICTS=freeze([
   D('midnight','09','Midnight District','MIDNIGHT',[-335,-60],4,'#ff6fd8','#262240','After-hours work and diagnostics: Night Shift and verified backups.',
     {tool:freeze(['Maintenance','maintenance']),more:freeze([freeze(['Midnight Bureau · fiction','case'])]),enter:freeze([freeze(['Night Shift desk','arcade'])])}),
   D('dreamscape','10','The Dreamscape','DREAMSCAPE',[0,-195],4.5,'#ffa6e8','#b88fd0','Experiments and worldbuilding: furnish and theme the colony.',
-    {tool:freeze(['Layout Studio','layout'])}),
+    {tool:freeze(['Layout Studio','layout']),more:freeze([freeze(['Media Studio','studio'])])}),
   D('backrooms','11','Backrooms Sandbox','BACKROOMS',[-250,-180],4.2,'#f2d36b','#b39638','The sandbox: generated wings, nooks and construction past the Passage Gate.',
     {enter:freeze([freeze(['Passage Gate','passage'])])}),
   D('hypernet','12','Hypernet Transit Hub','HYPERNET HUB',[0,218],4.5,'#8fb8ff','#36466a','Links to other machines and other worlds.',
-    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['World Directory','worlds']),freeze(['Casebook','case'])]),enter:freeze([freeze(['Transit','transit'])])}),
+    {tool:freeze(['Relay Tower','relay']),more:freeze([freeze(['Communications Center','comms']),freeze(['World Directory','worlds']),freeze(['Casebook','case'])]),enter:freeze([freeze(['Transit','transit'])])}),
 ]);
 export const district=(id)=>DISTRICTS.find((d)=>d.id===id)??null;
 const byNumber=(n)=>DISTRICTS[n-1];

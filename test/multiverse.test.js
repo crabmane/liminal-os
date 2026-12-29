@@ -116,6 +116,7 @@ test('world picker changes real scopes, safely displays names and pauses worlds'
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(worlds.activeId,'default');
   assert.equal(select.querySelector('option[value="'+world.id+'"]'),null);
+  assert.equal(container.querySelector('[role="status"]').textContent,'Archived <img src=x>. Its files and jobs are preserved. Access you gave to other programs has ended, and restoring the world does not bring it back.');
   container.querySelector('[aria-label="Restore <img src=x>"]').dispatchEvent(new Event('click'));
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(select.querySelector('option[value="'+world.id+'"]'));

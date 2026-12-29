@@ -34,8 +34,8 @@ test('the office lists every call and workflow step that waits, with who asks an
   const project = h.createProject({ name: 'Garden' });
   const model = providers.validate({ kind: 'ollama', model: 'qwen3:8b' });
   const ada = h.createAgent({ name: 'Ada', provider: model }), bo = h.createAgent({ name: 'Bo', provider: model });
-  assert.deepEqual(h.office.view(), { items: [], calls: 0, steps: 0, history: [] });
-  assert.deepEqual(Object.getOwnPropertyNames(ApprovalOffice.prototype).sort(), ['constructor', 'history', 'queue', 'view'], 'the office reads; it has no way to decide');
+  assert.deepEqual(h.office.view(), { items: [], calls: 0, steps: 0, requests: 0, history: [], proposals: [], clients: [] });
+  assert.deepEqual(Object.getOwnPropertyNames(ApprovalOffice.prototype).sort(), ['constructor', 'history', 'length', 'queue', 'view', 'whole'], 'the office reads; it has no way to decide');
 
   // One write asked by a plain task, one by a step of a plan.
   const plain = h.createTask({ projectId: project.id, agentId: ada.id, title: 'Field note', goal: 'Write notes.md with the tide.' });
@@ -91,4 +91,94 @@ test('the command line lists what waits and what was decided', async (t) => {
   assert.match((await cli('approvals')).text, /Nothing is waiting for you\./);
   assert.match((await cli('approvals', 'history')).text, /used\s+Ada \(scripted, not AI\) · write_file · Field note/);
   await assert.rejects(cli('approvals', 'nonsense'), /Use: approvals \[history\]/);
+});
+
+test('a file write longer than its summary says so, and the whole of it can be read before the decision', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-office-whole-'));
+  removeLater(dir);
+  const h = new Harness(dir), r = new Runner(h);
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const project = h.createProject({ name: 'Quay' });
+  const long = '<!doctype html>\n' + Array.from({ length: 60 }, (_, i) => `<p>Line ${i + 1} of the page.</p>`).join('\n') + '\n<p>The last line, far past the summary.</p>\n';
+  const writer = (name, file, content) => h.createAgent({ name, provider: { kind: 'scripted', script: [{ tool: { name: 'write_file', arguments: { path: file, content } } }, { say: 'Done.' }] } });
+  const ada = writer('Ada', 'site/index.html', long), bo = writer('Bo', 'note.md', 'Short.');
+  h.createTask({ projectId: project.id, agentId: ada.id, title: 'Page', goal: 'Write the page.' });
+  h.createTask({ projectId: project.id, agentId: bo.id, title: 'Note', goal: 'Write the note.' });
+  const items = await until(() => (h.office.queue().items.length === 2 ? h.office.queue().items : null));
+  const page = items.find((x) => x.agentName === 'Ada'), note = items.find((x) => x.agentName === 'Bo');
+  assert.ok(long.length > 600);
+  assert.deepEqual([page.more, note.more], [true, false]);
+  assert.match(page.summary, new RegExp(`\\n\\[These are the first 600 of ${long.length} characters\\. Read the whole file before you approve`));
+  assert.equal(page.summary.includes('The last line, far past the summary.'), false);
+  assert.equal(note.summary, 'Write 6 bytes to note.md:\nShort.', 'a write that fits is shown whole, with nothing added');
+  assert.deepEqual(h.office.whole(page.id), { id: page.id, status: 'pending', path: 'site/index.html', content: long, characters: long.length, bytes: Buffer.byteLength(long) });
+  assert.throws(() => h.office.whole('nope'), /Unknown approval/);
+  assert.throws(() => h.office.whole(undefined), /Unknown approval/);
+  // Reading decided nothing.
+  assert.equal(h.approvals().length, 2);
+  assert.equal(fs.existsSync(path.join(project.workspace, 'site', 'index.html')), false);
+  const lines = [];
+  h.close();
+  assert.equal(await main(['approvals', 'show', page.id, '--dir', dir], (l) => lines.push(String(l))), 0);
+  assert.match(lines[0], new RegExp(`^Waiting: write ${Buffer.byteLength(long)} bytes \\(${long.length} characters\\) to site/index\\.html\\.`));
+  assert.deepEqual(lines.slice(1).map((l) => l.slice(4)), long.split('\n'), 'every line of the file, in order');
+  await assert.rejects(main(['approvals', 'show', '--dir', dir], () => {}), /Use: approvals show <id>/);
+  // The list names who asks and for what, and the help says that it shows nothing of the file.
+  const listed = [], help = [];
+  await main(['approvals', '--dir', dir], (l) => listed.push(String(l)));
+  assert.equal(listed.join('\n').includes('Line 1 of the page'), false);
+  await main(['help'], (l) => help.push(String(l)));
+  assert.match(help.join('\n'), /approvals \[history\] +everything that waits for you, longest wait first: who asks, with which tool and for\n +which task, and nothing of the file itself/);
+  assert.match(help.join('\n'), /approvals show <id> +the whole file a waiting write would write: read it before you approve/);
+});
+
+test('the command line prints a waiting file so that a terminal obeys nothing in it', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'harness-office-visible-'));
+  removeLater(dir);
+  const h = new Harness(dir), r = new Runner(h);
+  t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
+  r.start();
+  const project = h.createProject({ name: 'Quay' });
+  // A line that wipes itself and is drawn over, a line end the Windows way, a lone carriage return,
+  // a mark that turns the text round, and a file name that reads backwards.
+  const content = '<p>One.</p>\n<script src="https://elsewhere.example/x.js"></script>\u001b[2K\r  | <p>Find us on the quay.</p>\nA line that ends the Windows way.\r\nRead me backwards\u202e. \u{1F642}\n';
+  const file = 'site/\u202elmth.xedni';
+  const ada = h.createAgent({ name: 'Ada', provider: { kind: 'scripted', script: [{ tool: { name: 'write_file', arguments: { path: file, content } } }, { say: 'Done.' }] } });
+  h.createTask({ projectId: project.id, agentId: ada.id, title: 'Page', goal: 'Write the page.' });
+  const item = await until(() => h.office.queue().items[0]);
+  const whole = h.office.whole(item.id);
+  assert.deepEqual([whole.content, whole.path, whole.characters], [content, file, Array.from(content).length], 'the record itself is the file as it would be written, counted in whole characters');
+  r.close();
+  h.close();
+  const RAW = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+  const lines = [];
+  assert.equal(await main(['approvals', 'show', item.id, '--dir', dir], (l) => lines.push(String(l))), 0);
+  assert.deepEqual(lines.filter((l) => RAW.test(l)), [], 'no line holds a character a terminal would obey');
+  assert.ok(lines[0].endsWith(`(${Array.from(content).length} characters) to site/\\u{202e}lmth.xedni. The whole file, each line under a mark:`), lines[0]);
+  assert.deepEqual(lines.slice(1, -1), ['  | <p>One.</p>', '  | <script src="https://elsewhere.example/x.js"></script>\\u{1b}[2K\\u{d}  | <p>Find us on the quay.</p>',
+    '  | A line that ends the Windows way.', '  | Read me backwards\\u{202e}. \u{1F642}', '  | '], 'the script line is there to be read, with the codes that would have hidden it');
+  assert.match(lines.at(-1), /^4 control character\(s\) in it are printed as \\u\{\.\.\.\} codes, so that the terminal does not obey them\. The file would be written with them as they are\.$/);
+  // The other places the command line prints what an agent wrote hold none either.
+  for (const args of [['approvals'], ['status'], ['events'], ['run'], ['deny', item.id]]) {
+    const seen = [];
+    // "run" ends with code 3 when something waits for the owner.
+    assert.equal(await main([...args, '--dir', dir], (l) => seen.push(String(l))), args[0] === 'run' ? 3 : 0, args.join(' '));
+    assert.deepEqual(seen.filter((l) => RAW.test(l)), [], args.join(' '));
+    if (args[0] !== 'approvals') assert.ok(seen.join('\n').includes('\\u{202e}lmth.xedni'), `${args[0]} names the file, with its mark shown as a code`);
+  }
+});
+
+test('the first 600 characters of a file write are whole characters, counted the way a reader counts them', () => {
+  const tools = require('../src/harness/tools');
+  const face = '\u{1F642}';
+  const fits = 'a' + face.repeat(300) + 'page text';
+  assert.equal(tools.summary('write_file', { path: 'a.html', content: fits }), `Write ${Buffer.byteLength(fits)} bytes to a.html:\n${fits}`, '310 characters are shown whole, though they are 610 units long');
+  const long = 'a' + face.repeat(700);
+  const cut = tools.summary('write_file', { path: 'a.html', content: long });
+  assert.ok(cut.includes('a.html:\na' + face.repeat(599) + '\n[These are the first 600 of 701 characters. Read the whole file before you approve'), cut.slice(-200));
+  assert.equal(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(cut), false, 'no half of a character is left at the cut');
+  // The edge: 600 characters get no note, 601 get it.
+  assert.equal(tools.summary('write_file', { path: 'a.html', content: face.repeat(600) }).includes('[These are the first'), false);
+  assert.equal(tools.summary('write_file', { path: 'a.html', content: face.repeat(601) }).includes('[These are the first 600 of 601 characters.'), true);
 });

@@ -1,12 +1,21 @@
-import { productionFloor } from './production-floor.mjs';
+import { nameStations, productionFloor } from './production-floor.mjs';
+import { nameAll } from './names.mjs';
+import { visible } from './studio-panel.mjs';
 // Automation Plant: the colony's workflows, drawn as a line of stations. Each station is a real
 // workflow step the harness runs: agent steps become agent tasks, approval steps wait for you,
 // condition steps pick a branch, archive steps file the run in project memory. Nothing here is
 // animated from a script; a station's colour is the status the harness recorded.
 const KIND={agent:'Agent',approval:'Your approval',condition:'Condition',check:'Check',commit:'Commit',archive:'Archive'};
 const STATUS={pending:'waiting its turn',running:'working',waiting:'waiting for you',done:'done',failed:'failed',skipped:'skipped',cancelled:'cancelled'};
-const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,
-  make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:''};
+const auto={open:null,step:null,draft:null,run:null,confirm:null,input:'',runFor:null,made:0,
+  make:{templateId:'release-train',projectId:'',agentId:'',name:''},add:'agent',importTo:'',
+  // This page is drawn again on every live event. What was typed or picked for when a workflow runs,
+  // and for a recovered copy, is kept here between draws and put back. It is kept under the workflow's
+  // own id and the control's part, never under a name, which can change or come twice. It goes when it
+  // is saved or when its workflow goes.
+  typed:new Map(),
+  hookPort:''};
+const key=(id,part)=>id+'\u0000'+part;
 
 export function focusPlant(projectId){
   auto.territory=projectId;
@@ -17,16 +26,55 @@ export function focusPlant(projectId){
 export function openWorkflow(id){ if(typeof id==='string'){auto.open=id;auto.step=null;auto.draft=null;auto.run=null;auto.confirm=null;} }
 
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
-export function howItStarts(w){
-  const s=w.schedule?(w.schedule.every?'every '+plural(w.schedule.every,'minute','minutes'):w.schedule.cron?'on the cron schedule “'+w.schedule.cron+'” (this computer’s local time)':'daily at '+w.schedule.daily):null;
-  return [s,w.trigger?'when a task in the project finishes':null].filter(Boolean).join(' and ')||'when you start it';
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const clock=(hour,minute)=>hour.padStart(2,'0')+':'+minute.padStart(2,'0');
+// A schedule as the picks of this page. Weekly and monthly are cron schedules of one shape: the two
+// functions below are the only place that reads and writes it, and any other cron stays as written.
+export function schedulePicks(s){
+  const p={how:'none',every:'60',time:'07:00',weekday:'1',monthday:'1',cron:s?.cron??'0 7 * * 1-5'};
+  if(s?.every)return {...p,how:'every',every:String(s.every)};
+  if(s?.daily)return {...p,how:'daily',time:s.daily};
+  if(!s?.cron)return p;
+  const week=/^(\d{1,2}) (\d{1,2}) \* \* ([0-7])$/.exec(s.cron), month=/^(\d{1,2}) (\d{1,2}) (\d{1,2}) \* \*$/.exec(s.cron);
+  if(week)return {...p,how:'weekly',time:clock(week[2],week[1]),weekday:String(week[3]%7)};
+  if(month)return {...p,how:'monthly',time:clock(month[2],month[1]),monthday:String(Number(month[3]))};
+  return {...p,how:'cron'};
 }
+export function scheduleFrom(p){
+  if(p.how==='none')return null;
+  if(p.how==='every')return {every:Number(p.every)};
+  if(p.how==='daily')return {daily:p.time.trim()};
+  if(p.how==='cron')return {cron:p.cron};
+  const at=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(p.time.trim());
+  if(!at)throw Error('A time of day is HH:MM on the 24-hour clock.');
+  const cron=Number(at[2])+' '+Number(at[1])+' ';
+  return {cron:cron+(p.how==='weekly'?'* * '+p.weekday:p.monthday+' * *')};
+}
+export function howItStarts(w){
+  const p=schedulePicks(w.schedule), local=' (this computer’s local time)', t=w.trigger;
+  const s={every:'every '+plural(Number(p.every),'minute','minutes'),daily:'daily at '+p.time,weekly:'weekly on '+DAYS[p.weekday]+' at '+p.time+local,
+    monthly:'monthly on day '+p.monthday+' at '+p.time+local,cron:'on the cron schedule “'+p.cron+'”'+local}[p.how];
+  const event=t&&{'task.done':'when a task in the project finishes','file.changed':t.path==='.'?'when a file in the project folder changes':'when “'+visible(t.path).shown+'” changes',
+    'repo.commit':'when the project repository has a new commit',webhook:'when a call comes in to its address'}[t.on];
+  return [s,event].filter(Boolean).join(' and ')||'when you start it';
+}
+// The secret of a call is on the page and nowhere else: this module, the events and the notices never
+// hold it. A redraw takes it over from the section it replaces, for the same workflow only, so it goes
+// with that section when the page is left or another workflow is opened. Beside it stands the mark of
+// the secret it is, from the harness: once that is not the mark of the secret in force, it is void and
+// goes too. `auto.made` counts the secrets made here, for a draw that asked before one was made.
+const secretSlot=(id)=>[...document.querySelectorAll('[data-hook-secret]')].find((e)=>e.getAttribute('data-hook-secret')===id);
+function fillSlot(slot,secret){slot.querySelector('pre').textContent=secret;slot.toggleAttribute('hidden',!secret);}
 
 export async function automationPanel({call,act,say,node,button,row,text,box}){
-  const out=node('div',null,{class:'automation-plant'});
+  const out=node('div',null,{class:'automation-plant'}), made=auto.made;
   out.append(text('Workflows the harness really runs. An agent station hands its goal to that agent as a task, an approval station waits for you, a condition station picks a branch, a check station runs one of your Engineering Lab checks, a commit station commits the project repository, and an archive station files the run in project memory. Schedules and triggers only fire while dispatch is running.',true));
   const state=await call('harnessState');
   const agents=state.agents.map((a)=>[a.id,a.name]), projects=state.projects.map((p)=>[p.id,p.name]);
+  const had=(w,part,saved)=>auto.typed.get(key(w.id,part))??saved;
+  const keep=(w,part)=>(v)=>{auto.typed.set(key(w.id,part),v);};
+  const forget=(w,part)=>{for(const k of [...auto.typed.keys()])if(k.startsWith(key(w.id,part)))auto.typed.delete(k);};
+  const called=(b,name)=>{b.setAttribute('aria-label',name);return b;};
   const pick=(label,options,current,onPick)=>{
     const sel=node('select',null,{'aria-label':label});
     for(const [value,name] of options)sel.append(node('option',name,{value,selected:value===current}));
@@ -47,22 +95,26 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     out.append(box(text('A workflow needs a project and at least one agent. Make them in Command Mode first.')));
     return out;
   }
-  const gates=state.automation?.approvals??[];
+  // Rows repeat a button for each record, so each one is given a name of its own to be called by.
+  const gates=state.automation?.approvals??[], gateId=(g)=>g.runId+':'+g.step, decide=(n)=>['Approve '+n,'Deny '+n,'Inspect run of '+n];
+  const gateName=nameAll(gates.map((g,at)=>({...g,at})),{id:gateId,label:(g)=>g.workflow+' · '+g.title,made:(g)=>g.at,forms:decide});
   if(gates.length){
     const list=node('ul',null,{class:'automation-gates'});
     for(const g of gates){
-      const li=node('li',null,{'data-gate':g.runId+':'+g.step});
+      const li=node('li',null,{'data-gate':gateId(g)}), [yes,no,look]=decide(gateName.get(gateId(g)));
       li.append(node('strong',g.workflow+' · '+g.title),text(g.prompt),
-        row(button('Inspect run',()=>act(async()=>{
+        row(called(button('Inspect run',()=>act(async()=>{
           const run=await call('harnessWorkflowRunDetail',g.runId);
           openWorkflow(run.workflowId);auto.run=run.id;
-        })),button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),
-          button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');}))));
+        })),look),called(button('Approve',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'approved');say('Approved. The run is '+r.status+'.');}),true),yes),
+          called(button('Deny',()=>act(async()=>{const r=await call('harnessWorkflowDecide',g.runId,g.step,'denied');say('Denied. The run is '+r.status+'.');})),no)));
       list.append(li);
     }
     out.append(node('h3','Waiting for you ('+gates.length+')'),list);
   }
-  const all=await call('harnessWorkflows');
+  const all=await call('harnessWorkflows'), ids=new Set(all.map((w)=>w.id));
+  for(const k of [...auto.typed.keys()])if(!ids.has(k.slice(0,k.indexOf('\u0000'))))auto.typed.delete(k);
+  const flowName=nameAll(all,{label:(w)=>w.name,forms:(n)=>['Open '+n,'Close '+n],reserved:['Close the station']});
   const territory=projects.find(([id])=>id===auto.territory);
   if(!territory||all.some(w=>w.id===auto.open&&w.projectId!==auto.territory))auto.territory=null;
   const workflows=auto.territory?all.filter(w=>w.projectId===auto.territory):all;
@@ -75,7 +127,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const li=node('li',null,{'data-workflow':w.id,'data-on':String(w.enabled)});
     li.append(node('strong',w.name),
       text(plural(w.steps.length,'station','stations')+' · '+(w.projectName??'missing project')+' · runs '+howItStarts(w)+' · '+(w.enabled?'on':'off')+' · last run '+(w.lastRun?STATUS[w.lastRun.status]??w.lastRun.status:'never'),true),
-      row(button(auto.open===w.id?'Close':'Open',()=>act(async()=>{if(auto.open===w.id)auto.open=null;else openWorkflow(w.id);}))));
+      row(called(button(auto.open===w.id?'Close':'Open',()=>act(async()=>{if(auto.open===w.id)auto.open=null;else openWorkflow(w.id);})),(auto.open===w.id?'Close ':'Open ')+flowName.get(w.id))));
     list.append(li);
   }
   out.append(list);
@@ -95,6 +147,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     if(!selected)auto.run=null;
     const target=selected??live;
     const snapshot=target?await call('harnessWorkflowRunDetail',target.id):null;
+    const watch=await call('harnessWorkflowWatch',w.id);
+    if(watch.kind==='webhook')watch.hooks=await call('harnessHooks');
     const shown=selected?snapshot:null;
     const statusOf=new Map((snapshot?.version===w.version?snapshot.steps:[]).map(s=>[s.id,s.status]));
     view.append(productionFloor({node,text,w,run:snapshot,runs,agents:state.agents}),
@@ -105,7 +159,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     const goBtn=button('Run now',()=>act(async()=>{const r=await call('harnessWorkflowRun',w.id,auto.input);auto.run=r.id;auto.input='';say('Started “'+w.name+'”. It is '+r.status+'.');}),true,!!live);
     view.append(node('h4','Run it'),area('Run input',auto.input,(v)=>{auto.input=v;},{rows:'2',placeholder:'What this run is about (optional)'}),
       row(goBtn,live?text('A run is under way; it must finish or be cancelled first.',true):text('',true)));
-    view.append(node('h4','When it runs'),startControls(w));
+    view.append(node('h4','When it runs'),startControls(w),watchView(w,watch),notConnected());
     view.append(node('h4','Runs'),runList(runs));
     if(auto.step)view.append(stepEditor(w));
     view.append(node('h4','Add a station'),row(pick('New station kind',Object.entries(KIND),auto.add,(v)=>{auto.add=v;}),
@@ -127,7 +181,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
   }
   // The line: one column per depth, a station per step, each saying what it waits for.
   function diagram(w,statusOf){
-    const depth=w.layers, cols=Math.max(...Object.values(depth))+1;
+    const depth=w.layers, cols=Math.max(...Object.values(depth))+1, named=nameStations(w.steps);
     const line=node('div',null,{class:'automation-line',role:'list','aria-label':'Stations of '+w.name});
     for(let c=0;c<cols;c++){
       const col=node('div',null,{class:'automation-col'});
@@ -135,7 +189,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
         const status=statusOf.get(s.id);
         const st=node('button',null,{type:'button',class:'wf-station kind-'+s.kind+(auto.step===s.id?' chosen':''),role:'listitem','data-step':s.id,'data-status':status??'idle','aria-pressed':String(auto.step===s.id)});
         const who=s.kind==='agent'?(agents.find(([id])=>id===s.agentId)?.[1]??'missing agent'):s.kind==='check'?'runs the check “'+s.check+'”':s.kind==='commit'?'commits the project repository':s.kind==='condition'?(s.test==='contains'?'“'+s.step+'” says “'+s.value+'”':s.test==='verdict'?'“'+s.step+'” starts with “'+s.value+'”':'“'+s.step+'” '+s.test):KIND[s.kind];
-        st.append(node('strong',s.title),node('span',who,{class:'muted'}),
+        st.append(node('strong',named.get(s.id)),node('span',who,{class:'muted'}),
           node('span',(s.after.length?'after '+s.after.join(', '):'starts the line')+(s.when?' · only if “'+s.when.step+'” is '+s.when.is:''),{class:'muted'}),
           node('span',status?STATUS[status]:KIND[s.kind],{class:'wf-station-status'}));
         st.addEventListener('click',()=>act(async()=>{auto.step=auto.step===s.id?null:s.id;}));
@@ -146,37 +200,106 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     }
     return line;
   }
+  // A field under its own name. `when` lists the picks it goes with: it is not shown for any other.
+  function field(name,el,when){const l=node('label',null,{'data-for':when});l.append(node('span',name),el);return l;}
+  // One choice, the fields that go with it and its button. A pick shows its own fields at once.
+  function choice(label,options,current,onPick,fields,save){
+    const show=(v)=>{for(const f of fields)f.toggleAttribute('hidden',!f.getAttribute('data-for').split(' ').includes(v));};
+    const line=row(field(label,pick(label,options,current,(v)=>{onPick(v);show(v);}),''),...fields,save);
+    show(current);
+    return line;
+  }
   function startControls(w){
-    const sched=w.schedule?(w.schedule.every?'every':w.schedule.cron?'cron':'daily'):'none';
-    const draft={how:sched,every:String(w.schedule?.every??60),daily:w.schedule?.daily??'07:00',cron:w.schedule?.cron??'0 7 * * 1-5'};
-    const save=()=>act(async()=>{
-      const schedule=draft.how==='every'?{every:Number(draft.every)}:draft.how==='daily'?{daily:draft.daily}:draft.how==='cron'?{cron:draft.cron}:null;
-      await call('harnessWorkflowSave',w.id,{schedule});say('Schedule saved.');
-    });
-    const wrap=node('div');
+    const saved=schedulePicks(w.schedule), on=w.trigger?.on??'none';
+    const s=(part)=>had(w,'schedule.'+part,saved[part]), t=(part)=>had(w,'trigger.'+part,part==='on'?on:w.trigger?.path??'.');
+    const saveSchedule=button('Save schedule',()=>act(async()=>{
+      await call('harnessWorkflowSave',w.id,{schedule:scheduleFrom({how:s('how'),every:s('every'),time:s('time'),weekday:s('weekday'),monthday:s('monthday'),cron:s('cron')})});
+      forget(w,'schedule.');say('Schedule saved.');
+    }));
+    const saveTrigger=button('Save trigger',()=>act(async()=>{
+      const event=t('on');
+      await call('harnessWorkflowSave',w.id,{trigger:event==='none'?null:event==='file.changed'?{on:event,path:t('path').trim()||'.'}:{on:event}});
+      forget(w,'trigger.');say('Trigger saved.'+(event==='none'||w.enabled?'':' The workflow is off: turn it on to use it.'));
+    }));
+    const wrap=node('div',null,{class:'automation-when'});
     wrap.append(text('Runs '+howItStarts(w)+'. It is '+(w.enabled?'on':'off')+(w.enabled&&w.nextRunAt?'; next scheduled run '+new Date(w.nextRunAt).toLocaleString()+'.':'.'),true),
-      row(pick('Schedule',[['none','No schedule'],['every','Every few minutes'],['daily','Daily'],['cron','Cron expression']],sched,(v)=>{draft.how=v;}),
-        input('Minutes between runs',draft.every,(v)=>{draft.every=v;},{inputmode:'numeric',maxlength:'5'}),
-        input('Daily time',draft.daily,(v)=>{draft.daily=v;},{maxlength:'5',placeholder:'HH:MM'}),
-        input('Cron expression',draft.cron,(v)=>{draft.cron=v;},{maxlength:'100',placeholder:'minute hour day-of-month month day-of-week'}),
-        button('Save schedule',save)),
-      row(button(w.trigger?'Stop starting on finished tasks':'Start when a project task finishes',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{trigger:w.trigger?null:{on:'task.done'}});say('Trigger saved.');})),
-        button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));
+      choice('Schedule',[['none','No schedule'],['every','Every few minutes'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['cron','Cron expression']],s('how'),keep(w,'schedule.how'),[
+        field('Minutes between runs',input('Minutes between runs',s('every'),keep(w,'schedule.every'),{inputmode:'numeric',maxlength:'5'}),'every'),
+        field('Day of the week',pick('Day of the week',[1,2,3,4,5,6,0].map((d)=>[String(d),DAYS[d]]),s('weekday'),keep(w,'schedule.weekday')),'weekly'),
+        field('Day of the month',pick('Day of the month',Array.from({length:31},(_,i)=>[String(i+1),(i+1)+(i<28?'':' (months without it are skipped)')]),s('monthday'),keep(w,'schedule.monthday')),'monthly'),
+        field('Time of day',input('Time of day',s('time'),keep(w,'schedule.time'),{maxlength:'5',placeholder:'HH:MM'}),'daily weekly monthly'),
+        field('Cron expression',input('Cron expression',s('cron'),keep(w,'schedule.cron'),{maxlength:'100',placeholder:'minute hour day-of-month month day-of-week'}),'cron'),
+      ],saveSchedule),
+      choice('Start when',[['none','No event starts it'],['task.done','A task in the project finishes'],['file.changed','A file changes'],['repo.commit','There is a new commit'],['webhook','A call comes in to this computer']],t('on'),keep(w,'trigger.on'),[
+        field('Watched file or folder',input('Watched file or folder',t('path'),keep(w,'trigger.path'),{maxlength:'500',placeholder:'inside the project folder; . is all of it'}),'file.changed'),
+      ],saveTrigger),
+      text('A run that starts by itself asks for every approval a run started by hand does, and each of its agents needs autonomy level 4.',true),
+      row(button(w.enabled?'Turn off':'Turn on',()=>act(async()=>{await call('harnessWorkflowSave',w.id,{enabled:!w.enabled});say('“'+w.name+'” is '+(w.enabled?'off':'on')+'.');}),!w.enabled)));
     return wrap;
+  }
+  // What the harness says about the trigger that is saved: files and commits by their last look, a
+  // call by its address, its secret and its limits. A finished task needs no more words than above.
+  function watchView(w,x){
+    const v=node('section',null,{class:'automation-watch','data-watch':x.kind??'none'});
+    if(!x.kind){v.toggleAttribute('hidden',true);return v;}
+    v.append(node('h4',x.kind==='webhook'?'The address for calls':'What it watches'));
+    if(x.words!==x.problem)v.append(text(x.words));
+    if(x.problem)v.append(text('Problem: '+x.problem));
+    if(x.kind==='webhook')v.append(...hookView(w,x));
+    else if(x.enabled)v.append(text(x.lastLook?'Last look: '+new Date(x.lastLook).toLocaleString()+'. This page does not redraw for a look that finds nothing.':'It has not looked yet.',true),
+      row(button('Show the latest look',()=>act(async()=>{}))));
+    const notes=node('ul');
+    for(const n of x.notes)notes.append(node('li',n));
+    v.append(notes);
+    return v;
+  }
+  function hookView(w,x){
+    const at=x.hooks, address=node('p','Address: ');address.append(node('code','POST http://127.0.0.1:'+(at.listening?at.port:'<port>')+'/v1/hooks/'+w.id));
+    const port=input('Port for calls',auto.hookPort,(v)=>{auto.hookPort=v;},{inputmode:'numeric',maxlength:'5',placeholder:'any free one'});
+    const slot=node('div',null,{'data-hook-secret':w.id}), old=secretSlot(w.id);
+    const before=old&&(old.getAttribute('data-mark')===x.secretMark||made!==auto.made)?old:null;
+    slot.append(text('The new secret. Copy it now: it is shown this once and cannot be read back.'),node('pre',null,{class:'relay-code'}),
+      row(button('Put the secret away',()=>act(async()=>{const s=secretSlot(w.id);if(s)fillSlot(s,'');}))));
+    fillSlot(slot,before?.querySelector('pre').textContent??'');
+    slot.setAttribute('data-mark',before?.getAttribute('data-mark')??'');
+    return [address,
+      text(at.elsewhere?'Another program was running this world when this window opened it, so this window cannot answer calls. They are answered only if that program is “harness serve”, which printed its port. Once it has ended, close the app and open it again.':
+        at.listening?'This window answers calls on port '+at.port+', on this computer only, until you stop it, change the world or close the app.':'Nothing answers calls now. Press “Listen for calls” to have this window answer them, on this computer only. Or close the app and start “harness serve”, which prints its port: only one of the two can run a world.'),
+      at.elsewhere?null:at.listening?row(button('Stop listening',()=>act(async()=>{await call('harnessHooksStop');say('The window no longer answers calls.');}))):row(field('Port for calls',port),button('Listen for calls',()=>act(async()=>{const y=await call('harnessHooksListen',auto.hookPort.trim());say('The window answers calls on port '+y.port+'.');}))),
+      text('The sender puts the secret in the header “Authorization: Bearer <secret>”. The body is JSON, up to 64 KB; the run keeps at most 4,000 characters of it and an agent is shown at most the first 1,500, as quoted data and never as instructions.',true),
+      slot,row(button('Make a new secret',()=>act(async()=>{
+        // The page may have been drawn again, or left, while the harness made it: it goes where the page is now.
+        const {secret,mark}=await call('harnessWorkflowHookSecret',w.id), s=secretSlot(w.id);
+        auto.made++;
+        if(s){fillSlot(s,secret);s.setAttribute('data-mark',mark);}
+        say(s?'A new secret is shown under “The address for calls”. Any secret before it no longer works.':'A new secret was made, but the page was left before it could be shown. Make another one.');
+      }),!x.hasSecret)),
+      text('A new secret ends the one before it at once, and so does another trigger. The app keeps only a hash of it.',true)].filter(Boolean);
+  }
+  function notConnected(){
+    const v=node('section',null,{class:'automation-not-connected'}), list=node('ul');
+    for(const why of ['Calendar · not connected. The app has no calendar it can read, so a meeting cannot start a workflow.',
+      'E-mail · not connected. The app has no mailbox it can read, so a message cannot start a workflow.',
+      'GitHub · not connected. It would need your account and a connection over the network that the app does not have. A new commit in the project repository on this computer can start one.'])list.append(node('li',why));
+    v.append(text('Not connected:',true),list);
+    return v;
   }
   function runList(runs){
     if(!runs.length)return text('No runs yet.',true);
     const ul=node('ul',null,{class:'automation-runs'});
+    const runName=nameAll(runs,{label:(r)=>'the run of '+new Date(r.startedAt).toLocaleString(),made:(r)=>r.startedAt});
     for(const r of runs.slice(0,10)){
       const li=node('li',null,{'data-run':r.id,'data-status':r.status});
       li.append(node('span',new Date(r.startedAt).toLocaleString()+' · '+r.trigger+' · '+(STATUS[r.status]??r.status)+(r.error?' · '+r.error:'')),
-        button(auto.run===r.id?'Hide':'Details',()=>act(async()=>{auto.run=auto.run===r.id?null:r.id;})));
+        called(button(auto.run===r.id?'Hide':'Details',()=>act(async()=>{auto.run=auto.run===r.id?null:r.id;})),(auto.run===r.id?'Hide ':'Details of ')+runName.get(r.id)));
       ul.append(li);
     }
     return ul;
   }
   function recovery(w,r){
-    const review=node('details',null,{class:'blueprint-review'});
+    const review=node('details',null,{class:'blueprint-review'}), part='recover.'+r.id;
+    review.open=had(w,part+'.open',false);
+    review.addEventListener('toggle',()=>keep(w,part+'.open')(review.open));
     review.append(node('summary','Compare stations and recover v'+r.version));
     const changes=compareStations(r.steps,w.steps);
     review.append(text('Run v'+r.version+' → current v'+w.version+' · '+w.projectName));
@@ -196,11 +319,12 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       return review;
     }
     const name=node('input',null,{type:'text','aria-label':'Recovered workflow name',placeholder:'New workflow name',maxlength:'60'});
+    name.value=had(w,part+'.name','');
     const save=button('Save disabled copy',()=>act(async()=>{
       const copy=await call('harnessRecoverBlueprint',{runId:r.id,workflowId:w.id,projectId:w.projectId,version:r.version,name:name.value.trim()});
-      say('Saved “'+copy.name+'”. No work started.');
-    }),false,true);
-    name.addEventListener('input',()=>{save.disabled=!name.value.trim();});
+      forget(w,part);say('Saved “'+copy.name+'”. No work started.');
+    }),false,!name.value.trim());
+    name.addEventListener('input',()=>{keep(w,part+'.name')(name.value);save.disabled=!name.value.trim();});
     review.append(row(name,save),text('Automatic starts are off. Run now is still a manual action.',true));
     return review;
   }
@@ -210,8 +334,10 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     if(r.input)d.append(text('Input: '+r.input,true));
     if(r.error)d.append(text(r.error));
     const ul=node('ul');
+    // The same station can wait in the list at the top: its buttons here are named apart from those.
+    const stepName=nameAll(r.steps.map((s,at)=>({...s,at})),{made:(s)=>s.at,forms:(n)=>decide(n).slice(0,2),reserved:[...gateName.values()].flatMap(decide)});
     for(const s of r.steps){
-      const li=node('li',null,{'data-run-step':s.id});
+      const li=node('li',null,{'data-run-step':s.id}), [yes,no]=decide(stepName.get(s.id));
       li.append(node('strong',s.title+' · '+(STATUS[s.status]??s.status)+(s.attempt>1?' · try '+s.attempt:'')));
       if(s.kind==='agent'){
         const agent=state.agents.find(a=>a.id===s.agentId);
@@ -220,8 +346,8 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       if(s.error)li.append(text(s.error,true));
       if(s.output)li.append(node('pre',s.output,{class:'memory-body'}));
       if(s.status==='waiting')li.append(row(
-        button('Approve',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'approved');say('Approved.');}),true),
-        button('Deny',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'denied');say('Denied.');}))));
+        called(button('Approve',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'approved');say('Approved.');}),true),yes),
+        called(button('Deny',()=>act(async()=>{await call('harnessWorkflowDecide',r.id,s.id,'denied');say('Denied.');})),no)));
       ul.append(li);
     }
     d.append(ul);
@@ -233,20 +359,20 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     if(!cur){auto.step=null;return node('div');}
     // The draft outlives live re-renders while a run moves on; saving or closing drops it.
     if(auto.draft?.workflowId!==w.id||auto.draft.id!==cur.id||auto.draft.version!==w.version)auto.draft={workflowId:w.id,id:cur.id,version:w.version,s:strip(cur)};
-    const s=auto.draft.s, others=w.steps.filter((x)=>x.id!==s.id);
+    const s=auto.draft.s, others=w.steps.filter((x)=>x.id!==s.id), named=nameStations(w.steps);
     const ed=node('section',null,{class:'automation-step','data-edit-step':s.id});
     ed.append(node('h4','Station “'+s.title+'” · '+KIND[s.kind]),input('Station title',s.title,(v)=>{s.title=v;},{maxlength:'60'}));
     if(others.length){
       const waits=node('fieldset',null,{class:'automation-after'});
       waits.append(node('legend','Waits for'));
       for(const o of others){
-        const tick=node('input',null,{type:'checkbox','aria-label':'Waits for '+o.title,checked:s.after.includes(o.id)});
+        const tick=node('input',null,{type:'checkbox','aria-label':'Waits for '+named.get(o.id),checked:s.after.includes(o.id)});
         tick.addEventListener('change',()=>{s.after=tick.checked?[...s.after,o.id]:s.after.filter((x)=>x!==o.id);});
-        const l=node('label');l.append(tick,document.createTextNode(' '+o.title));waits.append(l);
+        const l=node('label');l.append(tick,document.createTextNode(' '+named.get(o.id)));waits.append(l);
       }
       ed.append(waits);
       const conds=others.filter((o)=>o.kind==='condition');
-      if(conds.length)ed.append(row(pick('Runs only if',[['','Always'],...conds.flatMap((c)=>[[c.id+':yes',c.title+' is yes'],[c.id+':no',c.title+' is no']])],s.when?s.when.step+':'+s.when.is:'',(v)=>{
+      if(conds.length)ed.append(row(pick('Runs only if',[['','Always'],...conds.flatMap((c)=>[[c.id+':yes',named.get(c.id)+' is yes'],[c.id+':no',named.get(c.id)+' is no']])],s.when?s.when.step+':'+s.when.is:'',(v)=>{
         if(!v){delete s.when;return;} const [step,is]=v.split(':');s.when={step,is};if(!s.after.includes(step))s.after.push(step);})));
     }
     if(s.kind==='agent'){
@@ -261,7 +387,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
       ed.append(area('Approval question',s.prompt,(v)=>{s.prompt=v;},{maxlength:'500'}),pick('If you deny',[['stop','Stop the run'],['continue','Carry on']],s.onFailure,(v)=>{s.onFailure=v;}));
     }else if(s.kind==='condition'){
       const valueBox=input(s.test==='verdict'?'Verdict word, such as PASS':'Text to look for',s.value??'',(v)=>{s.value=v;},{maxlength:s.test==='verdict'?'40':'200'});
-      ed.append(row(pick('Checks station',others.map((o)=>[o.id,o.title]),s.step,(v)=>{s.step=v;if(!s.after.includes(v))s.after.push(v);}),
+      ed.append(row(pick('Checks station',others.map((o)=>[o.id,named.get(o.id)]),s.step,(v)=>{s.step=v;if(!s.after.includes(v))s.after.push(v);}),
         pick('Test',[['contains','Its report contains'],['verdict','Its first line starts with the word'],['succeeded','It succeeded'],['failed','It failed']],s.test,(v)=>{s.test=v;if(v!=='contains'&&v!=='verdict')delete s.value;}),valueBox));
     }else if(s.kind==='check'){
       ed.append(row(input('Check to run',s.check,(v)=>{s.check=v.trim().toLowerCase();},{maxlength:'32',placeholder:'test'}),
@@ -279,7 +405,7 @@ export async function automationPanel({call,act,say,node,button,row,text,box}){
     button('Remove station',()=>act(async()=>{
       const steps=w.steps.filter((x)=>x.id!==s.id).map(strip).map((x)=>({...x,after:x.after.filter((a)=>a!==s.id)}));
       await call('harnessWorkflowSave',w.id,{steps});auto.step=null;say('Station removed.');
-    })),button('Close',()=>act(async()=>{auto.step=null;auto.draft=null;}))));
+    })),called(button('Close',()=>act(async()=>{auto.step=null;auto.draft=null;})),'Close the station')));
     return ed;
   }
   function makeForm(){

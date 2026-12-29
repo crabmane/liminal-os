@@ -14,9 +14,13 @@ const tools = require('./tools');
 const { createContextBom } = require('../core/context-bom');
 const { ensureToken } = require('./auth');
 const { serve } = require('./server');
-const { routes, observerRoutes } = require('./api');
+const { routes, observerRoutes, hookRoute } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const { LIMITS: CRM_LIMITS, parseDay, decodeCsv } = require('./crm');
+const { TEXT: MEDIA_TEXT } = require('./media');
+const { register, STATES } = require('./integrations');
+const mcp = require('./mcp-server');
+const { leftOut } = require('./devtools');
 const plugins = require('./plugins');
 const workers = require('./workers');
 
@@ -100,6 +104,24 @@ Commands
   campaign published <piece id> [--url https://...]   your record that you put it out; the app publishes nothing
   campaign draft <piece id> --agent N [--body REQUEST]   an agent's draft is a proposal until you use it
   campaign use <piece id> --revision N | campaign drop <piece id>   use takes the proposal you read as the text; it stays a draft
+  site [list] | site show <id> [--json] | site rules   a website is a folder of files in a project; nothing is published
+  site new --project N --name T [--folder site] [--body BRIEF] | site edit <id> [--name T] [--body BRIEF] | site remove <id>
+  site starter <id>                  copy the starter pages into the folder, never over a file that is there
+  site ask <id> --agent N [--body REQUEST]   a real task; each file the agent writes waits for your approval
+  site check <id>                    run the named static rules over the files as they are now
+  site submit|approve <id> --sha HASH   HASH is what "site show" prints: you approve exactly the files you looked at
+  site back <id> [--note WHY] | site export <id> --out FOLDER   a copy of an approved site to a new folder on this computer
+  media [list] | media show <id> [--json] | media tools   texts and files made for a campaign; nothing is made or published here,
+                                  and tools says which programs were found and that no image, video or voice service is connected
+  media new --project N --kind K --name T [--body BRIEF] | media edit <id> [--name T] [--body BRIEF] | media remove <id>
+                                  K, a text: script, storyboard, subtitles, carousel, voice_script; a file: image, thumbnail, video, audio
+  media text <id> --body TEXT | --file F   the text itself; a new text after approval goes back to draft
+  media draft <id> --agent N [--body REQUEST]   an agent's draft is a proposal until you use it
+  media use <id> --revision N | media drop <id>   use takes the proposal you read as the text; N is what "media show" prints
+  media files <id> | media register <id> --path REL   the project's files that fit | keep one as the next version; REL is a path in the project
+  media submit|approve <id> --sha HASH   HASH is what "media show" prints: you approve exactly the text or the file you looked at
+  media back <id> [--note WHY] | media verify <file id>   verify reads a registered file again and compares its hash
+  media attach|detach <file id> --piece <piece id>   an approved file goes with a campaign piece; the piece is a draft again
   ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month on this computer's calendar)
   ledger add --kind K --amount 12.50 --currency EUR [--category C] [--note MEMO] [--day YYYY-MM-DD]
              [--project N] [--department N] [--agent N]      your own record, dated today here unless you give a day; nothing is paid or charged
@@ -109,6 +131,15 @@ Commands
   ledger post <id> | ledger end <id> record the occurrence that is due (never by itself) | end a recurring item
   ledger price --provider P --model M --in-price A --out-price A --currency C   your price per million tokens
   ledger unprice --provider P --model M | ledger costs [--from D --to D]   recorded tokens times your prices (an estimate; calls are counted by UTC day)
+  mcp grant --name N --can LIST (--project N | --all-projects) [--days N]   let another program on this computer read a part of this world;
+             the secret is shown once. LIST is one or more of these, with commas between them:
+             org.read, projects.read, agents.read, tasks.read, workflows.read, library.read, memory.read, usage.read, files.read, propose
+  mcp serve                          what that program starts: it answers over standard input and output, with the secret in LIMINAL_MCP_SECRET
+  mcp requests [decided]             what other programs propose, whole, each with the hash of what is shown | what became of the ones that were decided
+  mcp approve <id> --sha HASH | mcp deny <id>   decide on one of them; nothing they propose happens before you approve it.
+             HASH is what "mcp requests" prints beside it: if it reads differently by then, nothing is decided
+  mcp grants | mcp revoke <id or name>   every access you made | end one for good, from its next call on
+  mcp calls                          which access used which tool, and how it ended; never what was asked or answered
   models [show <agent>]           each agent's own model and its fallbacks, with the last health check
   models fallback <agent> --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--allow-off-device]
                                   add a model to fall back to (at most 3); off this computer only if you say so
@@ -125,15 +156,25 @@ Commands
   library remove <id> | library adopt (file documents taken in before the library)
   library cited <task id> | library recent   which memories a task was really given
   memory export --out F | memory import --file F
-  workflow list | templates | show <name> | runs [<name>] | status <run id>
+  workflow list | templates | show <name> | runs [<name>] | status <run id or name>
+                                  list and status say what starts it, when it last looked and
+                                  what is in the way
   workflow new --template T --project N --agent N [--name N]   from a template
   workflow import --file F --project N | workflow export <name> --out F
   workflow start <name> [--input text]   (then: run)
   workflow approve|deny <run id> <step id> | workflow cancel <run id>
   workflow on|off <name> | workflow delete <name>
-  workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none
-                                  schedules and the task.done trigger fire while
-                                  'run --watch' or 'serve' keeps the world running
+  workflow schedule <name> --every MIN | --daily HH:MM | --weekly mon@09:00 | --monthly 1@09:00
+                           | --cron "M H DOM MON DOW" | --none   (times of this computer)
+  workflow trigger <name> --on task|file|commit|webhook [--path P] | --none
+                                  start it when a task finishes, when a file of the project
+                                  changes (--path: one file or folder), when its repository has a
+                                  new commit, or when a call comes in
+                                  schedules and triggers fire while 'run --watch', 'serve' or the
+                                  desktop app keeps the world running; calls only with 'serve',
+                                  or in the app after “Listen for calls”
+  workflow hook <name>            a new secret for those calls, shown this once; the one before
+                                  it stops working
   repo status|init|log|diff <project> [--file F]   the project's own Git repository
   repo import <project> --from FOLDER  copy a local repository into an empty project
   repo commit <project> --message M | repo patch <project> --out F
@@ -148,6 +189,8 @@ Commands
   plugin on|off <id> | remove <id> | rollback <id> <version>
   plugin run <id> <tool> --input T | --file F   runs in the WebAssembly sandbox
   plugin theme <plugin/theme> | plugin theme --none
+  integrations [--json]           what works on this computer, what is ready, and what each outside service would need;
+                                  nothing is asked over the network
   workers [list] | workers jobs    machines that run model calls for this world (Relay Tower)
   workers listen [--host ADDR] [--port n] | workers off
                                   where 'run --watch' and 'serve' open the encrypted worker link
@@ -156,12 +199,16 @@ Commands
   workers revoke <name> | workers remove <name>
   run [--watch]                   run queued tasks until they finish or wait on you
   approve <id> | deny <id>        decide a pending file write
-  approvals [history]             everything that waits for you, longest wait first; or what was decided
+  approvals [history]             everything that waits for you, longest wait first: who asks, with which tool and for
+                                  which task, and nothing of the file itself; or what was decided
+  approvals show <id>             the whole file a waiting write would write: read it before you approve
+                                  ("run" and the Approval Office show its first 600 characters)
   cancel <task id>
   show <task id>                  the task with its full conversation
   events [--after n] [--task id]
   serve [--port n] [--observer-port n]
-                                  runner plus the loopback API; optional separate read-only
+                                  runner plus the loopback API, which also takes the calls that
+                                  start a workflow; optional separate read-only
                                   summary listener (token in observer-token; 0 chooses a free port)
   smoke --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--keep]
                                   one real read-and-answer task in a throwaway world
@@ -176,7 +223,7 @@ const OPTIONS = {
   after: { type: 'string' }, task: { type: 'string' }, port: { type: 'string' }, 'observer-port': { type: 'string' }, json: { type: 'boolean' }, keep: { type: 'boolean' },
   priority: { type: 'string' }, department: { type: 'string' }, layer: { type: 'string' }, owner: { type: 'string' },
   body: { type: 'string' }, search: { type: 'string' }, file: { type: 'string' }, out: { type: 'string' },
-  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, none: { type: 'boolean' },
+  template: { type: 'string' }, input: { type: 'string' }, every: { type: 'string' }, daily: { type: 'string' }, weekly: { type: 'string' }, monthly: { type: 'string' }, on: { type: 'string' }, path: { type: 'string' }, none: { type: 'boolean' },
   from: { type: 'string' }, message: { type: 'string' }, program: { type: 'string' }, arg: { type: 'string', multiple: true },
   timeout: { type: 'string' }, 'no-ask': { type: 'boolean' }, host: { type: 'string' }, 'on-worker': { type: 'string' },
   cron: { type: 'string' }, kind: { type: 'string' }, revision: { type: 'string' }, days: { type: 'string' }, source: { type: 'string' }, 'allow-off-device': { type: 'boolean' },
@@ -184,6 +231,8 @@ const OPTIONS = {
   value: { type: 'string' }, currency: { type: 'string' }, tags: { type: 'string' }, 'follow-up': { type: 'string' }, due: { type: 'boolean' },
   amount: { type: 'string' }, category: { type: 'string' }, day: { type: 'string' }, to: { type: 'string' }, 'in-price': { type: 'string' }, 'out-price': { type: 'string' },
   audience: { type: 'string' }, channel: { type: 'string' }, url: { type: 'string' }, state: { type: 'string' },
+  folder: { type: 'string' }, sha: { type: 'string' }, path: { type: 'string' }, piece: { type: 'string' },
+  can: { type: 'string' }, 'all-projects': { type: 'boolean' },
 };
 
 function whole(raw, label) {
@@ -220,6 +269,26 @@ function byName(list, name, what) {
   return hit;
 }
 function short(id) { return String(id || '').slice(0, 8); }
+// What an agent wrote is printed for the owner to read before deciding. A terminal obeys control
+// characters (it moves the cursor, wipes a line, turns text round) and shows nothing for others, so
+// each one is printed as a visible code instead: the set the page has. What writing needs stays: a
+// line end, a tab, a joiner or variation sign inside an emoji, a joiner after a letter that joins.
+const JOINS = 'Arabic Syriac Nko Mongolian Devanagari Bengali Gurmukhi Gujarati Oriya Tamil Telugu Kannada Malayalam Sinhala Khmer Myanmar'.split(' ').map((k) => `\\p{Script=${k}}`).join('');
+const NEEDED = String.raw`[\t\n]|(?<=\p{Extended_Pictographic}[\ufe0f\p{Emoji_Modifier}]*)\u200d(?=\p{Extended_Pictographic})|(?<=\p{Extended_Pictographic})[\ufe0e\ufe0f]|(?<=[0-9#*])\ufe0f(?=\u20e3)|(?<=[${JOINS}])[\u200c\u200d]`;
+const HIDDEN = new RegExp(`(?!${NEEDED})${tools.UNSEEN.source}`, 'gu');
+const visible = (text) => String(text).replace(/\r\n/g, '\n').replace(HIDDEN, (c) => '\\u{' + c.codePointAt(0).toString(16) + '}');
+const hidden = (text) => (String(text).replace(/\r\n/g, '\n').match(HIDDEN) ?? []).length;
+const size = (n) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+// Who wrote a proposal when the record does not say. It is never shown as a model's work.
+const UNNAMED = 'a writer the record does not name (counted as scripted, not AI)';
+// Who was asked for a draft, and what is known of it by the state of its task: only a running one is
+// being written. The words of the page, for both desks.
+const writer = (r) => (r.writingBy ?? 'an agent') + (r.writingScripted ? ' (scripted, not AI)' : '');
+const draftWord = (r) => {
+  const who = writer(r), waits = `${who}’s task for a draft waits for `;
+  return { queued: `${who} is asked for a draft, and the task waits for its turn`, running: `${who} is writing a draft`, approval: `${waits}your approval of a step`, waiting: `${waits}other work to end` }[r.proposalTaskStatus] ?? `${who} is asked for a draft (task ${r.proposalTaskStatus})`;
+};
+const when = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 // memory add|list|show|edit|delete|ingest|consolidate|export|import
 function memoryCommand(h, sub, rest, o, out) {
@@ -435,8 +504,10 @@ function crmCommand(h, sub = 'list', rest, o, out) {
     default: throw Error('Use: crm list|show|summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import (see help)');
   }
 }
-function campaignCommand(h, sub = 'list', rest, o, out) {
-  const c = h.campaigns;
+async function campaignCommand(h, sub = 'list', rest, o, print) {
+  const c = h.campaigns, out = (l) => print(visible(l)); // as in mediaCommand
+  const json = (x) => { print(JSON.stringify(x, null, 2)); return 0; };
+  const withFiles = (p) => ({ ...p, attachments: h.media.attachments(p.id) });
   const date = (raw, name) => { if (raw === 'none') return null; const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error(`--${name} is a day of the calendar like 2027-03-31, or "none".`); return at; };
   const day = (at) => (at == null ? 'no day' : new Date(at).toISOString().slice(0, 10));
   const named = (prefix, table) => (typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id FROM ${table} WHERE id LIKE ?`, prefix + '%') : []);
@@ -453,8 +524,7 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     ...(o.body === undefined ? {} : { body: o.body }), ...(o.day === undefined ? {} : { dueDay: date(o.day, 'day') }) });
   const row = (x) => `${short(x.id)}  ${x.run.padEnd(8)} ${x.name}  [${x.projectName}]  ${x.pieces} piece(s): ${Object.entries(x.counts).map(([k, n]) => `${k} ${n}`).join(', ')}`;
   // Who wrote a proposal. A script's line always carries its label: it is not AI.
-  const by = (p) => (p.proposalBy ?? 'an agent') + (p.proposalScripted ? ' (scripted, not AI)' : '');
-  const writer = (p) => (p.writingBy ?? 'an agent') + (p.writingScripted ? ' (scripted, not AI)' : '');
+  const by = (p) => p.proposal && !p.proposalBy ? UNNAMED : (p.proposalBy ?? 'an agent') + (p.proposalScripted ? ' (scripted, not AI)' : '');
   const stopped = (r) => (r.cancelled ? ` ${r.cancelled} task(s) writing a draft for it were cancelled.` : '');
   // The exact words, each line under a mark, so that text cannot pass for anything else on the screen.
   const quoted = (text, mark) => { for (const l of String(text).split('\n')) out(`      ${mark} ${l}`); };
@@ -464,6 +534,7 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     out(`      revision ${p.revision}, the text:`);
     if (p.body) quoted(p.body, '|'); else out('      (no text yet)');
     if (p.proposal) { out(`      PROPOSAL by ${by(p)}. It is not the piece until you use it:`); quoted(p.proposal, '?'); }
+    for (const a of h.media.attachments(p.id)) out(`      attached: ${a.path}, version ${a.version} of “${a.name}” (${short(a.assetId)}), ${a.approved ? 'approved' : 'NOT APPROVED as it is'}, ${HERE[a.now]}`);
   };
   // The piece as the owner read it. --revision is the number "campaign show" printed beside those words;
   // any other number is refused with the sentence the window uses.
@@ -473,18 +544,18 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     return c.pieceMap(c.fresh(c.piece(pick(rest[0], 'campaign_pieces', 'piece')), n));
   };
   const closing = 'Nothing is published from here. An approval is for the exact wording; "published" is your own record.';
-  const line = (p) => `  ${short(p.id)}  ${day(p.dueDay)}  ${p.state.padEnd(9)} ${p.kind.padEnd(7)} ${p.title}${p.channel ? ` (${p.channel})` : ''}${p.proposal ? `  · a proposal waits, written by ${by(p)}` : ''}${p.writingBy ? `  · ${writer(p)} is writing a draft` : ''}${p.note ? (p.state === 'published' ? `  · ${p.note}` : `  · sent back: ${p.note}`) : ''}${p.publishedUrl ? `  · ${p.publishedUrl}` : ''}`;
+  const line = (p) => `  ${short(p.id)}  ${day(p.dueDay)}  ${p.state.padEnd(9)} ${p.kind.padEnd(7)} ${p.title}${p.channel ? ` (${p.channel})` : ''}${p.proposal ? `  · a proposal waits, written by ${by(p)}` : ''}${p.writingBy ? `  · ${draftWord(p)}` : ''}${p.note ? (p.state === 'published' ? `  · ${p.note}` : `  · sent back: ${p.note}`) : ''}${p.publishedUrl ? `  · ${p.publishedUrl}` : ''}`;
   switch (sub) {
-    case 'list': { const list = c.list(); if (o.json) { out(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No campaigns.'); for (const x of list) out(row(x)); return 0; }
+    case 'list': { const list = c.list(); if (o.json) return json(list); if (!list.length) out('No campaigns.'); for (const x of list) out(row(x)); return 0; }
     case 'show': {
       if (!named(rest[0], 'campaigns').length && named(rest[0], 'campaign_pieces').length) { // one piece, by its own id
         const p = piece();
-        if (o.json) { out(JSON.stringify(p, null, 2)); return 0; }
+        if (o.json) return json(withFiles(p));
         out(line(p) + `  [${c.get(p.campaignId).name}]`); shown(p); out(closing);
         return 0;
       }
       const x = camp();
-      if (o.json) { out(JSON.stringify(x, null, 2)); return 0; }
+      if (o.json) return json({ ...x, list: x.list.map(withFiles) });
       out(row(x));
       if (x.goal) out('  goal: ' + x.goal.replace(/\n/g, '\n        '));
       if (x.audience) out('  audience: ' + x.audience.replace(/\n/g, '\n            '));
@@ -509,18 +580,288 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     case 'submit': { const p = read('submit'); const y = c.submit(p.id, p.revision); out(`“${p.title}” is in review. It is now revision ${y.revision}. The title and text you sent, as worded at revision ${p.revision}:`); exact(p.title, p.body); return 0; }
     case 'approve': { const p = read('approve'); const y = c.approve(p.id, p.revision); out(`Approved “${p.title}” as worded at revision ${p.revision}. Nothing was published. It is now revision ${y.revision}. The title and text you approved:`); exact(p.title, p.body); return 0; }
     case 'back': { const p = piece(); c.sendBack(p.id, o.note === undefined ? {} : { note: o.note }, p.revision); out(`“${p.title}” is a draft again.`); return 0; }
-    case 'published': { const p = piece(); const y = c.recordPublished(p.id, o.url === undefined ? {} : { url: o.url }, p.revision); out(`Recorded “${y.title}” as published by you${y.publishedUrl ? ' at ' + y.publishedUrl : ''}. The app published nothing.`); return 0; }
+    case 'published': { const p = piece(); const y = await h.media.recordPublished(p.id, o.url === undefined ? {} : { url: o.url }, p.revision); out(`Recorded “${y.title}” as published by you${y.publishedUrl ? ' at ' + y.publishedUrl : ''}.${y.attachments.length ? ` Its ${y.attachments.length} attached file(s) were read again and are what you approved.` : ''} The app published nothing.`); return 0; }
     case 'draft': {
       const p = piece();
       if (!o.agent) throw Error('Use: campaign draft <piece id> --agent N [--body REQUEST]');
       const y = c.askDraft(p.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, p.revision);
-      out(`Asked ${by(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the piece does not change until you use it.`); return 0;
+      out(`Asked ${writer(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the piece does not change until you use it.`); return 0;
     }
     case 'use': { const p = read('use'); const y = c.useProposal(p.id, p.revision); out(`The proposal by ${by(p)} that you read at revision ${p.revision} is now the text of “${p.title}”. It is still a draft. It is now revision ${y.revision}. The title and text:`); exact(p.title, p.proposal); return 0; }
-    case 'drop': { const p = piece(); c.dropProposal(p.id, p.revision); out('Proposal dropped.'); return 0; }
+    case 'drop': { const p = piece(); if (!p.proposal) throw Error('No proposal waits here.'); c.dropProposal(p.id, p.revision); out('Proposal dropped.'); return 0; }
     default: throw Error('Use: campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|draft|use|drop (see help)');
   }
 }
+function siteCommand(h, sub = 'list', rest, o, print) {
+  const s = h.sites;
+  // File names, findings and briefs can hold what an agent wrote: every line is printed with its
+  // control characters made visible. The --json forms are for programs and are printed as they are.
+  const out = (l) => print(visible(l));
+  const pick = () => {
+    const prefix = rest[0], ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM sites WHERE id LIKE ?', prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one site; give more of its id.` : `No site with id ${prefix || '(none)'}.`);
+    return s.get(ids[0].id);
+  };
+  // A list row knows the stored state only: whether an approval still holds takes a read of the files, which "site show" does.
+  const state = (x) => (x.state === 'review' ? 'in review' : x.state === 'approved' && x.approvalHolds === undefined ? 'approved?' : x.state);
+  const who = (t) => (t.agentName ?? 'an agent') + (t.scripted ? ' (scripted, not AI)' : '');
+  const row = (x) => `${short(x.id)}  ${state(x).padEnd(9)} ${x.name}  [${x.projectName}]  ${x.folder}/${x.task?.open ? `  · ${who(x.task)} is working on it` : ''}`;
+  const closing = 'Nothing is published from here. An approval is for exactly the files with the hash shown; a copy goes only to a folder you name.';
+  // The hash of the files the owner looked at. "site show" prints it; any other is refused.
+  const seen = (verb) => {
+    if (typeof o.sha !== 'string' || !o.sha) throw Error(`Use: site ${verb} <id> --sha HASH. HASH is what "site show" prints for the files, so that you ${verb} the files you looked at and no others.`);
+    return { sha: o.sha };
+  };
+  const shown = (x) => {
+    out(row(x));
+    if (x.brief) for (const l of x.brief.split('\n')) out(`      brief | ${l}`);
+    if (x.note) out(`      sent back: ${x.note}`);
+    if (x.now.problem) out(`  files: ${x.now.problem}`);
+    else {
+      out(`  files: ${x.now.files.length} (${size(x.now.bytes)}), pages: ${x.now.pages.join(', ') || 'none yet'}`);
+      out(`  hash of these files: ${x.now.sha}`);
+      for (const k of x.now.skipped) out(`  not part of the site: ${k.rel} (${k.why})`);
+    }
+    if (x.state === 'approved') out(x.approvalHolds ? `  approved ${when(x.approvedAt)}, for these files.` : '  The files changed after the approval: these files are not approved. Send the site back to draft and approve them as they are.');
+    if (!x.check) out('  check: not checked yet (site check <id>).');
+    else {
+      out(`  check of ${when(x.check.at)}, rules version ${x.check.rulesVersion}, ${x.check.current ? 'for these files' : 'for OTHER files (old; check again)'}: ${x.check.findings} finding(s) in ${x.check.pages.length} file(s).`);
+      for (const p of x.check.pages) {
+        out(`    ${p.page}${p.kind && p.kind !== 'page' ? ` (${p.kind}, read for what it loads or runs)` : ''}: ${p.findings.length + p.more} finding(s)${p.kind && p.kind !== 'page' ? '' : p.cut ? `, NOT READ WHOLE: ${p.notRead.length} rule(s) could not be judged, ${p.passed.length} with none` : `, ${p.passed.length} rule(s) with none`}`);
+        for (const f of p.findings) out(`      line ${f.line}  ${f.rule}  ${f.text}`);
+        if (p.more) out(`      and ${p.more} more not listed.`);
+        for (const l of p.limits) out(`      ${l}`);
+      }
+      out(`  ${s.rules().says}`);
+    }
+    for (const p of x.previews) out(`  picture: ${p.page} at ${p.width} wide, ${when(p.at)}, ${p.current ? 'of these files' : 'of OTHER files (old)'}${p.blank ? ', blank' : ''}; ${p.blocked} request(s) or jump(s) to another page reached the window's own filter and were refused. A load the page's policy stops first is not counted: the check names those.`);
+    if (!x.previews.length) out('  pictures: none. A picture is drawn in the app window, with scripts off and no network.');
+    if (x.task) out(`  last page task: ${short(x.task.id)} ${x.task.status}, by ${who(x.task)}.`);
+  };
+  switch (sub) {
+    case 'list': { const list = s.list(); if (o.json) { print(JSON.stringify(list, null, 2)); return 0; } if (!list.length) out('No sites.'); for (const x of list) out(row(x)); if (list.some((x) => x.state === 'approved')) out('approved?: approved for the files it was given for. "site show <id>" reads the files and says whether they are still those.'); return 0; }
+    case 'show': { const x = pick(); if (o.json) { print(JSON.stringify(x, null, 2)); return 0; } shown(x); out(closing); return 0; }
+    case 'rules': { const r = s.rules(); out(`Rules version ${r.version}. ${r.says}`); for (const x of r.list) out(`  ${x.group.padEnd(13)} ${x.id.padEnd(24)} ${x.title}`); return 0; }
+    case 'new': {
+      const x = s.create({ projectId: byName(h.projects(), o.project, 'project').id, name: o.name, ...(o.folder === undefined ? {} : { folder: o.folder }), ...(o.body === undefined ? {} : { brief: o.body }) });
+      out(`Site ${short(x.id)} “${x.name}” is a draft. Its files go in ${x.folder}/ of the project's workspace.`); return 0;
+    }
+    case 'edit': { const x = pick(); const y = s.update(x.id, { ...(o.name === undefined ? {} : { name: o.name }), ...(o.body === undefined ? {} : { brief: o.body }) }, x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Site ${short(y.id)} saved.`); return 0; }
+    case 'remove': { const x = pick(); const r = s.remove(x.id, x.revision); out(`Site record removed. The files in ${x.folder}/ were left where they are.${r.cancelled ? ` ${r.cancelled} task(s) working on it were cancelled.` : ''}`); return 0; }
+    case 'starter': { const x = pick(); const y = s.starter(x.id, x.revision); out(y.written.length ? `Starter pages written: ${y.written.join(', ')}. They are a template with placeholder words.` : 'Nothing was written.'); if (y.kept.length) out(`Already there and left as they are: ${y.kept.join(', ')}.`); return 0; }
+    case 'ask': {
+      const x = pick();
+      if (!o.agent) throw Error('Use: site ask <id> --agent N [--body REQUEST]');
+      const y = s.askPage(x.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, x.revision);
+      out(`Asked ${who(y.task)} to write the pages: task ${short(y.taskId)}. Each file it writes waits for your approval (approvals).`);
+      if (y.handed && y.handed.brief < y.handed.briefOf) out(`The brief is longer than a task's goal holds: the agent was handed its first ${y.handed.brief} of ${y.handed.briefOf} characters, and no brand notes.`);
+      else if (y.handed && y.handed.notes < y.handed.notesOf) out(`To hand the brief over whole, ${y.handed.notes} of ${y.handed.notesOf} brand note(s) were handed with it.`);
+      return 0;
+    }
+    case 'check': { const x = s.check(pick().id); shown(x); out(closing); return 0; }
+    case 'submit': { const x = pick(); const y = s.submit(x.id, seen('submit'), x.revision); out(`“${y.name}” is in review, for the files with hash ${y.now.sha}.`); return 0; }
+    case 'approve': { const x = pick(); const y = s.approve(x.id, seen('approve'), x.revision); out(`Approved “${y.name}” for exactly the files with hash ${y.approvedSha}. Nothing was published or copied.`); return 0; }
+    case 'back': { const x = pick(); s.sendBack(x.id, o.note === undefined ? {} : { note: o.note }, x.revision); out(`“${x.name}” is a draft again. Its approval, if it had one, has ended.`); return 0; }
+    case 'export': {
+      const x = pick();
+      if (!o.out) throw Error('Use: site export <id> --out FOLDER. FOLDER is a new folder on this computer.');
+      const r = s.exportTo(x.id, path.resolve(o.out), x.revision);
+      out(`Copied ${r.files} file(s), ${size(r.bytes)}, to ${path.resolve(o.out)}. The copy was read back and matches the approved files. Nothing was uploaded: the app has no hosting.`);
+      for (const k of r.skipped) out(`  not copied: ${k.rel} (${k.why})`);
+      return 0;
+    }
+    case 'preview': throw Error('A picture of a page is drawn by the app window (a hidden window with scripts off and no network). Open the Web Studio in the app and press Draw.');
+    default: throw Error('Use: site list|show|rules|new|edit|remove|starter|ask|check|submit|approve|back|export (see help)');
+  }
+}
+
+// What the size and time of a registered file say, in words that do not promise more than that.
+const HERE = {
+  as_registered: 'same size and time as when it was last read (no proof: "media verify" reads it again)',
+  moved_on: 'not known to be the registered file: "media verify" reads it',
+  missing: 'NOT THERE now',
+};
+const MEDIA_TEXT_MAX = 400 * 1024; // the longest text a production keeps, if every character took four bytes
+
+// media list|show|new|edit|remove|text|draft|use|drop|files|register|submit|approve|back|verify|attach|detach|tools
+async function mediaCommand(h, sub = 'list', rest, o, print) {
+  const m = h.media, isText = (x) => MEDIA_TEXT.includes(x.kind);
+  // Names, texts and file names can hold what an agent wrote: every line is printed with its control
+  // characters made visible. The --json forms are for programs and are printed as they are.
+  const out = (l) => print(visible(l));
+  const json = (x) => { print(JSON.stringify(x, null, 2)); return 0; };
+  const pick = (prefix, table, what) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id FROM ${table} WHERE id LIKE ?`, prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one ${what}; give more of its id.` : `No ${what} with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const item = () => m.get(pick(rest[0], 'productions', 'production'));
+  const file = () => pick(rest[0], 'production_assets', 'registered file');
+  const piece = (verb) => {
+    if (!o.piece) throw Error(`Use: media ${verb} <file id> --piece <piece id>. "media show" prints the file ids, "campaign show" the piece ids.`);
+    return h.campaigns.pieceMap(h.campaigns.piece(pick(o.piece, 'campaign_pieces', 'piece')));
+  };
+  // Who wrote a proposal. A script's line always carries its label: it is not AI.
+  const by = (x) => x.proposalWaits && !x.proposalBy ? UNNAMED : (x.proposalBy ?? 'an agent') + (x.proposalScripted ? ' (scripted, not AI)' : '');
+  // The list knows the stored state only: whether a file is still the approved one takes a look at the file.
+  const state = (x) => (x.state === 'review' ? 'in review' : x.state === 'approved' && !isText(x) && !x.approvalHolds ? 'approved?' : x.state);
+  const row = (x) => `${short(x.id)}  ${state(x).padEnd(9)} ${x.kind.padEnd(12)} ${x.name}  [${x.projectName}]${x.versions ? `  ${x.versions} version(s)` : ''}${x.attached ? `  attached to ${x.attached} piece(s)${x.published ? `, ${x.published} of them recorded as published` : ''}` : ''}${x.proposalWaits ? `  · a proposal waits, written by ${by(x)}` : ''}${x.writingBy ? `  · ${draftWord(x)}` : ''}`;
+  const closing = 'Nothing is made or published from here. An approval is for exactly the text or the file with the hash shown.';
+  // Each line under a mark, so that text cannot pass for a line of this command's own.
+  const quoted = (text, mark) => { for (const l of String(text).split('\n')) out(`      ${mark} ${l}`); };
+  // The hash of what the owner looked at. "media show" prints it; any other is refused.
+  const seen = (verb) => {
+    if (typeof o.sha !== 'string' || !o.sha) throw Error(`Use: media ${verb} <id> --sha HASH. HASH is what "media show" prints for the text or the newest file, so that you ${verb} what you looked at and nothing else.`);
+    return { sha: o.sha };
+  };
+  const shown = (x) => {
+    out(row(x));
+    out(`  revision ${x.revision}`);
+    if (x.brief) for (const l of x.brief.split('\n')) out(`      brief | ${l}`);
+    if (x.note) out(`  sent back: ${x.note}`);
+    if (isText(x)) {
+      if (x.body) { out('  the text:'); quoted(x.body, '|'); out(`  hash of this text: ${x.sha}`); }
+      else out('  no text yet.');
+      if (x.state === 'approved') out(x.approvalHolds ? `  approved ${when(x.approvedAt)}, for this text.` : '  The text is not the one that was approved. Send it back and approve it as it is.');
+      if (x.proposal) { out(`  PROPOSAL by ${by(x)}. It is not the text until you use it:`); quoted(x.proposal, '?'); }
+      return;
+    }
+    if (!x.assets.length) { out('  no file registered yet. "media files <id>" lists the ones in the project that fit.'); return; }
+    for (const a of x.assets) {
+      out(`  ${short(a.id)}  version ${a.version}  ${a.path}  ${a.type}, ${size(a.bytes)}, registered ${when(a.registeredAt)}${a.approved ? ', the approved one' : ''}${a.attached ? `, attached to ${a.attached} piece(s)` : ''}`);
+      out(`            ${HERE[a.now]}; hash ${a.sha256}`);
+    }
+    out(`  hash of the newest file: ${x.sha}`);
+    if (x.state === 'approved') out(`  approved ${when(x.approvedAt)}, for the file with hash ${x.approvedSha}.${x.approvalHolds ? '' : ' What is at its place now is not known to be that file.'}`);
+    out('  Open the file itself before you approve it: only its name, size and hash are printed here.');
+  };
+  switch (sub) {
+    case 'list': {
+      const list = m.list();
+      if (o.json) return json(list);
+      if (!list.length) out('No productions.');
+      for (const x of list) out(row(x));
+      if (list.some((x) => state(x) === 'approved?')) out('approved?: a file was approved. "media show <id>" looks whether it is still at its place, "media verify <file id>" reads it again.');
+      return 0;
+    }
+    case 'show': { const x = item(); if (o.json) return json(x); shown(x); out(closing); return 0; }
+    case 'new': {
+      const x = m.create({ projectId: byName(h.projects(), o.project, 'project').id, kind: o.kind, name: o.name, ...(o.body === undefined ? {} : { brief: o.body }) });
+      out(`Production ${short(x.id)} “${x.name}” is a draft (${x.kind}). ${isText(x) ? 'Write its text with "media text", or ask an agent with "media draft".' : 'Register a file of the project with "media register".'}`);
+      return 0;
+    }
+    case 'edit': { const x = item(); const y = m.update(x.id, { ...(o.name === undefined ? {} : { name: o.name }), ...(o.body === undefined ? {} : { brief: o.body }) }, x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Saved “${y.name}”.`); return 0; }
+    case 'text': {
+      if ((o.body === undefined) === (o.file === undefined)) throw Error('Use: media text <id> --body TEXT | --file F');
+      const x = item(); let body = o.body;
+      if (o.file !== undefined) {
+        const st = fs.statSync(o.file);
+        if (!st.isFile() || st.size > MEDIA_TEXT_MAX) throw Error(`Choose a text file of at most ${MEDIA_TEXT_MAX / 1024} KB.`);
+        try { body = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(o.file)); } catch { throw Error('That file is not UTF-8 text.'); }
+      }
+      const y = m.update(x.id, { body }, x.revision);
+      if (y.sha === null && y.revision !== x.revision) out(`The text of “${y.name}” is empty now, so there is nothing to send for review.${x.state !== y.state ? ' It is a draft again.' : ''}`);
+      else out(y.revision === x.revision ? 'Nothing changed.' : `Saved the text of “${y.name}”. It is ${y.state === 'review' ? 'in review' : `a ${y.state}`}${x.state !== y.state ? ': a new text is a new thing to approve' : ''}. Hash of this text: ${y.sha}`);
+      return 0;
+    }
+    case 'remove': {
+      const x = item(), r = m.remove(x.id, x.revision);
+      out(`Removed “${x.name}”${isText(x) ? ' and its text' : ''}. ${isText(x) ? '' : 'Its files were left where they are. '}${r.cancelled ? `${r.cancelled} task(s) writing a draft for it were cancelled.` : ''}`.trim());
+      return 0;
+    }
+    case 'draft': {
+      const x = item();
+      if (!o.agent) throw Error('Use: media draft <id> --agent N [--body REQUEST]');
+      const y = m.askDraft(x.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, x.revision), g = y.handed;
+      out(`Asked ${writer(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the text does not change until you use it.`);
+      const cut = [g.brief < g.briefOf && `the first ${g.brief} of ${g.briefOf} characters of the brief`, g.draft < g.draftOf && `the first ${g.draft} of ${g.draftOf} characters of the text so far`, g.notes < g.notesOf && `${g.notes} of ${g.notesOf} brand note(s)`].filter(Boolean);
+      if (cut.length) out(`A task's goal holds only so much: the agent was handed ${cut.join(', ')}.`);
+      return 0;
+    }
+    case 'use': {
+      const x = item(), n = whole(o.revision, 'revision');
+      if (n === undefined) throw Error('Use: media use <id> --revision N. N is the revision "media show" prints beside the proposal, so that you use the words you read and no others.');
+      const y = m.useProposal(x.id, n);
+      out(`The proposal by ${by(x)} that you read at revision ${n} is now the text of “${y.name}”. It is still a draft. It is now revision ${y.revision}. The text:`);
+      quoted(y.body, '|');
+      out(`  hash of this text: ${y.sha}`);
+      return 0;
+    }
+    case 'drop': { const x = item(); if (!x.proposal) throw Error('No proposal waits here.'); m.dropProposal(x.id, x.revision); out('Proposal dropped.'); return 0; }
+    case 'files': {
+      const x = item(), r = m.candidates(x.id);
+      if (o.json) return json(r);
+      if (!r.files.length) out(r.leftOut || r.tooLarge ? 'No file in this project can be registered for this production as it is.' : 'No file in this project fits this production.');
+      for (const f of r.files) out(`  ${f.rel}  ${f.type}, ${size(f.bytes)}`);
+      // Counted by the harness and never listed: they are there, and they cannot be registered from where they are.
+      if (r.leftOut) out(`${r.leftOut} file(s) of this kind have a name, or are in a folder with a name, that this app cannot use. Rename what has it, then look again.`);
+      if (r.tooLarge) out(`${r.tooLarge} file(s) of this kind are too large to register. Make a smaller one.`);
+      if (r.more) out('There is more in this project than was looked through or listed. A file that is not listed can still be registered by its path.');
+      return 0;
+    }
+    case 'register': {
+      const x = item();
+      if (!o.path) throw Error('Use: media register <id> --path REL. REL is the path of a file inside the project, as "media files" lists it.');
+      const y = await m.register(x.id, { path: o.path }, x.revision), g = y.registered, a = y.assets.find((k) => k.id === g.assetId);
+      if (g.result === 'registered') out(`Registered ${a.path} as version ${a.version} (${short(a.id)}): ${a.type}, ${size(a.bytes)}, hash ${a.sha256}.${x.state === 'draft' ? '' : ' “' + y.name + '” is a draft again: a new file is a new thing to approve.'}`);
+      else if (g.result === 'again') out(`These contents were registered before. They are the newest version again, as version ${a.version} (${short(a.id)}), and the record says they are at ${a.path}: hash ${a.sha256}.${x.state === 'draft' ? '' : ' “' + y.name + '” is a draft again: another file is the one to approve now.'}`);
+      else out(`These contents are version ${a.version} already (${short(a.id)}). ${g.result === 'moved' ? `The record now says they are at ${a.path}.` : 'Nothing changed.'}`);
+      return 0;
+    }
+    case 'submit': { const x = item(), y = await m.submit(x.id, seen('submit'), x.revision); out(`“${y.name}” is in review, for the ${isText(y) ? 'text' : 'file'} with hash ${y.sha}.`); return 0; }
+    case 'approve': { const x = item(), y = await m.approve(x.id, seen('approve'), x.revision); out(`Approved “${y.name}” for exactly the ${isText(y) ? 'text' : 'file'} with hash ${y.approvedSha}. Nothing was published.`); return 0; }
+    case 'back': { const x = item(); m.sendBack(x.id, o.note === undefined ? {} : { note: o.note }, x.revision); out(`“${x.name}” is a draft again. Its approval, if it had one, has ended.`); return 0; }
+    case 'verify': {
+      const r = await m.verify(file()), at = r.path;
+      if (o.json) return json(r);
+      if (r.state === 'same') out(`Read ${at} again: it is the file that was registered as version ${r.version}, hash ${r.sha256}.`);
+      else if (r.state === 'missing') out(`There is no file at ${at} now. Version ${r.version} was registered with hash ${r.sha256}.`);
+      else {
+        // What is said to do is what the harness would take: see other() in media.js.
+        const back = `Put the registered file back${r.full ? ': this production keeps no more versions.' : ', or register another one.'}`;
+        const next = !r.found ? `What is there now is not a file this studio takes. ${back}` : `Hash now: ${r.found.sha256}. ` + (r.holds !== null ? `That is version ${r.holds}${r.canRegister ? '. Register it to make it the newest again.' : ', the newest, which is registered already.'}`
+          : r.canRegister ? 'Register it to make it a new version.' : r.full ? back : `It is not a file this production takes. ${back}`);
+        out(`Read ${at} again: it is NOT the file that was registered as version ${r.version}. Registered hash: ${r.sha256}. ${next}`);
+      }
+      return 0;
+    }
+    case 'attach': case 'detach': {
+      const p = piece(sub), a = m.asset(file()), was = p.state === 'draft' ? '' : `, and “${p.title}” is a draft again: approve the piece with what goes with it`;
+      if (sub === 'attach') await m.attach(p.id, a.id, { revision: p.revision }); else m.detach(p.id, a.id, { revision: p.revision });
+      out(`${sub === 'attach' ? 'Attached' : 'Took off'} ${a.path}, version ${a.version}, ${sub === 'attach' ? 'to' : 'from'} “${p.title}”${was}.`);
+      return 0;
+    }
+    case 'tools': {
+      const r = m.tools();
+      if (o.json) return json(r);
+      out('Programs looked for by name on this computer. None was started, and nothing here uses them:');
+      for (const x of r.programs) out(`  ${x.name.padEnd(8)} ${x.found ? 'found' : 'not found'}`);
+      out('Making media:');
+      for (const [what, x] of Object.entries(r.generation)) out(`  ${what.padEnd(8)} ${x.state.replace('_', ' ')}. It needs: ${x.needs}`);
+      return 0;
+    }
+    default: throw Error('Use: media list|show|new|edit|remove|text|draft|use|drop|files|register|submit|approve|back|verify|attach|detach|tools (see help)');
+  }
+}
+
+// What this app works with here, and what is missing for the rest (integrations.js).
+function integrationsCommand(h, sub, o, out) {
+  if (sub !== undefined) throw Error('Use: integrations [--json]');
+  const list = register(h);
+  if (o.json) { out(JSON.stringify(list, null, 2)); return 0; }
+  let group = null;
+  for (const x of list) {
+    if (x.group !== group) out(`${x.group}:`);
+    group = x.group;
+    out(`  ${x.name.padEnd(34)} ${STATES[x.state]}`);
+    out(`    ${visible(x.now)}`);
+    if (x.blocker) out(`    Missing: ${visible(x.blocker)}`);
+    if (x.where) out(`    In the app: ${x.where.label}`);
+  }
+  out('Worked out just now from this world’s records and this computer. Nothing was asked over the network.');
+  return 0;
+}
+
 function ledgerCommand(h, sub = 'list', rest, o, out) {
   const l = h.ledger;
   const money = (n, cur) => `${n < 0 ? '-' : ''}${Math.floor(Math.abs(n) / 100)}.${String(Math.abs(n) % 100).padStart(2, '0')}${cur ? ' ' + cur : ''}`;
@@ -776,15 +1117,17 @@ function orgCommand(h, sub = 'show', rest, o, out) {
   }
 }
 
-async function repoCommand(h, sub, rest, o, out) {
-  const p = byName(h.projects(), rest[0], 'project'), d = h.dev;
+async function repoCommand(h, sub, rest, o, print) {
+  const p = byName(h.projects(), rest[0], 'project'), d = h.dev, out = (l) => print(visible(l)); // paths, subjects and changed lines are the project's
+  const left = (x) => { if (x.tooBig.length) out(leftOut(x.tooBig)); };
   switch (sub) {
     case 'status': {
       const s = d.status(p.id);
       if (!s.available) { out('Git is not installed (or not on PATH).'); return 1; }
       if (!s.repo) { out(`${p.name} has no repository. Start one with: repo init ${p.name}`); return 0; }
       out(`${p.name}: branch ${s.branch || '?'}, ${s.commits} commit(s) since it started${s.source ? `, imported from ${s.source}` : ''}`);
-      out(s.clean ? 'No uncommitted changes.' : s.changes.map(c => `  ${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n  [${s.more} more]` : ''));
+      out(s.clean ? (s.tooBig.length ? 'No uncommitted changes that a commit would take.' : 'No uncommitted changes.') : s.changes.map(c => `  ${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n  [${s.more} more]` : ''));
+      left(s);
       return 0;
     }
     case 'init': { d.init(p.id); out(`Started a repository in ${p.workspace}`); return 0; }
@@ -794,12 +1137,13 @@ async function repoCommand(h, sub, rest, o, out) {
       out(`Copied ${s.source} into ${p.name} (branch ${s.branch}). The copy has no remote; the original is untouched.`);
       return 0;
     }
-    case 'diff': { const x = d.diff(p.id, { file: o.file ?? null }); out(x.empty ? 'No changes against the last commit.' : `${x.stat}\n\n${x.text}`); return 0; }
+    case 'diff': { const x = d.diff(p.id, { file: o.file ?? null }); left(x); out(x.empty ? (x.tooBig.length ? 'Nothing else changed against the last commit.' : 'No changes against the last commit.') : `${x.stat}\n\n${x.text}`); return 0; }
     case 'log': { const list = d.log(p.id); if (!list.length) out('No commits yet.'); for (const c of list) out(`${c.short} ${new Date(c.at).toISOString().slice(0, 10)} ${c.author}: ${c.subject}`); return 0; }
     case 'commit': {
       if (!o.message) throw Error('Use: repo commit <project> --message M');
       const c = d.commit(p.id, o.message, { by: 'user' });
       out(`Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).`);
+      left(c);
       return 0;
     }
     case 'patch': {
@@ -852,22 +1196,51 @@ async function checkCommand(h, sub, rest, o, out) {
   }
 }
 
-// workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule
+const EVENTS = { task: 'task.done', file: 'file.changed', commit: 'repo.commit', webhook: 'webhook' };
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+// --weekly mon@09:00 and --monthly 1@09:00 are two short ways to write a cron schedule.
+function cronOf(o) {
+  const parts = (raw, day) => new RegExp(`^(${day})@([01]\\d|2[0-3]):([0-5]\\d)$`, 'i').exec(raw);
+  if (o.weekly !== undefined) {
+    const m = parts(o.weekly, DAYS.join('|'));
+    if (!m) throw Error(`--weekly takes a day and a time on the 24-hour clock, as in mon@09:00. The days are ${DAYS.join(', ')}.`);
+    return `${Number(m[3])} ${Number(m[2])} * * ${DAYS.indexOf(m[1].toLowerCase())}`;
+  }
+  const m = parts(o.monthly, '[1-9]|[12]\\d|3[01]');
+  if (!m) throw Error('--monthly takes a day of the month and a time on the 24-hour clock, as in 1@09:00.');
+  return `${Number(m[3])} ${Number(m[2])} ${m[1]} * *`;
+}
+
+// workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule|trigger|hook
 function workflowCommand(h, sub, rest, o, out) {
   const a = h.automation;
   const named = (name) => byName(a.list(), name, 'workflow');
+  const runIds = (prefix) => (typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM workflow_runs WHERE id LIKE ?', prefix + '%') : []);
   const run = (prefix) => {
-    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all('SELECT id FROM workflow_runs WHERE id LIKE ?', prefix + '%') : [];
+    const ids = runIds(prefix);
     if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one run; give more of its id.` : `No workflow run with id ${prefix || '(none)'}.`);
     return ids[0].id;
   };
   const when = (ms) => (ms ? new Date(ms).toISOString().slice(0, 16).replace('T', ' ') : '—');
-  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : w.schedule.cron ? `cron ${w.schedule.cron}` : `daily ${w.schedule.daily}`) : null, w.trigger ? 'when a task finishes' : null].filter(Boolean).join(', ') || 'by hand';
+  // The path is the owner's own words, but an imported workflow or a plugin's template brings one too.
+  const event = (x) => (x.on === 'file.changed' ? `when a file changes ${x.path === '.' ? 'in the project folder' : `at ${visible(x.path)}`}`
+    : x.on === 'repo.commit' ? 'when the project repository has a new commit' : x.on === 'webhook' ? 'when a call comes in' : 'when a task finishes');
+  const how = (w) => [w.schedule ? (w.schedule.every ? `every ${w.schedule.every} min` : w.schedule.cron ? `cron ${w.schedule.cron}` : `daily ${w.schedule.daily}`) : null, w.trigger ? event(w.trigger) : null].filter(Boolean).join(', ') || 'by hand';
+  // For a workflow that waits for a file, a commit or a call: when it last looked, how it stands and
+  // what is in the way. A call is not looked for, so there is no last look to tell.
+  const watched = (w) => {
+    const x = a.watch(w.id);
+    if (!x.kind) return [];
+    return [[x.kind === 'webhook' ? null : `last look ${x.lastLook ? `${when(x.lastLook)} UTC` : 'never'}`, x.words === x.problem ? null : x.words, x.problem ? `problem: ${x.problem}` : null].filter(Boolean).join(' · ')];
+  };
   switch (sub) {
     case 'list': {
       const list = a.list();
       if (!list.length) out('No workflows. Start from one: workflow templates');
-      for (const w of list) out(`${w.name.padEnd(22)} ${(w.enabled ? 'on' : 'off').padEnd(4)} ${w.steps.length} steps · ${how(w)} · ${w.projectName ?? '?'} · last run ${w.lastRun ? w.lastRun.status : 'never'}`);
+      for (const w of list) {
+        out(`${w.name.padEnd(22)} ${(w.enabled ? 'on' : 'off').padEnd(4)} ${w.steps.length} steps · ${how(w)} · ${w.projectName ?? '?'} · last run ${w.lastRun ? w.lastRun.status : 'never'}`);
+        for (const l of watched(w)) out(`  ${l}`);
+      }
       return 0;
     }
     case 'templates': { for (const t of a.templates()) out(`${t.id.padEnd(16)} ${t.name}: ${t.description}`); return 0; }
@@ -879,8 +1252,13 @@ function workflowCommand(h, sub, rest, o, out) {
       return 0;
     }
     case 'status': {
+      const standing = (w) => { out(`  starts ${how(w)}${w.enabled ? '' : ', once you turn it on'}`); for (const l of watched(w)) out(`  ${l}`); };
+      // A workflow that never ran has no run to ask about, so its name will do.
+      const own = runIds(rest[0]).length ? null : a.list().find((w) => w.name.toLowerCase() === String(rest[0] ?? '').toLowerCase());
+      if (own) { out(`${own.name} · ${own.enabled ? 'on' : 'off'} · last run ${own.lastRun ? own.lastRun.status : 'never'}`); standing(own); return 0; }
       const x = a.run(run(rest[0]));
       out(`${x.workflow} · ${x.status} (${x.trigger}, started ${when(x.startedAt)})${x.error ? '\n' + x.error : ''}`);
+      standing(a.get(x.workflowId));
       for (const s of x.steps) out(`  ${s.id.padEnd(14)} ${s.kind.padEnd(9)} ${s.status.padEnd(9)}${s.attempt > 1 ? ` try ${s.attempt}` : ''}${s.error ? '  — ' + s.error : ''}`);
       return 0;
     }
@@ -922,13 +1300,36 @@ function workflowCommand(h, sub, rest, o, out) {
     case 'on': case 'off': { const w = a.update(named(rest[0]).id, { enabled: sub === 'on' }); out(`“${w.name}” is ${sub}${w.nextRunAt ? `; next run ${when(w.nextRunAt)} UTC` : ''}.`); return 0; }
     case 'delete': { const w = named(rest[0]); a.remove(w.id); out(`Deleted “${w.name}” and its run history.`); return 0; }
     case 'schedule': {
-      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : o.cron !== undefined ? { cron: o.cron } : undefined;
-      if (schedule === undefined) throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --cron "M H DOM MON DOW" | --none');
+      if (['every', 'daily', 'weekly', 'monthly', 'cron', 'none'].filter((k) => o[k] !== undefined).length !== 1)
+        throw Error('Use: workflow schedule <name> --every MIN | --daily HH:MM | --weekly mon@09:00 | --monthly 1@09:00 | --cron "M H DOM MON DOW" | --none   (one of them)');
+      const schedule = o.none ? null : o.every !== undefined ? { every: whole(o.every, 'every') } : o.daily !== undefined ? { daily: o.daily } : { cron: o.cron ?? cronOf(o) };
       const w = a.update(named(rest[0]).id, { schedule });
       out(`“${w.name}” runs ${how(w)}${w.enabled ? (w.nextRunAt ? `; next ${when(w.nextRunAt)} UTC` : '') : ' once you turn it on'}.`);
       return 0;
     }
-    default: throw Error('Use: workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule (see help).');
+    case 'trigger': {
+      if ((o.on === undefined) === (o.none === undefined) || (o.on !== undefined && !Object.hasOwn(EVENTS, o.on)) || (o.path !== undefined && o.on !== 'file'))
+        throw Error('Use: workflow trigger <name> --on task|file|commit|webhook | --none   (--path P goes with --on file)');
+      const trigger = o.none ? null : { on: EVENTS[o.on], ...(o.path === undefined ? {} : { path: o.path }) };
+      const w = a.update(named(rest[0]).id, { trigger });
+      out(`“${w.name}” runs ${how(w)}${w.enabled ? '' : ' once you turn it on'}.`);
+      const x = a.watch(w.id);
+      if (x.kind === 'webhook' && !x.hasSecret) out(`Every call is refused until it has a secret: workflow hook "${w.name}"`);
+      if (x.kind === 'file' || x.kind === 'commit') out('The first look takes the starting point and starts nothing.');
+      for (const n of x.notes) out(`  ${n}`);
+      return 0;
+    }
+    case 'hook': {
+      const w = named(rest[0]), { secret } = a.hookSecret(w.id);
+      out(`A new secret for “${w.name}”. It is shown this once; only its fingerprint is kept, and a secret made before it no longer works.`);
+      out(`  ${secret}`);
+      out(`Send a POST with JSON to http://127.0.0.1:<port of harness serve or of the app’s window>/v1/hooks/${w.id}`);
+      out('  with the headers "Authorization: Bearer <the secret>" and "Content-Type: application/json"');
+      if (!w.enabled) out(`The workflow is off, so every call is refused until you turn it on: workflow on "${w.name}"`);
+      for (const n of a.watch(w.id).notes) out(`  ${n}`);
+      return 0;
+    }
+    default: throw Error('Use: workflow list|templates|show|runs|status|new|import|export|start|approve|deny|cancel|on|off|delete|schedule|trigger|hook (see help).');
   }
 }
 
@@ -960,8 +1361,8 @@ function line(h, e) {
     'task.state': () => `task ${short(e.taskId)} is ${d.status}${d.reason ? ': ' + d.reason : ''}`,
     'agent.state': () => `is ${d.state}`,
     'step.model': () => `${d.provider === 'scripted' ? 'scripted (not AI)' : d.provider + ' ' + (d.model || '')}: ${d.tokensIn} in, ${d.tokensOut} out${d.estimated ? ' (estimated)' : ''}, ${d.ms} ms, ${d.toolCalls} tool call(s)`,
-    'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + d.summary.split('\n')[0].slice(0, 100) : ''}`,
-    'approval.requested': () => `asks to ${d.summary.split('\n')[0]}  (approve ${d.approvalId})`,
+    'step.tool': () => `${d.tool} ${d.outcome}${d.summary ? ': ' + visible(d.summary.split('\n')[0].slice(0, 100)) : ''}`,
+    'approval.requested': () => `asks to ${visible(d.summary.split('\n')[0])}  (approve ${d.approvalId})`,
     'approval.decided': () => `approval ${short(d.approvalId)} ${d.decision}`,
     'task.budget': () => `hit the ${d.limit} limit (${d.used} of ${d.max})`,
     'provider.error': () => `provider error: ${d.message}`,
@@ -985,9 +1386,20 @@ function line(h, e) {
     'campaign.saved': () => `campaign ${short(d.campaignId)} ${d.state}`,
     'campaign.piece': () => `campaign piece ${short(d.pieceId)} ${d.state.replace('_', ' ')}`,
     'campaign.proposal': () => `draft proposal for piece ${short(d.pieceId)} ${d.state}`,
+    'site.saved': () => `site ${short(d.siteId)} ${d.state.replace('_', ' ')}`,
+    'site.task': () => `page task for site ${short(d.siteId)} ${d.state}`,
+    'site.checked': () => `site ${short(d.siteId)} checked: ${d.findings} finding(s) on ${d.pages} page(s)`,
+    'site.previewed': () => `site ${short(d.siteId)} drawn at ${d.width} wide${d.blank ? ' (blank)' : ''}`,
+    'site.exported': () => `site ${short(d.siteId)} copied out: ${d.files} file(s)`,
+    'media.production': () => `production ${short(d.productionId)} ${d.state.replace('_', ' ')}`,
+    'media.asset': () => `file ${short(d.assetId)} of production ${short(d.productionId)} ${d.state}`,
+    'media.proposal': () => `draft proposal for production ${short(d.productionId)} ${d.state}`,
     'ledger.entry': () => `ledger ${d.kind} ${short(d.entryId)} ${d.state}`,
     'ledger.recurring': () => `recurring item ${short(d.recurringId)} ${d.state}`,
     'ledger.price': () => (d.removed ? `price for ${d.provider} ${d.model} removed` : `price for ${d.provider} ${d.model} saved`),
+    'mcp.grant': () => `access ${short(d.grantId)} for another program ${d.state}`,
+    'mcp.call': () => `access ${short(d.grantId)} called ${d.tool}: ${d.outcome}`,
+    'mcp.request': () => `proposal ${short(d.requestId)} from access ${short(d.grantId)} ${d.state}`,
     'crm.contact': () => `contact ${short(d.contactId)} ${d.state}`,
     'crm.stage': () => `contact ${short(d.contactId)} moved from ${d.from} to ${d.to}`,
     'crm.consent': () => `consent for contact ${short(d.contactId)} recorded as ${d.state}`,
@@ -1004,6 +1416,11 @@ function line(h, e) {
     'workflow.deleted': () => `workflow "${d.workflow}" deleted`,
     'workflow.run': () => `workflow "${d.workflow}" run ${short(d.runId)} is ${d.status} (${d.trigger})${d.reason ? ': ' + d.reason : ''}`,
     'workflow.step': () => `workflow step ${d.step} (${d.kind}) ${d.status}${d.attempt > 1 ? `, try ${d.attempt}` : ''}${d.reason ? ': ' + d.reason : ''}`,
+    'workflow.trigger': () => {
+      const [one, many] = { file: ['changed file', 'changed files'], commit: ['new commit', 'new commits'], webhook: ['call', 'calls'] }[d.kind] ?? ['event', 'events'];
+      const what = d.kind === 'commit' && d.count === 0 ? 'another branch or a rewritten history' : d.count > 1 ? `${d.count} ${many}` : `a ${one}`;
+      return `workflow "${d.workflow}" ${{ armed: `now waits for a ${one}`, noticed: `noticed ${what}`, started: `started because of ${what}`, problem: `cannot look for a ${one}: ${d.reason}` }[d.state] ?? d.state}`;
+    },
     'workflow.skipped': () => `workflow "${d.workflow}" skipped its ${d.trigger === 'schedule' ? 'scheduled' : 'triggered'} run: ${d.reason}`,
     'git.repo': () => `${d.action === 'import' ? 'imported a repository into' : 'started a repository for'} ${d.project}`,
     'git.commit': () => `commit ${d.sha.slice(0, 7)} in ${d.project} (${d.files} file${d.files === 1 ? '' : 's'}, by ${d.by})`,
@@ -1120,7 +1537,9 @@ async function pluginCommand(h, sub, rest, o, out) {
   }
 }
 
+// Says how the worker link came up. The work that waited for it (hold) goes on now, link or no link.
 function linkUp(h, out, error) {
+  h.workers.release();
   const s = h.workers.status();
   if (error) out(`Worker link not opened: ${error}`);
   else if (s.listening) out(`Worker link open on ${s.host}:${s.port} (encrypted). Make join codes with: workers enroll, or POST /v1/workers/enroll`);
@@ -1184,15 +1603,115 @@ async function workersCommand(h, sub = 'list', rest, o, out) {
   }
 }
 
+// `mcp serve`: what another program starts to read this world. Standard output carries messages and
+// nothing else, so everything meant for a person goes to standard error, and a refusal ends the process.
+async function mcpServe(dir, rest) {
+  const secret = mcp.takeSecret();
+  if (rest.length) throw Error(`Use: mcp serve --dir <world folder>. The secret is read from ${mcp.VARIABLE} and never from the command line.`);
+  if (!fs.existsSync(path.join(dir, 'harness.db'))) throw Error('There is no world in that folder.');
+  const h = new Harness(dir, { attach: true });
+  try {
+    const id = h.comms.authenticate(secret);
+    if (!id) throw Error('This secret opens nothing here. It may be wrong, or the access was revoked or has ended. "mcp grants" lists them.');
+    await mcp.serve(h, id, { input: process.stdin, output: process.stdout, error: process.stderr });
+    return 0;
+  } finally { h.close(); }
+}
+
+// mcp grant|grants|revoke|calls: what another program on this computer may read (the Communications Tower)
+// mcp requests|approve|deny: what it proposes, and the owner's decision
+function mcpCommand(h, sub = 'grants', rest, o, print) {
+  const out = (text) => print(visible(text)), c = h.comms;
+  const covers = (g) => (g.allProjects ? 'all projects' : `project ${g.projectName ?? '(gone)'}`);
+  const state = (g) => ({ clock: 'refused (the clock was set back)', shut: 'refused (its project is gone, or its record is damaged)' }[g.state] ?? g.state);
+  switch (sub) {
+    case 'grant': {
+      if (!o.name || !o.can || (o.project === undefined) === !o['all-projects']) throw Error('Use: mcp grant --name N --can LIST (--project N | --all-projects) [--days N]. "help" lists what --can takes.');
+      const { grant, secret } = c.create({ name: o.name, capabilities: o.can.split(',').map((x) => x.trim()).filter(Boolean),
+        ...(o.project === undefined ? { allProjects: true } : { projectId: byName(h.projects(), o.project, 'project').id }), ...(o.days === undefined ? {} : { days: whole(o.days, 'days') }) });
+      const words = new Map(c.view().capabilities.map((x) => [x.id, x]));
+      out(`Access “${grant.name}” is open for ${covers(grant)}${grant.expiresAt === null ? ', until you revoke it' : `, until ${when(grant.expiresAt)}`}. ID: ${grant.id}`);
+      for (const id of grant.capabilities) out(`  ${words.get(id).label}: ${words.get(id).words}`);
+      out('What it reads goes to the other program, and from there wherever that program sends it.');
+      out('The secret is shown only now. Whoever has it can read what is listed above:');
+      out(`  ${secret}`);
+      out('Settings for a program that starts tool servers itself:');
+      // As JSON writes it: what a terminal would obey stands in a folder's name as its code, and a program reads the same name.
+      print(JSON.stringify({ mcpServers: { 'liminal-os': mcp.settings(h.folder, secret) } }, null, 2).replace(HIDDEN, (c) => c.replace(/[^]/g, (u) => '\\u' + u.charCodeAt(0).toString(16).padStart(4, '0'))));
+      return 0;
+    }
+    case 'grants': {
+      const list = c.grants();
+      if (!list.length) out('No other program has access. "mcp grant" makes one.');
+      for (const g of list) {
+        out(`${short(g.id)}  ${state(g).padEnd(8)} ${g.name} · ${covers(g)} · ${g.capabilities.join(', ')}`);
+        out(`          made ${when(g.createdAt)} · ${g.expiresAt === null ? 'no end date' : `ends ${when(g.expiresAt)}`} · ${g.lastUsedAt === null ? 'never tried' : `last tried ${when(g.lastUsedAt)}`}${g.revokedAt === null ? '' : ` · revoked ${when(g.revokedAt)}`}`);
+      }
+      return 0;
+    }
+    case 'revoke': {
+      const want = rest[0], list = c.grants();
+      if (!want) throw Error('Use: mcp revoke <id or name>. "mcp grants" prints them.');
+      const exact = list.filter((g) => g.id === want), named = list.filter((g) => g.name === want && g.status === 'active'), begins = /^[0-9a-f-]{4,}$/.test(want) ? list.filter((g) => g.id.startsWith(want)) : [];
+      const hits = exact.length ? exact : [...new Set([...named, ...begins])];
+      if (hits.length !== 1) throw Error(hits.length ? 'More than one access fits that. Give the whole id.' : 'No such access.');
+      if (hits[0].status === 'revoked') { out(`Access “${hits[0].name}” was already revoked.`); return 0; }
+      out(`Access “${c.revoke(hits[0].id).name}” is revoked. Its next call is refused.`);
+      return 0;
+    }
+    case 'calls': {
+      const list = c.calls();
+      if (!list.length) out('No other program has called yet.');
+      for (const x of list) out(`${when(x.at)}  ${x.outcome.padEnd(8)} ${x.tool.padEnd(22)} ${x.grantName ?? short(x.grantId)}${x.bytes ? ` · ${size(x.bytes)}` : ''}`);
+      return 0;
+    }
+    case 'requests': {
+      if (rest[0] !== undefined && rest[0] !== 'decided') throw Error('Use: mcp requests, or mcp requests decided');
+      const list = c.requests({ status: rest[0] ?? 'pending' });
+      if (!list.length) out(rest[0] ? 'No proposal has been decided yet.' : 'No other program has proposed anything that waits.');
+      for (const r of list) {
+        out(`${r.id}  ${r.client} proposes ${r.what} · ${when(r.at)}`);
+        if (r.ending) { out(`  ${r.summary}`); out(`  ${r.ending}`); continue; }
+        out('  This is text written by an outside client:');
+        // Each line of a long text stands under a mark, so none can pass for a line of this command's own.
+        for (const f of r.fields) if (f.long) { out(`  ${f.label}:`); for (const l of f.text.split('\n')) out(`  | ${l}`); } else out(`  ${f.label}: ${f.text}`);
+        if (r.hidden) out(`  ${r.hidden} character(s) in it do not show, or show as something else. They are printed as \\u{...} codes and would be kept as they are.`);
+        out(r.canApprove ? `  mcp approve ${r.id} --sha ${r.mark.slice(0, 16)} | mcp deny ${r.id}` : `  ${r.why} (mcp deny ${r.id})`);
+      }
+      return 0;
+    }
+    case 'approve': case 'deny': {
+      const yes = sub === 'approve';
+      if (!rest[0]) throw Error(yes ? 'Use: mcp approve <id> --sha HASH. "mcp requests" prints both.' : 'Use: mcp deny <id>. "mcp requests" prints them.');
+      const hits = c.requests().filter((r) => r.id === rest[0] || (/^[0-9a-f-]{8,}$/.test(rest[0]) && r.id.startsWith(rest[0])));
+      if (hits.length > 1) throw Error('More than one proposal fits that. Give the whole id.');
+      // An approval names what was read, by the hash that was printed with it. Without it, or when it reads
+      // differently now, nothing is decided. One that cannot be approved has no hash: decide() says why.
+      const x = hits[0];
+      if (yes && x?.canApprove && o.sha === undefined) throw Error(`Use: mcp approve ${x.id} --sha HASH. HASH is what "mcp requests" prints beside it, so that you approve what you read and nothing else.`);
+      if (yes && x && o.sha !== undefined && !(o.sha.length >= 16 && x.mark.startsWith(o.sha))) throw Error('This is not what you were shown any more, so nothing was decided. Read it again with "mcp requests".');
+      const r = c.decide(x?.id ?? rest[0], sub, yes ? x?.mark ?? null : undefined);
+      out(`${r.summary}`); out(r.ending);
+      return r.status === (sub === 'deny' ? 'denied' : 'done') ? 0 : 1;
+    }
+    default: throw Error('Use: mcp grant | grants | revoke <id or name> | calls | requests | approve <id> --sha HASH | deny <id> (see help)');
+  }
+}
+
 async function runQueued(h, { watch = false, out = console.log } = {}) {
   const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
+  runner.onProblem = out;
+  if (watch) h.workers.hold('Its worker link is being opened. The task waits for it.'); // see linkUp
   if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
   const off = h.events.on(e => out(line(h, e)));
   try {
     if (watch) {
       linkUp(h, out, await h.workers.resume());
       out('Watching. Ctrl+C stops (open tasks go back to the queue).');
-      await new Promise(resolve => process.once('SIGINT', resolve));
+      // The runner's own clock lets a program end when nothing else is under way. Here it is what keeps
+      // this one: with no agent at work it is all there is to wait for.
+      runner.timer.ref();
+      await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
       return 0;
     }
     await runner.idle();
@@ -1203,7 +1722,7 @@ async function runQueued(h, { watch = false, out = console.log } = {}) {
       await runner.idle();
     }
     const waiting = h.approvals(), gates = h.automation.waiting();
-    for (const a of waiting) out(`\nWaiting for you: ${a.summary}\n  npm run harness -- approve ${a.id}   (or deny)`);
+    for (const a of waiting) out(`\nWaiting for you: ${visible(a.summary)}\n  npm run harness -- approve ${a.id}   (or deny)`);
     for (const g of gates) out(`\nWaiting for you: ${g.workflow} · ${g.title}: ${g.prompt}\n  npm run harness -- workflow approve ${g.runId} ${g.step}   (or deny)`);
     if (waiting.length || gates.length) return 3;
     return h.tasks({ limit: 20 }).some(t => t.status === 'failed') ? 1 : 0;
@@ -1252,9 +1771,12 @@ async function main(argv, out = console.log) {
   if (cmd === 'plugin' && (sub === 'validate' || sub === 'new')) return pluginDev(sub, rest, o, out);
   const dir = o.dir || process.env.LIMINAL_HARNESS_DIR;
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
+  if (cmd === 'mcp' && sub === 'serve') return mcpServe(dir, rest);
   // Retention rules delete for good. A one-shot command does not apply them by opening the world:
   // `run` does (it is the command that works, like the app), a finished task does, and `memory expire` does.
-  const h = new Harness(dir, { expire: cmd === 'run' });
+  // Another process may be running this world: opening it here recovers nothing. `run`, `serve` and
+  // `workers enroll` do, after they got the running lock.
+  const h = new Harness(dir, { attach: true, expire: cmd === 'run' });
   try {
     switch (cmd) {
       case 'status': {
@@ -1264,8 +1786,9 @@ async function main(argv, out = console.log) {
         out('Agents:'); for (const a of s.agents) out(`  ${a.name.padEnd(12)} ${a.profession.padEnd(10)} ${a.state.padEnd(12)} ${a.providerLabel}`);
         out('Projects:'); for (const p of s.projects) out(`  ${p.name}  (${p.workspace})`);
         out('Tasks:'); for (const t of s.tasks) out(`  ${short(t.id)}  ${t.status.padEnd(9)} ${t.title}${t.error ? '  — ' + t.error : ''}`);
-        out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${a.summary.split('\n')[0]}`);
+        out('Waiting for you:'); for (const a of s.approvals) out(`  ${a.id}  ${visible(a.summary.split('\n')[0])}`);
         for (const g of s.automation.approvals) out(`  workflow ${g.workflow} · ${g.title} (workflow approve ${g.runId} ${g.step})`);
+        for (const r of h.comms.requests()) out(visible(`  ${r.client} proposes ${r.what} (mcp requests)`));
         return 0;
       }
       case 'agent': {
@@ -1336,13 +1859,28 @@ async function main(argv, out = console.log) {
       case 'models': return modelsCommand(h, sub, rest, o, out);
       case 'crm': return crmCommand(h, sub, rest, o, out);
       case 'ledger': return ledgerCommand(h, sub, rest, o, out);
-      case 'campaign': return campaignCommand(h, sub, rest, o, out);
+      case 'campaign': return await campaignCommand(h, sub, rest, o, out);
+      case 'site': return siteCommand(h, sub, rest, o, out);
+      case 'media': return await mediaCommand(h, sub, rest, o, out);
+      case 'mcp': return mcpCommand(h, sub, rest, o, out);
+      case 'integrations': return integrationsCommand(h, sub, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName}${d.scripted ? ' (scripted, not AI)' : ''} · ${d.tool} · ${d.taskTitle}`); return 0; }
-        if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history]');
+        if (sub === 'show') {
+          if (!rest[0]) throw Error('Use: approvals show <id>');
+          const w = h.office.whole(rest[0]);
+          // The path is one line whatever it holds, and no line of the file can pass for a line of this command's own.
+          const where = visible(w.path).replace(/\n/g, '\\u{a}'), n = hidden(w.content) + hidden(w.path) + (w.path.match(/\n/g) ?? []).length;
+          out(`${w.status === 'pending' ? 'Waiting' : w.status}: write ${w.bytes} bytes (${w.characters} characters) to ${where}. The whole file, each line under a mark:`);
+          for (const l of visible(w.content).split('\n')) out(`  | ${l}`);
+          if (n) out(`${n} control character(s) in it are printed as \\u{...} codes, so that the terminal does not obey them. The file would be written with them as they are.`);
+          return 0;
+        }
+        if (sub !== undefined && sub !== 'list') throw Error('Use: approvals [history] | approvals show <id>');
         const q = h.office.queue();
         if (!q.items.length) out('Nothing is waiting for you.');
         for (const x of q.items) out(x.kind === 'call' ? `${x.id}  ${x.agentName}${x.scripted ? ' (scripted, not AI)' : ''} (level ${x.level}) wants to ${x.tool} · ${x.taskTitle}${x.plan ? ` · plan step ${x.plan.seq}` : ''}  (approve ${x.id} | deny ${x.id})`
+          : x.kind === 'mcp' ? visible(`${x.id}  ${x.client}, an outside client, proposes ${x.summary}  (read it whole with "mcp requests", which prints how to approve it | mcp deny ${x.id})`)
           : `workflow "${x.workflow}" waits at "${x.title}"  (workflow approve ${x.runId} ${x.stepId})`);
         return 0;
       }
@@ -1389,7 +1927,7 @@ async function main(argv, out = console.log) {
       case 'approve': case 'deny': {
         if (!sub) throw Error(`Use: ${cmd} <approval id>`);
         const a = h.decide(sub, cmd === 'approve' ? 'approved' : 'denied');
-        out(`${a.status === 'approved' ? 'Approved' : 'Denied'}: ${a.summary.split('\n')[0]}. Continue with: npm run harness -- run`);
+        out(`${a.status === 'approved' ? 'Approved' : 'Denied'}: ${visible(a.summary.split('\n')[0])}. Continue with: npm run harness -- run`);
         return 0;
       }
       case 'cancel': {
@@ -1416,10 +1954,12 @@ async function main(argv, out = console.log) {
         if (port !== 0 && observerPort === port) throw Error('Choose a separate observer port.');
         const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
         let api, observer, off;
+        runner.onProblem = out;
+        h.workers.hold('Its worker link is being opened. The task waits for it.'); // see linkUp
         if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world.`);
         try {
           const { file, token } = ensureToken(h.folder);
-          api = await serve({ token, routes: routes(h, runner), port });
+          api = await serve({ token, routes: routes(h, runner), hooks: hookRoute(h), port });
           if (observerPort !== undefined) {
             const scope = ensureToken(h.folder, 'observer-token');
             if (scope.token === token) throw Error('Observer and control tokens must be different.');
@@ -1428,6 +1968,8 @@ async function main(argv, out = console.log) {
           }
           linkUp(h, out, await h.workers.resume());
           out(`Harness API on http://127.0.0.1:${api.port}/v1/state — send "Authorization: Bearer <token>"; the token is in ${file}`);
+          const hooks = h.automation.hooksListening();
+          out(hooks ? `${hooks} ${hooks === 1 ? 'workflow listens' : 'workflows listen'} for calls on http://127.0.0.1:${api.port}/v1/hooks/<workflow id>, each with its own secret` : 'No workflow listens for calls (workflow trigger, workflow hook)');
           off = h.events.on(e => out(line(h, e)));
           await new Promise(resolve => { process.once('SIGINT', resolve); process.once('SIGTERM', resolve); });
         } finally {
@@ -1441,7 +1983,7 @@ async function main(argv, out = console.log) {
 }
 
 if (require.main === module) {
-  main(process.argv.slice(2)).then(code => { process.exitCode = code; }, (e) => { console.error('Error: ' + (e.message || e)); process.exitCode = 1; });
+  main(process.argv.slice(2)).then(code => { process.exitCode = code; }, (e) => { console.error('Error: ' + visible(String(e.message || e))); process.exitCode = 1; });
 }
 
 module.exports = { main, line };

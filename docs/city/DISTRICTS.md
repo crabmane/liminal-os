@@ -43,6 +43,7 @@ Headquarters, departments, HR, operations, planning rooms and the offices the bu
 | Marketing Agency | `enterprise.marketing-agency` | the Campaign Desk (`campaigns`) |
 | Customer Service Center | `enterprise.customer-service` | the Sales Floor (`crm`) |
 | Executive Approval Office | `enterprise.executive-suite` | the Approval Office (`approvals`) |
+| Web Studio | `enterprise.web-studio` | the Web Studio (`web`) |
 | Company Headquarters | `enterprise.headquarters` | the Executive Headquarters (`hq`) · one per org |
 
 ## 03 Agent District
@@ -98,6 +99,7 @@ Data centers, the network operations center, inference, security and development
 | Cybersecurity Headquarters | `technology.cybersecurity-hq` | the Approval Office (`approvals`) |
 | Network Operations Center | `technology.network-operations` | the Relay Tower (`relay`) |
 | Software Development Studio | `technology.dev-studio` | the Engineering Lab (`lab`) |
+| Communications Center | `technology.communications-center` | the Communications Center (`comms`) |
 
 ## 07 Creative District
 

@@ -40,7 +40,7 @@ export const PANELS = Object.freeze({
   case: 'the Casebook (fiction)', worlds: 'the World Directory', expansion: 'an expansion wing', station: 'the Station Board',
   hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'the Sales Floor', approvals: 'the Approval Office',
   academy: 'the Training Academy', library: 'the Knowledge Library', studio: 'the Media Studio',
-  planning: 'the Planning Room', models: 'the Model Lab', ledger: 'the Ledger', campaigns: 'the Campaign Desk',
+  planning: 'the Planning Room', models: 'the Model Lab', ledger: 'the Ledger', campaigns: 'the Campaign Desk', web: 'the Web Studio', comms: 'the Communications Center',
 });
 // City-wide looks the owner can choose. Each is a few multipliers over the same city: wall colour,
 // the light and fog of the hour, and the colour of the lamps. Nothing else changes.

@@ -130,4 +130,17 @@ function routes(h, runner) {
   ];
 }
 
-module.exports = { routes, observerRoutes };
+// The calls that start a workflow, for server.js: POST /v1/hooks/<workflow id>. This is not one of
+// the routes above: it answers to that workflow's own secret and never to the world's token. Every
+// address under /v1/hooks comes here, so an id that cannot exist gets the same answer as one that
+// does not. A call only leaves a note; the runner's next tick starts the workflow.
+function hookRoute(h) {
+  const one = at('hooks/:id'), id = (address) => one.exec(address)?.[1] ?? '';
+  return {
+    path: /^\/v1\/hooks(?:\/|$)/,
+    check: (address, secret) => h.automation.hookCheck(id(address), secret),
+    run: (address, secret, body) => h.automation.hook(id(address), secret, body),
+  };
+}
+
+module.exports = { routes, observerRoutes, hookRoute };

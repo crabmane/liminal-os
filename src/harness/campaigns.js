@@ -18,16 +18,19 @@
 const { randomUUID, createHash } = require('node:crypto');
 const tools = require('./tools');
 const { TERMINAL } = require('./events');
+const { untrusted } = require('./db');
 
 const KINDS = Object.freeze(['post', 'email', 'article', 'ad', 'page', 'other']);
 const STATES = Object.freeze(['draft', 'review', 'approved', 'published']);
 const RUNS = Object.freeze(['planned', 'running', 'finished']);
+const CALLED = Object.freeze({ post: 'a post', email: 'an e-mail', article: 'an article', ad: 'an advertisement', page: 'a page', other: 'a piece' });
 const LIMITS = Object.freeze({ campaigns: 200, pieces: 200, name: 120, goal: 2000, audience: 1000, title: 160, body: 20000, channel: 60, url: 500, ask: 1000, note: 300 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 const CTRL_ALL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
 const DAY = 86400000;
 const LAST = 32503680000000;
+const MOST = 1e9; // the highest revision or version a restored file may bring: far below what the database can still count up from
 const STALE = 'This changed since you opened it. Reload and try again.';
 const DEPTH = 8;
 const GOAL = 4000; // the most a task's goal holds
@@ -57,6 +60,8 @@ const day = (v, name) => {
   return v;
 };
 const clip = (s, max) => (s.length > max ? s.slice(0, max - 1) + '…' : s);
+// A task's report as it is kept beside a piece or a production, or '' when it says nothing.
+const reported = (x, max) => (typeof x === 'string' ? clip(x.replace(CTRL_ALL, '').replace(/\r\n?/g, '\n').trim(), max) : '');
 // What an approval is for: this title and this text, and nothing else.
 const wording = (title, body) => createHash('sha256').update(JSON.stringify([title, body]), 'utf8').digest('hex');
 function link(v) {
@@ -66,6 +71,26 @@ function link(v) {
   try { u = new URL(s); } catch { throw Error('Give the address as a full https link, or leave it empty.'); }
   if (u.protocol !== 'https:' || u.username || u.password) throw Error('Give the address as a full https link, or leave it empty.');
   return u.href;
+}
+
+// The text that waits on a piece or a production was written by the task its newest 'ready' event
+// names. The row names the newest request only: after the owner asked again that is another task,
+// and it may be open, or have ended without a report. A restored file can hold any line in its
+// record, so each one is known to be JSON before it is read.
+const ready = (more = '') => `FROM events WHERE type=? AND CASE WHEN json_valid(data) THEN json_extract(data,'$.state')='ready'${more} ELSE 0 END ORDER BY id`;
+// Who wrote the text that waits, who is writing one now, and which of it is a script's line
+// (scripted, not AI): the task's own record says that, whatever its agent runs today. When the
+// record does not say who wrote a waiting text, no name is given and it counts as a script's line,
+// never as a model's work. For both desks: `key` is the field that names the row in its events.
+function writers(h, r, waits, type, key) {
+  const task = r.proposal_task_id ? h.get('SELECT status, agent_id FROM tasks WHERE id=?', r.proposal_task_id) : null;
+  const asked = !!r.proposal_task_id && h.scriptedTask(r.proposal_task_id), open = !!task && !TERMINAL.includes(task.status);
+  const wrote = waits ? h.get(`SELECT task_id ${ready(' AND json_extract(data,?)=?')} DESC LIMIT 1`, type, `$.${key}`, r.id)?.task_id ?? null : null;
+  const known = !waits || (!!wrote && h.get('SELECT agent_id FROM tasks WHERE id=?', wrote)?.agent_id === r.proposal_agent_id);
+  const name = (id) => { if (!id) return null; try { return h.agent(id).name; } catch { return null; } };
+  return { proposalTaskId: r.proposal_task_id, proposalTaskStatus: task?.status ?? null, proposalBy: known ? name(r.proposal_agent_id) : null,
+    proposalScripted: !waits ? asked : !known || h.scriptedTask(wrote),
+    writingBy: open ? name(task.agent_id) : null, writingScripted: open ? asked : false };
 }
 
 class Campaigns {
@@ -86,25 +111,11 @@ class Campaigns {
     return r;
   }
   pieceMap(p) {
-    const h = this.h, task = p.proposal_task_id ? h.get('SELECT status, agent_id FROM tasks WHERE id=?', p.proposal_task_id) : null;
-    // A proposal is the report of one task. It is a script's line (scripted, not AI) unless that
-    // task's own event says it was made for a real model, whatever the agent runs today.
-    const real = p.proposal_task_id ? h.get("SELECT 1 FROM events WHERE task_id=? AND type='task.created' AND json_extract(data,'$.scripted')=0", p.proposal_task_id) : null;
-    const asked = !!p.proposal_task_id && !real, open = !!task && !TERMINAL.includes(task.status);
-    // After the owner asked again, the text that waits is an earlier task's while a new one is
-    // written (or ended without a report). The newest task is then not the one that wrote it,
-    // so the waiting text is labelled by what its author runs, and the writer is named apart.
-    const wroteIt = !!task && task.status === 'done' && task.agent_id === p.proposal_agent_id;
-    const who = (id) => { if (!id) return null; try { const a = h.agent(id); return { name: a.name, scripted: !!a.scripted }; } catch { return null; } };
-    const author = who(p.proposal_agent_id), writer = open ? who(task.agent_id) : null;
     return { id: p.id, campaignId: p.campaign_id, kind: p.kind, channel: p.channel, title: p.title, body: p.body, dueDay: p.due_day, state: p.state,
       // An approval holds only while the wording is the one that was approved.
       approvedAt: p.approved_at, approvalHolds: p.state === 'approved' || p.state === 'published' ? p.approved_sha === wording(p.title, p.body) : false,
       publishedAt: p.published_at, publishedUrl: p.published_url, note: p.note,
-      proposal: p.proposal, proposalTaskId: p.proposal_task_id, proposalTaskStatus: task?.status ?? null, proposalBy: author?.name ?? null,
-      proposalScripted: p.proposal && !wroteIt ? !!author?.scripted : asked,
-      // Who is writing a draft right now, if a task for one is open.
-      writingBy: writer?.name ?? null, writingScripted: open ? asked : false,
+      proposal: p.proposal, ...writers(this.h, p, !!p.proposal, 'campaign.proposal', 'pieceId'),
       revision: p.revision, createdAt: p.created_at, updatedAt: p.updated_at };
   }
   map(r, withPieces = false) {
@@ -245,6 +256,17 @@ class Campaigns {
     if (!TERMINAL.includes(t.status)) return h.cancelTask(taskId, reason).length;
     return h.all('SELECT id FROM tasks WHERE parent_id=? ORDER BY created_at', taskId).reduce((n, child) => n + this.stopDraft(child.id, reason), 0);
   }
+  // For a change to a piece that is not in its own row: a file the Media Studio attaches to it or
+  // takes off it. The owner looked at the piece with the files it had, so a piece in review or
+  // approved is a draft again and its approval ends. It runs inside the caller's change.
+  reopen(id, expected) {
+    this.h.events.transaction(() => {
+      const p = this.fresh(this.piece(id), expected), looked = p.state === 'approved' || p.state === 'review';
+      if (p.state === 'published') throw Error('This piece is recorded as published. It is kept as it went out.');
+      this.touch(p, looked ? 'state=\'draft\', approved_sha=NULL, approved_at=NULL' : 'state=state', [], looked ? 'reopened' : 'changed');
+    });
+    return this.pieceMap(this.piece(id));
+  }
   step(id, expected, from, fn) {
     const h = this.h;
     h.events.transaction(() => {
@@ -273,10 +295,14 @@ class Campaigns {
   }
   // Approved → published: the owner's record that they put it out themselves, and where. The app
   // publishes nothing. Refused unless the approval is for the wording as it stands.
-  recordPublished(id, input, expected) {
+  // This code reads no file. A piece with files attached is refused unless `files` names every one
+  // of them with the hash it was attached with: the Media Studio calls this with what it just read.
+  recordPublished(id, input, expected, { files = [] } = {}) {
     only(input ?? {}, ['url'], 'A record of publishing');
     return this.step(id, expected, 'approved', (p) => {
       if (p.approved_sha !== wording(p.title, p.body)) throw Error('The approval is not for this wording. Send it for review again.');
+      const unread = this.h.all('SELECT asset_id, sha256 FROM campaign_piece_assets WHERE piece_id=?', p.id).filter((a) => !files.some((f) => f.assetId === a.asset_id && f.sha256 === a.sha256));
+      if (unread.length) throw Error(`This piece has ${unread.length === 1 ? 'an attached file that was' : `${unread.length} attached files that were`} not read again just now. Record it through the Media Studio, which reads each file first.`);
       this.touch(p, 'state=\'published\', published_at=?, published_url=?', [this.h.now(), link(input?.url)], 'published');
     });
   }
@@ -300,7 +326,8 @@ class Campaigns {
       // the draft so far, then the brand notes, then the campaign's goal and audience.
       // Key-like strings are taken out of each part before it is shortened: cut first, a key that
       // straddles the cut would leave a piece too short to be known as one.
-      const safe = (s) => tools.redact(String(s ?? ''));
+      // A line of quoted text that begins with one of the marks is set off, so it cannot end the block.
+      const safe = (s) => tools.unmark(tools.redact(String(s ?? '')));
       const made = ([draft, note, count, aim, audience]) => {
         const brand = notes.slice(0, count).map((r) => `- ${r.title}: ${clip(safe(r.body).replace(/\s+/g, ' '), note)}`);
         return `Write a draft of one ${p.kind}${p.channel ? ` for ${p.channel}` : ''}, titled “${p.title}”, for the owner of this organization to read. Nothing you write is published or sent: it is shown to the owner as a proposal, and the owner decides.\n\n`
@@ -311,7 +338,8 @@ class Campaigns {
       };
       const goal = SHAPES.map(made).find((g) => g.length <= GOAL);
       if (!goal) throw Error('This request, with the piece\'s title and the campaign\'s name, is too long to hand to an agent. Shorten one of them.');
-      taskId = h.createTask({ projectId: c.project_id, agentId: agent.id, title: clip(`Draft: ${p.title}`, 60), goal }).id;
+      // The title of a task goes into the log of events, so it says only what kind of piece it is.
+      taskId = h.createTask({ projectId: c.project_id, agentId: agent.id, title: `Campaign Desk: a draft of ${CALLED[p.kind]}`, goal }).id;
       // A waiting proposal keeps its text and the name of the agent that wrote it.
       h.run('UPDATE campaign_pieces SET proposal_task_id=?, proposal_agent_id=?, revision=revision+1, updated_at=? WHERE id=?', taskId, p.proposal ? p.proposal_agent_id : agent.id, h.now(), p.id);
       h.events.append('campaign.proposal', { pieceId: p.id, state: 'asked' }, { agentId: agent.id, taskId });
@@ -337,10 +365,10 @@ class Campaigns {
   taskFinished(t) {
     const h = this.h, p = h.get('SELECT id, state FROM campaign_pieces WHERE proposal_task_id=?', t.id);
     if (!p) return;
-    const report = t.status === 'done' && typeof t.result === 'string' ? t.result.replace(CTRL_ALL, '').replace(/\r\n?/g, '\n').trim() : '';
-    const ready = p.state === 'draft' && report !== '';
-    if (ready) h.run('UPDATE campaign_pieces SET proposal=?, proposal_agent_id=?, revision=revision+1, updated_at=? WHERE id=?', clip(report, LIMITS.body), t.agentId, h.now(), p.id);
-    h.events.append('campaign.proposal', { pieceId: p.id, state: ready ? 'ready' : 'ended' }, { agentId: t.agentId, taskId: t.id });
+    const report = t.status === 'done' ? reported(t.result, LIMITS.body) : '';
+    const taken = p.state === 'draft' && report !== '';
+    if (taken) h.run('UPDATE campaign_pieces SET proposal=?, proposal_agent_id=?, revision=revision+1, updated_at=? WHERE id=?', report, t.agentId, h.now(), p.id);
+    h.events.append('campaign.proposal', { pieceId: p.id, state: taken ? 'ready' : 'ended' }, { agentId: t.agentId, taskId: t.id });
   }
   // The owner takes the proposal as the piece's text. The piece stays a draft: nothing is approved by this.
   useProposal(id, expected) {
@@ -373,12 +401,32 @@ class Campaigns {
 //   record is whole: the words the hash was for, a day it went out, an https address or none. Its
 //   approval is not kept, and its note says where the record came from. Any other piece recorded
 //   as published is in review again, without the address.
-// - A proposal is kept only with the finished task that wrote it, in the campaign's project.
-const { untrusted } = require('./db');
+// - A proposal is kept only with the finished task that wrote it, in the campaign's project: see
+//   writtenBy.
 const RESTORED = 'This record came from a restored backup. Its approval cannot be checked here.';
+// The checks a number of a restored file has to pass, in both desks. A time is one a calendar can
+// show. A revision that is a number but too high to be raised again starts from 1: it says only
+// that something changed, and the row holds the owner's words.
+const whole = (x, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(x) && x >= min && x <= max;
+const time = (x) => whole(x, 0, LAST);
+const lowered = (db, table, r) => { if (r.revision > MOST) db.prepare(`UPDATE ${table} SET revision=1 WHERE rowid=?`).run(r.rid); };
+// For a restored file: what is left of the proposal of a piece or a production, and which task it
+// belongs to. The events come from the same file, so the task one names proves nothing by itself:
+// a waiting text stays only if that task is there, finished, of this project and this agent, and
+// its report is this text. It is then the task the row names, so nobody is said to be writing. With
+// no text waiting, a request stays with its task, whichever way that one ended.
+function writtenBy(db, type, key) {
+  const newest = new Map();
+  for (const e of db.prepare(`SELECT task_id, CAST(json_extract(data,?) AS TEXT) AS x ${ready()}`).iterate(`$.${key}`, type)) newest.set(e.x, e.task_id);
+  return (r, projectId, max) => {
+    const waits = r.proposal !== '', taskId = waits ? newest.get(r.id) : r.proposal_task_id;
+    const t = typeof taskId === 'string' && UUID.test(taskId) ? db.prepare('SELECT status, agent_id, result FROM tasks WHERE id=? AND project_id=?').get(taskId, projectId) : null;
+    const ok = !!t && t.agent_id === r.proposal_agent_id && (!waits || (t.status === 'done' && reported(t.result, max) === r.proposal));
+    return ok ? { proposal: r.proposal, proposal_task_id: taskId, proposal_agent_id: r.proposal_agent_id } : { proposal: '', proposal_task_id: null, proposal_agent_id: null };
+  };
+}
 function restoreCampaigns(db) {
-  const whole = (x, min = 0) => Number.isSafeInteger(x) && x >= min;
-  const date = (x) => x === null || (whole(x) && x <= LAST && x % DAY === 0);
+  const date = (x) => x === null || (time(x) && x % DAY === 0);
   const text = (x, max) => typeof x === 'string' && !CTRL.test(x) && !x.includes('\r') && x.length <= max && x === x.trim();
   const one = (x, max, required = false) => text(x, max) && !/[\n\t]/.test(x) && (!required || !!x);
   const id = (x) => typeof x === 'string' && UUID.test(x);
@@ -394,25 +442,25 @@ function restoreCampaigns(db) {
   for (const c of untrusted(db, 'SELECT rowid AS rid, * FROM campaigns ORDER BY created_at, id')) {
     const ok = projects.size < LIMITS.campaigns && id(c.id) && typeof c.project_id === 'string' && !!db.prepare('SELECT 1 FROM projects WHERE id=?').get(c.project_id)
       && one(c.name, LIMITS.name, true) && text(c.goal, LIMITS.goal) && text(c.audience, LIMITS.audience) && date(c.starts_on) && date(c.ends_on)
-      && !(c.starts_on !== null && c.ends_on !== null && c.ends_on < c.starts_on) && RUNS.includes(c.run) && whole(c.revision, 1) && whole(c.created_at) && whole(c.updated_at);
+      && !(c.starts_on !== null && c.ends_on !== null && c.ends_on < c.starts_on) && RUNS.includes(c.run) && whole(c.revision, 1) && time(c.created_at) && time(c.updated_at);
     if (!ok) { db.prepare('DELETE FROM campaigns WHERE rowid=?').run(c.rid); continue; }
     projects.set(c.id, c.project_id);
+    lowered(db, 'campaigns', c);
   }
-  const pieces = new Map();
+  const pieces = new Map(), proposal = writtenBy(db, 'campaign.proposal', 'pieceId');
   for (const p of untrusted(db, 'SELECT rowid AS rid, * FROM campaign_pieces ORDER BY created_at, id')) {
     const n = pieces.get(p.campaign_id) ?? 0;
     const ok = projects.has(p.campaign_id) && n < LIMITS.pieces && id(p.id) && KINDS.includes(p.kind) && STATES.includes(p.state) && one(p.channel, LIMITS.channel) && one(p.title, LIMITS.title, true)
-      && text(p.body, LIMITS.body) && date(p.due_day) && whole(p.revision, 1) && whole(p.created_at) && whole(p.updated_at);
+      && text(p.body, LIMITS.body) && date(p.due_day) && whole(p.revision, 1) && time(p.created_at) && time(p.updated_at);
     if (!ok) { db.prepare('DELETE FROM campaign_pieces WHERE rowid=?').run(p.rid); continue; }
     pieces.set(p.campaign_id, n + 1);
+    lowered(db, 'campaign_pieces', p);
     // A record of publishing as this app leaves one: as recordPublished wrote it, or as an earlier restore marked it.
-    const record = p.state === 'published' && !!p.body && whole(p.published_at) && address(p.published_url)
-      && ((p.approved_sha === wording(p.title, p.body) && whole(p.approved_at)) || (p.approved_sha === null && p.approved_at === null && p.note === RESTORED));
-    const task = id(p.proposal_task_id) ? db.prepare('SELECT status, agent_id FROM tasks WHERE id=? AND project_id=?').get(p.proposal_task_id, projects.get(p.campaign_id)) : null;
-    const asked = !!task && task.agent_id === p.proposal_agent_id && text(p.proposal, LIMITS.body) && (p.proposal === '' || task.status === 'done');
+    const record = p.state === 'published' && !!p.body && time(p.published_at) && address(p.published_url)
+      && ((p.approved_sha === wording(p.title, p.body) && time(p.approved_at)) || (p.approved_sha === null && p.approved_at === null && p.note === RESTORED));
     const next = { state: record ? 'published' : p.state === 'draft' || !p.body ? 'draft' : 'review', approved_sha: null, approved_at: null,
       published_at: record ? p.published_at : null, published_url: record ? p.published_url : '', note: record ? RESTORED : one(p.note, LIMITS.note) && p.note !== RESTORED ? p.note : '',
-      proposal: asked ? p.proposal : '', proposal_task_id: asked ? p.proposal_task_id : null, proposal_agent_id: asked ? p.proposal_agent_id : null };
+      ...proposal(p, projects.get(p.campaign_id), LIMITS.body) };
     if (Object.keys(next).some((k) => next[k] !== p[k])) {
       db.prepare('UPDATE campaign_pieces SET state=?, approved_sha=?, approved_at=?, published_at=?, published_url=?, note=?, proposal=?, proposal_task_id=?, proposal_agent_id=? WHERE rowid=?')
         .run(next.state, next.approved_sha, next.approved_at, next.published_at, next.published_url, next.note, next.proposal, next.proposal_task_id, next.proposal_agent_id, p.rid);
@@ -420,4 +468,4 @@ function restoreCampaigns(db) {
   }
 }
 
-module.exports = { Campaigns, restoreCampaigns, wording, KINDS, STATES, RUNS, LIMITS, STALE };
+module.exports = { Campaigns, restoreCampaigns, wording, reported, writers, writtenBy, whole, time, lowered, MOST, KINDS, STATES, RUNS, LIMITS, STALE };

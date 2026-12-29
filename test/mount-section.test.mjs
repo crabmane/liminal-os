@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fill, typingIn } from '../src/ui/mount.mjs';
+import { fill, readingIn, typingIn } from '../src/ui/mount.mjs';
 
 // A stand-in for a part of the page: it remembers what it shows and every time that changed.
 const holder = (...shown) => ({ isConnected: true, shown, changes: [], inert: false,
@@ -151,4 +151,10 @@ test('typing means the keyboard is in a field inside the section', () => {
   assert.equal(typingIn(section, { activeElement: button }), false, 'a button holds the keyboard but nobody is typing');
   assert.equal(typingIn(section, { activeElement: null }), false);
   assert.equal(typingIn(section, undefined), false, 'no page at all');
+});
+
+test('a section with text selected in it is being read; a selection elsewhere, an empty one or none at all is not', () => {
+  const inside = {}, section = { contains: (x) => x === inside }, doc = (anchorNode, isCollapsed = false) => ({ getSelection: () => ({ anchorNode, isCollapsed }) });
+  assert.equal(readingIn(section, doc(inside)), true);
+  assert.deepEqual([doc({}), doc(inside, true), doc(null), { getSelection: () => null }, {}, undefined].map((d) => readingIn(section, d)), [false, false, false, false, false, false]);
 });

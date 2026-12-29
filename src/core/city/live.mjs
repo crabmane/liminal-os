@@ -27,7 +27,7 @@ export function pulseOf(state, machine = null, hardware = null) {
       totalMB: num(c?.totalMB), usedMB: num(c?.usedMB), busy: num(c?.busy) })) : null,
     agents: { total: agents.length, working: by(BUSY), review: by(['approval']), held: by(['blocked', 'failed', 'dependencies']), scripted: agents.filter((a) => a.scripted).length },
     tasks: { open: tasks.filter((t) => !DONE.includes(t.status)).length, done: tasks.filter((t) => t.status === 'done').length, listed: tasks.length },
-    approvals: (count(state.approvals) ?? 0) + (count(state.automation?.approvals) ?? 0),
+    approvals: (count(state.approvals) ?? 0) + (count(state.automation?.approvals) ?? 0) + (count(state.proposals) ?? 0),
     projects: count(state.projects), departments: count(state.departments), memories: count(state.memories),
     plugins: state.plugins ? { installed: count(state.plugins.installed), enabled: count(state.plugins.enabled), running: count(state.plugins.running) } : null,
     lab: state.lab ? { repos: count(state.lab.repos), checks: count(state.lab.checks), running: count(state.lab.running) } : null,

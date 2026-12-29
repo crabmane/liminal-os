@@ -29,6 +29,12 @@ function ensureToken(folder, name = TOKEN_FILE) {
   return { file, token: readToken(file) };
 }
 
+// The secrets the folder holds now, for whoever has to know one again in what came from outside: the
+// API's token, the read-only observer's and the one the worker links are made from. One that is not
+// there or cannot be read is left out.
+const KEPT = [TOKEN_FILE, 'observer-token', 'worker-secret'];
+const keptTokens = (folder) => KEPT.flatMap((name) => { try { return [readToken(path.join(folder, name))]; } catch { return []; } });
+
 const digest = (s) => createHash('sha256').update(String(s)).digest();
 // Constant-time check of an Authorization header against the token.
 function authorized(header, token) {
@@ -36,4 +42,4 @@ function authorized(header, token) {
   return !!m && timingSafeEqual(digest(m[1]), digest(token));
 }
 
-module.exports = { ensureToken, readToken, authorized, TOKEN_FILE };
+module.exports = { ensureToken, readToken, keptTokens, authorized, TOKEN_FILE };

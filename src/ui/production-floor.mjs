@@ -1,4 +1,7 @@
+import { nameAll } from './names.mjs';
 // Pure projection of one immutable run or an unstarted blueprint. The Harness owns routing.
+// Two stations may share a title, as two added approvals do: each is called by a name of its own.
+export function nameStations(steps) { return nameAll(steps.map((s,at) => ({...s, at})), {made:s => s.at}); }
 export function lineStats(runs) {
   const done = runs.filter(r => r.status === 'done');
   const timed = done.filter(r => Number.isFinite(r.finishedAt) && Number.isFinite(r.startedAt) && r.finishedAt >= r.startedAt);
@@ -58,10 +61,11 @@ function drawBelts(line, inspect) {
       floor.append(belt);
     }
   }
+  const named = nameStations(line.steps);
   for (const s of line.steps) {
     const {x,y} = positions.get(s.id), status = stationState(s);
     const g = svg('g', {transform:'translate('+x+' '+y+')', class:'plant-machine', 'data-machine':s.id,
-      'data-phase':status, tabindex:0, role:'button', 'aria-label':s.title+' · '+s.kind+' · '+status});
+      'data-phase':status, tabindex:0, role:'button', 'aria-label':named.get(s.id)+' · '+s.kind+' · '+status});
     g.append(svg('title',{},s.title+' · '+status),
       svg('path',{d:'M-57 -30H50L58 -22V30H-57Z',class:'housing'}),
       svg('path',{d:'M-52 -25h21v22h-21z M-52 22h104',fill:'#0c1821',stroke:'currentColor'}),
