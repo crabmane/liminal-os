@@ -1,49 +1,34 @@
 'use strict';
 // Opt-in stdio server, scoped to ONE profile named at launch. No listeners,
 // process spawning, external calls, private notes, source content or model routes.
+// The protocol itself, in both of its versions, is src/harness/mcp-wire.js.
 const fs=require('node:fs'),path=require('node:path'),{DatabaseSync}=require('node:sqlite');
-const VERSION='2025-11-25', LIMIT=32768;
+const {createSession,serveLines}=require('../src/harness/mcp-wire');
+const LIMIT=32768;
 const TOOLS=[
   {name:'receipt_list',description:'Read up to 20 receipt IDs and their verification status in this profile.',
     inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'receipt_evidence',description:'Read counts and status from one receipt; no file contents or patch.',
     inputSchema:{type:'object',properties:{id:{type:'integer',minimum:1}},required:['id'],additionalProperties:false}},
 ];
+const wrong={isError:true,text:'These arguments are not allowed for this tool.'};
 function session(db){
-  let initialized=false,ready=false;
-  return (request)=>{
-    const id=request?.id;
-    const fail=(code,message)=>({jsonrpc:'2.0',id:id??null,error:{code,message}});
-    const ok=(result)=>({jsonrpc:'2.0',id,result});
-    if(!request||request.jsonrpc!=='2.0'||typeof request.method!=='string'||(id!==undefined&&!['number','string'].includes(typeof id)))return fail(-32600,'Invalid JSON-RPC request');
-    if(id===undefined){
-      if(initialized&&request.method==='notifications/initialized')ready=true;
-      return null;
-    }
-    if(request.method==='initialize'){
-      if(initialized || typeof request.params?.protocolVersion!=='string')return fail(-32602,'Expected a new initialize request');
-      initialized=true;
-      return ok({protocolVersion:VERSION,capabilities:{tools:{}},serverInfo:{name:'liminal-receipts',version:'0.3.0'}});
-    }
-    if(request.method==='ping')return ok({});
-    if(!ready)return fail(-32002,'Initialize the session first');
-    if(request.method==='tools/list')return ok({tools:TOOLS});
-    if(request.method!=='tools/call')return fail(-32601,'Unknown method');
-    const {name,arguments:args={}}=request.params??{};
-    if(!args||typeof args!=='object'||Array.isArray(args))return fail(-32602,'Invalid tool arguments');
-    try{
-      const sql='SELECT id,payload FROM receipts';
-      let data;
-      if(name==='receipt_list'&&Object.keys(args).length===0){
-        data=db.prepare(sql+' ORDER BY id DESC LIMIT 20').all().map(row=>safe(row,false));
-      }else if(name==='receipt_evidence'&&Object.keys(args).length===1&&Number.isSafeInteger(args.id)&&args.id>0){
-        const row=db.prepare(sql+' WHERE id=?').get(args.id);
-        if(!row)return ok({isError:true,content:[{type:'text',text:'Receipt not found in this profile.'}]});
-        data=safe(row,true);
-      }else return fail(-32602,'Tool or arguments not allowed');
-      return ok({content:[{type:'text',text:JSON.stringify(data)}]});
-    }catch{return fail(-32603,'Receipt store could not be read');}
+  const sql='SELECT id,payload FROM receipts';
+  const tools={
+    receipt_list(args){
+      if(Object.keys(args).length)return wrong;
+      return {text:JSON.stringify(db.prepare(sql+' ORDER BY id DESC LIMIT 20').all().map(row=>safe(row,false)))};
+    },
+    receipt_evidence(args){
+      if(Object.keys(args).length!==1||!Number.isSafeInteger(args.id)||args.id<1)return wrong;
+      const row=db.prepare(sql+' WHERE id=?').get(args.id);
+      return row?{text:JSON.stringify(safe(row,true))}:{isError:true,text:'Receipt not found in this profile.'};
+    },
   };
+  return createSession({info:{name:'liminal-receipts',version:'0.3.0'},tools:()=>TOOLS,call:async(name,args)=>{
+    if(!Object.hasOwn(tools,name))throw Object.assign(Error('No such tool'),{code:'unknown'});
+    return tools[name](args);
+  }});
 }
 function safe(row,includeCounts){
   const p=JSON.parse(row.payload);
@@ -57,28 +42,7 @@ function main(profile){
   const root=path.resolve(profile),filename=path.join(root,'mall.db');
   if(fs.realpathSync(filename)!==filename||!fs.lstatSync(filename).isFile())throw Error('Expected a real local receipt database.');
   const db=new DatabaseSync(filename,{readOnly:true});
-  const route=session(db);
-  let pending='',discard=false;
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data',chunk=>{
-    for(const part of chunk.match(/[^\n]*\n|[^\n]+/g)??[]){
-      if(!discard){
-        if(pending.length+part.length>LIMIT){pending='';discard=true;}
-        else pending+=part;
-      }
-      if(!part.endsWith('\n'))continue;
-      if(discard){
-        process.stdout.write(JSON.stringify({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Message exceeds limit'}})+'\n');
-      }else{
-        let parsed;
-        try{parsed=JSON.parse(pending);}catch{}
-        const result=parsed===undefined?{jsonrpc:'2.0',id:null,error:{code:-32700,message:'Invalid JSON'}}:route(parsed);
-        if(result)process.stdout.write(JSON.stringify(result)+'\n');
-      }
-      pending='';discard=false;
-    }
-  });
-  process.stdin.once('end',()=>db.close());
+  serveLines(session(db),{input:process.stdin,output:process.stdout,error:process.stderr,max:LIMIT}).then(()=>db.close());
 }
 if(require.main===module){
   try{main(process.argv[2]);}catch(e){console.error(e.message);process.exitCode=1;}
