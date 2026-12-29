@@ -988,8 +988,9 @@ two high ones and the ones that changed how it works:
 Each fix has a test that fails when the fix is taken out. One guard has no test, because no
 difference can be seen from outside: the tool lookup runs with the scrubbed environment.
 
-Totals on the tree with main `a901ecf` (Linux x64): `npm run check` 1,441 tests, 1,440 passed, none
-failed, one skipped. The window run passed on this branch before the review's fixes; after them the
+Totals on the tree with main `a901ecf` (Linux x64): `npm run check` 1,443 tests, 1,442 passed, none
+failed, one skipped. The hosted Windows run then found that stopping Git there stopped only the starter
+Git for Windows puts on PATH; the app now runs the real one. The window run passed on this branch before the review's fixes; after them the
 whole run is left to the hosted checks.
 
 ### 7c · Web Studio: a site is a folder, and an approval is for exactly its files (done at source and window level, 2026-12-29)
