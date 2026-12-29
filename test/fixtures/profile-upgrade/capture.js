@@ -73,7 +73,7 @@ function drive(source, profile) {
     const { LayoutStore } = core('layout'), { StaffDesk } = core('staff'), { Ecosystem } = core('ecosystem');
     const { ConstructionStore } = core('construction'), { Colony } = core('colony'), { CrewLife } = core('crew-life');
     const { Casebook } = core('casebook'), { ColonyExpansion } = core('colony-expansion'), { ColonyResearch } = core('colony-research');
-    const { Workflows } = core('workflows'), { WorkflowGraphs } = core('workflow-graph'), { CityStore } = core('city-store');
+    const { Workflows } = core('workflows'), { WorkflowGraphs } = core('workflow-graph'), { CityStore } = core('city-store'), { HomeStore } = core('home-store');
     if (!LayoutStore) return {};
     const layout = new LayoutStore(world.root);
     const staff = new StaffDesk(world.root, {
@@ -86,6 +86,7 @@ function drive(source, profile) {
     const set = { layout, staff, eco, colony,
       build: ConstructionStore ? new ConstructionStore(layout) : null,
       city: CityStore ? new CityStore(layout) : null,
+      home: HomeStore ? new HomeStore(layout) : null,
       life: CrewLife ? new CrewLife(colony.db) : null,
       casebook: Casebook ? new Casebook(colony.db) : null,
       expansion: ColonyExpansion ? new ColonyExpansion(colony.db) : null,
@@ -142,6 +143,23 @@ function drive(source, profile) {
   step('city-persons', can(m.city, 'dress'), () => {
     m.city.house('agent-1', 'central.user-settings');
     m.city.dress('agent-1', { top: 2, bottom: 4, hat: 'cap' });
+  });
+
+  // The owner's own room: furniture placed, moved, recoloured and written on, a new wall, a picture hung, a note,
+  // the PC's settings, one change taken back, and one message to an agent remembered with the task it became.
+  step('home', can(m.home, 'keepTalk'), () => {
+    const { id: picture } = m.home.savePicture({ name: 'First moon', side: 16, dots: 'e'.repeat(40) + '.'.repeat(216) });
+    const contract = require(path.join(source, 'src', 'core', 'home', 'room.mjs')), { CATALOG } = require(path.join(source, 'src', 'core', 'home', 'catalog.mjs'));
+    const frame = CATALOG.find((p) => p.picture && p.sits === 'wall'), sign = CATALOG.find((p) => p.text && p.sits === 'wall');
+    m.home.change([{ do: 'add', part: 'lamp_floor', x: 4, z: 4, c: { $a: '#ffaa66' } }, { do: 'add', part: frame.id, x: 2, z: 0, y: 1.4, pic: picture }, { do: 'add', part: sign.id, x: 5, z: 0, y: 1.6, text: 'Back soon' }]);
+    m.home.change({ do: 'finish', trim: '#334455' });
+    m.home.change({ do: 'setting', name: 'Room 13', mood: 'dusk', size: { w: 8, d: 7 }, me: { hat: 'cap' } });
+    m.home.change({ do: 'move', id: 't1', x: 3, z: 3, rot: 1 });
+    m.home.undo();
+    m.home.setDesk({ name: 'MIDNIGHT', accent: 'mint', scan: false, picture, icons: { chat: [2, 1] } });
+    m.home.saveNote({ title: 'To do', text: 'Water the plant.\nHang the moon.' });
+    m.home.keepTalk('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Good evening');
+    if (contract.FORMAT !== 'liminal-room/1') throw Error('the room has another format');
   });
 
   step('pack', can(m.eco, 'install'), () => {

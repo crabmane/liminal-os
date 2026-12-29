@@ -149,11 +149,13 @@ test('Comfort and display: choices apply at once and are saved; ? Escape and F6 
   assert.deepEqual(sets.at(-1), { sound: { on: true } });
   await pick('display-sound-failed', false);
   assert.deepEqual(sets.at(-1), { sound: { failed: false } });
+  await pick('display-map-3d');
+  assert.deepEqual(sets.at(-1), { map: '3d' });
   await pick('display-gpu-off');
   assert.deepEqual(sets.at(-1), { gpu: 'off' });
   assert.match(panel.textContent, /takes effect the next time the app starts/);
   assert.equal(panel.querySelector('.settings'), shown, 'the panel is not redrawn, so focus stays put');
-  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', sound: undefined, desktopPins: [], idleMinutes: 3 });
+  assert.deepEqual({ ...prefs, sound: undefined }, { motion: 'reduce', effects: 'low', lighting: 'day', scale: 125, gpu: 'off', map: '3d', sound: undefined, desktopPins: [], idleMinutes: 3 });
 
   // The seconds, lighting and resume path share the same live local clock.
   const face = window.document.getElementById('station-clock-value');

@@ -389,7 +389,7 @@ test('links and pipes in the site are not copied', { skip: !POSIX }, () => {
   assert.deepEqual(fs.readdirSync(path.join(ws, 'out')), ['index.html']);
 });
 
-test('the copy goes only to a new or empty folder that is outside the site and does not hold it', () => {
+test('the copy goes only to a new or empty folder that is outside the site and does not hold it', (t) => {
   const ws = workspace({ 'site/index.html': '<p>page</p>', 'site/sub/a.txt': 'a', 'full/kept.txt': 'kept', 'file.txt': 'a file' });
   fs.mkdirSync(path.join(ws, 'site', 'hollow'));
   const before = site.scan(ws, 'site');
@@ -404,6 +404,13 @@ test('the copy goes only to a new or empty folder that is outside the site and d
   refuse(path.join(ws, 'full'), { message: `${path.join(ws, 'full')} is not empty. Choose a new or empty folder, so that nothing is overwritten.` });
   refuse(path.join(ws, 'file.txt'), { message: `${path.join(ws, 'file.txt')} is not a folder. Choose a new or empty folder.` });
   refuse(path.join(ws, 'file.txt', 'under'), { message: `${path.join(ws, 'file.txt', 'under')} cannot be reached. Choose a new or empty folder.` });
+  // Windows says of a place under a file that it is not there, and not that the file is no folder.
+  const native = fs.realpathSync.native, lstat = fs.lstatSync;
+  const asWindows = [t.mock.method(fs.realpathSync, 'native', (p, ...rest) => { try { return native(p, ...rest); } catch (e) { throw e.code === 'ENOTDIR' ? Object.assign(e, { code: 'ENOENT' }) : e; } }),
+    t.mock.method(fs, 'lstatSync', (p, how) => { try { return lstat(p, how); } catch (e) { if (e.code === 'ENOTDIR' && how?.throwIfNoEntry === false) return undefined; throw e; } })];
+  refuse(path.join(ws, 'file.txt', 'under', 'deeper'), { message: `${path.join(ws, 'file.txt', 'under', 'deeper')} cannot be reached. Choose a new or empty folder.` });
+  for (const m of asWindows) m.mock.restore();
+  assert.equal(fs.readFileSync(path.join(ws, 'file.txt'), 'utf8'), 'a file');
   const INSIDE = { message: 'The copy cannot go inside the site folder itself. Choose a new or empty folder outside the site.' };
   for (const dest of [path.join(ws, 'site'), path.join(ws, 'site', 'out'), path.join(ws, 'site', 'hollow'), path.join(ws, 'site', 'sub', 'new', 'deeper'), path.join(ws, 'full', '..', 'site', 'out')]) refuse(dest, INSIDE);
   refuse(ws, { message: `${ws} holds the site folder, so the copy cannot go there. Choose a new or empty folder somewhere else.` });

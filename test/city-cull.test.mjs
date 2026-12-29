@@ -255,7 +255,8 @@ test('the city hands the renderer its blocks, takes them away for a room, and ha
     upload: (mesh, data, n, index = 0) => { if (index === 0) log.push(['upload', mesh, n]); },
     spans: (list) => log.push(['spans', list]) });
   const kept = city.normalizePrefs({});
-  const view = cityView({ layer, renderer, call: async (name) => (name.startsWith('cityPrefs') ? kept : state), say: () => {}, hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
+  let covered = false;
+  const view = cityView({ layer, renderer, covered: () => covered, call: async (name) => (name.startsWith('cityPrefs') ? kept : state), say: () => {}, hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
   const key = (k) => { const e = new document.defaultView.Event('keydown', { bubbles: true, cancelable: true }); e.key = k; layer.querySelector('.city-canvas').dispatchEvent(e); };
   let clock = 0;
   const tick = (n = 1) => { for (let i = 0; i < n; i++) view.frame(clock += 100); };
@@ -278,6 +279,10 @@ test('the city hands the renderer its blocks, takes them away for a room, and ha
   // What the last frame drew is on the layer once a second, for the benchmark to read.
   tick(12);
   assert.equal(layer.dataset.blocks, '7/49'); assert.equal(layer.dataset.solids, '12');
+
+  // Under the owner's own room nothing is drawn, and the city goes on where it was.
+  covered = true; const n = frames.length, at = view.where(); tick(5); assert.equal(frames.length, n);
+  covered = false; tick(1); assert.equal(frames.length, n + 1); assert.deepEqual([view.where().x, view.where().z], [at.x, at.z]);
 
   // Into a room: the blocks are taken away before the room's solids take their place.
   const office = city.directory(SEED).find((b) => b.id === 'enterprise.office') ?? city.directory(SEED)[0], door = city.doorStep(office);

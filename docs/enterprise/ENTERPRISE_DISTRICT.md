@@ -1005,6 +1005,39 @@ Not built: an export queue through a local tool such as ffmpeg (6d-2; the page s
 found and that it is not run), any generation of images, video or voice (each needs the owner's
 account or a local model and an adapter), and a preview of the file.
 
+#### Review of 6d-1: one round, 37 faults, all closed (2026-12-29)
+
+Four reviewers who had not seen how it was written read the change with the plan and the diff only
+(files and links, records and approvals, the screen, the command line with the tests), and a second
+reader tried to refute every finding. 41 reports were confirmed; four were seen by two of them. The
+two high ones and the ones that changed how it works:
+
+- **Words of a brief and a draft reached the event log** (high) through the draft agent's own tool
+  calls. What a draft task says, remembers and answers now stays out of the log, for the Media
+  Studio and the Campaign Desk as for the Sales Floor.
+- **Typed text could overwrite newer text** (high): words left behind on the page came back without
+  a warning. The page now says that the record has changed since, shows both, and the first Save is
+  refused.
+- **A label could change hands.** A waiting text is labelled by the task that wrote it, not by the
+  one asked later, so scripted (not AI) work keeps its label.
+- **Bringing a file in** claims its name before it copies, cleans up after itself when the app quits,
+  and is not copied a second time when the same contents are registered already.
+- **Large files no longer hold Git up.** A file over 50 MB is left out of a commit and named where a
+  commit, a status or a workflow's result is read.
+- **A file put back to earlier contents** is the newest version again, so it can be approved again.
+- **Leaving this computer is said.** Where the agent's model runs elsewhere, the page says that the
+  brief and the handed notes go there.
+- **Characters that show nothing** in names and texts are shown as a mark or a code before anything
+  is approved.
+
+Each fix has a test that fails when the fix is taken out. One guard has no test, because no
+difference can be seen from outside: the tool lookup runs with the scrubbed environment.
+
+Totals on the tree with main `5cc155a` (Linux x64): `npm run check` 1,515 tests, 1,514 passed, none
+failed, one skipped. The hosted Windows run then found that stopping Git there stopped only the starter
+Git for Windows puts on PATH; the app now runs the real one. The window run passed on this branch before the review's fixes; after them the
+whole run is left to the hosted checks.
+
 ### 7c · Web Studio: a site is a folder, and an approval is for exactly its files (done at source and window level, 2026-12-29)
 
 The launch run asks for a website preview. A website here is a folder of files in a project's

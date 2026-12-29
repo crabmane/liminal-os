@@ -80,6 +80,22 @@ function resolveProgram(name, env, avoid = []) {
   }
   return null;
 }
+// Git for Windows puts a small starter on PATH (cmd\git.exe or bin\git.exe) that runs the real git.exe
+// and waits for it. Stopping the starter leaves the real one at work, holding the files it writes. So a
+// git that may be stopped for its time is the real one, where it lies beside its starter.
+function realGit(exe, win = WIN) {
+  if (!win || !exe || !/^(?:cmd|bin)$/i.test(path.basename(path.dirname(exe)))) return exe;
+  for (const system of ['mingw64', 'clangarm64', 'mingw32']) {
+    const f = path.join(path.dirname(path.dirname(exe)), system, 'bin', 'git.exe');
+    try { if (fs.statSync(f).isFile()) return f; } catch {}
+  }
+  return exe;
+}
+// Stops a program with everything it started. On Windows a signal reaches only the first of them.
+function killTree(child, env) {
+  if (!WIN) { child.kill(); return; }
+  spawnSync(path.join(envGet(env, 'SYSTEMROOT') || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+}
 // How a check starts: [file, args, options]. Windows runs .cmd and .bat files only through
 // cmd.exe, so their arguments are held to a character set cmd.exe does not interpret.
 function launchSpec(exe, args, env) {
@@ -133,7 +149,7 @@ class DevTools {
   }
   // Runs git synchronously from the harness folder. ok lists exit codes that are not errors.
   git(ws, args, { ok = [0], env, input } = {}) {
-    const exe = this.gitExe();
+    const exe = realGit(this.gitExe());
     if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to use the repository tools.');
     const began = Date.now();
     const r = spawnSync(exe, [...this.gitArgs(ws), ...args], { cwd: this.h.folder, env: env || this.gitEnv(), input, encoding: 'utf8',
@@ -151,7 +167,13 @@ class DevTools {
     for (const d of names(objects).filter(n => /^(?:[0-9a-f]{2}|pack)$/.test(n))) for (const n of names(path.join(objects, d))) {
       if (!/^tmp_(?:obj|pack|idx)_/.test(n)) continue;
       const f = path.join(objects, d, n);
-      try { const st = fs.lstatSync(f); if (st.isFile() && st.mtimeMs >= began - 2000) fs.rmSync(f, { force: true }); } catch {} // still held: git's own gc takes it later
+      // On Windows a file can stay held for a moment after the program that wrote it has ended.
+      for (let tries = 0; tries < 10; tries++) {
+        try { const st = fs.lstatSync(f); if (st.isFile() && st.mtimeMs >= began - 2000) fs.rmSync(f, { force: true }); break; } catch (e) {
+          if (!['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) break;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+        }
+      } // still held after that: git's own gc takes it later
     }
   }
   // Runs fn with an index in which these tracked files count as unchanged. status and commit read
@@ -253,10 +275,10 @@ class DevTools {
     if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to import a repository.');
     await new Promise((resolve, reject) => {
       const args = [...this.gitArgs(null), '-c', 'protocol.file.allow=always', 'clone', '-q', '--no-local', '--no-hardlinks', '--single-branch', '--no-tags', '--', real, p.workspace];
-      const child = spawn(exe, args, { cwd: this.h.folder, env: this.gitEnv(), windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      const env = this.gitEnv(), child = spawn(exe, args, { cwd: this.h.folder, env, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
       let err = '';
       child.stderr.on('data', d => { err = (err + d).slice(-2000); });
-      const timer = setTimeout(() => child.kill(), CLONE_TIMEOUT_MS);
+      const timer = setTimeout(() => killTree(child, env), CLONE_TIMEOUT_MS);
       timer.unref?.();
       child.on('error', e => { clearTimeout(timer); reject(Error('Git could not run: ' + e.message)); });
       child.on('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(Error('Git could not copy that repository: ' + (err.trim().split('\n').pop() || `exit ${code}`).slice(0, 300))); });
@@ -476,7 +498,7 @@ class DevTools {
     const kill = (reason) => {
       if (finished || why) return;
       why = reason;
-      if (WIN) spawnSync(path.join(envGet(env, 'SYSTEMROOT') || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+      if (WIN) killTree(child, env);
       else {
         try { process.kill(-child.pid, 'SIGTERM'); } catch {}
         setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, 2000).unref();
@@ -587,4 +609,4 @@ class DevTools {
   }
 }
 
-module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, COMMIT_FILE_MAX, leftOut, MAX_CHECKS, MAX_RUNNING };
+module.exports = { DevTools, resolveProgram, realGit, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, COMMIT_FILE_MAX, leftOut, MAX_CHECKS, MAX_RUNNING };

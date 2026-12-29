@@ -2,9 +2,13 @@
 // and a small off-screen target that is blown up to the window (the PS1/PS2 look). It exists
 // because the app ships no third-party runtime code; see docs/city/CITY_DESIGN.md.
 // One instance is 14 floats: position (base centre), scale, colour + yaw, and four parameters:
-// kind, lit fraction, a per-building number, spare.
+// kind, lit fraction, a per-building number, and what it is made of (read by the Cinematic look only).
+// The Cinematic look (cine/pipeline.mjs) is a second way of drawing the same instances, kept here
+// behind the same calls: fine(true) asks for it, and a frame whose preset is `fine` is drawn by it.
 import { runsInView } from './cull.mjs';
 import { UNIT_MESHES } from '../../core/city/meshes.mjs';
+import { createCine } from './cine/pipeline.mjs';
+import { drawsInSoftware } from './cine/detail.mjs';
 
 export const STRIDE = 14;
 export const MESH = Object.freeze({ box: 0, wedge: 1, cyl: 2, cone: 3 });
@@ -136,16 +140,38 @@ export function createRenderer(canvas) {
   const models = new Map(); // imported models by id: { vao, vbo, cbo, ibo, verts, count }
   let lost = false, spans = null; // spans: where each loaded block lies in layer 0's buffers, or null when layer 0 is not the city
   const stats = { instances: 0, draws: 0, width: 0, height: 0, blocks: 0, blocksInView: 0 };
+  let cine = null, noCine = null, fineOn = false, shown = null; // the Cinematic look's own renderer, made when it is first asked for
+  const kept = new Map(); // imported models' corners, for a look that is made after they were read in
   const POINTERS = [[1, 3, 0], [2, 3, 12], [3, 4, 24], [4, 4, 40]], BYTES = STRIDE * 4;
   canvas.addEventListener?.('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
 
   return {
     gl, stats,
     get lost() { return lost; },
+    // Asks for the Cinematic look (on) or gives it up. True when it is on: from then on what is
+    // uploaded is for that look. 'wait' while it is being made (ask again next frame), false on a
+    // device that cannot draw it or fails to: both keep the look there was.
+    fine(on) {
+      if (!on) { if (fineOn) cine.rest(); fineOn = false; return false; }
+      if (noCine !== null) return false;
+      try {
+        if (!cine) { cine = createCine(gl, { tile: drawsInSoftware(this.name) === false ? 1024 : 256 }); if (!cine) { noCine = 'This device cannot keep light in floating-point pictures.'; return false; } }
+        if (!cine.ready()) return 'wait';
+      } catch (e) { cine = null; noCine = e.message; fineOn = false; return false; }
+      if (!fineOn) { for (const [id, m] of kept) cine.model(id, m.positions, m.colors); kept.clear(); cine.forget(); }
+      fineOn = true; return true;
+    },
+    // The name of what draws: a graphics card, or a program that stands in for one.
+    get name() { return shown ??= (() => { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ''); } catch { return ''; } })(); },
+    get whyNotFine() { return noCine; },
+    get took() { return cine?.took ?? null; }, // how long making the look took, part by part
+    // The lamps of the loaded city or of the room, as light (cine/build.mjs). Only the Cinematic look has any.
+    lamps(list) { cine?.lamps(list); },
     // An imported model: its own triangles and a colour for every corner, drawn where its instances
     // say. Instances have the same 14 floats as the four solids'. A model may be open or wound
     // either way, so both sides of its faces are drawn.
     model(id, positions, colors) {
+      if (fineOn) cine.model(id, positions, colors); else kept.set(id, { positions, colors });
       const old = models.get(id);
       if (old) { gl.deleteVertexArray(old.vao); gl.deleteBuffer(old.vbo); gl.deleteBuffer(old.cbo); gl.deleteBuffer(old.ibo); }
       const vao = gl.createVertexArray(), vbo = gl.createBuffer(), cbo = gl.createBuffer(), ibo = gl.createBuffer();
@@ -164,11 +190,13 @@ export function createRenderer(canvas) {
     stand(id, data, count) {
       const m = models.get(id);
       if (!m) return;
+      if (fineOn) cine.stand(id, data, count);
       gl.bindBuffer(gl.ARRAY_BUFFER, m.ibo); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * STRIDE), gl.STATIC_DRAW);
       m.count = count;
     },
     // Replace the instances of one mesh in one layer. data holds count * STRIDE floats.
     upload(mesh, data, count, layer = 0) {
+      if (fineOn) { cine.upload(mesh, data, count, layer); return; }
       const m = layers[layer][mesh];
       gl.bindBuffer(gl.ARRAY_BUFFER, m.ibo);
       if (layer === 0 || count > m.capacity) { gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * STRIDE), layer ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); m.capacity = count; }
@@ -178,11 +206,18 @@ export function createRenderer(canvas) {
     // Layer 0 is the loaded city, block after block: `list` says where each block's instances lie
     // (world.around's spans), so a frame can leave out the blocks the camera cannot see. null when
     // layer 0 holds something else (a room, a platform), which is always drawn whole.
-    spans(list) { spans = Array.isArray(list) && list.length ? list : null; },
+    spans(list) { spans = Array.isArray(list) && list.length ? list : null; if (fineOn) cine.spans(spans); },
     // frame: { viewProj, cam:[x,y,z], pitch, env, preset, time, cssWidth, cssHeight, dpr, cull }
     draw(frame) {
       if (lost) return false;
       const { env, preset } = frame;
+      if (fineOn && preset.fine) {
+        const k = Math.min(frame.dpr, preset.dpr ?? 1), most = preset.lines ?? 1440, s = Math.min(k, most / Math.max(1, frame.cssHeight)), w = Math.max(16, Math.round(frame.cssWidth * s)), h = Math.max(16, Math.round(frame.cssHeight * s));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        // A fault in the look (a driver that gives up half way) ends the look, never the city.
+        try { cine.draw(frame, w, h); } catch (e) { try { cine.rest(); } catch { /* its pictures go with the window */ } cine = null; noCine = e.message; fineOn = false; return false; }
+        Object.assign(stats, cine.stats); return true;
+      }
       const scale = preset.height ? preset.height / Math.max(1, frame.cssHeight) : Math.min(frame.dpr, preset.dpr ?? 1);
       const w = Math.max(16, Math.round(frame.cssWidth * scale)), h = Math.max(16, Math.round(frame.cssHeight * scale));
       // The picture is drawn at its own size straight into the canvas, and the page scales the

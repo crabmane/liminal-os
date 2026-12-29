@@ -19,10 +19,10 @@ const SEED = city.DEFAULT_SEED;
 const world = () => { const w = createWorld(); w.set({ seed: SEED, edits: city.emptyEdits(), preset: PRESETS[DEFAULT_PRESET] }); return w; };
 const finite = (list) => [...list].every(Number.isFinite);
 
-test('every building style has a look, and the four presets differ in cost', () => {
+test('every building style has a look, and the presets differ in cost', () => {
   for (const s of city.STYLES) assert.ok(LOOK[s], s + ' has a look');
-  assert.deepEqual(Object.keys(PRESETS), ['ps1', 'ps2', 'modern', 'lite']);
-  assert.deepEqual(Object.values(PRESETS).map((p) => p.label), ['Retro PS1', 'Enhanced PS2', 'Modern atmospheric', 'Ultra-lightweight']);
+  assert.deepEqual(Object.keys(PRESETS), ['cine', 'ps1', 'ps2', 'modern', 'lite']);
+  assert.deepEqual(Object.values(PRESETS).map((p) => p.label), ['Cinematic', 'Retro PS1', 'Enhanced PS2', 'Modern atmospheric', 'Ultra-lightweight']);
   assert.ok(PRESETS.lite.radius < PRESETS.ps1.radius && PRESETS.ps1.radius < PRESETS.ps2.radius && PRESETS.ps2.radius < PRESETS.modern.radius);
   const block = city.chunk(SEED, 0, 0), count = (preset) => buildBlock(block, { preset }).reduce((n, m) => n + m.length / STRIDE, 0);
   assert.ok(count(PRESETS.lite) < count(PRESETS.ps2), 'the lightest preset draws fewer solids');
