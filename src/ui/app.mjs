@@ -326,11 +326,15 @@ function pollColony(){
 }
 const colonyTimer=setInterval(pollColony,15000);colonyTimer?.unref?.();
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
-async function act(fn){
+// A page that keeps what was typed asks to be drawn again after a refusal too: what it shows is often why it was refused.
+async function act(fn,{redraw=false}={}){
   if(busy) return;
   busy=true;
   try { say(''); await fn(); await refresh(); render(); focusTitle(); }
-  catch(err){ say(err.message); }
+  catch(err){
+    if(redraw)try { await refresh(); render(); focusTitle(); } catch { /* the refusal is still said */ }
+    say(err.message);
+  }
   finally { busy=false; }
 }
 function go(id,arrival=ROOMS[id].at){

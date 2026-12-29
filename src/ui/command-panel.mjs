@@ -79,7 +79,7 @@ function eventText(e,names,titles){
     case 'campaign.proposal':return d.state==='asked'?who+' was asked for a draft of a campaign piece · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:'Campaign Desk: a draft proposal was '+d.state;
     case 'media.production':return 'Media Studio: a production was '+({submitted:'sent for review',sent_back:'sent back to draft',reopened:'changed, so it is a draft again'}[d.state]??d.state);
     case 'media.asset':return 'Media Studio: a file was '+({moved:'found again in another place',attached:'attached to a campaign piece',detached:'detached from a campaign piece'}[d.state]??d.state);
-    case 'media.proposal':return d.state==='asked'?who+' was asked for a draft of a production · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:d.state==='ended'?who+'’s task for a draft ended with nothing to use · '+task:'Media Studio: a draft proposal was '+d.state;
+    case 'media.proposal':return d.state==='asked'?who+' was asked for a draft of a production · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:d.state==='ended'?who+'’s task for a draft ended, and no draft was taken from it · '+task:'Media Studio: a draft proposal was '+d.state;
     case 'ledger.entry':return 'Ledger: '+(d.kind==='revenue'?'a revenue':'an expense')+' entry was '+d.state;
     case 'ledger.recurring':return 'Ledger: a recurring item was '+d.state;
     case 'ledger.price':return 'Ledger: your price for '+d.provider+' '+d.model+' was '+(d.removed?'removed':'saved');

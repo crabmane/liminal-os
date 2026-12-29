@@ -76,6 +76,8 @@ function block(x, name, max) {
 const clip = (s, max) => (s.length > max ? s.slice(0, max - 1) + '…' : s);
 // What an approval of a text is for: these characters, and nothing else.
 const textSha = (body) => createHash('sha256').update(body, 'utf8').digest('hex');
+// A path as a message shows it: a character that shows nothing or turns the reading direction is a “?”.
+const shown = (s) => s.replace(/[\p{Default_Ignorable_Code_Point}\p{Cc}\u2028\u2029\u2800\ufff9-\ufffb]/gu, '?');
 const inState = (s) => (s === 'review' ? 'in review' : s === 'draft' ? 'a draft' : s);
 // Subtitles are asked for in the format the text so far is in, else in SRT, which every editor reads.
 const form = (r) => {
@@ -171,8 +173,8 @@ class Media {
   // Refuses unless the file holds, just now, what was registered.
   async unchanged(a, projectId, lead = '') {
     const { state } = await this.look(a, projectId);
-    if (state === 'missing') throw Error(`The file ${a.path} is not there now. Put it back, or register another file.`);
-    if (state === 'changed') throw Error(`${lead}The file ${a.path} is no longer what was registered as version ${a.version}. Register it again to make it a new version.`);
+    if (state === 'missing') throw Error(`The file ${shown(a.path)} is not there now. Put it back, or register another file.`);
+    if (state === 'changed') throw Error(`${lead}The file ${shown(a.path)} is no longer what was registered as version ${a.version}. Register it again to make it a new version.`);
   }
   async verify(assetId) {
     const a = this.asset(assetId), r = this.row(a.production_id), { state, found } = await this.look(a, r.project_id);
