@@ -75,6 +75,22 @@ test('a plan is written as a draft: steps follow only earlier steps, stale and b
   assert.deepEqual(pl.list().map((x) => [x.title, x.status, x.steps, x.done]), [['Spring beds 2027', 'draft', 2, 0]]);
 });
 
+test('a next step the database refuses is started when there is room, and is not held', async (t) => {
+  const { h, r, answers, project, ada, bo, events, states } = world(t, { run: false });
+  let p = beds(h, project);
+  p = h.planning.setSteps(p.id, [{ title: 'Dig', goal: 'Dig the beds.', agentId: ada.id }, { title: 'Sow', goal: 'Sow the beans.', agentId: bo.id, after: [1] }], p.revision);
+  answers.set('Sow the beans.', 'Sown.'); answers.set('Dig the beds.', 'Dug.');
+  p = h.planning.start(p.id, p.revision);
+  // The task of the second step does not fit the first time; the small line that would say it is held does.
+  const create = h.createTask; let tries = 0;
+  h.createTask = function (x) { if (++tries === 1) { h.db.exec('PRAGMA query_only=1'); try { h.run('UPDATE agents SET name=name'); } finally { h.db.exec('PRAGMA query_only=0'); } } return create.call(this, x); };
+  r.start();
+  await until(() => r.status().problem);
+  assert.notEqual(states(p.id)[1], 'done');
+  await until(() => h.planning.get(p.id).status === 'done', 10000);
+  assert.deepEqual([tries, states(p.id), events('plan.step').filter((e) => e.data.state === 'held').length], [2, ['done', 'done'], 0]);
+});
+
 test('a started plan makes real tasks in order, hands each step the reports it follows, and is done when every step is', async (t) => {
   const { h, answers, sent, project, ada, bo, events, states } = world(t);
   const pl = h.planning;

@@ -17,6 +17,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
 const tools = require('./tools');
+const { refusedWrite } = require('./db');
 
 const WIN = process.platform === 'win32';
 const GIT_TIMEOUT_MS = 30000;
@@ -29,6 +30,13 @@ const MAX_CHECKS = 12;
 const MAX_RUNNING = 4;
 const KEEP_CHECK_RUNS = 30;
 const CHANGES_MAX = 300;
+const MB = 1024 * 1024;
+// The largest file a commit takes. Git reads and compresses each new file whole while the window
+// waits, so one film would hold it for the full time limit, and the repository would keep it forever.
+const COMMIT_FILE_MAX = 50 * MB;
+// Every call that stages or lists the work tree starts from this pathspec. The part file of a
+// bring-in that is still running is never part of the project, whatever its .gitignore says.
+const WORK_TREE = [':(top)', ':(top,exclude,glob,icase)media/.bring-in-*.part'];
 const CHECK_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 const PROGRAM = /^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$/;
 const ARG = /^[^\x00-\x1f\x7f]{0,200}$/;
@@ -73,6 +81,22 @@ function resolveProgram(name, env, avoid = []) {
   }
   return null;
 }
+// Git for Windows puts a small starter on PATH (cmd\git.exe or bin\git.exe) that runs the real git.exe
+// and waits for it. Stopping the starter leaves the real one at work, holding the files it writes. So a
+// git that may be stopped for its time is the real one, where it lies beside its starter.
+function realGit(exe, win = WIN) {
+  if (!win || !exe || !/^(?:cmd|bin)$/i.test(path.basename(path.dirname(exe)))) return exe;
+  for (const system of ['mingw64', 'clangarm64', 'mingw32']) {
+    const f = path.join(path.dirname(path.dirname(exe)), system, 'bin', 'git.exe');
+    try { if (fs.statSync(f).isFile()) return f; } catch {}
+  }
+  return exe;
+}
+// Stops a program with everything it started. On Windows a signal reaches only the first of them.
+function killTree(child, env) {
+  if (!WIN) { child.kill(); return; }
+  spawnSync(path.join(envGet(env, 'SYSTEMROOT') || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+}
 // How a check starts: [file, args, options]. Windows runs .cmd and .bat files only through
 // cmd.exe, so their arguments are held to a character set cmd.exe does not interpret.
 function launchSpec(exe, args, env) {
@@ -88,6 +112,14 @@ function launchSpec(exe, args, env) {
 const show = (program, args) => [program, ...args.map(a => (/^[A-Za-z0-9_\-.:/\\=@+,]+$/.test(a) ? a : JSON.stringify(a)))].join(' ');
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + `\n[cut at ${n} characters]` : s);
 const tail = (s, n) => (s.length > n ? `[first ${s.length - n} characters cut]\n` + s.slice(-n) : s);
+const size = (n) => (n >= 1024 * MB ? `${Math.ceil(n / MB / 10.24) / 100} GB` : `${Math.ceil(n / MB * 10) / 10} MB`); // rounded up: 50 MB and one byte is not 50 MB
+const count = (n) => `${n} file${n === 1 ? '' : 's'}`;
+// The files a commit leaves out, by name, for a sentence. Names are the project's, not ours.
+function named(tooBig, most = 5) {
+  const list = tooBig.slice(0, most).map(f => { const n = tools.legible(f.path); return `${n.length > 80 ? '…' + n.slice(-79) : n} (${size(f.bytes)})`; });
+  return list.join(', ') + (tooBig.length > most ? ` and ${tooBig.length - most} more` : '');
+}
+const leftOut = (tooBig) => `${count(tooBig.length)} larger than ${size(COMMIT_FILE_MAX)} ${tooBig.length === 1 ? 'is' : 'are'} left out of commits: ${named(tooBig)}.`;
 function alive(pid) {
   if (!Number.isSafeInteger(pid) || pid <= 0) return false;
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
@@ -96,8 +128,10 @@ function alive(pid) {
 class DevTools {
   constructor(h) {
     this.h = h;
-    this.live = new Map(); // check run id -> { kill }
+    this.live = new Map(); // check run id -> { kill }, until its result is written
+    this.made = new Map(); // project id -> the last commit made here, for a record that was refused
     this.noHooks = path.join(h.folder, 'no-hooks');
+    this.gitTimeout = GIT_TIMEOUT_MS;
   }
 
   // ---- Git ---------------------------------------------------------------------------------
@@ -117,14 +151,74 @@ class DevTools {
   }
   // Runs git synchronously from the harness folder. ok lists exit codes that are not errors.
   git(ws, args, { ok = [0], env, input } = {}) {
-    const exe = this.gitExe();
+    const exe = realGit(this.gitExe());
     if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to use the repository tools.');
+    const began = Date.now();
     const r = spawnSync(exe, [...this.gitArgs(ws), ...args], { cwd: this.h.folder, env: env || this.gitEnv(), input, encoding: 'utf8',
-      timeout: GIT_TIMEOUT_MS, maxBuffer: PATCH_MAX + 1024 * 1024, windowsHide: true });
+      timeout: this.gitTimeout, maxBuffer: PATCH_MAX + 1024 * 1024, windowsHide: true });
+    if (r.error?.code === 'ETIMEDOUT' && ws) this.dropHalfWritten(ws, began);
     if (r.error) throw Error(r.error.code === 'ETIMEDOUT' ? 'Git took too long and was stopped.' : r.error.code === 'ENOBUFS' ? 'Git produced too much output.' : `Git could not run: ${r.error.message}`);
     if (!ok.includes(r.status)) throw Error('Git: ' + String(r.stderr || r.stdout || `exit ${r.status}`).trim().split('\n').slice(-3).join(' ').slice(0, 400));
     return { out: r.stdout, code: r.status };
   }
+  // A stopped git leaves the object it was writing behind, as large as what it had read. Only the
+  // files made since it began are removed.
+  dropHalfWritten(ws, began) {
+    const objects = path.join(ws, '.git', 'objects');
+    const names = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
+    for (const d of names(objects).filter(n => /^(?:[0-9a-f]{2}|pack)$/.test(n))) for (const n of names(path.join(objects, d))) {
+      if (!/^tmp_(?:obj|pack|idx)_/.test(n)) continue;
+      const f = path.join(objects, d, n);
+      // On Windows a file can stay held for a moment after the program that wrote it has ended.
+      for (let tries = 0; tries < 10; tries++) {
+        try { const st = fs.lstatSync(f); if (st.isFile() && st.mtimeMs >= began - 2000) fs.rmSync(f, { force: true }); break; } catch (e) {
+          if (!['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) break;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+        }
+      } // still held after that: git's own gc takes it later
+    }
+  }
+  // Runs fn with an index in which these tracked files count as unchanged. status and commit read
+  // every tracked file whose time moved, whole, whatever the pathspec leaves out.
+  unread(ws, paths, env, fn) {
+    if (!paths.length) return fn(env);
+    const index = path.join(this.h.folder, `.diff-index-${randomUUID()}`);
+    try {
+      fs.copyFileSync(env.GIT_INDEX_FILE || path.join(ws, '.git', 'index'), index);
+      const own = { ...env, GIT_INDEX_FILE: index };
+      this.git(ws, ['update-index', '-z', '--assume-unchanged', '--stdin'], { env: own, input: paths.join('\0') + '\0' });
+      return fn(own);
+    } finally { fs.rmSync(index, { force: true }); }
+  }
+  // Tracked files whose time or size moved. Compares the index with the disk and reads no contents.
+  moved(ws, env) { return this.git(ws, ['diff-files', '--name-only', '-z', '--ignore-submodules=all'], { env }).out.split('\0').filter(Boolean); }
+  // The work tree against the last commit: { branch, changes, tooBig }. What is too large for a
+  // commit is in tooBig ([{ path, bytes }]) and not in changes.
+  work(ws, env = this.gitEnv()) {
+    const tooBig = new Map();
+    const large = (rel) => {
+      let st;
+      try { st = fs.lstatSync(path.join(ws, rel)); } catch { return false; } // deleted: nothing to read
+      if (st.isFile() && st.size > COMMIT_FILE_MAX) tooBig.set(rel, st.size);
+      return tooBig.has(rel);
+    };
+    const raw = this.unread(ws, this.moved(ws, env).filter(large), env, (e) => this.git(ws, ['status', '--porcelain=v1', '-z', '--branch', '--untracked-files=all', '--no-renames', '--', ...WORK_TREE], { env: e }).out.split('\0').filter(Boolean));
+    const head = raw[0]?.startsWith('## ') ? raw.shift().slice(3) : '';
+    const changes = raw.map(e => ({ code: e.slice(0, 2).trim() || '?', path: e.slice(3) })).filter(c => !large(c.path));
+    return { branch: head.replace(/^No commits yet on /, '').split('...')[0] || null, changes, tooBig: [...tooBig].map(([p, bytes]) => ({ path: p, bytes })) };
+  }
+  // Stages what a commit takes and answers what it leaves out. The names go in over stdin, as they
+  // may be many. A large file that was staged earlier is taken out of the index again.
+  stage(ws, env = this.gitEnv()) {
+    const { tooBig } = this.work(ws, env);
+    this.git(ws, ['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input: [...WORK_TREE, ...tooBig.map(f => `:(top,exclude,literal)${f.path}`)].join('\0') });
+    if (tooBig.length) {
+      const big = new Set(tooBig.map(f => f.path)), staged = this.staged(ws, env).filter(p => big.has(p));
+      if (staged.length) this.git(ws, ['reset', '-q', '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input: staged.map(p => `:(top,literal)${p}`).join('\0') });
+    }
+    return tooBig;
+  }
+  staged(ws, env) { return this.git(ws, ['diff', '--cached', '--name-only', '-z', '--no-ext-diff'], { env }).out.split('\0').filter(Boolean); }
   isRepo(ws) {
     try { const st = fs.lstatSync(path.join(ws, '.git')); return st.isDirectory() && !st.isSymbolicLink(); } catch { return false; }
   }
@@ -137,13 +231,11 @@ class DevTools {
   status(projectId) {
     const p = this.h.project(projectId), m = this.meta(projectId);
     const out = { projectId: p.id, project: p.name, available: !!this.gitExe(), repo: false, branch: null, head: null, base: m.base || null,
-      source: m.source || null, commits: 0, changes: [], more: 0, clean: true };
+      source: m.source || null, commits: 0, changes: [], more: 0, clean: true, tooBig: [] };
     if (!out.available || !this.isRepo(p.workspace)) return out;
     out.repo = true;
-    const raw = this.git(p.workspace, ['status', '--porcelain=v1', '-z', '--branch', '--untracked-files=all', '--no-renames']).out.split('\0').filter(Boolean);
-    const head = raw[0]?.startsWith('## ') ? raw.shift().slice(3) : '';
-    out.branch = head.replace(/^No commits yet on /, '').split('...')[0] || null;
-    const changes = raw.map(e => ({ code: e.slice(0, 2).trim() || '?', path: e.slice(3) }));
+    const { branch, changes, tooBig } = this.work(p.workspace);
+    out.branch = branch; out.tooBig = tooBig; // clean: a commit would find nothing to take
     out.changes = changes.slice(0, CHANGES_MAX); out.more = Math.max(0, changes.length - CHANGES_MAX); out.clean = !changes.length;
     try { out.head = this.git(p.workspace, ['rev-parse', '--verify', '-q', 'HEAD']).out.trim() || null; } catch { out.head = null; }
     if (out.head) out.commits = Number(this.git(p.workspace, ['rev-list', '--count', out.base ? `${out.base}..HEAD` : 'HEAD']).out.trim()) || 0;
@@ -154,14 +246,20 @@ class DevTools {
     const p = this.h.project(projectId);
     if (this.isRepo(p.workspace)) throw Error(`“${p.name}” already has a repository.`);
     if (fs.existsSync(path.join(p.workspace, '.git'))) throw Error('The project folder has a .git entry that is not a repository folder. Remove it first.');
-    this.git(null, ['init', '-q', '--initial-branch=main', '--', p.workspace]);
-    this.git(p.workspace, ['add', '-A']);
-    this.git(p.workspace, ['-c', 'user.name=LIMINAL OS', '-c', `user.email=${AUTHOR_EMAIL}`, 'commit', '-q', '--no-verify', '--allow-empty', '-m', 'Start of the project repository']);
-    const base = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
-    this.h.events.transaction(() => {
-      this.h.run('UPDATE projects SET git_base=?, git_source=NULL WHERE id=?', base, p.id);
-      this.h.events.append('git.repo', { project: p.name, action: 'init' });
-    });
+    try {
+      this.git(null, ['init', '-q', '--initial-branch=main', '--', p.workspace]);
+      this.stage(p.workspace);
+      this.git(p.workspace, ['-c', 'user.name=LIMINAL OS', '-c', `user.email=${AUTHOR_EMAIL}`, 'commit', '-q', '--no-verify', '--allow-empty', '-m', 'Start of the project repository']);
+      const base = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
+      this.h.events.transaction(() => {
+        this.h.run('UPDATE projects SET git_base=?, git_source=NULL WHERE id=?', base, p.id);
+        this.h.events.append('git.repo', { project: p.name, action: 'init' });
+      });
+    } catch (e) {
+      // There was no .git before this call. Half a repository would refuse every later start.
+      try { fs.rmSync(path.join(p.workspace, '.git'), { recursive: true, force: true, maxRetries: 3 }); } catch {}
+      throw e;
+    }
     return this.status(projectId);
   }
   // Copies a local repository into an empty workspace. The copy keeps no remote and no hooks, so
@@ -179,10 +277,10 @@ class DevTools {
     if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to import a repository.');
     await new Promise((resolve, reject) => {
       const args = [...this.gitArgs(null), '-c', 'protocol.file.allow=always', 'clone', '-q', '--no-local', '--no-hardlinks', '--single-branch', '--no-tags', '--', real, p.workspace];
-      const child = spawn(exe, args, { cwd: this.h.folder, env: this.gitEnv(), windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+      const env = this.gitEnv(), child = spawn(exe, args, { cwd: this.h.folder, env, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
       let err = '';
       child.stderr.on('data', d => { err = (err + d).slice(-2000); });
-      const timer = setTimeout(() => child.kill(), CLONE_TIMEOUT_MS);
+      const timer = setTimeout(() => killTree(child, env), CLONE_TIMEOUT_MS);
       timer.unref?.();
       child.on('error', e => { clearTimeout(timer); reject(Error('Git could not run: ' + e.message)); });
       child.on('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(Error('Git could not copy that repository: ' + (err.trim().split('\n').pop() || `exit ${code}`).slice(0, 300))); });
@@ -208,38 +306,68 @@ class DevTools {
       const real = path.join(p.workspace, '.git', 'index');
       if (fs.existsSync(real)) fs.copyFileSync(real, index);
       const env = this.gitEnv({ GIT_INDEX_FILE: index });
-      this.git(p.workspace, ['add', '-A'], { env });
+      const tooBig = this.stage(p.workspace, env).filter(f => !file || file === '.' || f.path === file || f.path.startsWith(file + '/'));
       const spec = ['--no-ext-diff', '--no-textconv', '--no-color', '--cached', 'HEAD', '--', ...(file && file !== '.' ? [file] : [])];
       const stat = this.git(p.workspace, ['diff', '--stat=100', ...spec], { env }).out;
       const text = this.git(p.workspace, ['diff', ...spec], { env }).out;
-      return { stat: stat.trim(), text: clip(text, DIFF_MAX), cut: text.length > DIFF_MAX, empty: !text };
+      return { stat: stat.trim(), text: clip(text, DIFF_MAX), cut: text.length > DIFF_MAX, empty: !text, tooBig };
     } finally { fs.rmSync(index, { force: true }); }
   }
   log(projectId, { limit = 20 } = {}) {
     const p = this.repoOf(projectId);
     const n = Math.max(1, Math.min(100, limit | 0 || 20));
     if (!this.git(p.workspace, ['rev-parse', '--verify', '-q', 'HEAD'], { ok: [0, 1] }).out.trim()) return [];
-    return this.git(p.workspace, ['log', `-n${n}`, '--format=%H%x1f%h%x1f%an%x1f%at%x1f%s%x1e']).out.split('\x1e').map(s => s.trim()).filter(Boolean).map(s => {
-      const [sha, short, author, at, subject] = s.split('\x1f');
-      return { sha, short, author, at: Number(at) * 1000, subject };
-    });
+    return this.commits(p.workspace, [`-n${n}`]);
+  }
+  commits(ws, args) {
+    // Split at NUL, the one character that neither a subject nor a name can hold: with any other, a
+    // commit could write a second line of the log, or have its own left out.
+    const f = this.git(ws, ['log', '-z', '--format=%H%x00%h%x00%an%x00%at%x00%s', ...args]).out.split('\0'), out = [];
+    for (let i = 0; i + 5 <= f.length; i += 5) out.push({ sha: f[i], short: f[i + 1], author: f[i + 2], at: Number(f[i + 3]) * 1000, subject: f[i + 4] });
+    return out;
+  }
+  // The last commit, or null while the repository has none.
+  head(projectId) {
+    return this.git(this.repoOf(projectId).workspace, ['rev-parse', '--verify', '-q', 'HEAD'], { ok: [0, 1] }).out.trim() || null;
+  }
+  // The commits on the current branch that came after `sha` (null: all of them), newest first, and
+  // how many there are. `rewritten` when `sha` is not part of this branch: the history was changed,
+  // or another branch was switched to.
+  commitsSince(projectId, sha, limit = 20) {
+    const ws = this.repoOf(projectId).workspace;
+    if (sha !== null && !/^[0-9a-f]{40,64}$/.test(sha)) throw Error('Name a commit by its full number.');
+    if (!this.head(projectId)) return { commits: [], count: 0, rewritten: false };
+    const kin = sha === null ? 0 : this.git(ws, ['merge-base', '--is-ancestor', sha, 'HEAD'], { ok: [0, 1, 128] }).code;
+    if (kin === 128) return { commits: [], count: 0, rewritten: true }; // that commit is gone
+    const range = sha === null ? 'HEAD' : `${sha}..HEAD`;
+    const count = Number(this.git(ws, ['rev-list', '--count', range]).out);
+    return { commits: this.commits(ws, [`-n${Math.max(1, Math.min(100, limit | 0 || 20))}`, range]), count, rewritten: kin === 1 };
   }
   // Stages everything and commits. The author is the agent, the workflow or the user's own Git name.
-  commit(projectId, message, { by = 'user', author = null } = {}) {
+  commit(projectId, message, { by = 'user', author = null, agentId = null, taskId = null } = {}) {
     const p = this.repoOf(projectId);
     if (typeof message !== 'string' || !MESSAGE.test(message.trim())) throw Error('Write a commit message (1–500 characters).');
-    this.git(p.workspace, ['add', '-A']);
-    if (this.git(p.workspace, ['diff', '--cached', '--quiet', '--no-ext-diff'], { ok: [0, 1] }).code === 0) throw Error('Nothing to commit: the workspace matches the last commit.');
-    const files = this.git(p.workspace, ['diff', '--cached', '--name-only', '-z', '--no-ext-diff']).out.split('\0').filter(Boolean).length;
+    // The last commit was made, and its record did not come through: that one is recorded first. When
+    // nothing else is waiting, this is the same request coming again, and the commit is its answer.
+    const kept = this.made.get(p.id);
+    const lost = kept && !this.h.get("SELECT 1 AS x FROM events WHERE type='git.commit' AND json_extract(data,'$.sha')=?", kept.sha.slice(0, 12)) && this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim() === kept.sha ? kept : null;
+    if (lost) this.h.events.append('git.commit', { project: p.name, sha: lost.sha.slice(0, 12), files: lost.files, by: lost.by }, { agentId: lost.agentId, taskId: lost.taskId });
+    const tooBig = this.stage(p.workspace), big = new Set(tooBig.map(f => f.path));
+    const files = this.staged(p.workspace).length;
+    if (!files && lost?.message === message.trim()) { const { by: _, agentId: __, taskId: ___, ...c } = lost; return c; }
+    if (!files) throw Error(tooBig.length ? `Nothing to commit. ${leftOut(tooBig)} Everything else matches the last commit.` : 'Nothing to commit: the workspace matches the last commit.');
     let name = author, email = AUTHOR_EMAIL;
     if (!name) {
       try { name = this.git(p.workspace, ['config', '--get', 'user.name'], { ok: [0, 1] }).out.trim(); email = this.git(p.workspace, ['config', '--get', 'user.email'], { ok: [0, 1] }).out.trim() || AUTHOR_EMAIL; } catch {}
       name = name || 'LIMINAL OS user';
     }
-    this.git(p.workspace, ['-c', `user.name=${name.replace(/[<>\n]/g, '')}`, '-c', `user.email=${email.replace(/[<>\n\s]/g, '')}`, 'commit', '-q', '--no-verify', '-m', message.trim()]);
+    this.unread(p.workspace, big.size ? this.moved(p.workspace).filter(f => big.has(f)) : [], this.gitEnv(), (env) =>
+      this.git(p.workspace, ['-c', `user.name=${name.replace(/[<>\n]/g, '')}`, '-c', `user.email=${email.replace(/[<>\n\s]/g, '')}`, 'commit', '-q', '--no-verify', '-m', message.trim()], { env }));
     const sha = this.git(p.workspace, ['rev-parse', 'HEAD']).out.trim();
-    this.h.events.append('git.commit', { project: p.name, sha: sha.slice(0, 12), files, by });
-    return { sha, short: sha.slice(0, 7), files, message: message.trim() };
+    const c = { sha, short: sha.slice(0, 7), files, message: message.trim(), tooBig };
+    this.made.set(p.id, { ...c, by, agentId, taskId });
+    this.h.events.append('git.commit', { project: p.name, sha: sha.slice(0, 12), files, by }, { agentId, taskId });
+    return c;
   }
   // The commits since the repository started (or was imported) as one mailbox patch, for
   // `git am` in the user's own checkout. This is the only way work leaves the workspace.
@@ -249,7 +377,7 @@ class DevTools {
     const range = s.base ? [`${s.base}..HEAD`] : ['--root', 'HEAD'];
     const text = this.git(p.workspace, ['format-patch', '--stdout', '--no-color', '--no-signature', '--no-ext-diff', ...range]).out;
     if (text.length > PATCH_MAX) throw Error('The patch is larger than 4 MB.');
-    return { project: p.name, commits: s.commits, uncommitted: !s.clean, text };
+    return { project: p.name, commits: s.commits, uncommitted: !s.clean || s.tooBig.length > 0, text };
   }
 
   // ---- checks ------------------------------------------------------------------------------
@@ -349,20 +477,28 @@ class DevTools {
     const finish = (status, exitCode, output) => {
       if (finished) return;
       finished = true;
-      this.live.delete(id);
       const text = tail(tools.redact(output.replace(/\r\n/g, '\n')), OUT_KEEP);
-      const ms = Math.max(0, h.now() - started);
+      const at = h.now(), ms = Math.max(0, at - started);
+      const record = () => {
+        if (h.db.isOpen) h.events.transaction(() => {
+          h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, at, id, 'running');
+          h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms }, owner);
+          this.prune(c.id);
+          onDone?.(this.checkRun(id));
+        });
+      };
+      const end = (note = '') => {
+        this.live.delete(id);
+        if (h.db.isOpen) h.changed();
+        settle({ ...(h.db.isOpen && !note ? this.checkRun(id) : { id, status, exitCode, output: text + note }), ms });
+      };
+      // The check has run: a result the database refuses waits in the runner and is written later, and
+      // the check stays live until then. With no runner to keep it, the result is told and says so.
+      const unsaved = (e) => end(`\n[This result could not be saved: ${e.errstr || e.message}]`);
       try {
-        if (h.db.isOpen) {
-          h.events.transaction(() => {
-            h.run('UPDATE check_runs SET status=?, exit_code=?, output=?, finished_at=? WHERE id=? AND status=?', status, exitCode, text, h.now(), id, 'running');
-            h.events.append('check.run', { runId: id, check: c.name, project: p.name, status, by, exitCode: exitCode ?? undefined, ms }, owner);
-            this.prune(c.id);
-            onDone?.(this.checkRun(id));
-          });
-          h.changed();
-        }
-      } finally { settle(h.db.isOpen ? this.checkRun(id) : { id, status, exitCode, output: text }); }
+        const kept = h.keep(record);
+        if (kept instanceof Promise) kept.then(() => end(), unsaved); else end();
+      } catch (e) { if (refusedWrite(e)) return unsaved(e); end(); throw e; }
     };
     const env = scrubbedEnv();
     const exe = resolveProgram(c.program, env, [h.workspaces]);
@@ -381,7 +517,7 @@ class DevTools {
     const kill = (reason) => {
       if (finished || why) return;
       why = reason;
-      if (WIN) spawnSync(path.join(envGet(env, 'SYSTEMROOT') || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+      if (WIN) killTree(child, env);
       else {
         try { process.kill(-child.pid, 'SIGTERM'); } catch {}
         setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, 2000).unref();
@@ -440,11 +576,13 @@ class DevTools {
       if (!s.repo) return 'This project has no repository. The user can start one in the Engineering Lab.';
       const lines = [`Branch ${s.branch || '?'}, ${s.commits} commit${s.commits === 1 ? '' : 's'} since the repository started.`];
       lines.push(s.clean ? 'No uncommitted changes.' : 'Uncommitted changes:\n' + s.changes.map(c => `${c.code.padEnd(2)} ${c.path}`).join('\n') + (s.more ? `\n[${s.more} more]` : ''));
+      if (s.tooBig.length) lines.push(leftOut(s.tooBig));
       return clip(tools.redact(lines.join('\n')), tools.OUT_MAX);
     }
     if (name === 'git_diff') {
       const d = this.diff(t.projectId, { file: args.path || null });
-      return d.empty ? 'No changes against the last commit.' : clip(tools.redact(`${d.stat}\n\n${d.text}`), tools.OUT_MAX);
+      const left = d.tooBig.length ? leftOut(d.tooBig) + '\n' : '';
+      return clip(tools.redact(left + (d.empty ? 'No changes against the last commit.' : `${d.stat}\n\n${d.text}`)), tools.OUT_MAX);
     }
     if (name === 'git_log') {
       const n = Number.parseInt(args.limit ?? '10', 10);
@@ -453,8 +591,8 @@ class DevTools {
     }
     if (name === 'git_commit') {
       const agent = this.h.agent(t.agentId);
-      const c = this.commit(t.projectId, args.message, { by: 'agent', author: `${agent.name} (agent)` });
-      return `Committed ${c.short}: ${c.message} (${c.files} file${c.files === 1 ? '' : 's'}).`;
+      const c = this.commit(t.projectId, args.message, { by: 'agent', author: `${agent.name} (agent)`, agentId: t.agentId, taskId: t.id });
+      return `Committed ${c.short}: ${c.message} (${count(c.files)}).${c.tooBig.length ? '\n' + tools.redact(leftOut(c.tooBig)) : ''}`;
     }
     throw Error(`${name} does not run here.`);
   }
@@ -468,11 +606,14 @@ class DevTools {
     }
     const a = this.h.get('SELECT created_at FROM approvals WHERE call_id=?', call.id);
     if (a && c.updatedAt > a.created_at) throw Error('The check was changed after the user approved this run, so it was not run. Ask again.');
-    const { done } = this.startCheck(c.id, { by: 'agent', taskId: t.id, signal });
+    const { done } = await this.h.keep(() => {
+      if (signal?.aborted) throw Error('Stopped before the check started.');
+      return this.startCheck(c.id, { by: 'agent', taskId: t.id, signal });
+    });
     const r = await done;
     const head = { passed: `Check “${c.name}” passed`, failed: `Check “${c.name}” failed (exit ${r.exitCode})`, timeout: `Check “${c.name}” ran out of time`,
       cancelled: `Check “${c.name}” was stopped`, error: `Check “${c.name}” could not run`, interrupted: `Check “${c.name}” was interrupted` }[r.status];
-    return { ran: r.status === 'passed' || r.status === 'failed', status: r.status, text: clip(`${head}. Command: ${c.command}\n${r.output}`, tools.OUT_MAX) };
+    return { ran: r.status === 'passed' || r.status === 'failed', status: r.status, ms: r.ms, text: clip(`${head}. Command: ${c.command}\n${r.output}`, tools.OUT_MAX) };
   }
   // What the approval card shows for a git_commit or run_check call.
   summary(call, t) {
@@ -481,12 +622,13 @@ class DevTools {
       return c ? `Run the check “${c.name}” in the project folder: ${c.command}\n(runs as you, not in a sandbox; time limit ${c.timeoutSeconds} s)` : `Run a check named “${String(call.args.name).slice(0, 40)}” (this project has none by that name).`;
     }
     if (call.tool === 'git_commit') {
-      let stat = '';
-      try { stat = this.diff(t.projectId).stat; } catch (e) { stat = e.message; }
-      return `Commit every change in the project repository with the message:\n“${String(call.args.message).slice(0, 300)}”\n${stat.slice(0, 500)}`;
+      let stat = '', but = '';
+      // Before the message: that is the agent's own text, and could say anything about what is left out.
+      try { const d = this.diff(t.projectId); stat = d.stat; if (d.tooBig.length) but = `, except ${count(d.tooBig.length)} left out for being larger than ${size(COMMIT_FILE_MAX)}: ${named(d.tooBig, 3)},`; } catch (e) { stat = e.message; }
+      return `Commit every change in the project repository${but} with the message:\n“${String(call.args.message).slice(0, 300)}”\n${stat.slice(0, 500)}`;
     }
     return null;
   }
 }
 
-module.exports = { DevTools, resolveProgram, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, MAX_CHECKS, MAX_RUNNING };
+module.exports = { DevTools, resolveProgram, realGit, launchSpec, scrubbedEnv, CHECK_NAME, CHECK_STATUS, AUTHOR_EMAIL, COMMIT_FILE_MAX, leftOut, MAX_CHECKS, MAX_RUNNING };

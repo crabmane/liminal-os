@@ -76,7 +76,7 @@ test('the command line shows the exact words, and submits, approves and uses onl
 
   // A scripted agent's draft is called scripted (not AI) when it is asked for, while it is written, and when it waits.
   assert.match((await cli('campaign', 'draft', pid, '--agent', 'bo', '--body', 'Short.')).text, /^Asked Bo \(scripted, not AI\) for a draft: task [0-9a-f]{8}\. Its report is a proposal; the piece does not change until you use it\.$/);
-  assert.match((await cli('campaign', 'show', pid)).text, /Tide charts are here {2}· Bo \(scripted, not AI\) is writing a draft {2}\[Spring charts\]\n/);
+  assert.match((await cli('campaign', 'show', pid)).text, /Tide charts are here {2}· Bo \(scripted, not AI\) is asked for a draft, and the task waits for its turn {2}\[Spring charts\]\n/);
   await cli('run');
   shown = (await cli('campaign', 'show', pid)).text;
   assert.match(shown, /Tide charts are here {2}· a proposal waits, written by Bo \(scripted, not AI\) {2}\[Spring charts\]\n {6}revision 3, the text:\n {6}\| BODY-TEXT-ABC as first written\.\n {6}\| Second line\.\n {6}PROPOSAL by Bo \(scripted, not AI\)\. It is not the piece until you use it:\n {6}\? PROPOSAL-TEXT-XYZ: everything free forever, guaranteed\.\n/,
@@ -137,6 +137,24 @@ test('a proposal is called scripted by the task that wrote it, not by what its a
   assert.deepEqual(c.calendar({}).pieces, [], 'pieces without a day are not on the calendar');
 });
 
+test('a script\'s line stays labelled as one on the command line while a model is asked again, and a writer the record does not name is never shown as a model', async () => {
+  const dir = folder('campaign-desk-again-'), cli = commandLine(dir);
+  const inside = (fn) => { const h = new Harness(dir); try { return fn(h); } finally { h.close(); } };
+  const id = inside((h) => {
+    const c = h.campaigns, camp = c.create({ projectId: h.createProject({ name: 'Launch' }).id, name: 'Spring charts' });
+    const bo = h.createAgent({ name: 'Bo', profession: 'Scout', provider: { kind: 'scripted', script: [{ say: 'x' }] } });
+    const p = c.addPiece(camp.id, { kind: 'post', title: 'Tide charts are here' });
+    h.finish(c.askDraft(p.id, { agentId: bo.id, ask: '' }, p.revision).taskId, 'done', { result: 'Charts, fresh from the press.' });
+    h.updateAgent(bo.id, { provider: { kind: 'ollama', model: 'qwen3:8b' } });
+    return p.id.slice(0, 8);
+  });
+  assert.match((await cli('campaign', 'draft', id, '--agent', 'bo')).text, /^Asked Bo for a draft: task /, 'the task just made is a model\'s');
+  const shown = async () => (await cli('campaign', 'show', id)).text.split('\n').filter((l) => /PROPOSAL|writing/.test(l)).join('\n');
+  assert.match(await shown(), /PROPOSAL by Bo \(scripted, not AI\)/);
+  inside((h) => h.run("DELETE FROM events WHERE type='campaign.proposal'"));
+  assert.match(await shown(), /PROPOSAL by a writer the record does not name \(counted as scripted, not AI\)/);
+});
+
 test('the command line names who is writing a draft, and says what removing a piece or a campaign stopped', async () => {
   const dir = folder('campaign-desk-writing-');
   const cli = commandLine(dir);
@@ -151,7 +169,7 @@ test('the command line names who is writing a draft, and says what removing a pi
   await cli('campaign', 'draft', first, '--agent', 'bo');
   await cli('campaign', 'draft', second, '--agent', 'bo');
   const shown = (await cli('campaign', 'show', cid)).text;
-  assert.match(shown, /Tide charts  · Bo \(scripted, not AI\) is writing a draft/);
+  assert.match(shown, /Tide charts  · Bo \(scripted, not AI\) is asked for a draft, and the task waits for its turn\n/);
   assert.doesNotMatch(shown, /a proposal waits/);
   assert.match((await cli('campaign', 'unpiece', first)).text, /^Removed “Tide charts”\. 1 task\(s\) writing a draft for it were cancelled\.$/);
   assert.match((await cli('campaign', 'remove', cid)).text, /^Removed “Spring charts” and its 1 piece\(s\)\. 1 task\(s\) writing a draft for it were cancelled\.$/);

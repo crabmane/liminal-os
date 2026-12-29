@@ -196,6 +196,10 @@ pre.memory-body{white-space:pre-wrap;word-break:break-word;max-height:280px;over
 .automation-plant textarea,.automation-step>input{width:100%;box-sizing:border-box}
 .automation-after{border:1px solid #445;padding:4px 8px;margin:6px 0}
 .automation-after label{display:inline-block;margin-right:10px}
+.automation-plant [hidden]{display:none}
+.automation-when label{display:grid;gap:2px;font-size:12px}
+.automation-watch{border-left:3px solid #6b7d3a;padding:4px 8px;margin:6px 0;background:rgba(255,255,255,.03)}
+.automation-watch code{overflow-wrap:anywhere}
 .wf-station strong{font-size:13px;line-height:1.2}
 
 /* Colony overseer layout (Dream Colony): the map fills the window and you look down on the colony.
@@ -664,6 +668,23 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .campaigns pre.campaigns-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
 .campaigns pre.campaigns-proposal{border-style:dashed}
 .campaigns p,.campaigns strong,.campaigns span{overflow-wrap:anywhere}
+.sites details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.sites label{display:grid;gap:.2rem;margin:.35rem 0}
+.sites textarea,.sites input[type=text],.sites select{max-width:100%}
+.sites pre.sites-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.sites code.sites-hash{overflow-wrap:anywhere;font-size:.85em}
+.sites img.sites-picture{display:block;max-width:100%;height:auto;border:1px solid #475b80;margin:.4rem 0;background:#fff}
+.sites .sites-findings li{overflow-wrap:anywhere;margin:.2rem 0}
+.sites p,.sites strong,.sites span{overflow-wrap:anywhere}
+
+/* Media Studio (Enterprise District) */
+.studio details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.studio label{display:grid;gap:.2rem;margin:.35rem 0}
+.studio textarea,.studio input[type=text],.studio select{max-width:100%}
+.studio pre.studio-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.studio pre.studio-proposal{border-style:dashed}
+.studio code.studio-hash{overflow-wrap:anywhere;font-size:.85em}
+.studio p,.studio strong,.studio span{overflow-wrap:anywhere}
 
 /* Ledger (Enterprise District) */
 .ledger details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
@@ -686,6 +707,16 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .approvals pre.approvals-call{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
 .approvals p,.approvals strong,.approvals li{overflow-wrap:anywhere}
 .approvals ol{padding-left:1.4rem}
+.comms details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.comms label{display:grid;gap:.2rem;margin:.35rem 0}
+.comms label.comms-may{grid-template-columns:auto 1fr;gap:.6rem;align-items:start;margin:.5rem 0}
+.comms fieldset{border:1px solid #475b80;margin:.6rem 0;padding:.4rem .7rem;min-width:0}
+.comms textarea,.comms input[type=text],.comms select{max-width:100%}
+.comms .comms-secret{border:2px solid var(--accent)}
+.comms .comms-secret textarea,.comms .comms-secret input{font-family:monospace;width:100%;box-sizing:border-box}
+.comms pre.comms-sent{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.comms p,.comms strong,.comms li,.comms span,.comms summary{overflow-wrap:anywhere}
+.comms ul{padding-left:1.4rem}
 
 /* Planning Room (Enterprise District) */
 .planning details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}

@@ -768,7 +768,9 @@
   "planning": "the Planning Room",
   "models": "the Model Lab",
   "ledger": "the Ledger",
-  "campaigns": "the Campaign Desk"
+  "campaigns": "the Campaign Desk",
+  "web": "the Web Studio",
+  "comms": "the Communications Center"
  },
  "actions": {
   "finder": "the Station Finder",
@@ -5161,6 +5163,20 @@
    "scenery": false,
    "vacant": false
   },
+  "web_studio": {
+   "label": "Web Studio",
+   "style": "studio",
+   "floors": 4,
+   "opens": {
+    "panel": "web"
+   },
+   "about": "Websites as folders of files: checked, drawn with scripts off, and approved as exactly those files. Nothing is published.",
+   "binds": null,
+   "live": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
   "customer_service": {
    "label": "Customer Service Center",
    "style": "glass",
@@ -5539,6 +5555,20 @@
    "scenery": false,
    "vacant": false
   },
+  "communications_center": {
+   "label": "Communications Center",
+   "style": "glass",
+   "floors": 4,
+   "opens": {
+    "panel": "comms"
+   },
+   "about": "Outside AI clients, what they did, and the register of connections.",
+   "binds": null,
+   "live": null,
+   "fiction": false,
+   "scenery": false,
+   "vacant": false
+  },
   "diagnostics_lab": {
    "label": "System Diagnostics Laboratory",
    "style": "lab",
@@ -5588,7 +5618,7 @@
    "opens": {
     "panel": "studio"
    },
-   "about": "Planned for image, video and audio production.",
+   "about": "Scripts, storyboards, subtitles and media files, each approved by you. Nothing is generated here.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -6147,6 +6177,19 @@
      "style": null,
      "floors": null,
      "opens": null
+    },
+    {
+     "slug": "web-studio",
+     "type": "web_studio",
+     "at": [
+      2,
+      1,
+      0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
     }
    ]
   },
@@ -6618,6 +6661,19 @@
       2,
       1,
       0
+     ],
+     "name": null,
+     "style": null,
+     "floors": null,
+     "opens": null
+    },
+    {
+     "slug": "communications-center",
+     "type": "communications_center",
+     "at": [
+      2,
+      1,
+      1
      ],
      "name": null,
      "style": null,

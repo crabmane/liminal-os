@@ -38,6 +38,10 @@ const RECALL_MAX = 20;
 const AUTO_RECALL = 3;
 const QUOTE_MAX = 600;
 const EXPORT_FORMAT = 'liminal-memory/1';
+const FROM_CLIENT = 'client: '; // how the source of an import names the outside client it came from (proposals.js)
+// A title inside the quotation marks of a header line. It closes none of them, so what follows the
+// mark, which says who wrote a memory, is always this app's own words.
+const inside = (text) => String(text).replace(/[“”]/g, '"');
 // Words too common to say anything about relevance.
 const STOP = new Set('the and for with that this from into your you are was were will have has had not but can all any our out use one two its it\'s then than them they what when who how why which also just about over more some such only very each make made like need want please'.split(' '));
 
@@ -116,9 +120,11 @@ class Memory {
     const who = r.agent_id ? this.ownerName('agent', r.agent_id) ?? 'an agent' : null;
     const task = r.task_id ? this.h.get('SELECT title FROM tasks WHERE id=?', r.task_id)?.title : null;
     const src = r.source === 'user' ? 'written by the user'
-      : r.source === 'agent' ? `saved by ${who}${task ? ` during “${task}”` : ''}`
+      : r.source === 'agent' ? `saved by ${who}${task ? ` during “${inside(task)}”` : ''}`
       : r.source === 'document' ? this.fromDocument(r)
-      : r.source === 'task' ? `report of “${task ?? 'a task'}” by ${who ?? 'an agent'}${r.source_ref === 'scripted' ? ' (scripted, not AI)' : ''}`
+      : r.source === 'task' ? `report of “${inside(task ?? 'a task')}” by ${who ?? 'an agent'}${r.source_ref === 'scripted' ? ' (scripted, not AI)' : ''}`
+      // A memory file can say this of itself too, so the name is one plain line and closes no quotation mark.
+      : r.source_ref?.startsWith(FROM_CLIENT) ? `imported from “${r.source_ref.slice(FROM_CLIENT.length).replace(/[\p{C}\p{Z}“”]+/gu, ' ').trim()}”, an outside client`
       : 'imported';
     // A task's report is an outcome by its nature; any other kind but a plain note is named.
     const kind = r.kind && r.kind !== 'note' && !(r.kind === 'outcome' && r.source === 'task') ? ` · ${r.kind}` : '';
@@ -128,8 +134,8 @@ class Memory {
   // A part of a filed document names its type and, once reworded, its revision.
   fromDocument(r) {
     const d = r.document_id ? this.h.get('SELECT name, kind, revision FROM library_documents WHERE id=?', r.document_id) : null;
-    if (!d) return `from document “${r.source_ref}”`;
-    return `from ${d.kind === 'reference' ? 'document' : d.kind} “${d.name}”${d.revision > 1 ? `, revision ${d.revision}` : ''}`;
+    if (!d) return `from document “${inside(r.source_ref)}”`;
+    return `from ${d.kind === 'reference' ? 'document' : d.kind} “${inside(d.name)}”${d.revision > 1 ? `, revision ${d.revision}` : ''}`;
   }
   // Creates one memory. Secrets are masked; the result reports whether any were. documentId is
   // set only by the library, for a part of a document it files.
@@ -284,7 +290,7 @@ class Memory {
   quote(list, max = QUOTE_MAX) {
     return list.map(m => {
       const body = m.body.length > max ? m.body.slice(0, max) + ' […]' : m.body;
-      return `Memory ${m.id.slice(0, 8)} “${m.title}” · ${m.attribution}\n` + body.split('\n').map(l => '│ ' + l).join('\n');
+      return `Memory ${m.id.slice(0, 8)} “${inside(m.title)}” · ${m.attribution}\n` + body.split('\n').map(l => '│ ' + l).join('\n');
     }).join('\n\n');
   }
   // For a new task: up to three memories that match its title and goal, with the text the agent
@@ -517,4 +523,4 @@ function restoreMemoryBank(db) {
   db.exec('DELETE FROM memory_summaries WHERE task_id NOT IN (SELECT id FROM tasks)');
 }
 
-module.exports = { Memory, restoreMemoryBank, KINDS, AGENT_KINDS, RETAIN_SOURCES, RETAIN_MAX_DAYS, SCOPES, SOURCES, ftsQuery, chunks, cleanTitle, EXPORT_FORMAT, MAX_MEMORIES, BODY_MAX, INGEST_MAX, MAX_CHUNKS, TITLE_MAX };
+module.exports = { Memory, restoreMemoryBank, FROM_CLIENT, KINDS, AGENT_KINDS, RETAIN_SOURCES, RETAIN_MAX_DAYS, SCOPES, SOURCES, ftsQuery, chunks, cleanTitle, EXPORT_FORMAT, MAX_MEMORIES, BODY_MAX, INGEST_MAX, MAX_CHUNKS, TITLE_MAX };

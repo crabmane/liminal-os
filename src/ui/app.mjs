@@ -16,11 +16,14 @@ import { modelsPanel } from './models-panel.mjs';
 import { crmPanel } from './crm-panel.mjs';
 import { ledgerPanel } from './ledger-panel.mjs';
 import { campaignsPanel } from './campaigns-panel.mjs';
+import { sitesPanel } from './sites-panel.mjs';
+import { studioPanel } from './studio-panel.mjs';
+import { commsPanel } from './comms-panel.mjs';
 import { treasuryPanel } from './treasury-panel.mjs';
 import { colonyPanel, swatch } from './colony-panel.mjs';
 import { chatPanel, chatWith } from './chat-panel.mjs';
 import { commandPanel, openCommand, focusProject } from './command-panel.mjs';
-import { fill, typingIn } from './mount.mjs';
+import { fill, typingIn, readingIn, showsOnce } from './mount.mjs';
 import { crewPanel, jobLine } from './crew-panel.mjs';
 import { casePanel, startScene } from './case-panel.mjs';
 import { routineFor } from './crew-routines.mjs';
@@ -340,11 +343,15 @@ function pollColony(){
 }
 const colonyTimer=setInterval(pollColony,15000);colonyTimer?.unref?.();
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
-async function act(fn){
+// A page that keeps what was typed asks to be drawn again after a refusal too: what it shows is often why it was refused.
+async function act(fn,{redraw=false}={}){
   if(busy) return;
   busy=true;
   try { say(''); await fn(); await refresh(); render(); focusTitle(); }
-  catch(err){ say(err.message); }
+  catch(err){
+    if(redraw)try { await refresh(); render(); focusTitle(); } catch { /* the refusal is still said */ }
+    say(err.message);
+  }
   finally { busy=false; }
 }
 function go(id,arrival=ROOMS[id].at){
@@ -445,7 +452,7 @@ const put=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textConte
 function districtStatus(){
   const h=harnessView, crew=data.crew??[], n=(count,word)=>count+' '+word+(count===1?'':'s'), out={};
   const set=(id,short,long,alert=false)=>{out[id]={short,long,alert};};
-  const busy=h?h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length:0, waiting=h?.approvals?.length??0;
+  const busy=h?h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length:0, waiting=(h?.approvals?.length??0)+(h?.proposals??0);
   set('nexus',!h?'command desk':waiting?waiting+' waiting for you':n(h.agents.length,'agent')+' · '+busy+' working',
     h?n(h.agents.length,'agent')+' · '+busy+' working · '+n(waiting,'approval')+' waiting for you':'The agent harness has not reported yet.',waiting>0);
   const p=h?.plugins;
@@ -601,7 +608,7 @@ function renderWorld(){
       node('h3','Expansion zones'),zones,node('p','Each gate opens a generated wing. Returning to the station never changes a project.',{class:'world-note'}));
   }
   const h=harnessView, crew=data?.crew??[], d=findDistrict(chosen), n=(count,word)=>count+' '+word+(count===1?'':'s');
-  const waiting=(h?.approvals?.length??0)+(h?.automation?.approvals?.length??0);
+  const waiting=(h?.approvals?.length??0)+(h?.automation?.approvals?.length??0)+(h?.proposals??0);
   const busy=h?h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length:0;
   const facts=[DISTRICTS.length+' districts, all open',
     n(BRIDGES.length,'walkway')+' · '+n(ROUTES.rail.length,'rail line')+' · '+n(ROUTES.lift.length,'lift'),
@@ -925,7 +932,7 @@ function buildingStatus(b){
   if(!h)return {};
   if(b.kind==='command_office'){const busy=h.agents.filter((a)=>AGENT_STATUS[a.state]==='active').length;return {status:h.agents.length+' agents · '+busy+' working'};}
   if(b.kind==='hr_department'){const n=h.agents.filter(a=>a.leadId).length;return {status:n+' sub-agent'+(n===1?'':'s')+' on staff'};}
-  if(b.kind==='approval_desk')return {status:h.approvals.length+' waiting',alert:h.approvals.length>0};
+  if(b.kind==='approval_desk'){const n=h.approvals.length+(h.proposals??0);return {status:n+' waiting',alert:n>0};}
   if(b.kind==='automation_plant'&&h.automation){const a=h.automation,gates=a.approvals.length;return {status:a.workflows+' workflows · '+a.running+' running'+(gates?' · '+gates+' waiting for you':''),alert:gates>0};}
   if(b.kind==='engineering_lab'&&h.lab){const l=h.lab;return {status:l.repos+' repositor'+(l.repos===1?'y':'ies')+' · '+l.checks+' check'+(l.checks===1?'':'s')+(l.running?' · '+l.running+' running':'')};}
   if(b.kind==='relay_tower'&&h.relay){const w=h.relay;return {status:w.listening?w.online+' of '+w.enrolled+' workers online':'link off · '+w.enrolled+' enrolled'};}
@@ -938,7 +945,7 @@ function buildingStatus(b){
 }
 function openBuilding(b){
   if(b.opens==='command'){if(b.projectId)focusProject(b.projectId);openPanel('command');}
-  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy','treasury','library','planning','approvals','models','crm','ledger','campaigns'].includes(b.opens))openPanel(b.opens);
+  else if(['server','workflows','colony','automation','lab','market','relay','hr','hq','academy','treasury','library','planning','approvals','models','crm','ledger','campaigns','web','studio','comms'].includes(b.opens))openPanel(b.opens);
 }
 function showDesk(){$('desk')?.classList.remove('collapsed');$('desk-toggle')?.setAttribute('aria-expanded','true');}
 // Leaving a panel leads back to where the camera's cursor stands (the button and Escape).
@@ -957,7 +964,7 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={enterHome,city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:()=>screensaver?.preview(),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused};
-  const modules={home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
+  const modules={home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,web:sitesPanel,studio:studioPanel,comms:commsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -993,8 +1000,8 @@ function mountSection(holder,id){
     return;
   }
   // A redraw that follows the person's own action (busy) freezes the old section; any other redraw
-  // leaves it usable and gives way to someone typing in it.
-  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message),busy?undefined:()=>typingIn(holder)).then((made)=>{
+  // leaves it usable and gives way to someone typing in it or with text of it selected, and to a secret that is shown once.
+  void fill(holder,()=>modules[id](ctx),(err)=>text(err.message),busy?undefined:()=>typingIn(holder)||readingIn(holder)||showsOnce(holder)).then((made)=>{
     if(made&&id==='settings'&&keysWanted){keysWanted=false;$('keyboard-help')?.focus();}
   });
 }
@@ -1066,6 +1073,8 @@ function render(live=false){
     if(overlay!=='desktop'||!kept)mountSection(holder,overlay);
     return;
   }
+  // A closed panel is let go whole: a section that showed a secret once must not live on here.
+  shown=null;
   if(mode==='colony'){panel.replaceChildren(...districtConsole());return;}
   if(room==='atrium'){
     content.push(title('Atrium'),text('The night cycle is on and the directory kiosk is lit. Claim a disposable storefront, put the test bench to work on a real documentation check, and collect the receipt at Customer Service.'),
@@ -1273,7 +1282,7 @@ window.mall?.onHarness?.((message)=>{
       const crew=await crewFor(project);
       if(data!==d||selected!==project||busy)return;
       data.crew=crew;renderShell();renderMap();
-      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office'||(overlay==='relay'&&relayNews))&&!editingIn(panel))render(true);
+      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office'||overlay==='web'||overlay==='studio'||overlay==='comms'||(overlay==='relay'&&relayNews))&&!editingIn(panel)&&!readingIn(panel)&&!showsOnce(panel))render(true);
     }catch{}
   },250);
   harnessPending?.unref?.();
@@ -1398,7 +1407,7 @@ try { applyDisplay((await call('displayGet')).prefs); } catch {}
 try {
   await refresh(); render(); fit();
   const blocked = () => arrival.active() || finder.active() || busy || !!drag ||
-    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length;
+    !!harnessView?.approvals?.length || !!harnessView?.automation?.approvals?.length || !!harnessView?.proposals;
   retro = retroWorkspace({ win:window, node, button, open:openPanel, weather, blocked,
     snapshot:()=>({world:data.worldLabel || 'Local', jobs:data.jobs.length, projects:data.projects.length,
       receipts:data.receipts.length, paused:data.paused}) });

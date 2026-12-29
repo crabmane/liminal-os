@@ -19,6 +19,7 @@ const os = require('node:os');
 const { randomBytes, randomUUID, createHmac } = require('node:crypto');
 const { ensureToken } = require('./auth');
 const providers = require('./providers');
+const { refusedWrite } = require('./db');
 
 const PROTOCOL = 1;
 const TLS_OPTIONS = Object.freeze({ ciphers: 'ECDHE-PSK-CHACHA20-POLY1305', minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' });
@@ -148,6 +149,7 @@ class Workers {
     this.jobs = new Map(); // job id -> job, queued or leased
     this.sockets = new Set();
     this.refused = 0;
+    this.away = null; // why work for a worker waits, while the link the owner left on is closed
     this.secret = null;
     // Trying the saved link again after it could not open. The waits are a property so a test can shorten them.
     this.retryWaits = RETRY_MS;
@@ -156,6 +158,7 @@ class Workers {
     this.generation = 0; // raised whenever the listener is closed, so an opening that was overtaken gives up
     this.opening = 0;
     this.closed = false;
+    this.left = false; // the owner is in another world: no try of an earlier moment opens the link now
   }
 
   // After a restart nobody waits for an old job any more; the runner asks again if it still needs one.
@@ -210,7 +213,7 @@ class Workers {
     } finally { this.opening--; }
   }
   async unlisten({ forget = true } = {}) {
-    if (forget) this.h.run("DELETE FROM settings WHERE key='workers.listen'");
+    if (forget) { this.h.run("DELETE FROM settings WHERE key='workers.listen'"); this.release(); }
     this.stopRetry();
     this.linkError = null;
     await this.drop();
@@ -229,18 +232,33 @@ class Workers {
   // Opens the listener the user left on, if any. Returns an error message instead of throwing,
   // and keeps trying while the port is busy or the address is away.
   async resume() {
+    this.left = false;
     this.stopRetry();
     return this.attempt(0);
   }
+  // A link that is on and closed for now: work for a worker waits for it, and goes to no other model.
+  hold(reason) { if (this.server || this.saved()) this.away = reason; }
+  release() { if (this.away) { this.away = null; this.h.changed(); } }
+  // The owner is in another world. The link closes, and what its workers were asked is asked again
+  // when it opens: a worker drops its work when its link closes.
+  async leave() {
+    this.left = true;
+    this.hold('Its worker link is closed while you are in another world. The task waits until you are back in this one.');
+    if (this.away) for (const job of [...this.jobs.values()]) this.finish(job, 'cancelled', { error: this.waits() });
+    return this.unlisten({ forget: false });
+  }
+  waits() { return Object.assign(Error(this.away), { away: true }); }
+  // A worker's bookkeeping. A database that does not take it now costs no link and no job.
+  note(...sql) { try { this.h.run(...sql); } catch (e) { if (!refusedWrite(e)) throw e; } }
   async attempt(tries) {
-    const s = this.closed ? null : this.saved();
+    const s = this.closed || this.left ? null : this.saved();
     if (!s || this.server) { this.linkError = null; return null; }
     // Somebody is opening the link right now: theirs counts, this one looks again later.
     if (this.opening) { this.later(tries); return this.linkError; }
     try { await this.listen({ ...s, remember: false }); }
     catch (e) {
       // Turned off, closed or opened by someone else while this try was in flight.
-      if (this.closed || this.server || !this.saved()) return null;
+      if (this.closed || this.left || this.server || !this.saved()) return null;
       this.linkError = e.why === 'busy' ? `Port ${s.port} on ${s.host} is in use right now. It is tried again by itself.` : String(e.message || e) + (e.why ? ' It is tried again by itself.' : '');
       if (e.why) this.later(tries + 1, e.why === 'away');
       return this.linkError;
@@ -315,7 +333,7 @@ class Workers {
       if (f.t === 'beat') {
         w.load = typeof f.load === 'number' && Number.isFinite(f.load) && f.load >= 0 ? Math.round(f.load * 100) / 100 : 0;
         w.freeMB = Number.isSafeInteger(f.freeMB) && f.freeMB >= 0 ? f.freeMB : 0;
-        this.h.run('UPDATE workers SET last_seen_at=? WHERE id=?', w.heardAt, w.id);
+        this.note('UPDATE workers SET last_seen_at=? WHERE id=?', w.heardAt, w.id);
         send(socket, { t: 'beat-ok' });
       } else if (f.t === 'result') this.result(w, f);
       else throw Error('Unknown message.');
@@ -347,7 +365,7 @@ class Workers {
     const concurrency = Number.isInteger(f.concurrency) && f.concurrency >= 1 && f.concurrency <= MAX_CONCURRENCY ? f.concurrency : 1;
     const at = this.h.now();
     const w = { id, name: r.name, socket, caps, platform, concurrency, running: new Map(), load: 0, freeMB: 0, heardAt: at, since: at, address: String(socket.remoteAddress || '').slice(0, 64) };
-    this.h.run('UPDATE workers SET platform=?, capabilities=?, concurrency=?, last_seen_at=?, last_address=? WHERE id=?', JSON.stringify(platform), JSON.stringify(caps), concurrency, at, w.address, id);
+    this.note('UPDATE workers SET platform=?, capabilities=?, concurrency=?, last_seen_at=?, last_address=? WHERE id=?', JSON.stringify(platform), JSON.stringify(caps), concurrency, at, w.address, id);
     this.live.set(id, w);
     send(socket, { t: 'welcome', v: PROTOCOL, workerId: id, name: r.name, beatMs: BEAT_MS });
     this.event('worker.link', { worker: id, name: r.name, state: 'online' });
@@ -432,6 +450,7 @@ class Workers {
   chat(config, { messages, tools, signal, timeoutMs = 180000, maxOutputTokens, taskId = null, agentId = null } = {}) {
     if (signal?.aborted) return Promise.reject(stopped());
     if (config?.kind !== 'worker') return Promise.reject(Error('Not a worker provider.'));
+    if (this.away) return Promise.reject(this.waits());
     const need = 'model:' + config.provider.kind;
     const job = { id: randomUUID(), need, model: config.provider.model || null, target: config.worker, taskId, agentId, attempts: 0, worker: null, lease: null,
       payload: { provider: config.provider, messages, tools, maxOutputTokens }, timeoutMs, createdAt: this.h.now() };
@@ -473,7 +492,7 @@ class Workers {
     this.queue.splice(this.queue.indexOf(job), 1);
     job.worker = w.id; job.lease = randomUUID(); job.attempts++; job.leasedAt = this.h.now();
     w.running.set(job.id, job);
-    this.h.run("UPDATE worker_jobs SET status='leased', worker_id=?, attempts=?, leased_at=? WHERE id=?", w.id, job.attempts, job.leasedAt, job.id);
+    this.note("UPDATE worker_jobs SET status='leased', worker_id=?, attempts=?, leased_at=? WHERE id=?", w.id, job.attempts, job.leasedAt, job.id);
     try { send(w.socket, { t: 'job', id: job.id, lease: job.lease, kind: 'model', payload: job.payload, timeoutMs: job.timeoutMs }); }
     catch (e) { this.requeue(job, `${w.name}: ${e.message || e}`); }
   }
@@ -484,7 +503,7 @@ class Workers {
     if (job.attempts >= MAX_ATTEMPTS) return this.finish(job, 'failed', { error: Error(`The job failed on ${job.attempts} tries. Last: ${reason}`) });
     this.event('worker.job', { jobId: job.id, need: job.need, worker: job.worker, outcome: 'requeued', attempt: job.attempts, reason: reason.slice(0, 300) }, { agentId: job.agentId, taskId: job.taskId });
     job.worker = null; job.lease = null;
-    this.h.run("UPDATE worker_jobs SET status='queued', worker_id=NULL, error=? WHERE id=?", reason.slice(0, 500), job.id);
+    this.note("UPDATE worker_jobs SET status='queued', worker_id=NULL, error=? WHERE id=?", reason.slice(0, 500), job.id);
     this.queue.unshift(job);
     setImmediate(() => this.dispatch());
   }

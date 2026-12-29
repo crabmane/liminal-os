@@ -15,7 +15,7 @@
 const { randomUUID } = require('node:crypto');
 const tools = require('./tools');
 const providers = require('./providers');
-const { untrusted } = require('./db');
+const { untrusted, refusedWrite } = require('./db');
 
 const STATUSES = Object.freeze(['draft', 'active', 'done', 'stopped']);
 const LIMITS = Object.freeze({ plans: 200, steps: 40, title: 120, taskTitle: 60, objective: 4000, goal: 4000, risks: 2000, tokens: 1e12, handed: 1500, proposal: 40000 });
@@ -223,6 +223,7 @@ class Planning {
       let t;
       try { t = this.h.createTask({ projectId: p.project_id, agentId: s.agent_id, title: s.title.slice(0, LIMITS.taskTitle), goal: s.goal }); }
       catch (e) {
+        if (refusedWrite(e)) throw e;
         if (must) throw Error(`Step ${s.seq}: ${e.message}`);
         // Left ready, and the reason is recorded once so the plan says why it is not moving.
         const reason = String(e.message || e).slice(0, 300);
@@ -305,14 +306,15 @@ class Planning {
     this.h.run("UPDATE plans SET status='done', finished_at=?, revision=revision+1, updated_at=? WHERE id=?", at, at, p.id);
     this.h.events.append('plan.state', { planId: p.id, status: 'done' });
   }
-  // Called when any task ends, inside that task's transaction. Never throws into it.
+  // Called when any task ends, inside that task's transaction. Never throws into it, but for a write
+  // the database refused: the whole transaction is then taken back and written again later.
   taskFinished(t) {
     const s = this.h.get('SELECT * FROM plan_steps WHERE task_id=?', t.id);
     if (!s) return;
     const p = this.row(s.plan_id);
     this.h.events.append('plan.step', { planId: p.id, seq: s.seq, state: t.status === 'done' ? 'done' : 'failed' }, { agentId: s.agent_id, taskId: t.id });
     if (p.status !== 'active' || t.status !== 'done') return;
-    try { this.dispatch(p); this.settle(p.id); this.touch(p); } catch { /* a step that cannot start is left ready; the plan view says why */ }
+    try { this.dispatch(p); this.settle(p.id); this.touch(p); } catch (e) { if (refusedWrite(e)) throw e; /* a step that cannot start is left ready; the plan view says why */ }
   }
 
   // Asks one agent for a breakdown, as a real task. Its report is data until the owner accepts it.

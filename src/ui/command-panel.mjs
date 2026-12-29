@@ -78,6 +78,9 @@ function eventText(e,names,titles){
     case 'campaign.saved':return 'Campaign Desk: a campaign was '+(['planned','running','finished'].includes(d.state)?'marked '+d.state:d.state);
     case 'campaign.piece':return 'Campaign Desk: a piece was '+d.state.replace('_',' ');
     case 'campaign.proposal':return d.state==='asked'?who+' was asked for a draft of a campaign piece · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:'Campaign Desk: a draft proposal was '+d.state;
+    case 'media.production':return 'Media Studio: a production was '+({submitted:'sent for review',sent_back:'sent back to draft',reopened:'changed, so it is a draft again'}[d.state]??d.state);
+    case 'media.asset':return 'Media Studio: a file was '+({moved:'found again in another place',attached:'attached to a campaign piece',detached:'detached from a campaign piece'}[d.state]??d.state);
+    case 'media.proposal':return d.state==='asked'?who+' was asked for a draft of a production · '+task:d.state==='ready'?who+'’s draft is a proposal waiting for you · '+task:d.state==='ended'?who+'’s task for a draft ended, and no draft was taken from it · '+task:'Media Studio: a draft proposal was '+d.state;
     case 'ledger.entry':return 'Ledger: '+(d.kind==='revenue'?'a revenue':'an expense')+' entry was '+d.state;
     case 'ledger.recurring':return 'Ledger: a recurring item was '+d.state;
     case 'ledger.price':return 'Ledger: your price for '+d.provider+' '+d.model+' was '+(d.removed?'removed':'saved');
@@ -103,6 +106,13 @@ function eventText(e,names,titles){
     case 'workflow.run':return 'Workflow “'+d.workflow+'” run '+d.status+' ('+d.trigger+')'+(d.reason?' · '+d.reason:'');
     case 'workflow.step':return 'Workflow station '+d.step+' · '+d.status+(d.attempt>1?' · try '+d.attempt:'')+(d.reason?' · '+d.reason:'');
     case 'workflow.skipped':return 'Workflow “'+d.workflow+'” skipped a '+(d.trigger==='schedule'?'scheduled':'triggered')+' run · '+d.reason;
+    // Only how many and a plain reason: no file name, commit subject or call reaches this record.
+    case 'workflow.trigger':{
+      const [one,many]={file:['changed file','changed files'],commit:['new commit','new commits'],webhook:['call','calls']}[d.kind]??['event','events'];
+      const what=d.kind==='commit'&&d.count===0?'another branch or a rewritten history':(d.count??1)+' '+((d.count??1)===1?one:many), who='Workflow “'+d.workflow+'” ';
+      return who+(d.state==='armed'?(d.kind==='webhook'?'can be started by a call to its address':'watches for '+many+'; its next look is the starting point')
+        :d.state==='noticed'?'noticed '+what:d.state==='started'?'was started by '+what:'has a problem with what starts it · '+d.reason);
+    }
     case 'harness.stop':return d.stopped?'Agents stopped':'Agents resumed';
     default:return e.type;
   }
@@ -155,6 +165,7 @@ export async function commandPanel({call,act,say,open,paused=false,node,button,r
 
   if(paused)out.append(box(text('Dispatch is stopped, so agents are stopped too. Queued tasks wait until you resume dispatch.')));
   if(!state.runner.active)out.append(box(text('Another LIMINAL harness process is running this world’s agents. This window shows what it records.')));
+  if(state.runner.problem)out.append(box(text(state.runner.problem)));
 
   // Approvals first: an agent is waiting on you.
   if(state.approvals.length){

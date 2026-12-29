@@ -70,6 +70,8 @@ const TYPES = Object.freeze({
   'workflow.step': { runId: 's', step: 's', kind: ['agent', 'approval', 'condition', 'archive', 'check', 'commit'],
     status: ['running', 'waiting', 'done', 'failed', 'skipped', 'cancelled', 'retrying'], attempt: 'i', reason: 's?' },
   'workflow.skipped': { workflow: 's', trigger: ['schedule', 'event'], reason: 's' },
+  // What a watch or a webhook did. Never a file name, a commit subject, what a caller sent or a secret.
+  'workflow.trigger': { workflow: 's', kind: ['file', 'commit', 'webhook'], state: ['armed', 'noticed', 'started', 'problem'], count: 'i?', reason: 's?' },
   'git.repo': { project: 's', action: ['init', 'import'] },
   'git.commit': { project: 's', sha: 's', files: 'i', by: ['user', 'agent', 'workflow'] },
   'check.saved': { check: 's', project: 's', created: 'b' },
@@ -107,10 +109,25 @@ const TYPES = Object.freeze({
   'campaign.saved': { campaignId: 's', state: ['created', 'changed', 'removed', 'planned', 'running', 'finished'] },
   'campaign.piece': { campaignId: 's', pieceId: 's', state: ['added', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'published', 'removed'] },
   'campaign.proposal': { pieceId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
+  // The Web Studio: a site by id and state, and counts. No page text, file name or address.
+  'site.saved': { siteId: 's', state: ['created', 'changed', 'removed', 'submitted', 'approved', 'sent_back'] },
+  'site.task': { siteId: 's', state: ['asked', 'ended'] },
+  'site.checked': { siteId: 's', pages: 'i', findings: 'i' },
+  'site.previewed': { siteId: 's', width: 'i', blank: 'b' },
+  'site.exported': { siteId: 's', files: 'i' },
+  // The Media Studio: a production, a version of its file and an agent's proposal, by id and state.
+  // No name, brief, wording, file name or path.
+  'media.production': { productionId: 's', state: ['created', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'removed'] },
+  'media.asset': { productionId: 's', assetId: 's', state: ['registered', 'moved', 'attached', 'detached'] },
+  'media.proposal': { productionId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
   // The Ledger: ids and states. An amount is read from the entry itself, never from the log.
   'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
   'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },
   'ledger.price': { provider: 's', model: 's', removed: 'b' },
+  // The Communications Tower: ids and states. What was asked and answered is never in the log.
+  'mcp.grant': { grantId: 's', state: ['created', 'revoked'] },
+  'mcp.call': { grantId: 's', tool: 's', outcome: ['ok', 'refused', 'error'] },
+  'mcp.request': { requestId: 's', grantId: 's', tool: 's', state: ['pending', 'approved', 'denied', 'done', 'failed', 'void'] },
   'harness.recovered': { tasks: 'i' },
   'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },
@@ -162,6 +179,14 @@ class EventLog {
     let done;
     try { const out = tx(this.db, fn); done = this.pending; return out; }
     finally { this.pending = null; if (done) done.forEach(e => this.notify(e)); }
+  }
+  // Inside a transaction: runs fn, and when it throws takes back what it wrote and what it would have told,
+  // and nothing else.
+  attempt(fn) {
+    const told = this.pending.length;
+    this.db.exec('SAVEPOINT attempt');
+    try { const out = fn(); this.db.exec('RELEASE attempt'); return out; }
+    catch (e) { if (this.db.isTransaction) this.db.exec('ROLLBACK TO attempt; RELEASE attempt'); this.pending.length = told; throw e; } // a full disk may have ended the transaction by itself
   }
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); }
   list({ after = 0, limit = 200, taskId = null } = {}) {

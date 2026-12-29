@@ -28,6 +28,7 @@ export const TYPES = Object.freeze({
   treasury: T('Treasury', 'brutalist', 7, panel('treasury'), 'Token budgets, spending limits and recorded use.'),
   marketing_agency: T('Marketing Agency', 'studio', 5, panel('campaigns'), 'Campaigns and their pieces. Nothing is published from the app.'),
   ledger_office: T('Ledger Office', 'brutalist', 3, panel('ledger'), 'The organization\'s own entries of money in and out, and an estimate of model cost from your prices.'),
+  web_studio: T('Web Studio', 'studio', 4, panel('web'), 'Websites as folders of files: checked, drawn with scripts off, and approved as exactly those files. Nothing is published.'),
   customer_service: T('Customer Service Center', 'glass', 4, panel('crm'), 'The organization\'s own contacts and follow-ups. Nothing is sent to a contact.'),
   executive_suite: T('Executive Approval Office', 'tower', 12, panel('approvals'), 'The approval queue, with the autonomy level of each agent asking.', { live: 'approvals' }),
   training_academy: T('AI Training Academy', 'lab', 4, panel('academy'), 'Standing instructions and corrections from reviews.', { live: 'agents' }),
@@ -59,11 +60,12 @@ export const TYPES = Object.freeze({
   gpu_room: T('GPU Monitoring Room', 'datacenter', 2, panel('server'), 'Graphics cards, their memory and memory in use where the driver reports them.', { live: 'graphics' }),
   cybersecurity_hq: T('Cybersecurity Headquarters', 'brutalist', 8, panel('approvals'), 'Approvals waiting for you and the calls already decided.', { live: 'approvals' }),
   dev_studio: T('Software Development Studio', 'studio', 5, panel('lab'), 'Each project\'s repository and checks.', { live: 'lab' }),
+  communications_center: T('Communications Center', 'glass', 4, panel('comms'), 'Outside AI clients, what they did, and the register of connections.'),
   diagnostics_lab: T('System Diagnostics Laboratory', 'lab', 3, panel('staff'), 'Local tool discovery and counts from imported transcripts.', { live: 'lab' }),
   // Creative District
   design_studio: T('Design Studio', 'studio', 5, panel('layout'), 'Furnish rooms in the Layout Studio.'),
   asset_library: T('Asset Library', 'archive', 3, panel('ecosystem'), 'The Ecosystem Wing.'),
-  media_studio: T('Media Production Studio', 'studio', 6, panel('studio'), 'Planned for image, video and audio production.'),
+  media_studio: T('Media Production Studio', 'studio', 6, panel('studio'), 'Scripts, storyboards, subtitles and media files, each approved by you. Nothing is generated here.'),
   publishing_office: T('Publishing Office', 'brutalist', 4, panel('workflows'), 'Release drafts and exports.', { live: 'tasks' }),
   // Commercial District
   plugin_marketplace: T('Plugin Marketplace', 'mall', 3, panel('market'), 'Plugins: sandboxed tools, professions, templates and themes.', { live: 'plugins' }),

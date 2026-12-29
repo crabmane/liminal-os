@@ -28,7 +28,7 @@ The harness command line has the same steps: `workers listen [--host ADDR] [--po
 ## How it is kept safe
 
 - **Encrypted and authenticated.** The link is TLS 1.2 with a pre-shared key per worker (ECDHE-PSK with ChaCha20-Poly1305). The key is derived from a secret file in the world folder that only you can read and is never stored in the database. A join code is a one-time key that expires after 10 minutes, is held only in memory and is never written to disk.
-- **Not on the network by default.** The link is off until you open it, binds one address (never every interface), and asks you before it listens on anything but 127.0.0.1. Nothing administrative is reachable over it: a worker can only say hello, send heartbeats and return job results.
+- **Not on the network by default.** The link is off until you open it, binds one address (never every interface), and asks you before it listens on anything but 127.0.0.1. It also closes when you change to another world, and opens again when you come back to this one; work for a worker waits until then. Nothing administrative is reachable over it: a worker can only say hello, send heartbeats and return job results.
 - **Workers run model calls only.** A worker never sees your files, never runs a tool and never answers an approval. If a model asks for a tool, the request comes back to the colony, which handles it exactly as it would for a local model.
 - **Revoke at any time.** Revoking a worker cuts its connection and its key stops working at once. Stop All cancels running worker jobs.
 - **Recovery.** Workers send a heartbeat every 5 seconds and count as gone after 15. A job on a worker that drops is sent again (to another worker if one fits), up to 3 tries. If the colony restarts, open worker jobs are marked abandoned and their tasks go back in the queue, as after any restart. A worker reconnects on its own when the colony comes back.
@@ -36,5 +36,7 @@ The harness command line has the same steps: `workers listen [--host ADDR] [--po
 ## Known limits
 
 - Not yet run on a real Raspberry Pi; the Linux arm64 build passes CI, and the worker program is part of every portable package.
+- While you are in another world the link of this one is closed. Its agents go on working, but a task that needs a worker waits in the queue until you are back in this world, and its text goes to no other model meanwhile. The agent shows as blocked and the task's record says why. A question a worker was answering when you left is asked again.
+- If the link cannot be opened again when you come back (another program may use the port), the page says so and the waiting tasks go on without it: each goes to the next model you allowed, or ends with the reason.
 - One colony per worker. To move a worker to another colony, run `forget`, then `join` with that colony's code.
 - The worker's identity name is sent before encryption starts (it is a random id, not a secret). The colony sees which models a worker offers.
