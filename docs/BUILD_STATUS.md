@@ -13,7 +13,7 @@ The owner's directive of 2026-12-29 asks to extend the app in 21 areas and eight
 - **Agents.** A local model is told how much room a task needs, so a long one is not cut without a word, and its name may hold a slash. An approved write is refused when its file changed after the owner was asked.
 - **The city's GPU room** reads graphics cards and **the inference facility** recorded model use; both showed processor load. Thirteen building descriptions that said more than their panel does were corrected.
 
-Checked on Linux x64 under a virtual display: 1,265 tests, 1,264 passed, none failed, one skipped; the window run passed all 103. Each part was reviewed by someone who did not write it: 21 findings, all fixed. Not tried: a real Ollama server, a real graphics card, a network address that goes away and comes back.
+Checked on Linux x64 under a virtual display: 1,265 tests, 1,264 passed, none failed, one skipped; the window run passed all 103, the city's window run all 77 and its 2D run all 43. Each part was reviewed by someone who did not write it: 21 findings, all fixed. Not tried: a real Ollama server, a real graphics card, a network address that goes away and comes back.
 
 ## v0.50.0 · Your Room: a private room in 2D and 3D, with a PC to chat with your agents
 
