@@ -136,6 +136,7 @@ an Open button, so no tool needs walking to reach.
   | What happens | What they do |
   | --- | --- |
   | The walker comes near | Heads turn. The friendlier ones wave or say hello, once |
+  | Somebody stands in their way | They walk round; whoever stands keeps the place |
   | The walker heads straight at them | They step aside, never into a wall or the road, and go back to their way |
   | The walker runs at them | They jump out of the way, and say so when greeted later |
   | The walker stands in their way | They stop and look; after a while they go round |
@@ -143,17 +144,18 @@ an Open button, so no tool needs walking to reach.
   | The use key, within 2.2 m, when no door, stop or agent is in reach | They stop and answer: by the hour and the weather first, then about themselves, the nearest station and where it lies, the district, and then they must be going |
   | Rain | Two in three open an umbrella; the rest hurry |
   | Two of them meet | Some stop for a word; whoever passes the busker may stay for a song |
-  | A task that was open at the last reading of the record is done at this one | Whoever is within 45 metres of that agent's workplace turns to it and claps |
+  | A task that was open at the last reading of the record is done at this one, and that reading is less than a minute old | Whoever is within 45 metres of that agent's workplace turns to it and claps, within 14 seconds or never. Clapping means this and nothing else: the busker's listeners only sway |
   | Somebody walks into the pigeons | The flock goes up, circles and comes down when it is quiet |
 
   **What they are not.** Nobody here is an agent, a person or an AI. Every line they say is written
   in `LINES`; a line may name a fact the city knows (a station, a district, a workplace where an
   agent waits for the owner), and nothing else is ever put in. What the use key brings back is
-  marked "(scenery)" in the notice line. They have no name sign and no light: those are an agent's.
+  marked "(scenery)" in the notice line, and City controls says what they are beside their switch;
+  the words over their heads carry no mark of their own. They have no name sign and no state light: those are an agent's.
   They ask the app for nothing, save nothing and start nothing; the clapping reads the same recorded
   state as everything else in the city, and a first reading is no news. The rules hold no chance:
   the same steps give the same street, which is how the tests hold it. With motion reduced nobody
-  moves and they still answer. **City controls** has one switch for all of it, agents' manners and
+  moves and they still answer. A change to the saved city moves nobody it does not touch. **City controls** has one switch for all of it, agents' manners and
   braking traffic included; switched off, the streets are the clockwork they were before.
 - **Agents have manners, not more state.** An agent on its feet that is not at work turns to a
   walker who comes within 4.5 metres, and one that waits for the owner waves from as far as 14.
@@ -322,8 +324,9 @@ stops and the walk at both ends. It never offers the train inside one district.
 a steady speed; a street with bus stops also carries buses. Where a vehicle is at a moment follows
 from the seed and the clock, so the same street looks the same in two windows. A vehicle carries
 nobody and does not touch the walker. Since M21 it gives way (`brakes.mjs`): a vehicle brakes for the
-walker, or for an agent crossing, in its lane; the ones behind queue; a driver who waits honks; and
-when the lane is free each makes up its delay, so after a while the street is the clock's again.
+walker, or for an agent crossing, in its lane, and waits before a crossing rather than on it; the ones behind queue; a driver who waits honks; and
+when the lane is free each makes up its delay, so after a while the street is the clock's again. It
+does so with the passers-by hidden too: only the reactions' own switch, or the traffic's, ends it.
 Streets an owner closed to traffic have none. Traffic is drawn on its own layer of the renderer, left out indoors and in the lightest
 preset, stands still under reduced motion, and has a switch in City controls.
 

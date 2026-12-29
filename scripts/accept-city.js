@@ -779,15 +779,20 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     const core = await import(require('node:url').pathToFileURL(path.join(TARGET.app, 'src/core/city/index.mjs')).href);
     const wait = (fn, arg, timeout) => p.waitForFunction(fn, arg, { timeout, polling: 60 }).then(() => true, () => false);
     // Turn and walk with the keys until the walker is within `reach` metres of a place, as the view itself reports it.
+    // A key is held for a third of a second at least, so that it spans a frame on a slow machine; a try that
+    // moved nobody is followed by a step to the side; the last metres are walked, not run.
     const walkTo = async (x, z, reach, run = false) => {
-      for (let i = 0; i < 12; i++) {
-        const at = await city(p), dx = x - Number(at.x), dz = z - Number(at.z), d = Math.hypot(dx, dz);
+      let was = null;
+      for (let i = 0; i < 24; i++) {
+        const at = await city(p), dx = x - Number(at.x), dz = z - Number(at.z), d = Math.hypot(dx, dz), fast = run && d > 7;
         if (d <= reach) return true;
+        if (was && Math.hypot(Number(at.x) - was[0], Number(at.z) - was[1]) < 0.15) await hold(p, i % 2 ? 'd' : 'a', 400);
+        was = [Number(at.x), Number(at.z)];
         const off = Math.atan2(Math.sin(Math.atan2(dx, -dz) - Number(at.yaw)), Math.cos(Math.atan2(dx, -dz) - Number(at.yaw)));
-        if (Math.abs(off) > 0.12) await hold(p, off > 0 ? 'ArrowRight' : 'ArrowLeft', Math.max(40, Math.abs(off) / 2.2 * 1000));
-        if (run) await p.keyboard.down('Shift');
-        await hold(p, 'w', Math.max(60, Math.min(1500, (d - reach * 0.6) / (run ? 9 : 4.5) * 1000)));
-        if (run) await p.keyboard.up('Shift');
+        if (Math.abs(off) > (d > 6 ? 0.1 : 0.3)) await hold(p, off > 0 ? 'ArrowRight' : 'ArrowLeft', Math.max(60, Math.abs(off) / 2.2 * 1000));
+        if (fast) await p.keyboard.down('Shift');
+        await hold(p, 'w', Math.max(300, Math.min(1200, (d - reach * 0.6) / (fast ? 9 : 4.5) * 1000)));
+        if (fast) await p.keyboard.up('Shift');
       }
       return false;
     };
@@ -812,8 +817,8 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
     check('The use key says hello to whoever stands near; a written line comes back, over their head and in the notice line, marked as scenery',
       there && asked && / says: “.+” \(scenery\)$/.test(answer) && Object.values(core.LINES).flat().some((l) => l === line) && over.includes(line), { offer, answer, over });
     await choose('city-set-street-life', 'busy');
-    await walkTo(38, 50.5, 1); // clear of the planters, then straight west into the road
-    const kerb = await walkTo(5.6, 50.5, 1.2, true);
+    await walkTo(38, 52.5, 1.6); // clear of the planters and the lamp post, then straight west into the road
+    const kerb = await walkTo(5.6, 52.5, 1.3, true);
     const braked = await wait(() => Number(document.getElementById('city-layer').dataset.braking) > 0, null, 60000), road = await city(p); await shot(p, 'city-25-braking');
     const off = await walkTo(13, Number(road.z), 1.5), freed = await wait(() => Number(document.getElementById('city-layer').dataset.braking) === 0, null, 60000);
     check('A car brakes for the walker in the road and drives on when the road is free', kerb && braked && off && freed, { x: road.x, z: road.z, braking: road.braking, traffic: road.traffic });

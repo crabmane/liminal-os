@@ -104,6 +104,8 @@ waves when you come near. **City controls** has a switch for all of this.
 
 ![The plaza at dusk: a busker, listeners and hand lamps](pictures/24-street-folk-dusk.jpg)
 
+![The same plaza at noon, in the rain](pictures/25-street-folk-rain.jpg)
+
 **About an agent.** Stand next to an agent and press **E**, or press **About** in City Hall's
 list. Its card says what is recorded right now, where it works and lives, what it wears, and its
 record as the app's own screens have it: department, lead, title and rank, class, how far it may

@@ -77,12 +77,19 @@ export function folkOf(seed, block, { density = 1, hours = 12 } = {}) {
   const corner = clearWay(bend);
   { const r = slot(40), keen = (hours >= 5.5 && hours < 10) || (hours >= 16.5 && hours < 21); if (corner && chance(r, keen ? 24 : 6)) add(`f_${cx}_${cz}_j`, 'jogger', 40, { route: bend, pace: 2.7 + (r() % 5) / 10, umbrella: false }); }
   { const r = slot(41); if (corner && chance(r, open || block.zone === 'suburb' || block.zone === 'housing' ? 34 : 14)) add(`f_${cx}_${cz}_d`, 'dog', 41, { route: bend, pace: 1 + (r() % 3) / 10, coat: ['#6b4a2b', '#2b2723', '#c9b18a', '#8a8078'][r() % 4] }); }
-  // Two neighbours by a door that is not an agent's workplace.
+  // Nobody stands where others walk: the ways of this block at its liveliest, whatever the hour and the setting.
+  const ways = [...passersBy(seed, cx, cz, 2).map((w) => (w.along === 'x' ? [[w.from, w.fixed], [w.to, w.fixed]] : [[w.fixed, w.from], [w.fixed, w.to]])), bend];
+  const offWay = (x, z, list = ways, room = 1) => list.every((way) => way.every((p, i) => { if (!i) return true; const [ax, az] = way[i - 1], dx = p[0] - ax, dz = p[1] - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * k - x, az + dz * k - z) > room; }));
+  // Two neighbours by a door that is not an agent's workplace, on the side of it where they are in nobody's way.
   { const r = slot(42), doors = block.buildings.filter((b) => b.origin === 'generated');
     if (doors.length && chance(r, 45)) {
-      const b = doors[r() % doors.length], [ox, oz] = b.rot === 0 ? [0, 1] : b.rot === 2 ? [0, -1] : b.rot === 1 ? [-1, 0] : [1, 0], side = r() % 2 ? 1 : -1;
+      const b = doors[r() % doors.length], [ox, oz] = b.rot === 0 ? [0, 1] : b.rot === 2 ? [0, -1] : b.rot === 1 ? [-1, 0] : [1, 0], first = r() % 2 ? 1 : -1;
+      for (const side of [first, -first]) {
       const mx = b.door[0] + ox * 1.9 + oz * side * 3.4, mz = b.door[1] + oz * 1.9 + ox * side * 3.4, spots = [[mx + oz * 0.6, mz + ox * 0.6], [mx - oz * 0.6, mz - ox * 0.6]];
-      if (spots.every(([x, z]) => inBlock(x, z) && clear(x, z))) spots.forEach(([x, z], i) => { const [tx, tz] = spots[1 - i]; add(`f_${cx}_${cz}_c${i}`, 'chatter', 42 + i, { at: [x, z], yaw: facing(tx - x, tz - z), beside: i ? `f_${cx}_${cz}_c0` : null, mate: `f_${cx}_${cz}_c${1 - i}` }); });
+      if (!spots.every(([x, z]) => inBlock(x, z) && clear(x, z) && offWay(x, z))) continue;
+      spots.forEach(([x, z], i) => { const [tx, tz] = spots[1 - i]; add(`f_${cx}_${cz}_c${i}`, 'chatter', 42 + i, { at: [x, z], yaw: facing(tx - x, tz - z), beside: i ? `f_${cx}_${cz}_c0` : null, mate: `f_${cx}_${cz}_c${1 - i}` }); });
+      break;
+      }
     } }
   // Benches are sat on.
   block.props.filter((p) => p.part === 'bench').slice(0, 6).forEach((p, i) => {
@@ -94,11 +101,14 @@ export function folkOf(seed, block, { density = 1, hours = 12 } = {}) {
     const mx = x0 + 36, mz = z0 + 36;
     const round = (first, radius, room) => { for (let k = 0; k < 16; k++) { const a = first + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.4, x = mx + Math.cos(a) * radius, z = mz + Math.sin(a) * radius; if (inBlock(x, z) && clear(x, z, room)) return [x, z]; } return null; };
     // A busker with a few people listening, by day and in the evening.
+    // stage is where they stand at the liveliest: no stroller's way leads through it, at any hour.
+    const stage = [];
     { const r = slot(80), spot = round(1.05, 9, 0.9);
+      if (spot) { const [x, z] = spot, yaw = facing(x - mx, z - mz); stage.push(spot); for (let i = 0; i < 4; i++) { const a = yaw + (i % 2 ? 0.55 : -0.5) * (1 + (i >> 1) * 0.7), d = 2.7 + (i % 3) * 0.5; stage.push([x + Math.sin(a) * d, z - Math.cos(a) * d]); } }
       if (spot && hours >= 8 && hours < 23 && (plaza ? density >= 1 || r() % 2 : chance(r, 40))) {
         const [x, z] = spot, yaw = facing(x - mx, z - mz), id = `f_${cx}_${cz}_m`;
         add(id, 'busker', 80, { at: spot, yaw });
-        for (let i = 0; i < Math.round(2 * density); i++) { const a = yaw + (i % 2 ? 0.55 : -0.5) * (1 + (i >> 1) * 0.7), d = 2.7 + (i % 3) * 0.5, lx = x + Math.sin(a) * d, lz = z - Math.cos(a) * d; if (inBlock(lx, lz) && clear(lx, lz)) add(`f_${cx}_${cz}_l${i}`, 'listener', 81 + i, { at: [lx, lz], yaw: facing(x - lx, z - lz), hears: id }); }
+        for (let i = 0; i < Math.round(2 * density); i++) { const [lx, lz] = stage[i + 1]; if (inBlock(lx, lz) && clear(lx, lz)) add(`f_${cx}_${cz}_l${i}`, 'listener', 81 + i, { at: [lx, lz], yaw: facing(x - lx, z - lz), hears: id }); }
       } }
     // Strollers who cross the open ground from one free spot to another.
     for (let i = 0; i < Math.round((plaza ? 4 : 3) * density); i++) {
@@ -106,7 +116,7 @@ export function folkOf(seed, block, { density = 1, hours = 12 } = {}) {
       if (!chance(r, 80)) continue;
       for (let k = 0; k < 10; k++) {
         const p = () => [x0 + 11 + r() % 50, z0 + 11 + r() % 50], a = p(), b = p();
-        if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 16 || !clearWay([a, b])) continue;
+        if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 16 || !clearWay([a, b]) || !stage.every(([x, z]) => offWay(x, z, [[a, b]], 0.9))) continue;
         add(`f_${cx}_${cz}_s${i}`, 'stroller', 90 + i, { route: [a, b], pace: 0.9 + (r() % 5) / 10 });
         break;
       }
@@ -121,11 +131,13 @@ export function folkOf(seed, block, { density = 1, hours = 12 } = {}) {
 // Written lines, nothing else. A line in {braces} takes a fact the view knows: the nearest station
 // and where it lies, a place that is waiting for the owner, the name of the district.
 export const LINES = Object.freeze({
-  morning: ['Morning.', 'You are up early.', 'Morning. The lamps are still on.'],
+  early: ['Morning.', 'You are up early.', 'Morning. Not quite light yet.'],
+  morning: ['Morning.', 'Good morning.', 'Morning. Off somewhere?'],
   day: ['Hello there.', 'Afternoon.', 'Oh, hello.', 'Nice to see a face I know.'],
   evening: ['Evening.', 'Good evening to you.', 'Evening. Mind the kerb.'],
   night: ['Late one?', 'Cannot sleep either?', 'Evening. Or morning. One of them.'],
-  rain: ['Lovely weather, for a fish.', 'I knew I would need this umbrella.', 'It always rains sideways here.'],
+  rain: ['Lovely weather, for a fish.', 'It always rains sideways here.', 'Wet enough for you?'],
+  umbrella: ['I knew I would need this umbrella.', 'There is room for one more under here.'],
   snow: ['Look at it come down.', 'It has gone quiet, has it not?', 'Mind your step, it is slippery.'],
   fog: ['I nearly walked into you.', 'Is that you? I cannot see a thing.', 'The towers have gone again.'],
   begins: ['Here it comes.', 'Oh, not again.', 'Was that a drop?', 'And I left the washing out.'],
@@ -141,15 +153,17 @@ export const LINES = Object.freeze({
   busker: ['Any requests? I know four songs.', 'This one has no ending yet.', 'The echo here does half the work.'],
   listener: ['Shh. This is the good part.', 'I came for the bus. That was three songs ago.', 'Same song as yesterday. Better today.'],
   chatter: ['We were just talking about the rain.', 'Do not mind us.', 'We always end up at this door.'],
-  sitter: ['Room for one more here.', 'I have been watching the pigeons. They have meetings.', 'Best seat in the city.', 'I am not waiting. I am sitting.'],
+  sitter: ['Room for one more here.', 'I have been watching the windows. They keep their own hours.', 'Best seat in the city.', 'I am not waiting. I am sitting.'],
   bye: ['Well, I must be getting on.', 'Take care of yourself.', 'See you around the block.', 'Right. Onwards.'],
   brief: ['Mm-hm.', 'Still here, are you?', 'Bye now.', 'We have talked, you know.'],
   finished: ['Something was just finished at {name}.', 'Hear that? They finished something at {name}.'],
   chats: ['Did you hear the lift last night?|I thought that was you.', 'You are late.|The clock is early.', 'Same time tomorrow?|Same time tomorrow.', 'Is that a new sign?|It was always there.', 'How is the garden?|Winning.', 'I dreamed about this street.|Was it longer?', 'Coffee?|After this block.', 'You changed your hair.|You changed your street.'],
   tune: ['\u266a', '\u266b \u266a', '\u266a \u266a'],
 });
+// What somebody may say in greeting: an umbrella is spoken of only by who carries one.
+const hellos = (p, f) => { const k = greeting(f); return k === 'rain' && p.umbrella ? [...LINES.rain, ...LINES.umbrella] : LINES[k]; };
 const fill = (line, facts) => line.replace(/\{(\w+)\}/g, (_, k) => facts[k] ?? '');
-const greeting = (f) => (f.fall === 'rain' ? 'rain' : f.fall === 'snow' ? 'snow' : f.kind === 'fog' ? 'fog' : f.hours < 5 || f.hours >= 22 ? 'night' : f.hours < 12 ? 'morning' : f.hours < 18 ? 'day' : 'evening');
+const greeting = (f) => (f.hours >= 5 && f.hours < 7 && f.fall !== 'rain' && f.fall !== 'snow' && f.kind !== 'fog' ? 'early' : f.fall === 'rain' ? 'rain' : f.fall === 'snow' ? 'snow' : f.kind === 'fog' ? 'fog' : f.hours < 5 || f.hours >= 22 ? 'night' : f.hours < 12 ? 'morning' : f.hours < 18 ? 'day' : 'evening');
 // The way from one point to another in words a passer-by would use.
 export function wayWords(dx, dz) {
   const blocks = Math.round(Math.hypot(dx, dz) / CHUNK), side = Math.abs(dx) > 2.4 * Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : Math.abs(dz) > 2.4 * Math.abs(dx) ? (dz > 0 ? 'south' : 'north') : (dz > 0 ? 'south' : 'north') + (dx > 0 ? '-east' : '-west');
@@ -177,19 +191,22 @@ export function createCrowd() {
     const s = p.route ? (seconds * p.pace + p.phase) % (2 * p.metres) : 0, at = p.route ? onRoute(p.route, p.metres, s) : { x: p.at[0], z: p.at[1], yaw: p.yaw };
     const x = at.x + (p.lane?.[0] ?? 0), z = at.z + (p.lane?.[1] ?? 0);
     return { id: p.id, p, s, x, z, yaw: at.yaw, head: 0, ox: 0, oz: 0, tx: 0, tz: 0, hold: 0, v: p.route ? p.pace : 0, mx: 0, mz: 0, stride: 0, act: '', actAt: 0, actUntil: 0, mode: 'go', until: 0, look: null,
-      met: 0, said: 0, greeted: false, calm: 0, fright: -99, tail: 0, chatAt: 6 + p.turn % 14, umbrella: wet && p.umbrella ? 1 : 0, wetAt: 0, news: null, heard: -99, say: '', sayUntil: 0, told: 0, away: Infinity,
+      met: 0, said: 0, greeted: false, calm: 0, fright: -99, tail: 0, chatAt: 6 + p.turn % 14, umbrella: wet && p.umbrella ? 1 : 0, wetAt: 0, news: null, knows: new Set(), heard: -99, say: '', sayUntil: 0, told: 0, away: Infinity,
       dog: p.role === 'dog' ? { x: x + 0.7, z: z + 0.4, yaw: at.yaw, stride: 0, sits: false } : null };
   }
   const drop = (made) => { for (const p of made.people) folk.delete(p.id); for (const f of made.flocks) flocks.delete(f.id); };
   // The walker's company changes with its place: blocks that came near bring their people, blocks left behind take theirs along.
   // stamp says for which part of the day they were made: when it has passed, a block's people change
   // over, but never while one of them is near enough to be seen going.
-  function visit(near, make, seconds, wet, stamp = '') {
+  // edition says which saved city they were made for: after a change every block is looked at again, and
+  // whoever is the same person in the same place stays as they are.
+  function visit(near, make, seconds, wet, stamp = '', edition = 0) {
     const keep = new Set();
     for (const b of near) {
       const key = b.cx + ',' + b.cz, old = blocks.get(key); keep.add(key);
-      if (old && (old.stamp === stamp || old.people.some((p) => (folk.get(p.id)?.away ?? Infinity) < 50))) continue;
-      const made = { ...make(b), stamp }; blocks.set(key, made);
+      if (old && old.edition === edition && (old.stamp === stamp || old.people.some((p) => (folk.get(p.id)?.away ?? Infinity) < 50))) continue;
+      const made = { ...make(b), stamp, edition }; blocks.set(key, made);
+      if (old && old.edition !== edition) { const was = new Map([...old.people, ...old.flocks].map((x) => [x.id, JSON.stringify(x)])); for (const x of [...made.people, ...made.flocks]) if (was.has(x.id) && was.get(x.id) !== JSON.stringify(x)) { folk.delete(x.id); flocks.delete(x.id); } }
       if (old) { const stay = new Set([...made.people, ...made.flocks].map((x) => x.id)); drop({ people: old.people.filter((p) => !stay.has(p.id)), flocks: old.flocks.filter((f) => !stay.has(f.id)) }); } // whoever is out at both hours goes on walking
       for (const p of made.people) if (!folk.has(p.id)) folk.set(p.id, born(p, seconds, wet));
       for (const f of made.flocks) if (!flocks.has(f.id)) flocks.set(f.id, { ...f, state: 'down', at: 0, until: 0, dir: f.turn % 2 ? 1 : -1 });
@@ -212,7 +229,7 @@ export function createCrowd() {
       if (clock >= a.sayUntil) a.say = '';
       if (a.act && clock >= a.actUntil) a.act = '';
       if (!free(a) && clock >= a.until) go(a);
-      if (a.mode === 'heed' && (!w.there || d > 3.6)) go(a);
+      if (a.mode === 'heed' && (!w.there || d > 4.6)) go(a);
       // ---- the walker
       let gaze = null;
       if (seen) {
@@ -235,25 +252,24 @@ export function createCrowd() {
         // The walker's look is on them, and theirs on the walker: some wave, some say hello.
         if (free(a) && !a.greeted && p.warm < 62 && d > 1.3 && d < 6.5 && Math.abs(side) < 1.3 && Math.abs(wrap(facing(-dx, -dz) - w.pyaw)) < 0.7 && clock >= nextHello) {
           a.greeted = true; nextHello = clock + 5; act(a, 'wave', 1.7);
-          if (p.warm < 38 || p.role === 'busker') say(a, pick(a, LINES[greeting(w)]));
+          if (p.warm < 38 || p.role === 'busker') say(a, pick(a, hellos(p, w)));
         }
         // Somebody who stands in their way gets their attention, for a while.
         if (p.route && !lead && p.role !== 'jogger' && free(a) && w.still > 0.5 && d < 2.4 && Math.abs(side) < 1.7 && clock >= a.calm) {
           a.calm = clock + 30; stop(a, 'heed', 7, null);
-          if (!a.greeted) { a.greeted = true; say(a, pick(a, LINES[greeting(w)])); }
+          if (!a.greeted) { a.greeted = true; say(a, pick(a, hellos(p, w))); }
         }
         // Walked behind for a while, they turn round.
-        a.tail = p.route && speed > 0.5 && !running && d < 4.5 && Math.abs(side) > 2 && a.v > 0.3 ? a.tail + dt : Math.max(0, a.tail - dt * 2);
+        a.tail = p.route && !running && d < 4.5 && Math.abs(side) > 2 && a.v > 0.3 ? a.tail + dt : Math.max(0, a.tail - dt * 2);
         if (a.tail > 6 && free(a) && !lead && clock - a.heard > 40) { a.tail = 0; a.heard = clock; a.greeted = true; say(a, pick(a, LINES.followed)); stop(a, 'heed', 3.5, null); }
       } else a.tail = 0;
       // ---- the city
       if (starts && p.warm % 4 === 0 && a.away < 18 && free(a)) a.dread = a.wetAt;
       if (a.dread && clock >= a.dread) { a.dread = 0; say(a, pick(a, LINES.begins), 2.6); }
-      const news = w.news?.find((n) => n.id !== a.news && Math.hypot(n.x - a.x, n.z - a.z) < 45);
-      if (news && (free(a) || a.mode === 'cheer') && p.role !== 'jogger') { a.news = news.id; a.clapAt = clock + (p.turn % 15) / 10; a.cheers = news.name; if (!lead) stop(a, 'cheer', 4 + (p.turn % 15) / 10, [news.x, news.z]); }
+      const news = w.news?.find((n) => !a.knows.has(n.id) && Math.hypot(n.x - a.x, n.z - a.z) < 45);
+      if (news && (free(a) || a.mode === 'cheer') && p.role !== 'jogger') { a.knows.add(news.id); a.news = news.id; a.clapAt = clock + (p.turn % 15) / 10; a.cheers = news.name; if (!lead) stop(a, 'cheer', 4 + (p.turn % 15) / 10, [news.x, news.z]); }
       if (a.clapAt && clock >= a.clapAt) { a.clapAt = 0; act(a, 'clap', 2.4 + (p.turn % 12) / 10); if (a.away < 20 && !list.some((b) => b.cheered === a.news)) { a.cheered = a.news; say(a, fill(pick(a, LINES.finished), { name: a.cheers }), 4.5); } }
       if (p.role === 'busker' && a.away < 16 && !a.say && clock >= a.chatAt) { a.chatAt = clock + 4 + p.turn % 5; say(a, pick(a, LINES.tune), 1.6); }
-      if (p.role === 'listener' && !a.act && clock >= a.chatAt) { a.chatAt = clock + 11 + p.turn % 9; act(a, 'clap', 2.2); }
       // Two who are together talk now and then, when somebody is near enough to overhear it.
       const mate = p.mate ? folk.get(p.mate) : null;
       if (mate && !p.beside && a.away < 14 && !a.say && !mate.say && clock >= a.chatAt && a.away > 2) { a.chatAt = clock + 11 + p.turn % 10; talkOver(a, mate); }
@@ -283,6 +299,7 @@ export function createCrowd() {
       const heading = face ?? along ?? a.yaw; a.yaw = wrap(a.yaw + wrap(heading - a.yaw) * Math.min(1, dt * (a.act === 'startle' ? 14 : 7)));
       // Eyes: on the walker, on a friend, or idly about.
       if (gaze === null && lead && free(a)) gaze = Math.sin(clock * 0.4 + p.turn) > 0.2 ? wrap(facing(lead.x - a.x, lead.z - a.z) - a.yaw) : 0;
+      if (gaze === null && p.role === 'listener') gaze = Math.sin(wing * 2.1 + p.turn) * 0.32; // to the music; clapping is for finished work alone
       if (gaze === null) gaze = Math.sin(clock * 0.5 + p.turn) > 0.75 ? (p.turn % 2 ? 0.7 : -0.7) : 0;
       a.head = ease(a.head, clamp(wrap(gaze), -1.25, 1.25), dt * 6);
       a.umbrella = clamp(a.umbrella + (wet && p.umbrella && clock >= a.wetAt ? 1 : -1) * dt * 2.5, 0, 1);
@@ -317,10 +334,22 @@ export function createCrowd() {
       const a = list[i], b = list[j], dx = b.x - a.x, dz = b.z - a.z;
       if (Math.abs(dx) > 2.8 || Math.abs(dz) > 2.8 || a.p.sits || b.p.sits) continue;
       const d = Math.hypot(dx, dz);
-      // Two who walk towards each other keep to their right, as on any pavement.
-      if (d > 0.7) { if (a.v > 0.3 && b.v > 0.3 && Math.abs(wrap(a.yaw - b.yaw)) > 2.2 && Math.abs(dx * Math.cos(a.yaw) + dz * Math.sin(a.yaw)) < 0.7 && dx * Math.sin(a.yaw) - dz * Math.cos(a.yaw) > 0) for (const who of [a, b]) if (clock > who.hold) { who.tx = Math.cos(who.yaw) * 0.45; who.tz = Math.sin(who.yaw) * 0.45; who.hold = clock + 1.6; } continue; }
+      // Two who walk towards each other keep to their right, as on any pavement; whoever stands in the way is walked round.
+      if (d > 0.7) {
+        for (const [who, other, ex, ez] of [[a, b, dx, dz], [b, a, -dx, -dz]]) {
+          if (who.v < 0.3 || clock <= who.hold || who.p.beside === other.id || other.p.beside === who.id) continue;
+          const c = Math.cos(who.yaw), n = Math.sin(who.yaw), right = ex * c + ez * n, ahead = ex * n - ez * c;
+          if (ahead <= 0 || Math.abs(right) > 0.75) continue;
+          const aside = other.v < 0.3 ? (right > 0 ? -1 : 1) * (0.85 - Math.abs(right)) : Math.abs(wrap(a.yaw - b.yaw)) > 2.2 ? 0.45 : 0;
+          if (aside) { who.tx = (other.v < 0.3 ? who.ox : 0) + c * aside; who.tz = (other.v < 0.3 ? who.oz : 0) + n * aside; who.hold = clock + (other.v < 0.3 ? 2.6 / Math.max(1, who.v) : 1.6); }
+        }
+        continue;
+      }
       const nx = d > 0.02 ? dx / d : Math.cos(a.p.turn), nz = d > 0.02 ? dz / d : Math.sin(a.p.turn), k = Math.min((0.72 - d) / 2, 2.2 * dt);
-      for (const [who, s] of [[a, -1], [b, 1]]) { const ox = who.ox + nx * k * s, oz = who.oz + nz * k * s; if (Math.hypot(ox, oz) < 1.9 && open(who.x - who.ox + ox, who.z - who.oz + oz)) { who.x += ox - who.ox; who.z += oz - who.oz; who.ox = who.tx = ox; who.oz = who.tz = oz; who.hold = Math.max(who.hold, clock + 0.6); } }
+      // Whoever stands keeps the place, and whoever walks goes round.
+      for (const [who, s] of [[a, -1], [b, 1]]) {
+        if (!who.p.route && (who === a ? b : a).p.route) continue;
+         const ox = who.ox + nx * k * s, oz = who.oz + nz * k * s; if (Math.hypot(ox, oz) < 1.9 && open(who.x - who.ox + ox, who.z - who.oz + oz)) { who.x += ox - who.ox; who.z += oz - who.oz; who.ox = who.tx = ox; who.oz = who.tz = oz; who.hold = Math.max(who.hold, clock + 0.6); } }
     }
   }
   // A dog keeps by its person, until somebody worth a sniff comes close.
@@ -366,14 +395,16 @@ export function createCrowd() {
     a.greeted = true;
     let text;
     if (clock - a.fright < 25) { text = pick(a, LINES.cross); a.fright = -99; }
-    else if (n === 0) text = pick(a, LINES[greeting(f)]);
+    else if (n === 0) text = pick(a, hellos(p, f));
     else if (n === 1) text = f.waiting ? pick(a, LINES.waiting) : pick(a, own);
     else if (n === 2) text = f.station ? pick(a, LINES.way) : pick(a, own);
     else if (n === 3) text = f.place ? pick(a, LINES.place) : pick(a, own);
     else if (n === 4 && p.route) { text = pick(a, LINES.bye); }
     else text = pick(a, n % 3 === 0 && !p.route ? own : LINES.brief);
     say(a, fill(text, f), 4.2); act(a, n === 4 && p.route ? 'wave' : 'talk', 1.8);
-    if (p.route && n >= 4) { const who = p.role === 'friend' ? folk.get(p.beside) ?? a : a; go(who); who.calm = clock + 40; if (n === 4) who.s = 2 * p.metres - who.s; } // off they go, the other way else { const who = p.role === 'friend' ? folk.get(p.beside) ?? a : a; if (!free(who)) go(who); stop(who, 'heed', 9, null); }
+    // After the goodbye they are off, the other way; until then whoever is spoken to stands and faces the walker.
+    if (p.route && n >= 4) { const who = p.role === 'friend' ? folk.get(p.beside) ?? a : a; go(who); who.calm = clock + 40; if (n === 4) who.s = 2 * p.metres - who.s; }
+    else { const who = p.role === 'friend' ? folk.get(p.beside) ?? a : a; if (!free(who)) go(who); stop(who, 'heed', 9, null); }
     return a.say;
   }
   // Whoever is near enough to say hello to and stands still, or jogs past: the nearest, or null.

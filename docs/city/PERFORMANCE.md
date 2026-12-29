@@ -32,7 +32,7 @@ this page is a promise about another machine.
 - **Three things move every frame:** people, traffic and rain or snow. Each is a small batch of its
   own. The lightest preset draws the agents and leaves out passers-by, traffic and weather.
   Since M21 there are about three passers-by to a block instead of one, and they are worked out
-  each frame: a tenth of a millisecond for the 27 around the plaza (Node 24, this container).
+  each frame: a tenth of a millisecond for the 25 or so around the plaza (Node 24, this container).
 - **A 2D map** needs no WebGL at all and can be chosen on any device. `ACCEPT_CITY_2D=1 npm run
   accept:city` rehearses it in the real window with 3D switched off.
 - **A session set to low effects** in Comfort and display starts in the lightest 3D preset.
@@ -74,13 +74,15 @@ fresh start of the app for each. "Off" is the switch in City controls.
 
 | Street life | Reactions | Frames a second | 95 of 100 frames within | People drawn |
 |---|---|---|---|---|
-| Usual | on | 37.8 and 35.7 | 32.3 and 39.6 ms | 27 |
-| Usual | off | 39.7 and 39.0 | 30.2 and 33.5 ms | the walkers of before |
-| Busy | on | 33.3 | 39.7 ms | 74 |
-| Busy | off | 37.2 | 33.3 ms | the walkers of before |
+| Usual | on | 44.1 and 41.1 | 27.8 and 30.0 ms | 25 |
+| Usual | off | 46.9 and 41.5 | 26.2 and 30.9 ms | the walkers of before |
+| Busy | on | 41.1 | 29.8 ms | 72 |
+| Busy | off | 40.7 | 31.4 ms | the walkers of before |
 
-So they cost this machine, whose processor also does the drawing, 5 to 11 frames in a hundred. Not
-measured: a graphics card, and a Raspberry Pi, where the owner read 60 frames a second before M21.
+So they cost this machine, whose processor also does the drawing, up to 6 frames in a hundred, about
+as much as two runs of the same thing differ. (An earlier run of the same day, before the review's
+fixes and with other work on the machine, gave 5 to 11.) Not measured: a graphics card, and a
+Raspberry Pi, where the owner read 60 frames a second before M21.
 
 ### With the Cinematic look (M20)
 

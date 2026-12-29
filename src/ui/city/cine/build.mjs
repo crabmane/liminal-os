@@ -168,18 +168,19 @@ function face(out, x, y, z, yaw, look, s) {
   if (h === 'hard_hat') { put(out, FINE.round, x, y + 0.17 * s, z, 0.265 * s, 0.22 * s, 0.30 * s, c, m, -yaw); put(out, FINE.cyl, x, y + 0.235 * s, z, 0.30 * s, 0.018 * s, 0.35 * s, c, m, -yaw); }
   if (h === 'brim') { put(out, FINE.cyl, x, y + 0.235 * s, z, 0.40 * s, 0.014 * s, 0.42 * s, c, m, -yaw); put(out, FINE.cyl, x, y + 0.24 * s, z, 0.23 * s, 0.12 * s, 0.25 * s, c, m, -yaw); }
 }
-function limbs(out, x, y, z, yaw, look, s, [hip, knee, hip2, knee2, arm, elbow, arm2, elbow2], drop = 0, head = 0) {
+function limbs(out, x, y, z, yaw, look, s, [hip, knee, hip2, knee2, arm, elbow, arm2, elbow2, inward = 0], drop = 0, head = 0) {
   const c = Math.cos(yaw), n = Math.sin(yaw), at = (ox) => [x + ox * c, z + ox * n], L = 0.86 * s, A = 0.60 * s;
   for (const [side, a, k] of [[-1, hip, knee], [1, hip2, knee2]]) { const [px, pz] = at(side * 0.095 * s); put(out, FINE.leg, px, y - drop, pz, 0.20 * s, L, 0.225 * s, look.bottom, MAT.cloth, -yaw, LIMB, a, k); }
-  for (const [side, a, k] of [[-1, arm, elbow], [1, arm2, elbow2]]) { const [px, pz] = at(side * 0.218 * s), top = y - drop + 1.405 * s - A; put(out, FINE.arm, px, top, pz, 0.128 * s, A, 0.138 * s, look.top, MAT.cloth, -yaw, LIMB, a, k); put(out, FINE.hand, px, top, pz, 0.128 * s, A, 0.138 * s, look.skin, MAT.skin, -yaw, LIMB, a, k); }
+  for (const [side, a, k] of [[-1, arm, elbow], [1, arm2, elbow2]]) { const [px, pz] = at(side * 0.218 * s), top = y - drop + 1.405 * s - A, turn = side * inward - yaw; put(out, FINE.arm, px, top, pz, 0.128 * s, A, 0.138 * s, look.top, MAT.cloth, turn, LIMB, a, k); put(out, FINE.hand, px, top, pz, 0.128 * s, A, 0.138 * s, look.skin, MAT.skin, turn, LIMB, a, k); }
   put(out, FINE.torso, x, y - drop + 0.80 * s, z, 0.485 * s, 0.655 * s, 0.275 * s, look.top, MAT.cloth, -yaw); face(out, x, y - drop + 1.445 * s, z, yaw + head, look, s);
 }
 // The arms of somebody who does something with them, as the angles of shoulder and elbow, left and
-// right: the same acts as figure()'s (figure.mjs), t seconds after they began.
+// right, and how far both turn inward: the same acts as figure()'s (figure.mjs), t seconds after they
+// began. The hands end where folk.mjs puts what they hold: the stick of an umbrella, a guitar's neck and strings.
 function busy(kind, t) {
   const b = Math.sin(t * 11);
-  return kind === 'wave' ? [0.05, 0.15, 2.62 + 0.08 * b, 0.38 + 0.34 * b] : kind === 'clap' ? [1.02, 0.72 + 0.16 * b, 1.02, 0.72 + 0.16 * b] : kind === 'talk' ? [0.05, 0.2, 0.52 + 0.16 * Math.sin(t * 5), 1.05]
-    : kind === 'startle' ? [2.1, 0.7, 2.1, 0.7] : kind === 'play' ? [0.72, 1.3, 0.42, 1.42 + 0.14 * b] : [0.05, 0.15, 0.95, 1.25];
+  return kind === 'wave' ? [0.05, 0.15, 2.62 + 0.08 * b, 0.38 + 0.34 * b] : kind === 'clap' ? [0.95, 0.75, 0.95, 0.75, 0.33 + 0.12 * b] : kind === 'talk' ? [0.05, 0.2, 0.52 + 0.16 * Math.sin(t * 5), 1.05]
+    : kind === 'startle' ? [2.1, 0.7, 2.1, 0.7] : kind === 'play' ? [0.15, 1.2, 0.1, 1.15 + 0.14 * b] : [0.05, 0.15, 0.35, 1.75];
 }
 export function fineFigure(out, x, y, z, yaw, look, stride = 0, s = 1, act = null) {
   const w = Math.sin(stride), v = Math.sin(stride + Math.PI), bend = (a, p) => -(0.10 + 0.75 * Math.max(0, Math.sin(p + 1.2))) * a, go = stride ? 1 : 0;

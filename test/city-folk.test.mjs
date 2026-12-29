@@ -8,6 +8,10 @@ import * as city from '../src/core/city/index.mjs';
 import { cityView } from '../src/ui/city/view.mjs';
 import { STRIDE } from '../src/ui/city/gl.mjs';
 import { createAmbience } from '../src/ui/city/ambience.mjs';
+import { figure } from '../src/ui/city/figure.mjs';
+import { fineFigure, lists } from '../src/ui/city/cine/build.mjs';
+import { FINE } from '../src/ui/city/cine/meshes.mjs';
+import { dog } from '../src/ui/city/folk.mjs';
 
 const SEED = city.DEFAULT_SEED, kept = new Map();
 const block = (cx, cz) => { const k = cx + ',' + cz; if (!kept.has(k)) kept.set(k, city.blockOf(SEED, cx, cz, null)); return kept.get(k); };
@@ -20,6 +24,8 @@ function street({ at = [36, 52], hours = 12, fall = 'dry', density = 1, make = n
   const go = (seconds, v = [0, 0], each = null) => { for (let i = 0; i < Math.round(seconds * 30); i++) { const dt = 1 / 30; w.vx = v[0]; w.vz = v[1]; w.px += v[0] * dt; w.pz += v[1] * dt; if (v[0] || v[1]) { w.pyaw = Math.atan2(v[0], -v[1]); w.still = 0; } else w.still += dt; crowd.step(dt, w); each?.(); } };
   return { crowd, w, go, all: () => [...crowd.people.values()] };
 }
+// How far somebody's body is turned from the walker, in radians.
+const faces = (a, w) => { const d = Math.atan2(w.px - a.x, -(w.pz - a.z)) - a.yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))); };
 // One person alone on a straight way over open ground, walking north towards a walker who stands south of nothing.
 const alone = (more = {}) => { let made = false; return { at: [100, 230], make: () => { if (made) return { people: [], flocks: [] }; made = true; return { people: [{ id: 'one', role: 'stroller', scenery: true, look: {}, warm: 50, umbrella: true, torch: false, turn: 7, height: 1, pace: 1.2, phase: 0, route: [[100, 200], [100, 260]], metres: 60, ...more }], flocks: [] }; } }; };
 const lone = (more) => { const s = street({ ...alone(more), at: [100, 230] }); s.w.solid = () => false; s.w.paved = () => true; s.one = s.crowd.people.get('one'); return s; };
@@ -92,8 +98,9 @@ test('they take notice: a look, a hello once, a stop for whoever stands in the w
   assert.equal(t.one.mode, 'go'); assert.ok(least > 0.55, least.toFixed(2)); assert.ok(t.one.z > t.w.pz + 1, 'they went round');
   // Followed for a while, they turn round.
   const f = lone({ warm: 90 }); f.w.px = 100; f.w.pz = f.one.z - 3;
-  let asked = ''; f.go(9, [0, 1.2], () => { if (city.LINES.followed.includes(f.one.say)) asked = f.one.say; });
-  assert.ok(asked, 'whoever follows is asked about it');
+  // The walker knows one pace, so following is a few steps, a wait, a few steps.
+  let asked = ''; for (let i = 0; i < 40 && !asked; i++) f.go(0.25, [0, f.one.z - f.w.pz > 2.4 ? 4.5 : 0], () => { if (city.LINES.followed.includes(f.one.say)) asked = f.one.say; });
+  assert.ok(asked, 'whoever follows is asked about it'); f.go(1); assert.ok(faces(f.one, f.w) < 0.3, 'to their face');
   // A walker who is not on the street is not noticed.
   const n = lone({ warm: 20 }); n.w.there = false; n.w.px = 100; n.w.pz = n.one.z + 3; n.go(5);
   assert.equal(n.one.told, 0); assert.equal(n.one.mode, 'go');
@@ -128,12 +135,16 @@ test('rain opens umbrellas and hurries the rest; work that was finished is clapp
   const out = s.all(); assert.ok(out.every((a) => a.umbrella === (a.p.umbrella ? 1 : 0)));
   assert.ok(out.some((a) => a.p.umbrella) && out.some((a) => !a.p.umbrella));
   s.w.fall = 'dry'; s.go(7); assert.ok(s.all().every((a) => a.umbrella === 0));
-  const claps = () => s.all().filter((a) => a.act === 'clap' && a.p.role !== 'listener');
+  const claps = () => s.all().filter((a) => a.act === 'clap');
   let before = 0; s.go(20, [0, 0], () => { before += claps().length; }); assert.equal(before, 0, 'no news, no clapping');
   s.w.news = [{ id: 't1', x: 30, z: 40, name: 'City Hall' }];
   const clapped = new Set(), told = new Set(); s.go(20, [0, 0], () => { for (const a of claps()) clapped.add(a.id); for (const a of s.all()) if (/City Hall/.test(a.say)) told.add(a.id); });
   assert.ok(clapped.size >= 3, String(clapped.size)); assert.equal(told.size, 1, 'one of them says what was finished');
   let after = 0; s.go(20, [0, 0], () => { after += claps().length; }); assert.equal(after, 0, 'one piece of news is clapped for once');
+  // Two tasks that end together: people clap at once and do not turn from one door to the other and back.
+  s.w.news = [{ id: 't2', x: 30, z: 40, name: 'City Hall' }, { id: 't3', x: 14, z: 60, name: 'Relay Tower' }];
+  const early = new Set(), turnsOf = new Map(); s.go(3, [0, 0], () => { for (const a of claps()) early.add(a.id); for (const a of s.all()) { const t = turnsOf.get(a.id) ?? { news: null, n: 0 }; if (a.news !== t.news) { t.news = a.news; t.n++; } turnsOf.set(a.id, t); } });
+  assert.ok(early.size >= 3, 'they clap within three seconds: ' + early.size); assert.ok(Math.max(...[...turnsOf.values()].map((t) => t.n)) <= 3);
 });
 
 test('what they answer depends on the hour, the weather and how often they were asked; every line is written and whole', () => {
@@ -147,8 +158,43 @@ test('what they answer depends on the hour, the weather and how often they were 
   const w = one(); w.talk('one', facts); assert.match(w.talk('one', { ...facts, waiting: 'Relay Tower' }), /Relay Tower/);
   for (const t of all) assert.equal(/[{}]|undefined|null/.test(t), false, t);
   assert.equal(c.talk('nobody', facts), null);
+  // Whoever is spoken to stops, turns and stays for the conversation: a jogger, a neighbour with their back to the walker, a stroller all the way to the goodbye.
+  const j = lone({ role: 'jogger', pace: 2.8 }); j.go(1); j.w.px = 101.5; j.w.pz = j.one.z + 0.5; assert.equal(j.crowd.near(j.w.px, j.w.pz).who, j.one); j.crowd.talk('one', facts); j.go(1.5);
+  assert.equal(j.one.mode, 'heed'); assert.ok(j.one.v < 0.05 && faces(j.one, j.w) < 0.2, 'the jogger did stop');
+  const back = lone({ role: 'chatter', route: null, at: [100, 230], yaw: 0 }); back.w.pz = 231.5; back.go(0.5); assert.ok(faces(back.one, back.w) > 3); back.crowd.talk('one', facts); back.go(1.5); assert.ok(faces(back.one, back.w) < 0.2);
+  const long = lone({ warm: 90 }); long.w.px = 100; long.w.pz = long.one.z + 5; long.go(3); const all5 = []; for (let i = 0; i < 5; i++) { const n = long.crowd.near(long.w.px, long.w.pz, 2.6); assert.ok(n, 'still there for line ' + (i + 1)); all5.push(long.crowd.talk('one', facts)); long.go(2.5); }
+  assert.ok(city.LINES.bye.includes(all5[4])); assert.equal(long.one.mode, 'go');
+  // An umbrella is spoken of by who has one; the dark is spoken of while it is dark.
+  const says = (more, f) => { const out = new Set(); for (let turn = 0; turn < 60; turn++) out.add(lone({ ...more, turn }).crowd.talk('one', f)); return out; };
+  assert.ok([...says({ umbrella: false }, { ...facts, fall: 'rain' })].every((l) => !city.LINES.umbrella.includes(l)) && [...says({ umbrella: true }, { ...facts, fall: 'rain' })].some((l) => city.LINES.umbrella.includes(l)));
+  assert.ok([...says({}, { ...facts, hours: 11.5 })].every((l) => city.LINES.morning.includes(l))); assert.ok([...says({}, { ...facts, hours: 6 })].every((l) => city.LINES.early.includes(l)));
   for (const [k, list] of Object.entries(city.LINES)) for (const l of list) { assert.ok(l.length <= 90, l); assert.equal(/\u2014|\bAI\b|I am real/.test(l), false, l); for (const m of l.match(/\{\w+\}/g) ?? []) assert.ok(['{station}', '{way}', '{waiting}', '{place}', '{name}'].includes(m), k + ': ' + l); }
   assert.equal(city.wayWords(3, -9), 'right here, just north'); assert.equal(city.wayWords(-64, 0), 'a block west'); assert.equal(city.wayWords(128, 128), '3 blocks south-east');
+});
+
+test('whoever stands is in nobody\'s way: neighbours, listeners and buskers are not pushed about by those who walk', () => {
+  let standing = 0;
+  for (const [cx, cz] of [[0, 0], [5, 0], [4, -4], [-1, 1], [-3, 2], [2, 3]]) for (const density of [1, 2]) {
+    const s = street({ at: [cx * 64 + 36, cz * 64 + 52], density }); s.w.there = false;
+    const homes = s.all().filter((a) => !a.p.route && !a.p.sits); standing += homes.length;
+    s.go(60, [0, 0]); for (const a of homes) assert.ok(Math.hypot(a.x - a.p.at[0], a.z - a.p.at[1]) < 0.25, `${a.id} was pushed ${Math.hypot(a.x - a.p.at[0], a.z - a.p.at[1]).toFixed(2)} m`);
+  }
+  assert.ok(standing > 30, String(standing));
+  // Where they stand is off every way walked here at the liveliest, and even somebody put in the middle of one keeps the place while the walker of that way goes round.
+  const near = (way, x, z) => Math.min(...way.slice(1).map((p, i) => { const [ax, az] = way[i], dx = p[0] - ax, dz = p[1] - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(ax + dx * k - x, az + dz * k - z); }));
+  for (let cx = -4; cx <= 5; cx++) for (let cz = -4; cz <= 3; cz++) { const m = city.folkOf(SEED, block(cx, cz), { hours: 17, density: 2 }); for (const a of m.people) if (!a.route && !a.sits) for (const b of m.people) if (b.route && b.role !== 'friend') assert.ok(near(b.route, a.at[0], a.at[1]) > 0.85, `${a.id} stands in the way of ${b.id}`); }
+  let made = false; const t = street({ at: [100, 300], make: () => { if (made) return { people: [], flocks: [] }; made = true; const one = { scenery: true, look: {}, warm: 90, umbrella: false, torch: false, turn: 7, height: 1, pace: 1.2, phase: 0 }; return { people: [{ ...one, id: 'goes', role: 'stroller', route: [[100, 200], [100, 260]], metres: 60 }, { ...one, id: 'stands', role: 'chatter', at: [100, 210], yaw: 0 }], flocks: [] }; } });
+  t.w.solid = () => false; t.w.paved = () => true; let least = Infinity; t.go(14, [0, 0], () => { const [g, h] = ['goes', 'stands'].map((id) => t.crowd.people.get(id)); least = Math.min(least, Math.hypot(g.x - h.x, g.z - h.z)); assert.ok(Math.hypot(h.x - 100, h.z - 210) < 0.01); });
+  assert.ok(least > 0.6, least.toFixed(2)); assert.ok(t.crowd.people.get('goes').z > 212);
+});
+
+test('a change to the saved city leaves whoever it does not touch where they are', () => {
+  const s = street(), visit = (edition, make = (b) => city.folkOf(SEED, b, { hours: 12 })) => s.crowd.visit(around(0, 0), make, 5000, false, 'x', edition);
+  visit(1); s.go(20); const before = new Map(s.all().map((a) => [a.id, a])); visit(2);
+  assert.equal(s.crowd.people.size, before.size); for (const [id, a] of before) assert.equal(s.crowd.people.get(id), a, id);
+  // A bench that is gone takes whoever sat on it; the rest stay.
+  const seat = s.all().find((a) => a.p.sits).id; visit(3, (b) => { const m = city.folkOf(SEED, b, { hours: 12 }); return { ...m, people: m.people.filter((p) => p.id !== seat) }; });
+  assert.equal(s.crowd.people.has(seat), false); assert.equal(s.crowd.people.size, before.size - 1);
 });
 
 test('the streets change over with the part of the day, but nobody vanishes in front of the walker', () => {
@@ -191,6 +237,12 @@ test('traffic brakes for whoever is in the road, queues behind, honks after a wa
   }
   assert.ok(least > 0.5 && least < 3, 'stops short of the walker: ' + least.toFixed(2)); assert.ok(close > 1, 'no vehicle runs into the one ahead: ' + close.toFixed(2)); assert.ok(horns >= 2, 'a driver who waits honks');
   assert.ok(brakes.size >= 1);
+  // Someone stands just past a crossing for a minute: the car for them waits before it, and the other street's traffic does not run into its side.
+  { const b = city.createBrakes(), long = (v) => city.part(v.part).size[2] / 2; let on = 0, waits = 0;
+    for (let i = 0; i < 90 * 10; i++) { const list = city.traffic(SEED, 4, 100, 150, 720 + i / 10, undefined, undefined, 2, b); b.step(0.1, list, [[2.2, 77]]); for (const v of list) if (v.lane === '0_0_0') { if (v.z + long(v) > 64.2 && v.z - long(v) < 71.8) on++; if (b.of(v.id) > 20 && v.z + long(v) > 55 && v.z + long(v) < 64.2) waits++; } }
+    assert.equal(on, 0, 'nobody stands on the crossing'); assert.ok(waits > 100, 'somebody waits before it: ' + waits); }
+  // At one frame a second a car still stops short.
+  { const b = city.createBrakes(); let tt = 50, over = 0; for (let i = 0; i < 60; i++) { tt += 1; const list = city.traffic(SEED, 4, 100, 150, tt, undefined, undefined, 2, b); if (i > 4) over += list.some((v) => v.rot % 2 === 0 && Math.abs(v.x - 2.6) < 1.3 && Math.abs(v.z - 110) < city.part(v.part).size[2] / 2) ? 1 : 0; b.step(1, list, [[2.6, 110]]); } assert.equal(over, 0); }
   // The road is free again: in time every vehicle is where the clock has it.
   for (let i = 0; i < 30 * 240 && brakes.size; i++) step([]);
   // A vehicle that was held back and is out of view loses its delay little by little, not at once.
@@ -203,12 +255,13 @@ function open3d(state = { agents: [], tasks: [] }, change = {}) {
   const { document } = parseHTML('<!doctype html><html><body><section id="city-layer" hidden></section></body></html>');
   const said = [], asked = [], crowd = [], layer = document.getElementById('city-layer'), box = { state };
   const saved = { format: city.FORMAT, seed: SEED, edits: city.emptyEdits(), revision: 1, canUndo: false, pluginTypes: [], counts: { placed: 0, changed: 0, removed: 0 } };
-  let prefs = city.normalizePrefs({ traffic: false, clock: 'noon', weather: 'clear', ...change });
+  let prefs = city.normalizePrefs({ preset: 'ps2', traffic: false, clock: 'noon', weather: 'clear', ...change });
   const call = async (name, arg) => { asked.push(name); if (name === 'cityPrefsGet') return prefs; if (name === 'cityPrefsSet') { prefs = city.mergePrefs(prefs, arg); return prefs; } if (name === 'harnessState') return box.state; if (name === 'serverRoom') return null; return saved; };
-  const renderer = () => ({ stats: { instances: 0, width: 1, height: 1 }, upload: (mesh, data, n, l) => { if (l === 1) crowd.push({ mesh, n, data: Array.from(data.subarray(0, n * STRIDE)) }); }, draw: () => true });
+  let fineOn = false; const plainCones = { n: 0 };
+  const renderer = () => ({ name: 'A card', fine: (on) => { fineOn = on; return on; }, stats: { instances: 0, width: 1, height: 1 }, upload: (mesh, data, n, l) => { if (l !== 1) return; if (!fineOn && mesh === 3) plainCones.n = n; crowd.push({ mesh, n, data: Array.from(data.subarray(0, n * STRIDE)) }); }, draw: () => true });
   const view = cityView({ layer, renderer, call, say: (m) => said.push(m), hasPanel: () => true, open: () => {}, finder: () => {}, room: () => {} });
   let t = 0; const run = (ms) => { for (const end = t + ms; t < end;) { t += 50; view.frame(t); } };
-  return { document, layer, view, said, asked, crowd, run, box, start: async () => { await view.open(); run(100); await view.readLive(); run(100); } };
+  return { document, layer, view, said, asked, crowd, run, box, saved, plainCones, start: async () => { await view.open(); run(100); await view.readLive(); run(100); } };
 }
 const shown = (ui, cls) => [...ui.layer.querySelectorAll(cls)].filter((n) => !n.hidden).map((n) => n.textContent);
 
@@ -255,8 +308,11 @@ test('in the window: an agent that is waiting turns and waves, one at work does 
   const p = ui.view.people()[0]; assert.equal(p.pose, 'waiting');
   ui.view.goToPerson('w'); ui.run(200);
   const { x, z } = p.place, free = [[6, 0], [-6, 0], [0, 6], [0, -6], [4, 4], [-4, 4], [4, -4]].find(([a, b]) => ui.view.stand(x + a, z + b)); assert.ok(free);
-  const boxes = () => ui.crowd.filter((u) => u.mesh === 0).at(-1); let waved = 0, stood = 0;
-  for (let i = 0; i < 110; i++) { ui.run(50); boxes().n > 8 ? waved++ : stood++; }
+  const boxes = () => ui.crowd.filter((u) => u.mesh === 0).at(-1); let waved = 0, stood = 0; const sizes = new Set();
+  // A raised arm is a narrow box as tall as an arm whose foot is at the shoulder.
+  const raised = (u) => { for (let i = 0; i < u.n; i++) { const b = u.data.slice(i * STRIDE, i * STRIDE + 6); if (b[1] > 1.4 && b[4] > 0.5 && b[3] < 0.2) return true; } return false; };
+  for (let i = 0; i < 110; i++) { ui.run(50); raised(boxes()) ? waved++ : stood++; sizes.add(boxes().n); }
+  assert.equal(sizes.size, 1, 'the face does not come and go with the wave');
   assert.ok(waved > 20 && stood > 40, `now and then a wave: ${waved} of ${waved + stood}`);
   const turned = boxes().data[9]; assert.ok(Math.abs(Math.atan2(Math.sin(-turned - Math.atan2(ui.view.where().x - x, -(ui.view.where().z - z))), Math.cos(-turned - Math.atan2(ui.view.where().x - x, -(ui.view.where().z - z))))) < 0.1, 'it faces the owner');
   ui.document.documentElement.dataset.motion = 'reduce'; ui.run(100); assert.equal(boxes().data[9], Math.fround(-p.place.yaw), 'stands as recorded');
@@ -270,4 +326,60 @@ test('a horn and a flutter are made on this computer, and only while the ambient
   a.update({ on: true, volume: 40, where: 'street' }); const n = made.length;
   assert.equal(a.cue('horn'), true); assert.equal(a.cue('wings'), true); assert.ok(made.length > n); assert.equal(a.cue('shout'), false);
   a.update({ on: false }); assert.equal(a.cue('horn'), false);
+});
+
+test('in the window: work that ended while nobody was in the street, or while the city was closed, is no news', async () => {
+  const agents = [{ id: 'a1', name: 'Mara', profession: 'Engineer', state: 'working' }], task = (status) => ({ agents, tasks: [{ id: 't9', agentId: 'a1', title: 'Build', status }] });
+  const cheering = (ui) => [...ui.view.folk().people.values()].filter((a) => a.mode === 'cheer' || a.act === 'clap').length, door = (ui) => city.directory(SEED, null).find((b) => b.id === ui.view.people()[0].workId);
+  // Indoors: the task ends, a minute passes, the walker comes out.
+  const ui = open3d(task('running')); await ui.start(); const at = door(ui); ui.view.goTo(at); ui.run(500);
+  assert.equal(ui.view.enter(at), true); ui.run(500); ui.box.state = task('done'); await ui.view.readLive(); ui.run(60000); ui.view.leave(true); ui.run(1500);
+  assert.equal(cheering(ui), 0);
+  // The same way in and out with the news still fresh does make them clap: the street is not empty.
+  ui.box.state = task('running'); await ui.view.readLive(); ui.view.enter(at); ui.run(500); ui.box.state = task('done'); await ui.view.readLive(); ui.run(500); ui.view.leave(true); ui.run(1500);
+  assert.ok(cheering(ui) > 0);
+  // Closed: the task ends, the city is opened again.
+  const again = open3d(task('running')); await again.start(); again.view.goTo(door(again)); again.run(500); again.view.close(); again.box.state = task('done'); await again.view.open(); again.run(300); await again.view.readLive(); again.run(1500);
+  assert.equal(cheering(again), 0);
+});
+
+test('in the window: cars brake with the passers-by hidden too, and a change to the city neither frees them nor moves anybody', async () => {
+  const ui = open3d({ agents: [], tasks: [] }, { traffic: true, passersBy: false, streetLife: 'busy' }); await ui.start();
+  assert.equal(ui.view.stand(5.8, 52), true); for (let i = 0; i < 80 && ui.layer.dataset.braking === '0'; i++) ui.run(500);
+  assert.notEqual(ui.layer.dataset.braking, '0'); ui.run(3000);
+  await ui.view.setPrefs({ passersBy: true }); ui.view.stand(5.8, 52); for (let i = 0; i < 80 && ui.layer.dataset.braking === '0'; i++) ui.run(500); ui.run(2000);
+  const held = ui.view.brakes().size, where = new Map([...ui.view.folk().people.values()].map((a) => [a.id, [a.x, a.z]])); assert.ok(held > 0 && where.size > 10);
+  ui.saved.revision++; await ui.view.refresh(); ui.run(50);
+  assert.equal(ui.view.brakes().size, held); for (const a of ui.view.folk().people.values()) { const [x, z] = where.get(a.id) ?? [a.x, a.z]; assert.ok(Math.hypot(a.x - x, a.z - z) < 0.4, a.id + ' jumped'); }
+  await ui.view.setPrefs({ reactions: false }); ui.run(100); assert.equal(ui.layer.dataset.braking, '0');
+});
+
+test('in the window: words are shown with the names switched off, and never for somebody who is out of the picture', async () => {
+  const ui = open3d({ agents: [], tasks: [] }, { labels: false }); await ui.start();
+  const busker = [...ui.view.folk().people.values()].find((a) => a.p.role === 'busker'), spot = [[0, 1.5], [1.5, 0], [-1.5, 0], [0, -1.5]].find(([x, z]) => ui.view.stand(busker.x + x, busker.z + z)); assert.ok(spot);
+  const speech = () => shown(ui, '.city-speech'), hear = () => { let n = 0; for (let i = 0; i < 40; i++) { ui.run(250); n += speech().length; } return n; };
+  ui.view.setMode('top'); ui.run(300); assert.ok(hear() > 0, 'seen from above, in the picture'); assert.equal(shown(ui, '.city-label').length, 0, 'and no names'); assert.equal(ui.layer.querySelector('.city-labels').hidden, false);
+  ui.view.setMode('free'); ui.run(300); // the free camera hangs high over the walker's back: whoever is beside the walker is below the picture or in it, never pinned to its middle
+  for (let i = 0; i < 20; i++) { ui.run(250); for (const n of ui.layer.querySelectorAll('.city-speech')) if (!n.hidden) assert.doesNotMatch(n.style.transform ?? '', /, 64px\)/); }
+});
+
+test('in the window: an umbrella does not hang in the air after the look has changed and the rain has gone', async () => {
+  const ui = open3d({ agents: [], tasks: [] }, { weather: 'rain' }); await ui.start(); ui.run(3000); assert.ok(ui.plainCones.n > 0);
+  await ui.view.setPrefs({ preset: 'cine' }); ui.run(500); assert.equal(ui.layer.dataset.look, 'fine');
+  await ui.view.setPrefs({ weather: 'clear' }); ui.run(9000); await ui.view.setPrefs({ preset: 'ps2' }); ui.run(1500);
+  assert.equal(ui.layer.dataset.umbrellas, '0'); assert.equal(ui.plainCones.n, 0);
+});
+
+test('what somebody does with their body is where a body has it: hands that meet, a cap the right way round, a dog on its haunches', () => {
+  const look = { skin: [1, 0, 0], top: [0, 1, 0], bottom: [0, 0, 1], hair: [0, 0, 0], hat: 'cap', hatColor: [1, 1, 0] };
+  // The peak of a cap is over the eyes, in the plain looks as in the fine one: ahead of somebody who looks north is -z.
+  const out = []; figure(out, 0, 0, 0, 0, look, 0, 1, { head: 0, kind: '', t: 0 }); const boxes = []; for (let i = 0; i < out.length; i += STRIDE) boxes.push(out.slice(i, i + STRIDE));
+  const peak = boxes.find((b) => b[4] < 0.04 && b[6] === 1 && b[7] === 1), eye = boxes.find((b) => b[3] < 0.06); assert.ok(peak[2] < -0.1 && eye[2] < -0.1);
+  // Clapping hands turn towards each other, by the same measure, and more at the clap than between two.
+  const turns = (t) => { const o = lists(); fineFigure(o, 0, 0, 0, 0.5, look, 0, 1, { head: 0, kind: 'clap', t }); return [o[FINE.arm][9], o[FINE.arm][9 + STRIDE]].map((v) => v + 0.5); };
+  for (const t of [0, 0.07, 0.14, 0.3]) { const [left, right] = turns(t); assert.ok(Math.abs(left + right) < 1e-9 && right > 0.15 && right < 0.5, `${left} ${right}`); }
+  assert.ok(Math.max(...[0.1, 0.14, 0.2].map((t) => turns(t)[1])) - Math.min(...[0.4, 0.43, 0.46].map((t) => turns(t)[1])) > 0.1);
+  // Every part of a sitting dog stands on the ground or on another part of it.
+  const parts = []; dog((_, mesh, x, y, z, yaw, ox, oy, oz, sx, sy, sz) => parts.push([oy, oy + sy, oz - sz / 2, oz + sz / 2]), null, { x: 0, z: 0, yaw: 0, stride: 0, sits: true, glad: false }, [0, 0, 0], 0);
+  const back = parts.filter((p) => p[2] < -0.05 && p[0] <= 0.001); assert.ok(back.length >= 2, 'its hind part is on the ground');
 });

@@ -10,7 +10,7 @@ const part = (list, x, y, z, yaw, ox, oy, oz, sx, sy, sz, c, kind = KIND.plain) 
 const HARD = [0.95, 0.76, 0.1];
 function hat(list, x, y, z, yaw, look, top, s) {
   const c = look.hat === 'hard_hat' ? HARD : look.hatColor ?? look.top;
-  if (look.hat === 'cap') { part(list, x, y, z, yaw, 0, top, 0, 0.34 * s, 0.1 * s, 0.34 * s, c); part(list, x, y, z, yaw, 0, top, -0.22 * s, 0.3 * s, 0.03 * s, 0.14 * s, c); }
+  if (look.hat === 'cap') { part(list, x, y, z, yaw, 0, top, 0, 0.34 * s, 0.1 * s, 0.34 * s, c); part(list, x, y, z, yaw, 0, top, 0.22 * s, 0.3 * s, 0.03 * s, 0.14 * s, c); }
   else if (look.hat === 'beanie') part(list, x, y, z, yaw, 0, top, 0, 0.35 * s, 0.17 * s, 0.35 * s, c);
   else if (look.hat === 'hard_hat') { part(list, x, y, z, yaw, 0, top, 0, 0.36 * s, 0.14 * s, 0.36 * s, c); part(list, x, y, z, yaw, 0, top, 0, 0.44 * s, 0.03 * s, 0.44 * s, c); }
   else if (look.hat === 'brim') { part(list, x, y, z, yaw, 0, top, 0, 0.54 * s, 0.03 * s, 0.54 * s, c); part(list, x, y, z, yaw, 0, top + 0.03 * s, 0, 0.3 * s, 0.13 * s, 0.3 * s, c); }
