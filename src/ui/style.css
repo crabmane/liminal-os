@@ -650,6 +650,69 @@ body:not([data-map="colony"]) #colony-overview{display:none}
 .academy label{display:grid;gap:.2rem;margin:.35rem 0}
 .academy textarea,.academy input,.academy select{max-width:100%}
 
+/* Knowledge Library (Enterprise District) */
+.library details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.library label{display:grid;gap:.2rem;margin:.35rem 0}
+.library textarea,.library input,.library select{max-width:100%}
+.library pre.library-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.library ol.library-uses{padding-left:1.2rem}
+.library ol.library-uses li{overflow-wrap:anywhere;margin:.2rem 0}
+.library p,.library strong{overflow-wrap:anywhere}
+
+/* Sales Floor (Enterprise District) */
+.crm details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.crm label{display:grid;gap:.2rem;margin:.35rem 0}
+.crm textarea,.crm input[type=text],.crm select{max-width:100%}
+.crm input[type=checkbox]{justify-self:start}
+.crm pre.crm-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.crm ol.crm-history{padding-left:1.2rem}
+.crm ol.crm-history li{overflow-wrap:anywhere;margin:.35rem 0}
+.crm p,.crm strong,.crm span{overflow-wrap:anywhere}
+
+/* Campaign Desk (Enterprise District) */
+.campaigns details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.campaigns label{display:grid;gap:.2rem;margin:.35rem 0}
+.campaigns textarea,.campaigns input[type=text],.campaigns select{max-width:100%}
+.campaigns pre.campaigns-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem;margin:.3rem 0}
+.campaigns pre.campaigns-proposal{border-style:dashed}
+.campaigns p,.campaigns strong,.campaigns span{overflow-wrap:anywhere}
+
+/* Ledger (Enterprise District) */
+.ledger details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.ledger label{display:grid;gap:.2rem;margin:.35rem 0}
+.ledger input[type=text],.ledger select{max-width:100%}
+.ledger table.ledger-sums{border-collapse:collapse;margin:.4rem 0;max-width:100%}
+.ledger table.ledger-sums th,.ledger table.ledger-sums td{border:1px solid #475b80;padding:.2rem .45rem;text-align:left;overflow-wrap:anywhere}
+.ledger p,.ledger strong,.ledger span{overflow-wrap:anywhere}
+
+/* Model Lab (Enterprise District) */
+.models details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.models label{display:grid;gap:.2rem;margin:.35rem 0}
+.models input[type=text],.models select{max-width:100%}
+.models input[type=checkbox]{justify-self:start}
+.models p,.models strong,.models li,.models span{overflow-wrap:anywhere}
+.models ol{padding-left:1.4rem}
+.models li[data-where=cloud]>span,.models li[data-where=worker]>span{color:#ffd28a}
+
+/* Approval Office (Enterprise District) */
+.approvals pre.approvals-call{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;border:1px solid #475b80;padding:.5rem}
+.approvals p,.approvals strong,.approvals li{overflow-wrap:anywhere}
+.approvals ol{padding-left:1.4rem}
+
+/* Planning Room (Enterprise District) */
+.planning details>summary{cursor:pointer;color:var(--accent);padding:.35rem 0}
+.planning label{display:grid;gap:.2rem;margin:.35rem 0}
+.planning textarea,.planning input,.planning select{max-width:100%}
+.planning p,.planning strong,.planning li{overflow-wrap:anywhere}
+.planning ol{padding-left:1.4rem}
+.planning ol.planning-steps li{margin:.5rem 0}
+.planning li[data-state=failed] strong,.planning li[data-state=cancelled] strong{color:#ff9d9d}
+.planning li[data-state=done] strong{color:#9dffb8}
+
+/* Memory Bank controls in the Memory Archive (Enterprise District) */
+.memory-retention p,.memory-summary p,.memory-retention strong{overflow-wrap:anywhere}
+.memory-retention input[type=number]{width:9rem}
+
 /* Treasury (Enterprise District) */
 .treasury table{border-collapse:collapse;width:100%;font-family:monospace}
 .treasury th,.treasury td{text-align:right;padding:.25rem .5rem;border-bottom:1px solid #475b80}

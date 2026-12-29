@@ -1,0 +1,56 @@
+// Approval Office: everything that waits for the owner, in one queue, and what was decided. It
+// reads the harness's own records. A press here is the same decision as in Command Mode or the
+// Automation Plant: it approves or denies that one exact call or step and nothing else.
+const RISK={read:'reads',write:'changes a file or a record',delegate:'hands work to another agent',command:'runs a command',plugin:'calls a plugin'};
+const SCRIPTED=' (scripted, not AI)';
+const WAS={approved:'Approved',denied:'Denied',used:'Approved and carried out',void:'Ended before a decision'};
+
+export async function approvalsPanel(ctx){
+  const {call,act,say,open,node,button,row,text,box}=ctx;
+  const office=await call('harnessApprovalOffice');
+  const out=node('section',null,{class:'approvals'});
+  const ago=ms=>ms==null?'':ms<60000?'under a minute':ms<3600000?Math.floor(ms/60000)+' min':ms<86400000?Math.floor(ms/3600000)+' h':Math.floor(ms/86400000)+' d';
+  const when=at=>new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  // A request is named by what does not change while it waits: who asks, for what, in which task.
+  // A workflow step always carries its own step id: two steps of one run may share a title, and
+  // a decided step leaves this screen, so nothing else would keep the name the same. One that
+  // still reads the same as another on this screen, waiting or decided below, carries the start
+  // of its own id too (a step, of its run), never a position in the list. So a request keeps its
+  // name when another is decided, and a name is never passed from one request to another.
+  const label=x=>x.kind==='step'?x.workflow+' · '+x.title+' (step '+x.stepId+')':x.agentName+'’s '+x.tool.replaceAll('_',' ')+' in “'+x.taskTitle+'”';
+  const heard=x=>label(x).toLowerCase().replace(/\s+/g,' ').trim(), shared=new Map();
+  for(const x of [...office.items,...office.history])shared.set(heard(x),(shared.get(heard(x))??0)+1);
+  const named=new Map(office.items.map(x=>[x.id,label(x)+(shared.get(heard(x))>1?' ('+String(x.id).slice(0,8)+')':'')]));
+
+  out.append(text('Everything that waits for you, longest wait first. An approval is for one exact call or step: it cannot be reused, and it grants nothing beyond it.'),
+    text('An agent’s autonomy level decides what it may ask for at all; you set it in its personnel file. Nothing here is decided for you.',true));
+
+  out.append(node('h3','Waiting for you ('+office.items.length+')'));
+  if(!office.items.length)out.append(text('Nothing is waiting.',true));
+  for(const x of office.items){
+    const name=named.get(x.id);
+    if(x.kind==='call'){
+      out.append(box(node('strong',x.agentName+(x.scripted?SCRIPTED:'')+' wants to '+x.tool.replaceAll('_',' ')),
+        text('This '+(RISK[x.risk]??x.risk)+' · task “'+x.taskTitle+'” in '+x.projectName+(x.plan?' · step '+x.plan.seq+' of the plan “'+x.plan.title+'”':'')+' · autonomy level '+x.level+' · waiting '+ago(x.waitingMs),true),
+        node('pre',x.summary,{class:'approvals-call'}),
+        row(button('Approve '+name,()=>act(async()=>{await call('harnessDecide',x.id,'approved');say('Approved. The agent goes on with that one call.');}),true),
+          button('Deny '+name,()=>act(async()=>{await call('harnessDecide',x.id,'denied');say('Denied. The agent is told.');})))));
+    }else{
+      out.append(box(node('strong','Workflow “'+x.workflow+'” waits at “'+x.title+'”'),
+        text((x.stepKind==='check'?'A check that runs as you, not in a sandbox':'A step that asks for your go-ahead')+(x.at?' · waiting '+ago(x.waitingMs):''),true),
+        node('pre',x.summary,{class:'approvals-call'}),
+        row(button('Approve '+name,()=>act(async()=>{await call('harnessWorkflowDecide',x.runId,x.stepId,'approved');say('Approved. The workflow goes on.');}),true),
+          button('Deny '+name,()=>act(async()=>{await call('harnessWorkflowDecide',x.runId,x.stepId,'denied');say('Denied. The workflow is told.');})))));
+    }
+  }
+
+  out.append(node('h3','Decided ('+office.history.length+')'),text('Tool calls you decided, newest first, and calls that ended before a decision. Workflow decisions are in each run’s own record.',true));
+  if(!office.history.length)out.append(text('Nothing has been decided yet.',true));
+  else{
+    const list=node('ol',null,{class:'approvals-history'});
+    for(const d of office.history)list.append(node('li',when(d.at)+' · '+(WAS[d.status]??d.status)+' · '+d.agentName+(d.scripted?SCRIPTED:'')+' · '+d.tool.replaceAll('_',' ')+' · task “'+d.taskTitle+'”'));
+    out.append(list);
+  }
+  out.append(row(button('Open Command Mode',()=>open('command')),button('Open the Automation Plant',()=>open('automation'))));
+  return out;
+}

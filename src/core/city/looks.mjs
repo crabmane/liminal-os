@@ -37,8 +37,9 @@ export const PANELS = Object.freeze({
   lab: 'the Engineering Lab', maintenance: 'Maintenance', chat: 'Crew chat', server: 'the Server Room', relay: 'the Relay Tower',
   layout: 'the Layout Studio', ecosystem: 'the Ecosystem Wing', market: 'the Plugin Store', colony: 'the colony simulation',
   case: 'the Casebook (fiction)', worlds: 'the World Directory', expansion: 'an expansion wing', station: 'the Station Board',
-  hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'Customer records', approvals: 'the Approval Office',
+  hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'the Sales Floor', approvals: 'the Approval Office',
   academy: 'the Training Academy', library: 'the Knowledge Library', studio: 'the Media Studio',
+  planning: 'the Planning Room', models: 'the Model Lab', ledger: 'the Ledger', campaigns: 'the Campaign Desk',
 });
 // City-wide looks the owner can choose. Each is a few multipliers over the same city: wall colour,
 // the light and fog of the hour, and the colour of the lamps. Nothing else changes.

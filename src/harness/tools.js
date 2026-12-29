@@ -44,7 +44,8 @@ const TOOLS = Object.freeze({
   run_check: { risk: 'command', description: 'Run one of the checks the user defined for this project (for example "test" or "build") and get its result and the end of its output. You cannot run any other command.',
     parameters: { type: 'object', properties: { name: str('The check\'s name.') }, required: ['name'] } },
   remember: { risk: 'write', description: 'Save a note to colony memory for later tasks. The user must approve each one.',
-    parameters: { type: 'object', properties: { title: str('Short title.'), body: str('The note, up to 8000 characters.'), scope: str('"agent" (your own notes, the default), "department" or "project".') }, required: ['title', 'body'] } },
+    parameters: { type: 'object', properties: { title: str('Short title.'), body: str('The note, up to 8000 characters.'), scope: str('"agent" (your own notes, the default), "department" or "project".'),
+      kind: str('"note" (the default), "preference", "decision" or "outcome".') }, required: ['title', 'body'] } },
 });
 const definitions = (names = Object.keys(TOOLS)) => names.map(name => ({ type: 'function', function: { name, description: TOOLS[name].description, parameters: TOOLS[name].parameters } }));
 

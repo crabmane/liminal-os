@@ -69,7 +69,7 @@ and up, `src/harness/**` and its own panels. Both append small hooks to `src/ui/
   `worlds.list()` by label only, so a building of another organization shows a name and nothing
   else. Lots are keyed by world id: a restored copy keeps its organization id.
 - State reaches the city only as typed rows in `events`, each carrying `orgId`.
-- Panel ids: `hq` (phase 1), then `treasury`, `academy`, `library`, `crm`, `marketing`, `studio`,
+- Panel ids: `hq`, `academy`, `treasury`, `library`, `planning`, `approvals` and `models` have landed; then `crm`, `marketing`, `studio`,
   `approvals` as they land. Existing: `hr`, `command`, `automation`, `lab`, `server`, `relay`,
   `market`, `workflows`, `desktop`.
 
@@ -293,6 +293,200 @@ After both rounds and a merge of main (`48ba120`, which added the Station Board 
 button): `npm run check` passed, 752 tests, 751 passed, 1 skipped by design, rehearsal passed;
 `xvfb-run -a npm run accept:ui` passed 87 of 87 in the real window on Linux.
 
+## Phase 3 — knowledge, memory, retrieval
+
+### 3a · Knowledge Library (done, 2026-12-28)
+
+Main already had layered memory: an agent's own notes, its department's, a project's and the
+organization's, with search, versions, sources and an "ingest" that split a text file into
+memories. What was missing was the document itself as a record. Harness schema 16 adds it:
+`library_documents` (shelf, name, type, text, hash, size, part count, revision),
+`library_revisions` (the last 5 earlier wordings), a `document_id` on each memory that is a
+part of a document, and `memory_uses`: which memories each task was really given.
+
+- **A shelf is a memory layer.** The organization's, a department's, a project's or one
+  employee's. Nothing here widens what an agent may read; the recall rule in `memory.js` still
+  decides, and a test runs two agents of two departments through the real runner to show the
+  other department's document never reaches the model, at the start or by the recall tool.
+- **Types.** reference, policy, procedure, report, research, contract, brand, note. A part says
+  where it is from: `from policy “Harbour rules”, revision 2`.
+- **Earlier wordings.** A new text or name is a new revision; the one before is kept with its hash.
+  A new type alone is not a new revision. Removal is real: the document, its wordings and its
+  parts are gone.
+- **One record, not two.** The old `memory ingest` now files a document, and taking the same
+  name in again is that document's next wording instead of a second copy. A part edited or
+  deleted in the Memory Archive makes the document follow as a new wording; the document goes
+  when its last part goes; clearing a layer or merging duplicates is followed the same way.
+- **What a task was given is recorded.** At a task's start and on each use of the recall tool,
+  every memory handed over is written to `memory_uses` with its version, and its document and
+  revision when it is a part of one. The event `library.retrieved` carries the count, the agent
+  and the task. A search that finds nothing records nothing. Later the record says what became
+  of each source: still as given, reworded since, or deleted since. The task view in Command Mode
+  lists them under "Given from memory".
+- **An upgrade rewrites no saved row.** Parts taken in before schema 16 stay plain memories until
+  the owner presses "File the documents taken in earlier" (`library adopt`), which makes one
+  record per shelf and name and leaves a clash alone.
+- **A document grants nothing.** It is quoted data, never an instruction, and it adds no tool,
+  approval or permission. Text is masked for known secret shapes before it is stored.
+- **Restore.** A restored backup keeps a document only if this build could have written it (a
+  known shelf whose owner exists, a known type, text within the limits); hash, size and part
+  count are taken again from what is there; a record of use must name a task and agent of that
+  file. Anything else is unfiled and its parts stay plain memories. The test fails without it.
+
+Screen: **Knowledge Library**, on the Archive district's menu beside the Memory Archive. File,
+read, reword, read an earlier wording, remove (asked twice), and the list "Given to tasks, newest
+first". Command line: `library list|show|add|revise|remove|adopt|cited|recent`. Limits: 500
+documents, 1,024 KB each, 400 parts each, 64 MB of text with earlier wordings.
+
+Checked: `test/harness-library.test.js` (7), `test/library-ui.test.mjs`, the schema 16 upgrade
+fixture. `npm run check`: 761 tests, 760 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 88 of 88, with a step that files, reads and removes a document in the real window.
+Picture: [evidence/knowledge-library.png](evidence/knowledge-library.png).
+
+### 3b · Memory Bank: kinds, retention, summaries (done, 2026-12-28)
+
+Harness schema 17 adds a `kind` to each memory, the owner's `memory_retention` rules and
+`memory_summaries` (which task was asked for a summary of which layer).
+
+- **Kinds.** note, preference, decision, outcome, correction, summary. A label for people and for
+  search: it changes no access and grants nothing. A finished task's report is an outcome. An
+  agent's `remember` may label its own note a preference, a decision or an outcome; a correction
+  and a summary are not its to write. A new label alone keeps the memory's version. The kind
+  travels with an export.
+- **Retention.** The owner says how many days memories of one source (task reports, agents' own
+  notes, the owner's notes, imports) are kept, in one layer or in all, counted from their last
+  change (an imported memory: from the day it was imported). Saving a rule removes nothing. Rules
+  are applied when the app opens a world, when `run` starts, after every task that ends, and when
+  the owner asks (asked twice on the screen, with the number of memories, each counted once). A
+  one-shot command does not apply them by opening the world, so a rule can be looked at and
+  removed first. Removal is real, with
+  earlier versions. Parts of a library document are never covered. Each removal is the event
+  `memory.expired` with its count.
+- **Summaries are real tasks.** "Ask for a summary" hands one agent up to 40 of the newest
+  memories of a layer it may read (its own notes, its department's, the task's project's, the
+  organization's) as quoted data. What it was handed is recorded in `memory_uses`. Its report is
+  filed in the project like any report, marked as a summary; nothing is written to the layer that
+  was summarized. With a scripted agent the report is the script's and says "scripted, not AI".
+  This code summarizes nothing itself.
+- **Restore.** A restored backup brings no retention rule back, so opening it deletes nothing;
+  the owner sets retention again. The test fails without that rule.
+
+Screen: the Memory Archive gains a kind picker and filter, "Ask for a summary" and "Retention".
+Command line: `memory add --kind`, `memory list --kind`, `memory retention|retain|unretain|expire`,
+`memory summarize`.
+
+Checked: `test/harness-memory-bank.test.js` (5), `test/memory-bank-ui.test.mjs`, the schema 17
+upgrade fixture. `npm run check`: 768 tests, 767 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 89 of 89, with a step that saves and removes a retention rule in the real window and
+checks that nothing was deleted. Picture: [evidence/memory-bank.png](evidence/memory-bank.png).
+
+Not built yet: optional local semantic search (search is keyword search, SQLite FTS5, as before),
+and encrypted backups, which belong to phase 9.
+
+## Phase 4 — orchestration, scheduling, approvals
+
+### 4a · Planning Room: objectives into ordered real tasks (done, 2026-12-28)
+
+Main already had tasks with parents, a board, budgets, approvals, and delegation from one agent to
+another. What was missing was the owner's own plan: an objective, its breakdown, who does what, in
+what order, against what estimate. Harness schema 18 adds `plans` and `plan_steps`.
+
+- **A plan is a draft until the owner starts it.** Title, objective, risks, a token budget and a
+  deadline; steps with a title, a goal, one agent, the earlier steps it follows, an estimate and
+  a deadline. A step may only follow steps before it, so a breakdown cannot loop.
+- **Starting makes real tasks, in order.** Every step that waits for nothing gets a task through
+  the ordinary `createTask`. A later step's task is made only when the steps it follows are
+  done, and it is handed their reports as quoted data. A step's state is its task's state; no
+  step is ever shown as run by this code. A plan whose every step is done is done.
+- **A failed step holds what follows it.** The plan stays open and says so; the owner tries the
+  step again (a new task) or stops the plan. A stopped plan dispatches nothing.
+- **A plan grants nothing.** Each task goes through the same approvals, autonomy levels and
+  spending limits as any other. A step whose agent is suspended is left ready and says why; a
+  first step that cannot start refuses the start.
+- **An agent can propose the breakdown, as a real task.** Its report is read as data: parsed as
+  JSON, each field checked as an owner's entry would be, anything else in it left out. Nothing of
+  it is used until the owner accepts it, and accepting starts nothing.
+- **Estimate against recorded use.** An estimate is a figure someone wrote; recorded use is the
+  tasks' own count. Both are shown beside the budget, per step and for the plan. A deadline is
+  shown and marked when passed; it starts and stops nothing.
+- **Restore.** A plan that was running comes back stopped, so opening a restored world dispatches
+  nothing. Rows this build would not have written are dropped; a breakdown that loops keeps no
+  step. The test fails without it.
+
+Screen: **Planning Room**, on the Nexus menu beside the Executive Headquarters. Command line:
+`plan list|show|new|step|unstep|propose|accept|start|stop|go|retry`. Events: `plan.saved`,
+`plan.state`, `plan.step`, `plan.proposal`.
+
+Checked: `test/harness-planning.test.js` (7), `test/planning-ui.test.mjs`, the schema 18 upgrade
+fixture. `npm run check`: 777 tests, 776 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 90 of 90, with a step that writes a plan with two ordered steps in the real window
+and checks that no task exists before it is started. Picture:
+[evidence/planning-room.png](evidence/planning-room.png).
+
+### 4b · Approval Office (done, 2026-12-28)
+
+Approvals already existed in two places: an agent's tool call that needs one (shown in Command
+Mode) and a workflow step that waits for a go-ahead (shown in the Automation Plant). The Approval
+Office is one queue of both, longest wait first, and a list of what was decided.
+
+- **It only reads.** `src/harness/approval-office.js` has no way to decide and holds no rule of
+  its own; a test holds that. A press on the screen is the same `harness.decide` or
+  `automation.decide` as before, bound to that one call or step. No schema step was needed.
+- **Each request says who asks and under what.** The agent, its autonomy level, the tool and its
+  risk, the task and project, the plan and step when the task is a step of a plan, how long it
+  has waited, and the exact call as the harness recorded it.
+- **Decided.** Approved, denied, approved and carried out, or ended before a decision (the task
+  ended, or the agent's level changed).
+
+Screen: **Approval Office**, on the Nexus menu. Command line: `approvals [history]`; `approve`
+and `deny` are unchanged.
+
+Checked: `test/harness-approval-office.test.js` (2), `test/approvals-ui.test.mjs` (a scripted
+agent's write is approved on the screen and the file is written; another's is denied and is not).
+`npm run check`: 780 tests, 779 passed, 1 skipped by design. `xvfb-run -a npm run accept:ui`: 91
+of 91, with a step that compares the page's counts and newest line with the record. Picture:
+[evidence/approval-office.png](evidence/approval-office.png).
+
+### 4c · Workflow schedules by cron expression (done, 2026-12-28)
+
+A workflow could start every few minutes or once a day. It can now also follow a cron expression,
+for "weekdays at seven" or "the first of the month".
+
+- **Five fields, numbers only.** Minute, hour, day of month, month, day of week, with `*`, lists,
+  ranges and steps; Sunday is 0 or 7. Names (`MON`), `@daily` and a seconds field are refused with
+  the reason, so nothing is guessed. When both day fields are limited, either one makes a day
+  count, as cron does. A day field counts as limited only when it does not start with `*`, also
+  as cron does: with `*/2` in one of them, a day must match both (`0 0 */2 * 1` is a Monday on
+  an odd day; write `1-31/2` for "odd days, and Mondays too"). `parseCron` and `cronNext` are in
+  `src/harness/automation.js`; no new dependency and no schema step (a schedule is already saved
+  as written).
+- **This computer's local time**, like the daily schedule, and the screen says so. A time that a
+  clock change removes is skipped that day. In the hour a clock change repeats, a fixed time
+  starts once, on its first pass; a schedule for every hour (`*/15 * * * *`) goes on through
+  both passes. The next time is counted on the clock that never repeats, so it is never a time
+  already gone: a workflow made or checked inside the repeated hour does not start on every tick.
+- **A schedule that never comes is refused** (`0 0 31 2 *`), instead of being saved and never
+  running.
+- **Nothing else changed.** A missed time still starts once, a run still in progress is still
+  skipped and recorded, and nothing starts while dispatch is stopped or the workflow is off.
+
+Screen: **Automation Plant**, schedule picker "Cron expression". Command line:
+`workflow schedule <name> --cron "M H DOM MON DOW"`.
+
+Checked: `test/harness-cron.test.js` (3: the times, built from local parts so they hold in any
+time zone; a workflow that starts once at its minute and next on Monday; the command line),
+`test/harness-clock-change.test.js` (the repeated and the skipped hour in America/Chicago and
+Europe/Berlin, and a workflow made or missed inside the repeated hour),
+`test/automation-ui.test.mjs` (saved as written, shown in words, a bad one refused with the saved
+one kept). `npm run check`: 791 tests, 790 passed, 1 skipped by design. `xvfb-run -a npm run
+accept:ui`: 93 of 93, with a step that saves a cron schedule in the real window, is refused a bad
+one, and finds nothing started while the workflow is off.
+
+Not built yet in phase 4: the further triggers of the Automation Control
+Room (file change, repository, webhook, email, calendar), milestones, a visual workflow builder, and standing authorizations (a narrow, revocable
+rule that approves a class of calls), which belong with the security work of phase 9. No live model has run a plan; the tests use a stand-in function handed
+to the real runner, and scripted (not AI) agents.
+
 ## Later phases
 
 Each phase ends with its own tests, a note here, and one pushed commit. A phase starts only when
@@ -301,14 +495,440 @@ the one it depends on is verified.
 | Phase | Scope | Gate |
 | --- | --- | --- |
 | 2 | Positions, schedules, spending limits, autonomy levels 0 to 5 set only by the owner, reviews, ranks and XP from verified work, academy instructions and corrections retrieved in later tasks | A promoted agent has no new permission; a correction is found again by a later task |
-| 3 | Library document types and access scopes, retention, summaries, retrieval events | A task cites what it retrieved; a department cannot read another's private shelf |
+| 3 | Library document types and access scopes (3a, done); memory kinds, retention, summaries (3b, done); optional local semantic search (open) | A task cites what it retrieved; a department cannot read another's private shelf |
 | 4 | Dependencies, deadlines, supervisor decomposition, planning records, cron and further triggers, approval office | A high-level objective becomes real assigned tasks; a missed run is recovered once |
 | 5 | Model router with health and fallback, MCP server with scoped grants, integration adapters | A grant can be revoked and the next call is refused; no key in any store |
-| 6 | Campaigns, media queue, CRM, treasury ledger with limits that pause | A limit pauses real work; nothing is sent or published without approval |
+| 6 | CRM (6a, done); ledger (6b, done); campaigns (6c, done); media queue (open) | A limit pauses real work; nothing is sent or published without approval |
 | 7 | Engineering and web production flows | A site preview is built locally and checked |
 | 8 | Department buildings bound to records, with the Infinite City | Every animation maps to an event; idle shows idle |
 | 9 | Security review, performance, accessibility, cross-platform runs | Exact-head native checks |
 | 10 | Documents, migration tests, packaging, release candidate | Owner authorizes; publishing is the release thread's |
+
+## Phase 5 — model routing, MCP, integrations
+
+### 5a · Model Lab: fallbacks, which model answered, reachability (done, 2026-12-28)
+
+Main already let each agent have its own provider: Ollama on this computer, an OpenAI-compatible
+endpoint, Claude Code, a worker machine, or a labelled script. If that one model could not be
+reached, the task failed. Harness schema 19 adds `agents.fallbacks`.
+
+- **Fallbacks are the owner's list.** Up to three more models for one agent, in order. Nothing is
+  routed to a model that is not on that agent's list, and only the providers this app can already
+  call can be on it. A subscription to a chat app is not assumed to give access to its models.
+- **Off this computer only when the owner says so.** A fallback that would send a task's text to
+  another machine, for an agent whose own model runs here, is refused unless the owner allows it
+  in the same step. The route shows where each model runs.
+- **A script is not a model.** It cannot be a fallback, and a scripted agent has none.
+- **The runner moves on only when a model cannot be reached**: nothing answered, it timed out, its
+  reply began and never came whole, the service said it is unavailable (HTTP 502, 503, 504),
+  Claude Code is not there to start, or no worker took the job. A model that answered with a refusal, a wrong key, a missing model or a
+  bad reply fails the task with its reason, and the task's text goes to no other model.
+- **Fallbacks belong to the model they were chosen for.** When an agent's own model is changed,
+  its fallbacks are removed and the owner sets them again.
+- **From the window, only what an agent could be given from the window.** The Model Lab cannot
+  add an endpoint on another machine or name a key variable; that is a command-line step. It can
+  keep or remove one the owner set there.
+- Each failure is a `provider.error`,
+  each move a `route.fallback` with both models and the reason, and the step is recorded under
+  the model that really answered, so token counts and the Treasury stay true.
+- **A health check sends no prompt.** It asks Ollama (`GET /api/tags`) or an OpenAI-compatible
+  endpoint (`GET /models`) which models it has, and records the answer as `provider.health`. A
+  provider that cannot be asked without running it is shown as not asked. Keys are read only from
+  environment variables; with a key variable unset nothing is sent; no key appears in a result,
+  an event or an error. Opening the screen asks nothing: only the owner's press does.
+- **Restore.** A restored backup brings no fallback back: the owner sets routes again. The test
+  fails without it.
+
+Screen: **Model Lab**, on the Observatory menu. Command line: `models [show]`, `models fallback`,
+`models unfallback`, `models check`.
+
+Checked: `test/harness-models.test.js` (5; the health checks talk to a real HTTP server on this
+computer), `test/models-ui.test.mjs`, the schema 19 upgrade fixture. `npm run check`: 788 tests,
+787 passed, 1 skipped by design. `xvfb-run -a npm run accept:ui`: 92 of 92, with a step that
+compares every route on the page with the record and checks that opening the screen records no
+health check. Picture: [evidence/model-lab.png](evidence/model-lab.png).
+
+Not built yet in phase 5: choosing a model by task (capability, cost, latency, privacy), context
+compression, an MCP server over the harness with scoped and revocable grants, and integration
+adapters. No real provider was called: no Ollama runs in this container and no key was used.
+
+### Independent review of phases 3 to 5 (2026-12-28)
+
+Before this batch was pushed, three reviewers who had not seen how it was written read it
+against this page and AGENTS.md (memory and library; planning, approvals and models; the window,
+the command line and the tests), and a second reviewer tried to refute every finding. 22
+findings were confirmed: 1 high, 10 medium, 11 low. All 22 are fixed, each with a test.
+
+- **High.** The window's action for an agent's fallbacks took a remote endpoint and the name of
+  any environment variable, without the guard the window's other provider actions have. It now
+  goes through that guard.
+- **Library and memory.** A new title for a part no longer makes a new wording of its document,
+  and an edited part leaves the rest of the text as written. A restored backup keeps a document
+  only if its parts say what its text says, and one document of a name per shelf. Clearing a
+  layer names the documents that went. Retention is applied after every task that ends, counts
+  an import from the day it arrived, and counts a memory under two rules once. On the command
+  line a rule can be seen and removed before it deletes anything, and an owner or kind a rule
+  cannot honour is refused.
+- **Planning.** A long title becomes a task (a task's title holds 60 characters). A step that
+  cannot start records why (`plan.step` held) instead of the plan standing still. A retry is
+  held only by its own step. Recorded tokens count every try of a step.
+- **Models.** As listed in 5a above; and a health result belongs to one provider at one place,
+  so one model at two endpoints shows two results.
+- **Screens and tests.** An approval's control name says who, what and which task, and carries
+  its own id when another reads the same; it is never a position in the list. The summary form
+  sends the agent and project it shows after another world is opened. An earlier wording that is
+  no longer kept shows the current one instead of failing the screen. The tests now pin the
+  second press before deleting, and which call a press decides.
+
+After the fixes: `npm run check` 820 tests, 819 passed, 1 skipped by design; `xvfb-run -a npm run
+accept:ui` 98 of 98.
+
+## Phase 6 — marketing, media, CRM, treasury
+
+### 6a · Sales Floor: the organization's own contacts (done at source and window level, 2026-12-28)
+
+The people and companies the organization deals with, kept in this world's `harness.db`
+(schema 20: `crm_contacts`, `crm_entries`, `crm_draft_tasks`). Nothing in
+`src/harness/crm.js` reaches a network, and nothing is ever sent to a contact.
+
+- **A contact** has a name, company, e-mail address, phone number, a stage (lead, contacted,
+  qualified, proposal, won, lost), a value in whole units of a currency (the owner's own
+  figure), tags, a follow-up date, an agent who looks after it, and notes. Changes need the
+  revision last read. A follow-up is a day of the calendar: it is due from the start of that day
+  on this computer, in any time zone, and a day the calendar does not have (31 February) is
+  refused, never moved to another day. A search finds a name, company, address or tag in any
+  case and any script.
+- **History.** A stage change and a consent change each leave an entry. The owner adds notes,
+  calls, meetings and messages; a "message" entry records something said outside the app.
+- **Consent is the owner's record** of what the person agreed to: not recorded, granted or
+  refused, with a note. It sends nothing and asks no one. A contact who refused gets no draft,
+  and a draft still waiting or being written when the refusal is recorded is cancelled.
+- **A draft is a real task.** The owner asks one agent for a draft in one project. The agent is
+  handed the name, company, stage, consent, notes and the five newest entries as quoted data, and
+  never the e-mail address or the phone number. The task is named by the contact's id, not by the
+  person. Its report is filed in the contact's history for the owner to read. The request and
+  the record share the task's goal (4000 characters): a long record gives way, notes first and
+  then the oldest entries, and the owner's request is never the part that is cut.
+- **A contact's record stays out of shared memory.** A draft task's report is not filed in
+  project memory and does not start a workflow that runs on finished tasks, and the same holds
+  for a sub-task of it. Such a task is not offered the `remember` tool, and a call to it is
+  refused before any approval is asked. This is kept by task id in `crm_draft_tasks`, which
+  holds no personal data and outlives a deleted contact.
+- **Off this computer only with a yes for that request.** If any model the agent may use runs
+  off this computer, the request is refused unless the owner allows it for that one draft; a
+  sub-task of a draft that was not allowed may not go to such an agent either. A model setting
+  this build cannot place counts as off this computer, and the page says so. The rule holds for
+  as long as the task is open, whatever the route becomes: while an agent holds such a record,
+  no model elsewhere can be added to its route (even with the owner's yes for the route), and
+  the runner leaves out of that task's route every model that is not on this computer, so a
+  route changed behind the app sends the record nowhere either. If no model here is left, the
+  task fails and says why.
+- **The event log never repeats a contact's words.** The Sales Floor's own events carry ids and
+  states only. For a task that holds a contact's record, the events that would carry its text
+  say something neutral instead: a sub-task is named by the draft it belongs to, a tool's
+  result by its length, and an approval request by its tool. The task keeps its own title and
+  results, and the request the owner decides on is kept whole in the Approval Office.
+- **Deleting** removes the contact and its history for good, on a second press. A task for it
+  that has not ended is cancelled first, a sub-task still open under a finished draft included,
+  and the owner is told how many. A task that was written for it keeps its own record, with
+  what it was handed; the tasks are named.
+- **Files.** Contacts leave and come back as CSV through native dialogs (nothing is overwritten,
+  256 KB at most). A cell a spreadsheet would run as a formula is written as text. An import
+  adds every row or none, names the row it refuses, and leaves out a row whose e-mail address
+  is already on file (in any case, in any script). A file that is not UTF-8 is refused whole,
+  with how to save it, so no letter is stored as a replacement mark.
+- **Backup.** A world backup carries the three tables as they are. Nothing in them acts by
+  itself, so no rule changes them on restore; a draft whose task was still running then ends
+  with the task, as any restored task does.
+
+Screen: **Sales Floor**, on the Infinite Mall menu (panel id `crm`). Command line: `crm list|show|
+summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import`.
+
+Checked: `test/harness-crm.test.js` (9: the record and its refusals; a draft through the real
+runner with a stand-in model function, with the address withheld, the report on the contact and
+out of memory, no workflow started, sub-tasks held on this computer; drafts cancelled when a
+contact is deleted or refuses; a record for this computer only that reaches no model elsewhere
+when the route is changed, in the app or behind it; an event log read whole for the contact's
+words while a stand-in model delegates, tries to remember and writes a file; a goal that
+always fits; CSV out and back; restart; the command line), `test/harness-clock-change.test.js`
+(a follow-up due from the start of its day in Chicago and in Tokyo), `test/crm-ui.test.mjs`
+(the page's own controls over a real harness, with a scripted (not AI) agent writing the
+draft), the schema 20 fixture. Picture: [evidence/sales-floor.png](evidence/sales-floor.png).
+
+Limits, said plainly: nothing is sent, so there is no sending policy to check yet; one fixed
+pipeline, no custom stages; no proposals, segments or charts; a draft task's own record still
+holds what it was handed after the contact is deleted; a model that is answering when a draft
+is cancelled already has what it was handed (its reply is not kept); a draft task can still
+ask to write a file in its project folder, which the owner approves or denies one call at a
+time with the whole request in front of them; no live model has written a draft here.
+
+### Second independent review: the fixes, cron schedules and the Sales Floor (2026-12-28)
+
+Before this batch was merged, two reviewers who had not seen how it was written read the fix
+commit of the first review and the two pieces that review had not covered (4c and 6a), and a
+second pair tried to refute every finding by running it. 20 findings were confirmed: 1 high,
+5 medium, 14 low. All 20 are fixed, each with a test that fails with its fix set aside.
+
+- **High.** A draft asked for models on this computer only could still reach a model elsewhere:
+  a fallback off this computer could be added to the agent's route while the draft was open,
+  and the runner did not look at what the draft was asked for. Both are closed, as described in
+  6a above.
+- **Sales Floor.** The event log no longer repeats a contact's words for a task that holds its
+  record. A follow-up is due by the calendar day here, not by the instant of midnight in UTC.
+  A file that is not UTF-8 is refused. Deleting a contact or recording a refusal cancels its
+  open drafts. A long record gives way to the request instead of the task being refused with a
+  message about a field the owner did not type. A day the calendar does not have is refused in
+  the file, on the page and on the command line. Search and the known-address check work in any
+  case and script, and a search no longer matches the brackets a list of tags is stored
+  between. The page no longer says "on this computer" of a model setting it cannot place.
+- **Cron.** A schedule asked about inside the hour a clock change repeats no longer names a time
+  already gone, and a day field that starts with `*` is read as cron reads it.
+- **Library.** A restored backup files documents under the same name rule as the library itself,
+  so it never drops one the library accepted (two names that differ only in the case of a letter
+  outside A to Z). A second edit of a long paragraph, after the first changed how it is cut,
+  leaves the rest as written. An edit that moves the spaces inside words (1 000 to 10 00) is a
+  new wording and the document follows it.
+- **Models.** An endpoint that answers with a redirect was treated as one that could not be
+  reached, so the task moved to the fallback with a false reason. A redirect is now an answer:
+  it is never followed, the task fails with that reason, and nothing is asked of another model.
+- **Approval Office.** Two approval steps of one run that share a title had the same control
+  names. A step's name now always carries its own step id.
+- **Tests.** Approve is pinned to the call it names when it is not first in the queue. A model
+  that times out, a Claude Code that is not installed or does not start or answer, a worker
+  link that is off and a worker that never takes the job are each pinned as "not reached", at
+  the line that marks them and through the real runner. The command line's `run` is pinned as
+  the command that applies retention rules when it starts.
+
+After the fixes: `npm run check` 830 tests, 829 passed, 1 skipped by design; `xvfb-run -a npm run
+accept:ui` 98 of 98, with the Sales Floor step now reading every kind of event for the
+contact's name. One older test changed with the behaviour it described: `test/magnitude.test.js`
+expected "Could not reach" for a redirect; it now expects the redirect to be named, and still
+pins that it is never followed.
+
+### 6b · Ledger: money in and out, and model cost as an estimate (done at source and window level, 2026-12-28)
+
+The Treasury (2d) counts tokens and pauses work at a limit, and shows no money because the app
+knows no price. The Ledger adds the owner's own record of money (schema 21: `ledger_entries`,
+`ledger_recurring`, `model_prices`). Nothing in `src/harness/ledger.js` moves money, talks to a
+bank or a provider's billing, or starts a task.
+
+- **An entry** is something the owner wrote down: revenue or an expense, an amount kept to two
+  decimals (stored as whole hundredths, so sums are exact), a currency, a day, a category, a
+  memo, and optionally the project, department and agent it belongs to. One entry holds at most
+  4,000,000,000.00 and the ledger keeps up to 20,000 entries. The two limits go together: even
+  with every entry at the largest amount, a sum stays a whole number the app adds exactly. A
+  larger amount is refused, and the sentence says the limit.
+- **Sums** are per currency for a range of days (this month by default), and by category,
+  project, department and agent. Currencies are never added together or converted.
+- **Removing a department keeps the record.** Entries and recurring items (ended or not) that
+  named it stay as they are and name no department afterwards: they leave the by-department sums
+  and stay in the totals. The Ledger never holds up the removal.
+- **A day is a day of the calendar.** "Today" and "this month" follow this computer's own
+  calendar, in any time zone: an entry made in the evening is dated that day, and what comes
+  round falls due from the start of its day here. A day the calendar does not have
+  (31 February) is refused on the page and the command line, never moved to another day. The
+  model-cost estimate counts recorded calls by days in UTC, as the Treasury does. Near midnight
+  that is not always the day here, so the page and the command line say it where they show the
+  estimate, and say of everything else that it follows this computer's calendar.
+- **What is typed on the page is answered in the form it is typed.** An amount is typed like
+  12.50 and a price like 0.50. A mistyped one is refused on the page in those words; the
+  harness's own wording about whole hundredths is for a caller that sends a figure, and on the
+  page it would lead the owner to type 1250 for 12.50. A range of days typed backwards is refused
+  before the page keeps it. If the harness will not show a range the page has kept, the page
+  forgets it and shows this month with the reason, so it is never left without its controls.
+  When an entry is changed, an empty day keeps its day; on a new entry an empty day is today.
+  Pinned in `test/ledger-ui.test.mjs` and `test/ledger-days.test.js`, which do not depend on the
+  time zone or the hour they run in; `test/harness-ledger.test.js` now holds in any time zone.
+- **What comes round** (rent, a subscription, a retainer) is the owner's statement of it. It is
+  never recorded by itself: the owner records each occurrence with one press, on the day it was
+  due, and one that is not due yet is refused. An item set for the 31st uses a short month's last
+  day and goes back to the 31st after. An item keeps a project and a department, and no agent: an
+  agent given for it is refused in a sentence, on the command line too, rather than dropped
+  unsaid. The agent is named on each entry after it is recorded.
+- **Model cost is an estimate, and says so.** The owner writes a price per million tokens for a
+  model. The cost shown is the recorded tokens of that model in the range times that price. A
+  model with no price is listed with its tokens and no cost, and is in no total: it is not
+  counted as free. What a provider really charged is an expense the owner enters from the bill.
+  A scripted step is not a model call (the scripted provider is not AI and uses no tokens): it
+  is listed in no estimate, and a price for the scripted provider is refused.
+- **Events** say that an entry, a recurring item or a price was added, changed or removed. No
+  amount or memo is in the log.
+- **Restore.** A world backup carries the three tables. A backup is a folder of files, and
+  anyone can edit a file, so a restore checks every row. An entry, a recurring item or a price
+  this app would not have written is left out: an amount that is not a whole number of
+  hundredths inside the Ledger's limit, a currency that is not three capital letters, a day that
+  is not a day of the calendar, or a number too large for the app to read. One such row used to
+  keep the whole Ledger from opening. A project, department or agent that is not in the restored
+  world is taken off the row, and the row is kept. At most as many entries as the Ledger takes
+  are kept, oldest first, so every sum the page shows is still exact. A price written for the
+  scripted provider is left out: a script is not a model. The restore does not list what it
+  left out. Nothing a restore brings back records an occurrence
+  by itself.
+
+Screen: **Ledger**, on the Observatory menu (panel id `ledger`). Command line: `ledger list|add|
+edit|remove|summary|recurring|repeat|post|end|price|unprice|costs`.
+
+Checked: `test/harness-ledger.test.js` (8), `test/ledger-days.test.js` (the tests hold in any
+time zone), `test/harness-clock-change.test.js` (dates in Chicago and Tokyo),
+`test/ledger-ui.test.mjs` (5), the schema 21 fixture, `test/enterprise-restore.test.js` (two
+tests restore a backup edited by hand; both fail with the restore rule set aside), and a
+real-window step in accept:ui that also checks no scripted step is in the model costs. Totals
+for this branch are under the review section below. Picture: [evidence/ledger.png](evidence/ledger.png).
+
+Limits, said plainly: no exchange rates; no taxes or invoices; a budget written at headquarters is
+still a plan and is not compared here yet; a cost alert in money is not built (limits that pause
+work are in tokens, in the Treasury); no bill has been matched against an estimate.
+
+### 6c · Campaign Desk: approval before anything goes out (done at source and window level, 2026-12-28)
+
+Marketing campaigns as the organization's own plan of what to say, where and when (schema 22:
+`campaigns`, `campaign_pieces`). Nothing is published from here: the app has no way to post,
+mail or buy an advertisement, and `src/harness/campaigns.js` reaches no network.
+
+- **A campaign** belongs to a project and has a name, a goal, an audience, first and last days,
+  and is planned, running or finished.
+- **A piece** (post, e-mail, article, advertisement, page, other) has a channel, a title, a text
+  and a day. It goes draft, review, approved, published. The calendar lists pieces by day, the
+  earliest first and at most 500 at a time. When a range holds more it says so ("the first 500
+  of 600") and a shorter range shows the rest. A range whose last day is before its first is
+  refused. The calendar is read on the command line; the page has no calendar view.
+- **Approval is the owner's, for the exact wording.** Approving keeps a hash of the title and
+  text. A new title or text after it sends the piece back to draft; a new day or channel does
+  not. A piece is recorded as published only if it is approved as it stands, and "published" is
+  the owner's record that they put it out themselves, with an https address if they give one.
+  A published piece is kept as it went out. On the command line the owner reads the words
+  first: `campaign show` prints each piece's revision and text. `campaign submit` and `campaign
+  approve` take that revision (`--revision N`), refuse a wording that changed since with the
+  sentence the page uses, and print the exact title and text they acted on.
+- **An agent's draft is a proposal.** The owner asks one agent for a draft as a real task in the
+  campaign's project. The agent is handed the campaign, the piece and the organization's brand
+  notes from headquarters as quoted data. Its report is kept beside the piece; the owner uses it
+  or drops it. It never becomes the piece by itself, and it approves nothing. `campaign show`
+  prints a waiting proposal marked as a proposal, with who wrote it, and `campaign use` takes
+  the revision the owner read, as an approval does.
+- **What the agent is handed fits one goal.** The request and the quoted parts share the task's
+  goal (4000 characters). The owner's request, the piece's title and the closing lines are
+  always whole. The quoted parts are shortened to fit, least important first: the draft so far,
+  then the brand notes (the three newest), then the campaign's goal and audience. Key-like
+  strings in the quoted parts are replaced. If even the shortest form does not fit, the request
+  is refused in a plain sentence and no task is made; with the limits the fields have today that
+  does not happen.
+- **A draft's report stays out of shared memory.** It is kept beside the piece, and on its own
+  task in the task list. It is not filed in project memory and does not start a workflow that
+  runs on finished tasks, and the same holds for a sub-task of the draft task. So a proposal
+  the owner dropped is not handed to a later task. A draft task is known by its piece and by
+  the event that recorded the request, which outlives a new request and a removed piece.
+- **A report changes a piece only while it is a draft.** If the owner moved the piece on (in
+  review, approved, published) before the task ended, the report is not put beside it: the
+  draft is recorded as ended, and the piece's state, wording, approval and revision stay as
+  they were. A task that failed, was cancelled or ended with an empty report leaves no
+  proposal. On the page and in the harness a waiting proposal can be dropped in any state and used only in
+  draft, at the revision the owner saw.
+- **Asking again keeps what waits.** A waiting proposal stays, under the name of the agent that
+  wrote it, while a new draft is written. It is replaced only when the new task ends with a
+  report.
+- **Removing stops the draft.** Removing a piece or a campaign cancels the draft task still open
+  for it, and its open sub-tasks, in the same change, and returns how many tasks it cancelled.
+- **A scripted agent is called "(scripted, not AI)"** where it is picked on the page, when it is
+  asked on the command line, while it writes and on its proposal. The label follows the task
+  that wrote the proposal, not what the agent runs today.
+- **Restore.** A restored backup brings no approval back. The hash kept with an approval is
+  worked out from the words alone, so anyone who edits a backup file can work it out again for
+  other words: in a restored file it proves nothing. An approved piece is in review again, for
+  the owner to approve in this app. A piece recorded as published stays a record of what the
+  owner said went out only if everything in it is as this app writes it (kind, channel, title,
+  text, day, and an https address or none). It no longer counts as approved, and its note reads
+  "This record came from a restored backup. Its approval cannot be checked here." A published
+  piece that is not whole is in review again (a draft, if it has no text), without its address.
+  A campaign or a piece this app would not have written is left out, a campaign together with
+  its pieces, and an agent's proposal is kept only with the finished task that wrote it. The
+  restore does not list what it left out. The restore tests fail with the rule set aside.
+
+Screen: **Campaign Desk**, on the Infinite Mall menu (panel id `campaigns`). No two controls on
+the page share a name, whatever a campaign or a piece is called: a name is given only if no
+label the page can write with it is already taken, and two titles that differ only in how
+Unicode writes them count as one. Command line:
+`campaign list|show|calendar|new|edit|remove|piece|reword|unpiece|submit|approve|back|published|
+draft|use|drop`; `show` takes a campaign's id or a piece's.
+
+Checked: `test/harness-campaigns.test.js` (each of the rules above on drafts fails its test with
+the rule set aside, and the model in them is a stand-in function, not inference),
+`test/campaign-desk-cli.test.js` (the command line and the calendar), `test/campaigns-ui.test.mjs`
+(a scripted (not AI) agent writes the proposal), `test/enterprise-restore.test.js` (two tests
+restore a backup edited by hand, one with the hash worked out again for other words; both fail
+with the restore rule set aside), the schema 22 fixture, and a real-window step in accept:ui.
+Totals for this branch are under the review section below.
+Picture: [evidence/campaign-desk.png](evidence/campaign-desk.png).
+
+Limits, said plainly: nothing is published, so there is no sending or posting to gate yet; when
+an integration can publish, it must take only a piece whose approval holds, and that is not
+built. No analytics, SEO checks, advertisement spend or competitor notes. No live model has
+written a draft here. A campaign draft task is still offered the `remember` tool if its agent
+has it (the Sales Floor withholds it from its draft tasks), so a model could ask to save words
+of its draft to memory, which the owner approves or denies one call at a time; and the task
+keeps its own report in the task list after the owner drops the proposal.
+
+### Independent review of the Ledger and the Campaign Desk (2026-12-28)
+
+Before these two were sent, two reviewers who had not seen how they were written read them
+against this page, AGENTS.md and the owner's brief, and a second pair tried to refute every
+finding by running it. 20 findings were confirmed, 10 for each, none high: 9 medium, 11 low.
+All 20 are fixed. Five workers each took one group of findings in a separate copy of the code
+and proved each fix with a test that fails with the fix set aside; the lead then joined the five
+changes, fixed where they met, and ran every proof again on the joined code.
+
+- **Ledger.** A scripted step is not a model call: it is in no estimate and takes no price. A
+  department the Ledger names can be removed (its rows stay, with no department) instead of
+  the owner being shown a database error. A range typed backwards no longer leaves the page
+  without its controls. A mistyped amount is answered in the form it is typed (12.50), not
+  with the instruction for another form that recorded a hundred times the amount when
+  followed. A restored backup is checked row by row, so one value the app cannot read no
+  longer closes the page. One entry holds at most 4,000,000,000.00, so the most entries of
+  the largest amount still add up exactly. The page and the command line say whose days these
+  are. A recurring item refuses an agent instead of dropping one silently. The tests hold in
+  any time zone, and the page's own refusal of a day the calendar does not have is pinned.
+- **Campaign Desk.** A draft's report stays beside its piece: it is not filed in project memory
+  and starts no workflow, so a dropped proposal is not handed to a later task. A restored
+  backup brings no approval back, also when the stored hash was worked out again for other
+  words. The goal handed to an agent always keeps the owner's request and its closing lines.
+  On the command line the owner is shown the exact words and approves the revision that was
+  read. A scripted agent is called scripted (not AI) where it is picked, while it writes and on
+  its proposal, also after another agent was asked. No two controls share a name. A report
+  that arrives after the piece moved on changes nothing. Asking again keeps the proposal that
+  waits. Removing a piece or a campaign cancels the draft being written for it. The calendar
+  says when it lists the first 500 of more.
+- **Found while joining.** A key-like string astride the place where a quoted part is shortened
+  could leave a piece too short to be known as a key. Both draft requests (Sales Floor and
+  Campaign Desk) now take such strings out before they shorten.
+
+Checked on the joined code (Linux, 2026-12-29): `npm run check`: 875 tests, 874 passed, 0 failed, 1 skipped by design.
+`xvfb-run -a npm run accept:ui`: 100 of 100. Every fix's
+test was run with the fix set aside and failed, whole file by whole file against the code
+before the review (`ledger.js`, `index.js`, `backup.js`, `campaigns.js`, `cli.js`, the two
+pages with `names.mjs`) and again for the two changes made while joining. Not run: Windows and
+macOS, which the hosted checks of the pull request run.
+
+## The product-launch run, rehearsed end to end (2026-12-28)
+
+`test/enterprise-launch.test.js` runs the owner's whole scenario through the real harness, runner,
+tools, approvals and files, in one world: an organization is founded with an objective and a
+product; three employees get a model, a title, a department and an autonomy level; a brand
+document, a standing instruction and a spending limit are set; an objective is planned, broken
+down by an agent as a real task and accepted by the owner; the plan runs as real tasks in order;
+the writer's file write waits in the Approval Office and is approved; the file is really written;
+every step's report is traceable to its task; tokens are counted per step, per agent and for the
+organization; experience comes from the verified work and moves no level; a correction becomes
+a standing instruction and reaches the writer's next task; outcomes are in memory; a recurring
+workflow is ready with its schedule; the world is closed and opened again with nothing lost; and
+a backup is restored with what could act by itself switched off.
+
+What it is not: the model in it is a stand-in function handed to the runner (a test fixture, not
+inference). It proves the parts work together through one record. It does not prove what a real
+model writes, and it does not drive the window. Both are still owed before this check is complete.
+
+It also showed one limit of what is in main: a world backup does not carry workspace files (by
+design of `src/core/backup.js`), so after a restore the record says what was written but the
+file itself is not there. That is written under Known limits, not changed here.
 
 ## Acceptance (owner's list)
 
@@ -330,4 +950,7 @@ it before this work and it has not yet been checked against the brief. Nothing i
 - External services (GitHub, Drive, Gmail, Calendar, Discord, Notion, media generation) each need
   the owner's own account and an explicit grant. Until then their adapters are built against
   documented APIs and tested only up to the boundary, and are reported as not connected.
+- A world backup does not carry the files in a project's workspace, so a restored world has the
+  record of every artifact (task, tool call, report) but not the files themselves. This is how
+  `src/core/backup.js` in main works; changing it is the owner's call.
 - Nothing is signed. Publishing a release needs the owner.

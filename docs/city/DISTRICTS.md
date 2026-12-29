@@ -36,11 +36,12 @@ Headquarters, departments, HR, operations, planning rooms and the offices the bu
 | --- | --- | --- |
 | Operations Center | `enterprise.operations-center` | the Automation Plant (`automation`) |
 | HR Department | `enterprise.hr-department` | the HR Department (`hr`) |
-| Workflow Hall | `enterprise.workflow-hall` | the Workflow Stockroom (`workflows`) |
-| Planning Rooms | `enterprise.planning-rooms` | the Workflow Graph (`graphs`) |
+| Workflow Hall | `enterprise.workflow-hall` | the Workflow Graph (`graphs`) |
+| Planning Rooms | `enterprise.planning-rooms` | the Planning Room (`planning`) |
+| Ledger Office | `enterprise.ledger-office` | the Ledger (`ledger`) |
 | Treasury | `enterprise.treasury` | the Treasury (`treasury`) |
-| Marketing Agency | `enterprise.marketing-agency` | Marketing (`marketing`) |
-| Customer Service Center | `enterprise.customer-service` | Customer records (`crm`) |
+| Marketing Agency | `enterprise.marketing-agency` | the Campaign Desk (`campaigns`) |
+| Customer Service Center | `enterprise.customer-service` | the Sales Floor (`crm`) |
 | Executive Approval Office | `enterprise.executive-suite` | the Approval Office (`approvals`) |
 | Company Headquarters | `enterprise.headquarters` | the Executive Headquarters (`hq`) · one per org |
 
@@ -66,7 +67,7 @@ Laboratories, research terminals, document analysis and project offices. Stable 
 | Building | Id | Opens |
 | --- | --- | --- |
 | Research Terminals | `research.research-terminals` | Scout tools (`scout`) |
-| Model Testing Rooms | `research.model-testing` | the Engineering Lab (`lab`) |
+| Model Testing Rooms | `research.model-testing` | the Model Lab (`models`) |
 | AI Research Laboratory | `research.research-lab` | the Research Lab (`research`) |
 | Document Analysis Facility | `research.document-analysis` | the Memory Archive (`memory`) |
 

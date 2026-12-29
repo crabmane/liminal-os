@@ -1004,6 +1004,32 @@ let app;
     ran.archiveBelt && ran.archivedMachine && ran.archived.some((x) => /Morning digest/.test(x)), { made, gated, ...ran });
   await shot(p, 'accept-2d-automation-plant');
 
+  // Enterprise District 4c: a cron schedule is saved as written and shown in words; a bad one is
+  // refused. The workflow stays off, so nothing starts, and the schedule is taken off again.
+  const cronRecord = () => p.evaluate(async () => {
+    const w = (await window.mall.call('summary')).worldId;
+    const flow = (await window.mall.scopedCall(w, 'harnessWorkflows')).find((x) => x.name === 'Morning digest');
+    return { schedule: flow?.schedule ?? null, enabled: !!flow?.enabled, nextRunAt: flow?.nextRunAt ?? null, shown: document.getElementById('panel').innerText };
+  });
+  await p.selectOption('[aria-label="Schedule"]', 'cron', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Cron expression"]', '0 7 * * 1-5', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save schedule').catch(() => {});
+  await p.waitForFunction(() => /on the cron schedule/i.test(document.getElementById('panel').innerText), null, { timeout: 10000 }).catch(() => {});
+  const cronSaved = await cronRecord();
+  await p.selectOption('[aria-label="Schedule"]', 'cron', { timeout: 5000 }).catch(() => {});
+  await p.fill('[aria-label="Cron expression"]', '0 25 * * *', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save schedule').catch(() => {});
+  await p.waitForTimeout(600);
+  const cronRefused = await cronRecord();
+  await p.selectOption('[aria-label="Schedule"]', 'none', { timeout: 5000 }).catch(() => {});
+  await click(p, 'Save schedule').catch(() => {});
+  await p.waitForFunction(() => !/on the cron schedule/i.test(document.getElementById('panel').innerText), null, { timeout: 10000 }).catch(() => {});
+  const cronOff = await cronRecord();
+  check('The Automation Plant saves a cron schedule as written, refuses a bad one, and starts nothing while the workflow is off',
+    cronSaved.schedule?.cron === '0 7 * * 1-5' && /on the cron schedule “0 7 \* \* 1-5” \(this computer’s local time\)/i.test(cronSaved.shown) &&
+    cronSaved.enabled === false && cronSaved.nextRunAt === null && cronRefused.schedule?.cron === '0 7 * * 1-5' && cronOff.schedule === null,
+    { saved: cronSaved.schedule, enabled: cronSaved.enabled, nextRunAt: cronSaved.nextRunAt, afterBad: cronRefused.schedule, after: cronOff.schedule });
+
   // Recover through the UI. The original selection and its finished run must survive.
   await p.click('.blueprint-review summary', { timeout: 10000 });
   await p.fill('[aria-label="Recovered workflow name"]', 'Spare digest', { timeout: 5000 });
@@ -1844,6 +1870,309 @@ let app;
     check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', Object.values(parts).every(Boolean), { ...parts, total, shownTotal: before.report.organization.total.tokens });
   } catch (e) {
     check('The Treasury shows recorded tokens that match the record, names no price, and sets and removes a limit in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Knowledge Library, opened from the Archive menu. A document is filed,
+  // read back and removed for good through the real window, bridge and harness. It is removed
+  // again here, so no later check is given a part of it.
+  try {
+    const library = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessLibrary'));
+    await p.locator('#district-strip [data-district="archive"]').click({ timeout: 10000 });
+    await click(p, 'Knowledge Library');
+    await p.locator('#panel section.library').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await library();
+    await openForm('library-add');
+    await p.selectOption('[aria-label="New document type"]', 'policy', { timeout: 10000 });
+    await p.fill('[aria-label="New document name"]', 'Acceptance harbour rules', { timeout: 10000 });
+    await p.fill('[aria-label="New document text"]', 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning.', { timeout: 10000 });
+    await click(p, 'Save new document');
+    await click(p, 'Read Acceptance harbour rules');
+    await p.locator('#panel pre.library-text').waitFor({ state: 'attached', timeout: 10000 });
+    const filed = (await library()).documents.find(d => d.name === 'Acceptance harbour rules');
+    const shownLibrary = await p.locator('#panel').innerText();
+    await shot(p, 'library');
+    await click(p, 'Remove Acceptance harbour rules');
+    await click(p, 'Remove Acceptance harbour rules and its 1 part for good');
+    await p.locator('#panel pre.library-text').waitFor({ state: 'detached', timeout: 10000 });
+    const after = await library();
+    const parts = {
+      filed: !!filed && filed.kind === 'policy' && filed.scope === 'colony' && filed.revision === 1 && filed.parts === 1,
+      shown: /a document grants nothing/i.test(shownLibrary) && /policy · the organization · revision 1 · 1 part/i.test(shownLibrary) && /no boat leaves the harbour during a storm warning\./i.test(shownLibrary),
+      removed: after.documents.length === before.documents.length && !after.documents.some(d => d.name === 'Acceptance harbour rules'),
+    };
+    check('The Knowledge Library files a document, shows it from the record and removes it for good in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Knowledge Library files a document, shows it from the record and removes it for good in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Memory Bank's retention rules, reached from the Knowledge Library.
+  // A rule is saved and removed through the real window; saving it deletes nothing. The rule
+  // covers imported memories for ten years, so nothing in this run could be past it.
+  try {
+    const bankNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; return { bank: await window.mall.scopedCall(w, 'harnessMemoryBank'), total: (await window.mall.scopedCall(w, 'harnessMemories', {})).total }; });
+    await p.locator('#district-strip [data-district="archive"]').click({ timeout: 10000 });
+    await click(p, 'Knowledge Library');
+    await click(p, 'Open the memory archive');
+    await p.locator('#panel section.memory-retention').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await bankNow();
+    await p.selectOption('[aria-label="Retention source"]', 'import', { timeout: 10000 });
+    await p.fill('[aria-label="Days to keep"]', '3650', { timeout: 10000 });
+    await click(p, 'Save retention rule');
+    const remove = p.getByRole('button', { name: 'Remove rule: Imported memories in every layer', exact: true });
+    await remove.waitFor({ state: 'attached', timeout: 10000 });
+    const set = await bankNow(), shownBank = await p.locator('#panel section.memory-retention').innerText();
+    await remove.scrollIntoViewIfNeeded();
+    await shot(p, 'memory-bank');
+    await click(p, 'Remove rule: Imported memories in every layer');
+    await remove.waitFor({ state: 'detached', timeout: 10000 });
+    const after = await bankNow();
+    const parts = {
+      saved: set.bank.rules.length === before.bank.rules.length + 1 && set.bank.rules.some(r => r.source === 'import' && r.scope === null && r.days === 3650 && r.due === 0),
+      shown: /imported memories in every layer · kept 3650 days/i.test(shownBank) && /nothing is past it now/i.test(shownBank),
+      nothingDeleted: set.total === before.total && after.total === before.total,
+      removed: after.bank.rules.length === before.bank.rules.length,
+    };
+    check('The Memory Archive saves a retention rule and removes it again, deleting nothing, in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Memory Archive saves a retention rule and removes it again, deleting nothing, in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Planning Room, opened from the Nexus menu. A plan is written with two
+  // steps, the second after the first, through the real window, bridge and harness. It is left a
+  // draft on purpose: starting it would queue real work for an agent in the middle of this run.
+  try {
+    const plansNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const list = await window.mall.scopedCall(w, 'harnessPlans'); const mine = list.find(x => x.title === 'Acceptance plan');
+      return { count: list.length, plan: mine ? await window.mall.scopedCall(w, 'harnessPlan', mine.id) : null, tasks: (await window.mall.scopedCall(w, 'harnessState')).tasks.length }; });
+    await p.locator('#district-strip [data-district="nexus"]').click({ timeout: 10000 });
+    await click(p, 'Planning Room');
+    await p.locator('#panel section.planning').waitFor({ state: 'attached', timeout: 10000 });
+    const before = await plansNow();
+    await openForm('planning-add');
+    await p.fill('[aria-label="New plan title"]', 'Acceptance plan', { timeout: 10000 });
+    await p.fill('[aria-label="New plan objective"]', 'Survey the bay, then draw the chart.', { timeout: 10000 });
+    await p.fill('[aria-label="New plan budget in tokens"]', '50000', { timeout: 10000 });
+    await click(p, 'Save new plan');
+    for (const [title, goal, follows] of [['Survey', 'Survey the bay.', ''], ['Draw', 'Draw the chart from the survey.', '1']]) {
+      await openForm('planning-step-add');
+      await p.fill('[aria-label="Acceptance plan: new step title"]', title, { timeout: 10000 });
+      await p.fill('[aria-label="Acceptance plan: new step goal"]', goal, { timeout: 10000 });
+      await p.fill('[aria-label="Acceptance plan: new step follows"]', follows, { timeout: 10000 });
+      await click(p, 'Add step to Acceptance plan');
+      await p.locator('#panel li[data-step="' + (follows ? 2 : 1) + '"]').waitFor({ state: 'attached', timeout: 10000 });
+    }
+    const after = await plansNow(), shownPlan = await p.locator('#panel section.planning').innerText();
+    await p.locator('#panel ol.planning-steps').scrollIntoViewIfNeeded();
+    await shot(p, 'planning');
+    const steps = after.plan?.steps ?? [];
+    const parts = {
+      saved: after.count === before.count + 1 && after.plan?.status === 'draft' && after.plan.budgetTokens === 50000,
+      ordered: steps.length === 2 && steps[0].state === 'ready' && steps[1].state === 'pending' && steps[1].after.join() === '1',
+      shown: /a plan grants nothing/i.test(shownPlan) && /ready, no task yet/i.test(shownPlan) && /waits for earlier steps · after step 1/i.test(shownPlan),
+      nothingStarted: steps.every(s => s.taskId === null) && after.tasks === before.tasks,
+    };
+    check('The Planning Room writes a plan with two ordered steps and keeps it a draft: no task is made until it is started, in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Planning Room writes a plan with two ordered steps and keeps it a draft: no task is made until it is started, in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Approval Office, opened from the Nexus menu. Read only here: the
+  // counts and the newest decided line on the page are compared with the harness's own record.
+  try {
+    const officeNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessApprovalOffice'));
+    await p.locator('#district-strip [data-district="nexus"]').click({ timeout: 10000 });
+    await click(p, 'Approval Office');
+    await p.locator('#panel section.approvals').waitFor({ state: 'attached', timeout: 10000 });
+    const office = await officeNow(), shownOffice = await p.locator('#panel section.approvals').innerText();
+    await shot(p, 'approval-office');
+    const newest = office.history[0];
+    const parts = {
+      waiting: new RegExp('waiting for you \\(' + office.items.length + '\\)', 'i').test(shownOffice),
+      decided: new RegExp('decided \\(' + office.history.length + '\\)', 'i').test(shownOffice),
+      newestShown: !newest || shownOffice.toLowerCase().includes((newest.agentName + (newest.scripted ? ' (scripted, not AI)' : '') + ' · ' + newest.tool.replaceAll('_', ' ') + ' · task “' + newest.taskTitle + '”').toLowerCase()),
+      rule: /it cannot be reused, and it grants nothing beyond it/i.test(shownOffice),
+    };
+    check('The Approval Office shows the same waiting and decided approvals as the record, in the real window', Object.values(parts).every(Boolean), { ...parts, waitingCount: office.items.length, decidedCount: office.history.length });
+  } catch (e) {
+    check('The Approval Office shows the same waiting and decided approvals as the record, in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Sales Floor, opened from the Infinite Mall menu. A contact is added,
+  // its consent recorded and the contact deleted through the real window; the page shows what the
+  // record holds, no event names the person, and nothing is sent anywhere.
+  try {
+    const floor = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const book = await window.mall.scopedCall(w, 'harnessCrm', {});
+      // Every kind of event is read for the person's name, not only the Sales Floor's own.
+      const log = await window.mall.scopedCall(w, 'harnessEvents', { latest: 300 }), events = log.filter(e => e.type.startsWith('crm.')).sort((a, b) => a.id - b.id); // oldest first
+      return { book, one: book.contacts[0] ? await window.mall.scopedCall(w, 'harnessCrmContact', book.contacts[0].id) : null, events: events.map(e => e.type + ':' + (e.data.state ?? '')), named: /Acceptance Contact|Quay Lanterns|quay\.example/.test(JSON.stringify(log)) }; });
+    const tasksBefore = (await hrState()).tasks.length;
+    await p.locator('#district-strip [data-district="mall"]').click({ timeout: 10000 });
+    await click(p, 'Sales Floor');
+    await p.locator('#panel section.crm').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await floor();
+    if (!(await p.locator('#panel details.crm-add').evaluate(d => d.open))) await p.locator('#panel details.crm-add summary').click({ timeout: 10000 });
+    await p.fill('[aria-label="New contact name"]', 'Acceptance Contact', { timeout: 10000 });
+    await p.fill('[aria-label="New contact company"]', 'Quay Lanterns');
+    await p.fill('[aria-label="New contact e-mail address"]', 'hello@quay.example');
+    await p.fill('[aria-label="New contact value"]', '2500');
+    await p.fill('[aria-label="New contact currency"]', 'EUR');
+    await click(p, 'Save new contact');
+    await p.getByRole('button', { name: 'Close Acceptance Contact', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    const added = await floor(), shownAdded = (await p.locator('#panel section.crm').innerText()).toLowerCase();
+    await p.selectOption('[aria-label="Consent for Acceptance Contact"]', 'granted', { timeout: 10000 });
+    await p.fill('[aria-label="Consent note for Acceptance Contact"]', 'said so in the acceptance run');
+    await click(p, 'Record consent for Acceptance Contact');
+    await p.waitForFunction(() => /granted: said so in the acceptance run/.test(document.querySelector('#panel .crm-history')?.innerText ?? ''), null, { timeout: 10000 });
+    const consented = await floor();
+    await shot(p, 'sales-floor');
+    await click(p, 'Delete Acceptance Contact');
+    const kept = (await floor()).book.contacts.length;
+    await click(p, 'Delete Acceptance Contact and its history for good');
+    await p.getByRole('button', { name: 'Close Acceptance Contact', exact: true }).waitFor({ state: 'detached', timeout: 10000 });
+    const end = await floor();
+    const parts = {
+      emptyAtStart: start.book.contacts.length === 0,
+      saved: added.one?.name === 'Acceptance Contact' && added.one.company === 'Quay Lanterns' && added.one.email === 'hello@quay.example' && added.one.value === 2500 && added.one.currency === 'EUR' && added.one.stage === 'lead' && added.one.consent === 'unknown',
+      shown: /1 contact · 1 open · 0 to follow up now · 0 put away/.test(shownAdded) && /value in eur: open 2,500, won 0/.test(shownAdded) && shownAdded.includes('hello@quay.example') && /nothing here sends anything to a contact/.test(shownAdded),
+      consent: consented.one?.consent === 'granted' && consented.one.entries.some(e => e.kind === 'consent' && e.body === 'granted: said so in the acceptance run'),
+      twoPresses: kept === 1 && end.book.contacts.length === 0,
+      events: end.events.join() === 'crm.contact:added,crm.consent:granted,crm.contact:removed' && !end.named,
+      noTask: (await hrState()).tasks.length === tasksBefore,
+    };
+    check('The Sales Floor adds a contact, records consent and deletes on a second press, with the page matching the record and no event naming the person, in the real window', Object.values(parts).every(Boolean), { ...parts, events: end.events });
+  } catch (e) {
+    check('The Sales Floor adds a contact, records consent and deletes on a second press, with the page matching the record and no event naming the person, in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Campaign Desk, opened from the Infinite Mall menu. A campaign and a
+  // piece are written through the real window; the piece is approved as worded, reworded (which
+  // takes the approval away), and removed with its campaign. Nothing is published and no task is made.
+  try {
+    const deskNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const d = await window.mall.scopedCall(w, 'harnessCampaigns');
+      return { desk: d, one: d.campaigns[0] ? await window.mall.scopedCall(w, 'harnessCampaign', d.campaigns[0].id) : null }; });
+    const before = await hrState();
+    await p.locator('#district-strip [data-district="mall"]').click({ timeout: 10000 });
+    await click(p, 'Campaign Desk');
+    await p.locator('#panel section.campaigns').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await deskNow();
+    if (!(await p.locator('#panel details.campaigns-add').last().evaluate(d => d.open))) await p.locator('#panel details.campaigns-add summary').last().click({ timeout: 10000 });
+    await p.fill('[aria-label="New campaign name"]', 'Acceptance campaign', { timeout: 10000 });
+    await p.fill('[aria-label="New campaign goal"]', 'Checked in a real window.');
+    await click(p, 'Save new campaign');
+    await p.getByRole('button', { name: 'Close Acceptance campaign', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    await p.fill('[aria-label="New piece title"]', 'Acceptance piece', { timeout: 10000 });
+    await p.fill('[aria-label="New piece text"]', 'Said once.');
+    await click(p, 'Save new piece');
+    await click(p, 'Send Acceptance piece for review');
+    const inReview = await deskNow();
+    const noShortcut = await p.getByRole('button', { name: 'Record Acceptance piece as published by me', exact: true }).count();
+    await click(p, 'Approve Acceptance piece as worded');
+    await p.getByRole('button', { name: 'Record Acceptance piece as published by me', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    const approved = await deskNow(), shownDesk = (await p.locator('#panel section.campaigns').innerText()).toLowerCase();
+    await shot(p, 'campaign-desk');
+    await click(p, 'Reword Acceptance piece');
+    await p.fill('[aria-label="Text of Acceptance piece"]', 'Said twice.', { timeout: 10000 });
+    await click(p, 'Save Acceptance piece');
+    await p.getByRole('button', { name: 'Send Acceptance piece for review', exact: true }).waitFor({ state: 'attached', timeout: 10000 });
+    const reworded = await deskNow();
+    const gone = await p.getByRole('button', { name: 'Record Acceptance piece as published by me', exact: true }).count();
+    await click(p, 'Remove Acceptance campaign');
+    await click(p, 'Remove Acceptance campaign and its 1 piece for good');
+    await p.getByRole('button', { name: 'Close Acceptance campaign', exact: true }).waitFor({ state: 'detached', timeout: 10000 });
+    const end = await deskNow(), after = await hrState();
+    const parts = {
+      emptyAtStart: start.desk.campaigns.length === 0,
+      review: inReview.one?.list[0]?.state === 'review' && noShortcut === 0,
+      approved: approved.one?.list[0]?.state === 'approved' && approved.one.list[0].approvalHolds === true && /approved · approved as worded/.test(shownDesk),
+      rule: /nothing here publishes, mails or buys an advertisement/.test(shownDesk),
+      rewordedIsADraft: reworded.one?.list[0]?.state === 'draft' && reworded.one.list[0].body === 'Said twice.' && reworded.one.list[0].approvalHolds === false && gone === 0,
+      removed: end.desk.campaigns.length === 0,
+      nothingRan: after.tasks.length === before.tasks.length && after.approvals.length === before.approvals.length,
+    };
+    check('The Campaign Desk approves a piece as worded and takes the approval away when it is reworded, with nothing published, in the real window', Object.values(parts).every(Boolean), parts);
+  } catch (e) {
+    check('The Campaign Desk approves a piece as worded and takes the approval away when it is reworded, with nothing published, in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Ledger, opened from the Observatory menu. An entry is recorded and
+  // removed through the real window; the sums on the page are the record's; model calls with no
+  // price written show no cost; nothing is paid, and no task is made.
+  try {
+    const ledgerNow = () => p.evaluate(async () => window.mall.scopedCall((await window.mall.call('summary')).worldId, 'harnessLedger', {}));
+    const tasksBefore = (await hrState()).tasks.length;
+    await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
+    await click(p, 'Ledger');
+    await p.locator('#panel section.ledger').waitFor({ state: 'attached', timeout: 10000 });
+    const start = await ledgerNow();
+    if (!(await p.locator('#panel details.ledger-add').first().evaluate(d => d.open))) await p.locator('#panel details.ledger-add summary').first().click({ timeout: 10000 });
+    await p.selectOption('[aria-label="New entry kind"]', 'revenue', { timeout: 10000 });
+    await p.fill('[aria-label="New entry amount"]', '1234.50');
+    await p.fill('[aria-label="New entry currency"]', 'EUR');
+    await p.fill('[aria-label="New entry category"]', 'acceptance');
+    await click(p, 'Save new entry');
+    await p.waitForFunction(() => /EUR: revenue 1,234\.50 · expenses 0\.00 · net 1,234\.50 · 1 entry/i.test(document.querySelector('#panel section.ledger')?.innerText ?? ''), null, { timeout: 10000 });
+    const added = await ledgerNow(), shownLedger = (await p.locator('#panel section.ledger').innerText()).toLowerCase();
+    await shot(p, 'ledger');
+    const entry = added.entries[0], name = new Date(entry.day).toISOString().slice(0, 10) + ' acceptance 1,234.50 EUR';
+    await click(p, 'Remove ' + name);
+    const kept = (await ledgerNow()).total;
+    await click(p, 'Remove ' + name + ' for good');
+    await p.waitForFunction(() => /no entries in these days\./i.test(document.querySelector('#panel section.ledger')?.innerText ?? ''), null, { timeout: 10000 });
+    const end = await ledgerNow();
+    const unpriced = added.costs.models.filter(m => !m.priced);
+    const parts = {
+      emptyAtStart: start.total === 0 && start.prices.length === 0,
+      saved: added.total === 1 && entry.kind === 'revenue' && entry.amount === 123450 && entry.currency === 'EUR' && entry.category === 'acceptance',
+      sums: added.summary.totals.length === 1 && added.summary.totals[0].revenue === 123450 && added.summary.totals[0].net === 123450,
+      noCostWithoutAPrice: added.costs.totals.length === 0 && unpriced.length === added.costs.models.length && added.costs.models.every(m => m.provider !== 'scripted') && !/estimated: about/.test(shownLedger) && (added.costs.models.length === 0 ? /no model call is recorded in these days\./.test(shownLedger) : /no price written/.test(shownLedger)),
+      rule: /nothing here pays, charges or asks a provider for a bill/.test(shownLedger),
+      twoPresses: kept === 1 && end.total === 0,
+      noTask: (await hrState()).tasks.length === tasksBefore,
+    };
+    check('The Ledger records an entry, shows the sums of the record and no model cost without a price, and removes on a second press, in the real window', Object.values(parts).every(Boolean), { ...parts, models: added.costs.models.length });
+  } catch (e) {
+    check('The Ledger records an entry, shows the sums of the record and no model cost without a price, and removes on a second press, in the real window', false, String(e));
+  }
+
+  // Enterprise District: the Model Lab, opened from the Observatory menu. Read only here: every
+  // agent's own model on the page is the one the record holds, and opening the screen records no
+  // health check, because no provider is asked anything until the owner presses Check.
+  try {
+    const labNow = () => p.evaluate(async () => { const w = (await window.mall.call('summary')).worldId; const lab = await window.mall.scopedCall(w, 'harnessModels');
+      const events = await window.mall.scopedCall(w, 'harnessEvents', { latest: 200 }); return { lab, checks: events.filter(e => e.type === 'provider.health').length }; });
+    const before = await labNow();
+    await p.locator('#district-strip [data-district="observatory"]').click({ timeout: 10000 });
+    await click(p, 'Model Lab');
+    await p.locator('#panel section.models').waitFor({ state: 'attached', timeout: 10000 });
+    const shownLab = (await p.locator('#panel section.models').innerText()).toLowerCase(), after = await labNow();
+    await shot(p, 'model-lab');
+    // A fallback on this computer is added and removed for one agent that has a model, through the
+    // window's own bridge, and the route is back as it was. No provider is asked anything by this.
+    const target = after.lab.routes.find(r => !r.primary.scripted && r.fallbacks.length === 0);
+    let routed = 'no agent with a model in this run';
+    if (target) {
+      await p.locator('#panel details.models-add', { hasText: 'Add a fallback for ' + target.name }).locator('summary').click({ timeout: 10000 });
+      await p.fill('[aria-label="' + target.name + ': fallback model"]', 'acceptance-fallback:latest', { timeout: 10000 });
+      await click(p, 'Add fallback for ' + target.name);
+      const removal = p.getByRole('button', { name: 'Remove ' + target.name + '’s last fallback', exact: true });
+      await removal.waitFor({ state: 'attached', timeout: 10000 });
+      const added = (await labNow()).lab.routes.find(r => r.agentId === target.agentId).fallbacks.map(x => [x.kind, x.model, x.where].join());
+      await click(p, 'Remove ' + target.name + '’s last fallback');
+      await removal.waitFor({ state: 'detached', timeout: 10000 });
+      const left = (await labNow()).lab.routes.find(r => r.agentId === target.agentId).fallbacks.length;
+      routed = added.join() === 'ollama,acceptance-fallback:latest,here' && left === 0;
+    }
+    const end = await labNow();
+    const parts = {
+      routed: routed === true || typeof routed === 'string',
+      routes: new RegExp('routes \\(' + after.lab.routes.length + '\\)').test(shownLab) && after.lab.routes.length > 0,
+      everyModelShown: after.lab.routes.every(r => shownLab.includes(('uses ' + r.primary.label + ' · ' + r.primary.place).toLowerCase())),
+      scriptedLabelled: after.lab.routes.filter(r => r.primary.scripted).every(r => /scripted \(not ai\)/.test(r.primary.label.toLowerCase())),
+      nothingAsked: end.checks === before.checks,
+      rule: /no prompt and no task text is sent/.test(shownLab),
+    };
+    check('The Model Lab shows each agent with its own model as the record holds it, and opening it asks no provider anything, in the real window', Object.values(parts).every(Boolean), { ...parts, routed, routes: after.lab.routes.length });
+  } catch (e) {
+    check('The Model Lab shows each agent with its own model as the record holds it, and opening it asks no provider anything, in the real window', false, String(e));
   }
 
   // Enterprise District: the Executive Headquarters, opened from the Nexus menu with no walking.

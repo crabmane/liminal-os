@@ -216,6 +216,121 @@ const MIGRATIONS = Object.freeze([
       revision INTEGER NOT NULL DEFAULT 1, paused_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
     CREATE INDEX events_type ON events(type, at);
   `),
+  // 16: the Knowledge Library (Enterprise District). A document is a record with a type, a shelf
+  // (the same four layers as memory), its text and its earlier wordings; its parts are memories
+  // that point back at it. memory_uses records which memories each task was really given. An
+  // upgrade rewrites no saved row: documents taken in earlier are filed when the owner asks.
+  (db) => {
+    db.exec(`
+      CREATE TABLE library_documents(
+        id TEXT PRIMARY KEY, scope TEXT NOT NULL CHECK(scope IN ('agent','department','project','colony')), owner_id TEXT,
+        name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('reference','policy','procedure','report','research','contract','brand','note')),
+        body TEXT NOT NULL, sha256 TEXT NOT NULL, bytes INTEGER NOT NULL CHECK(bytes>=0), parts INTEGER NOT NULL CHECK(parts>=0),
+        revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>=1), created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+      CREATE INDEX library_documents_shelf ON library_documents(scope, owner_id, updated_at);
+      CREATE TABLE library_revisions(
+        document_id TEXT NOT NULL, revision INTEGER NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, sha256 TEXT NOT NULL,
+        bytes INTEGER NOT NULL, changed_at INTEGER NOT NULL, PRIMARY KEY(document_id, revision));
+      ALTER TABLE memories ADD COLUMN document_id TEXT;
+      CREATE INDEX memories_document ON memories(document_id) WHERE document_id IS NOT NULL;
+      CREATE TABLE memory_uses(
+        n INTEGER PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(id), agent_id TEXT NOT NULL,
+        memory_id TEXT NOT NULL, version INTEGER NOT NULL, document_id TEXT, revision INTEGER,
+        via TEXT NOT NULL CHECK(via IN ('context','recall','summary')), at INTEGER NOT NULL);
+      CREATE INDEX memory_uses_task ON memory_uses(task_id, n);
+      CREATE INDEX memory_uses_document ON memory_uses(document_id) WHERE document_id IS NOT NULL;
+    `);
+  },
+  // 17: the Memory Bank (Enterprise District). A memory says what kind it is; the owner's retention
+  // rules say how long memories of one source are kept; a summary is a real task, recorded here.
+  (db) => db.exec(`
+    ALTER TABLE memories ADD COLUMN kind TEXT NOT NULL DEFAULT 'note' CHECK(kind IN ('note','preference','decision','outcome','correction','summary'));
+    CREATE TABLE memory_retention(
+      id TEXT PRIMARY KEY, scope TEXT CHECK(scope IS NULL OR scope IN ('agent','department','project','colony')),
+      source TEXT NOT NULL CHECK(source IN ('user','agent','task','import')), days INTEGER NOT NULL CHECK(days BETWEEN 1 AND 3650),
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE UNIQUE INDEX memory_retention_rule ON memory_retention(ifnull(scope,''), source);
+    CREATE TABLE memory_summaries(
+      task_id TEXT PRIMARY KEY REFERENCES tasks(id), scope TEXT NOT NULL CHECK(scope IN ('agent','department','project','colony')),
+      owner_id TEXT, count INTEGER NOT NULL CHECK(count>=1), created_at INTEGER NOT NULL);
+  `),
+  // 18: the Planning Room (Enterprise District). A plan is an objective broken into steps that
+  // may wait for earlier steps; a started plan's steps become real tasks, one at a time as the
+  // steps before them finish. `after` is a JSON list of earlier step numbers.
+  (db) => db.exec(`
+    CREATE TABLE plans(
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), title TEXT NOT NULL, objective TEXT NOT NULL,
+      risks TEXT NOT NULL DEFAULT '', budget_tokens INTEGER CHECK(budget_tokens IS NULL OR budget_tokens>=0), deadline INTEGER,
+      status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','active','done','stopped')), proposal_task_id TEXT REFERENCES tasks(id),
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, started_at INTEGER, finished_at INTEGER);
+    CREATE TABLE plan_steps(
+      id TEXT PRIMARY KEY, plan_id TEXT NOT NULL REFERENCES plans(id), seq INTEGER NOT NULL CHECK(seq>=1),
+      title TEXT NOT NULL, goal TEXT NOT NULL, agent_id TEXT NOT NULL REFERENCES agents(id), after TEXT NOT NULL DEFAULT '[]',
+      estimate_tokens INTEGER CHECK(estimate_tokens IS NULL OR estimate_tokens>=0), deadline INTEGER,
+      task_id TEXT REFERENCES tasks(id), UNIQUE(plan_id, seq));
+    CREATE INDEX plan_steps_task ON plan_steps(task_id) WHERE task_id IS NOT NULL;
+  `),
+  // 19: the Model Lab (Enterprise District). The models an agent may fall back to, in order, when
+  // its own cannot be reached: a JSON list of provider settings, as agents.provider holds one.
+  (db) => db.exec(`ALTER TABLE agents ADD COLUMN fallbacks TEXT NOT NULL DEFAULT '[]';`),
+  // 20: the Sales Floor (Enterprise District). The organization's contacts, each one's history,
+  // and which tasks were handed a contact's record (so their reports stay out of shared memory).
+  // crm_draft_tasks holds a task id and a flag only, and outlives a deleted contact.
+  (db) => db.exec(`
+    CREATE TABLE crm_contacts(
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, company TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
+      stage TEXT NOT NULL DEFAULT 'lead' CHECK(stage IN ('lead','contacted','qualified','proposal','won','lost')),
+      consent TEXT NOT NULL DEFAULT 'unknown' CHECK(consent IN ('unknown','granted','refused')), consent_at INTEGER, consent_note TEXT NOT NULL DEFAULT '',
+      value INTEGER CHECK(value IS NULL OR value>=0), currency TEXT NOT NULL DEFAULT '', tags TEXT NOT NULL DEFAULT '[]',
+      follow_up_at INTEGER, owner_agent_id TEXT REFERENCES agents(id), notes TEXT NOT NULL DEFAULT '',
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, archived_at INTEGER);
+    CREATE INDEX crm_contacts_stage ON crm_contacts(stage) WHERE archived_at IS NULL;
+    CREATE TABLE crm_entries(
+      id TEXT PRIMARY KEY, contact_id TEXT NOT NULL REFERENCES crm_contacts(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK(kind IN ('note','call','meeting','message','stage','consent','draft')),
+      body TEXT NOT NULL DEFAULT '', task_id TEXT REFERENCES tasks(id), agent_id TEXT REFERENCES agents(id), at INTEGER NOT NULL);
+    CREATE INDEX crm_entries_contact ON crm_entries(contact_id, at);
+    CREATE INDEX crm_entries_task ON crm_entries(task_id) WHERE task_id IS NOT NULL;
+    CREATE TABLE crm_draft_tasks(task_id TEXT PRIMARY KEY REFERENCES tasks(id), off_device INTEGER NOT NULL DEFAULT 0 CHECK(off_device IN (0,1)));
+  `),
+  // 21: the Ledger (Enterprise District). The owner's own record of money in and out, what comes
+  // round, and the prices the owner wrote for models. Amounts are hundredths of a currency.
+  (db) => db.exec(`
+    CREATE TABLE ledger_recurring(
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('revenue','expense')), amount INTEGER NOT NULL CHECK(amount>0), currency TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', every TEXT NOT NULL CHECK(every IN ('week','month','year')), next_day INTEGER NOT NULL,
+      anchor INTEGER NOT NULL CHECK(anchor BETWEEN 1 AND 31),
+      project_id TEXT REFERENCES projects(id), department_id TEXT REFERENCES departments(id), ended_at INTEGER,
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE ledger_entries(
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('revenue','expense')), amount INTEGER NOT NULL CHECK(amount>0), currency TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', on_day INTEGER NOT NULL,
+      project_id TEXT REFERENCES projects(id), department_id TEXT REFERENCES departments(id), agent_id TEXT REFERENCES agents(id),
+      recurring_id TEXT REFERENCES ledger_recurring(id) ON DELETE SET NULL,
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX ledger_entries_day ON ledger_entries(on_day);
+    CREATE TABLE model_prices(
+      provider TEXT NOT NULL, model TEXT NOT NULL, input_per_million INTEGER NOT NULL CHECK(input_per_million>=0), output_per_million INTEGER NOT NULL CHECK(output_per_million>=0),
+      currency TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL, PRIMARY KEY(provider, model));
+  `),
+  // 22: the Campaign Desk (Enterprise District). Campaigns and their pieces. An approval keeps the
+  // hash of the wording it was given for; a proposal is an agent's report kept beside the piece.
+  (db) => db.exec(`
+    CREATE TABLE campaigns(
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), name TEXT NOT NULL, goal TEXT NOT NULL DEFAULT '', audience TEXT NOT NULL DEFAULT '',
+      starts_on INTEGER, ends_on INTEGER, run TEXT NOT NULL DEFAULT 'planned' CHECK(run IN ('planned','running','finished')),
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE campaign_pieces(
+      id TEXT PRIMARY KEY, campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK(kind IN ('post','email','article','ad','page','other')), channel TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', due_day INTEGER,
+      state TEXT NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','review','approved','published')),
+      approved_sha TEXT, approved_at INTEGER, published_at INTEGER, published_url TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+      proposal TEXT NOT NULL DEFAULT '', proposal_task_id TEXT REFERENCES tasks(id), proposal_agent_id TEXT REFERENCES agents(id),
+      revision INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX campaign_pieces_campaign ON campaign_pieces(campaign_id, due_day);
+    CREATE INDEX campaign_pieces_task ON campaign_pieces(proposal_task_id) WHERE proposal_task_id IS NOT NULL;
+  `),
 ]);
 
 function refuseNewer(db, known) {

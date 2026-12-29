@@ -70,6 +70,61 @@ try {
     cli('memoryColony', 'memory', 'add', '--layer', 'colony', '--title', 'Tide table', '--body', 'High water follows the moon by fifty minutes.');
     const memory = found(/Saved ([0-9a-f]{8})/, cli('memoryAgent', 'memory', 'add', '--layer', 'agent', '--owner', 'ada', '--title', 'Ada prefers', '--body', 'Short notes, dated.').out);
     if (memory) cli('memoryEdit', 'memory', 'edit', memory, '--body', 'Short notes, dated, in plain words.');
+    // A filed document with an earlier wording, and a task that was given it at its start.
+    const rules = path.join(scratch, 'harbour.md');
+    fs.writeFileSync(rules, 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning.');
+    const doc = found(/Filed ([0-9a-f]{8})/, cli('libraryAdd', 'library', 'add', '--file', rules, '--layer', 'colony', '--kind', 'policy', '--title', 'Harbour rules').out);
+    if (doc) {
+      fs.writeFileSync(rules, 'Harbour rules.\n\nNo boat leaves the harbour during a storm warning or after dusk.');
+      cli('libraryRevise', 'library', 'revise', doc, '--file', rules);
+      cli('taskHarbour', 'task', 'add', '--project', 'atlas', '--agent', 'bo', '--title', 'Harbour rules', '--goal', 'Say what the harbour rules ask of a boat in a storm.');
+      cli('runHarbour', 'run');
+    }
+    // A retention rule far from anything saved here, and a summary asked of an agent.
+    cli('memoryRetain', 'memory', 'retain', '--source', 'task', '--days', '3650');
+    cli('memorySummarize', 'memory', 'summarize', '--agent', 'bo', '--project', 'atlas', '--layer', 'colony');
+    cli('runSummary', 'run');
+    // A plan run to its end (two steps, the second after the first), and a draft left as it is.
+    const plan = found(/Saved ([0-9a-f]{8})/, cli('planNew', 'plan', 'new', '--project', 'atlas', '--title', 'Chart the bay', '--body', 'Survey the bay, then draw the chart.', '--max-tokens', '50000').out);
+    if (plan) {
+      cli('planStep1', 'plan', 'step', plan, '--title', 'Survey', '--goal', 'Say hello to the bay.', '--agent', 'bo', '--max-tokens', '2000');
+      cli('planStep2', 'plan', 'step', plan, '--title', 'Draw', '--goal', 'Say hello to the chart.', '--agent', 'bo', '--after', '1');
+      cli('planStart', 'plan', 'start', plan);
+      cli('planRun', 'run');
+      cli('planDraft', 'plan', 'new', '--project', 'atlas', '--title', 'Next season', '--body', 'To be decided.');
+    }
+    // An agent with a local model it is never asked to use here, and one model to fall back to.
+    cli('agentCy', 'agent', 'add', '--name', 'Cy', '--profession', 'Analyst', '--provider', 'ollama', '--model', 'qwen3:8b');
+    cli('modelsFallback', 'models', 'fallback', 'cy', '--provider', 'ollama', '--model', 'llama3.2:3b');
+    // Sales Floor: a contact moved along with consent, an entry and a scripted (not AI) draft; and one put away.
+    const contact = /Added contact ([0-9a-f]{8})/.exec(cli('crmAdd', 'crm', 'add', '--name', 'Mara Voss', '--company', 'Harbour Charts', '--email', 'mara@example.com', '--value', '1200', '--currency', 'EUR', '--tags', 'charts;north', '--follow-up', '2027-03-31', '--body', 'Met at the fair.').out)?.[1];
+    if (contact) {
+      cli('crmMove', 'crm', 'move', contact, '--stage', 'qualified');
+      cli('crmConsent', 'crm', 'consent', contact, '--consent', 'granted', '--note', 'by phone');
+      cli('crmLog', 'crm', 'log', contact, '--kind', 'call', '--body', 'Asked for a quote.');
+      cli('crmDraft', 'crm', 'draft', contact, '--agent', 'bo', '--project', 'atlas', '--body', 'A short hello.');
+      cli('crmRun', 'run');
+      const away = /Added contact ([0-9a-f]{8})/.exec(cli('crmAdd2', 'crm', 'add', '--name', 'Ilse Brandt', '--stage', 'lost').out)?.[1];
+      if (away) cli('crmArchive', 'crm', 'archive', away);
+    }
+    // Ledger: an entry, a recurring item with one occurrence recorded, and a price the owner wrote.
+    cli('ledgerAdd', 'ledger', 'add', '--kind', 'revenue', '--amount', '2500', '--currency', 'EUR', '--category', 'sales', '--note', 'First order', '--project', 'atlas', '--day', '2027-01-15');
+    const item = /Recurring item ([0-9a-f]{8})/.exec(cli('ledgerRepeat', 'ledger', 'repeat', '--kind', 'expense', '--amount', '1200', '--currency', 'EUR', '--category', 'rent', '--every', 'month', '--day', '2026-01-31').out)?.[1];
+    if (item) cli('ledgerPost', 'ledger', 'post', item);
+    cli('ledgerPrice', 'ledger', 'price', '--provider', 'ollama', '--model', 'qwen3:8b', '--in-price', '0.50', '--out-price', '1.50', '--currency', 'EUR');
+    // Campaign Desk: one piece approved and recorded as published, one left in review, one with a scripted (not AI) proposal waiting.
+    const camp = /Campaign ([0-9a-f]{8})/.exec(cli('campaignNew', 'campaign', 'new', '--project', 'atlas', '--name', 'Spring charts', '--goal', 'Sell the new charts.', '--from', '2027-03-01', '--to', '2027-03-31').out)?.[1];
+    if (camp) {
+      const piece = (label, title, body) => /Added piece ([0-9a-f]{8})/.exec(cli(label, 'campaign', 'piece', camp, '--kind', 'post', '--title', title, ...(body ? ['--body', body] : []), '--day', '2027-03-05').out)?.[1];
+      // The owner submits and approves the revision that "campaign show" printed beside the words.
+      const read = (label, id) => ['--revision', found(/revision (\d+)/, cli(label, 'campaign', 'show', id).out) || '1'];
+      const out = piece('pieceOut', 'Charts are here', 'The new charts are in.');
+      if (out) { cli('pieceSubmit', 'campaign', 'submit', out, ...read('pieceRead', out)); cli('pieceApprove', 'campaign', 'approve', out, ...read('pieceRead2', out)); cli('piecePublished', 'campaign', 'published', out, '--url', 'https://example.com/news/1'); }
+      const waits = piece('pieceWaits', 'Second note', 'More charts soon.');
+      if (waits) cli('pieceSubmit2', 'campaign', 'submit', waits, ...read('pieceRead3', waits));
+      const drafted = piece('pieceDrafted', 'Third note');
+      if (drafted) { cli('pieceDraft', 'campaign', 'draft', drafted, '--agent', 'bo', '--body', 'Short.'); cli('pieceRun', 'run'); }
+    }
     const templates = cli('templates', 'workflow', 'templates').out;
     const template = (name) => new RegExp('^' + name + '\\s', 'm').test(templates);
     if (template('daily-digest')) {            // one workflow run to its end

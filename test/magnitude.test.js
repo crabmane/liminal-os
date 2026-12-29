@@ -46,7 +46,8 @@ test('Magnitude talks only to the documented loopback API (synthetic protocol fi
   mode = 'error';
   await assert.rejects(providers.chat(config,{...request,env:{MAGNITUDE_API_KEY:'fixture-key'}}), e => /401/.test(e.message) && !e.message.includes('fixture-key'));
   mode = 'redirect';
-  await assert.rejects(providers.chat(config,request), /Could not reach/);
+  // A redirect is an answer, not a server that is away, and it is never followed.
+  await assert.rejects(providers.chat(config,request), e => /answered with a redirect \(HTTP 302\) and was not followed/.test(e.message) && e.unreachable !== true);
   assert.equal(seen.length,4);
   await assert.rejects(providers.chat({...config,endpoint:'http://example.com'},request), /takes no/);
   assert.equal(seen.length,4);

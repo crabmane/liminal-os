@@ -14,6 +14,13 @@ The cover applies to the app content, including the classic desktop. It leaves t
 
 Integration on 2026-12-29 incorporates main `7a5da79` (Enterprise Headquarters, Academy, Treasury and departure controls preserved). Source display and idle focused tests passed 14/14, and the offline rehearsal passed. In the restricted local environment, the exact main baseline was 584 pass, 67 fail, 1 skip; the synchronized candidate was 588 pass, 67 fail, 1 skip with identical failed test names (missing cached linkedom and Unix socket restrictions). Native Electron CI on the synchronized head is required before merge; the prior passing hosted OLED checks are not proof for this head.
 
+The peer's synchronized OLED head `c195e9f` subsequently passed all five hosted Electron acceptance checks: Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon. Each native log records two consecutive opaque black content frames, focus restoration and retention of the Palm Court interval (Linux source and packaged window runs). This is evidence for that exact head, not the later main.
+
+This synchronization brings in main `259967d` without losing the Enterprise Library, Planning Room, Approval Office, Model Lab, CRM, Ledger, Campaign Desk, or the Cinematic City shader changes. It also retains the covered-city guard: while the saver is open visual walks, rides, render timing and keyboard movement pause, and an existing opt-in focused controller gesture wakes without a hidden action until the mapped controls are neutral. Actual background work continues. No new hardware-wide input monitor.
+
+Local offline direct Node regression: exact main 833 reported, 739 passed, 93 failed, 1 skipped; synchronized candidate 840 reported, 746 passed, 93 failed, 1 skipped, identical failed names. Missing cached linkedom and restricted Unix socket access remain; the mounted city/controller tests are not locally verified. Focused 17/17, CORE rehearsal, city contract and city kit freshness passed. Hosted acceptance on this exact head is required before merge. No physical display wear, Godot OLED implementation, signed package or stable release is claimed.
+
+
 ## Project Photoreality · first environment and desktop
 
 [Motor Court and weather evidence](master-roadmap/PHOTOREALITY.md) tracks the separate 3D and desktop builds, the opt-in location flow and the remaining graphics work. The desktop map remains available without live weather or a GPU. The new 3D walk and camera tour have no access to agent actions.

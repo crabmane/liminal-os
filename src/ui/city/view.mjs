@@ -15,7 +15,7 @@ import { cameraFor, groundAt, ZOOM } from './camera.mjs';
 import { figure, seated, badge, WALKER } from './figure.mjs';
 import { hexRgb } from './math.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
-import { readPad } from './pad.mjs';
+import { padThroughCover } from './pad.mjs';
 import { travelMenu, buildingCard, personCard } from './hud.mjs';
 import { lampGame } from './game.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint, keyLabel, DEFAULT_KEYS,
@@ -92,7 +92,7 @@ export function cityView(ctx) {
   const world = createWorld();
   const player = { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw, pitch: 0 }, free = { x: SPAWN.x, y: 70, z: SPAWN.z + 90, yaw: 0, pitch: -0.55 };
   const view = { zoom: ZOOM.start, back: 6, pan: [0, 0] };
-  const input = {}, padMemory = {}, crowd = SHAPES.map(() => []), dynamic = crowd[MESH.box]; // people and what is lit by the hour: plain boxes, or the finer shapes of the Cinematic look
+  const input = {}, padMemory = {}, padLatch = {}, crowd = SHAPES.map(() => []), dynamic = crowd[MESH.box]; // people and what is lit by the hour: plain boxes, or the finer shapes of the Cinematic look
   let prefs = normalizePrefs(), saved = { seed: null, edits: null };
   let active = false, renderer = null, tried = false, raf = 0, last = 0, stride = 0, near = null, env = envAt(12), envDue = 0, sprinting = false;
   const fleet = SHAPES.map(() => []), TRAFFIC_REACH = 150, paints = new Map(); // traffic instances for each mesh, rebuilt every frame
@@ -148,20 +148,26 @@ export function cityView(ctx) {
   // The look in use. "Automatic" is Cinematic where a graphics card draws and Enhanced PS2 where the
   // processor does. The Cinematic look takes a moment to be made, and a device may not be able to draw
   // it at all: until it is ready, or for good, the city is drawn in the look that stands in for it.
-  let fineNow = false, fineNo = false, detail = null, movedLamps = [], beats = [], eased = false; // beats: frame times while a lighter look is drawn; eased: this session asked for low effects, so the look is not the saved one
+  let fineNow = false, fineNo = false, detail = null, movedLamps = [], beats = [], waited = 0, toldWait = false, eased = false; // beats: frame times while a lighter look is drawn; eased: this session asked for low effects, so the look is not the saved one
   const cannot = () => { if (prefs.preset !== AUTO) ctx.say('The Cinematic look cannot be drawn on this device, so the city is drawn as ' + PRESETS[look()].label + '.'); };
   const wanted = () => (prefs.preset === AUTO ? (worthTrying(renderer?.name) && !fineNo ? 'cine' : DEFAULT_PRESET) : prefs.preset);
   const look = () => { const id = wanted(); return id === 'cine' && !fineNow ? (prefs.preset === AUTO ? DEFAULT_PRESET : 'modern') : id; };
   const preset = () => PRESETS[look()] ?? PRESETS[DEFAULT_PRESET];
-  function readyLook() {
+  function readyLook(dt) {
     const broke = fineNow && !fineNo && !!renderer.whyNotFine; if (broke) fineNo = true; // it was given up in the middle of a frame
     const want = wanted() === 'cine' && !isFlat() && !fineNo;
     if (want === fineNow) return;
     if (!want) { renderer.fine?.(false); fineNow = false; beats = []; if (broke) cannot(); }
     else {
       const got = renderer.fine ? renderer.fine(true) : false;
-      if (got === 'wait') { layer.dataset.look = 'making'; return; }
+      if (got === 'wait') {
+        layer.dataset.look = 'making'; waited += dt;
+        // A few seconds as a rule; a slow processor or a slow shader compiler takes longer. Whoever waits is told, once.
+        if (waited > 5 && !toldWait) { toldWait = true; ctx.say('Cinematic is being made ready for this device. This can take a minute; the city stays as it is until then.'); }
+        return;
+      }
       if (!got) { fineNo = true; delete layer.dataset.look; cannot(); apply(); return; }
+      if (renderer.took) layer.dataset.made = JSON.stringify(renderer.took);
       fineNow = true; detail = createDetail({ start: worthTrying(renderer.name) ? 2 : 0, screen: beatOf(beats) ?? undefined });
     }
     layer.dataset.look = fineNow ? 'fine' : 'plain'; hadTraffic = hadDrops = true; apply(); void standModels(); // apply() sees the look change and has the city or the room built again
@@ -573,7 +579,7 @@ export function cityView(ctx) {
     else if (action === 'sprint' && prefs.toggleSprint) sprinting = !sprinting;
   }
   function onKey(e, down) {
-    if (!active || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!active || ctx.covered?.() || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target !== canvas && e.target !== flatCanvas) return;
     const action = actionFor(prefs.keys, e.key);
     if (!action) return;
@@ -814,7 +820,9 @@ export function cityView(ctx) {
     try { pads = (ctx.gamepads ? ctx.gamepads() : win.navigator?.getGamepads?.()) ?? []; } catch { return input; } // ctx.gamepads: a stand-in for tests
     const pad = [...pads].find((p) => p && p.connected !== false);
     if (!pad) return input;
-    const read = readPad(pad, padMemory), who = mode() === 'free' ? free : player, k = prefs.sensitivity / 5;
+    const read = padThroughCover(pad, padMemory, padLatch, ctx.controllerActivity, !!ctx.covered?.());
+    if (!read) return {};
+    const who = mode() === 'free' ? free : player, k = prefs.sensitivity / 5;
     if (!mapMode()) { who.yaw += read.look[0] * 2.4 * dt * k; who.pitch = clamp((who.pitch ?? 0) - read.look[1] * 1.6 * dt * k * (prefs.invertY ? -1 : 1), -1.2, 1.2); }
     for (const action of read.pressed) trigger(action);
     padSprint = !!read.held.sprint;
@@ -827,10 +835,19 @@ export function cityView(ctx) {
     // at the same speed as a fast one. The walker takes that time in steps short enough for walls.
     if (last < 0) { last = now; fpsAt = now; }
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now;
-    if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!world.ready) return;
+    // Keep the city inert behind the modal; a controller gesture can only wake it.
+    if (ctx.covered?.()) {
+      for (const k of Object.keys(input)) input[k] = false;
+      sprinting = false; drag = null;
+      // Covered time is not a slow-device sample or a movement time step.
+      last = -1; fpsAt = now; frames = 0; slowFor = 0;
+      withPad(0);
+      return;
+    }
+    if (walks.size) { for (const [id, w] of walks) { w.gone += dt * WALK_PACE; if (w.gone >= w.metres) walks.delete(id); } layer.dataset.walking = String(walks.size); }
     if (!fineNow && dt > 0) { beats.push(dt); if (beats.length > 48) beats.shift(); }
-    if (renderer) readyLook();
+    if (renderer) readyLook(dt);
     if (ride) {
       ride.t += dt;
       if (ride.t >= ride.plan.seconds) endRide();

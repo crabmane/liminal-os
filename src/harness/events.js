@@ -49,6 +49,21 @@ const TYPES = Object.freeze({
   'memory.ingested': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i', redacted: 'b' },
   'memory.consolidated': { removed: 'i' },
   'memory.imported': { added: 'i', skipped: 'i' },
+  // The Knowledge Library (Enterprise District). A new document still reports as memory.ingested.
+  'library.filed': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i' },
+  'library.revised': { scope: ['agent', 'department', 'project', 'colony'], document: 's', kind: 's', revision: 'i', count: 'i', redacted: 'b' },
+  'library.removed': { scope: ['agent', 'department', 'project', 'colony'], document: 's', count: 'i' },
+  'library.retrieved': { via: ['context', 'recall', 'summary'], count: 'i', documents: 'i' },
+  // The Memory Bank: the owner's retention rules, what they removed, and a summary asked of an agent.
+  'memory.retention': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', removed: 'b' },
+  'memory.expired': { scope: 's?', source: ['user', 'agent', 'task', 'import'], days: 'i', count: 'i' },
+  'memory.summary': { scope: ['agent', 'department', 'project', 'colony'], count: 'i' },
+  // The Planning Room. A step's own progress is its task's events; these say what the plan did.
+  'plan.saved': { planId: 's', title: 's', steps: 'i' },
+  'plan.state': { planId: 's', status: ['active', 'stopped', 'done'] },
+  // held: a ready step could not be given its task, with the reason, so a plan never stalls silently.
+  'plan.step': { planId: 's', seq: 'i', state: ['dispatched', 'done', 'failed', 'held'], reason: 's?' },
+  'plan.proposal': { planId: 's', state: ['asked', 'accepted'] },
   'workflow.saved': { workflow: 's', version: 'i', created: 'b' },
   'workflow.deleted': { workflow: 's' },
   'workflow.run': { runId: 's', workflow: 's', status: ['running', 'waiting', 'done', 'failed', 'cancelled'], trigger: ['manual', 'schedule', 'event'], reason: 's?' },
@@ -74,6 +89,26 @@ const TYPES = Object.freeze({
   'approval.requested': { approvalId: 's', callId: 's', tool: 's', summary: 's' },
   'approval.decided': { approvalId: 's', decision: ['approved', 'denied', 'void'] },
   'provider.error': { provider: 's', message: 's' },
+  // The Model Lab: the owner's fallbacks for an agent, a call that moved to the next model, and a
+  // provider asked whether it can be reached (no prompt is sent for that).
+  'route.saved': { fallbacks: 'i', offDevice: 'b' },
+  'route.fallback': { from: 's', to: 's', reason: 's' },
+  'provider.health': { provider: 's', model: 's', target: 's', ok: ['yes', 'no', 'unknown'], ms: 'i', message: 's' },
+  // The Sales Floor: ids and states only. A contact's name or address is never part of an event.
+  'crm.contact': { contactId: 's', state: ['added', 'changed', 'archived', 'restored', 'removed'] },
+  'crm.stage': { contactId: 's', from: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'], to: ['lead', 'contacted', 'qualified', 'proposal', 'won', 'lost'] },
+  'crm.consent': { contactId: 's', state: ['unknown', 'granted', 'refused'] },
+  'crm.entry': { contactId: 's', kind: ['note', 'call', 'meeting', 'message'] },
+  'crm.draft': { contactId: 's', state: ['asked', 'filed', 'ended'], offDevice: 'b' },
+  'crm.imported': { added: 'i', skipped: 'i' },
+  // The Campaign Desk: a campaign, a piece and an agent's proposal, by id and state.
+  'campaign.saved': { campaignId: 's', state: ['created', 'changed', 'removed', 'planned', 'running', 'finished'] },
+  'campaign.piece': { campaignId: 's', pieceId: 's', state: ['added', 'changed', 'submitted', 'approved', 'sent_back', 'reopened', 'published', 'removed'] },
+  'campaign.proposal': { pieceId: 's', state: ['asked', 'ready', 'ended', 'used', 'dropped'] },
+  // The Ledger: ids and states. An amount is read from the entry itself, never from the log.
+  'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
+  'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },
+  'ledger.price': { provider: 's', model: 's', removed: 'b' },
   'harness.recovered': { tasks: 'i' },
   'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },

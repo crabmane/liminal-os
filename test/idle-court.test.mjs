@@ -207,3 +207,17 @@ test('OLED preview consumes wake keys and an idle Palm Court preview stops rende
   f.event('pointermove',{movementX:2});
   assert.equal(f.modal.open,false);
 });
+
+test('existing controller activity resets OLED idle and consumes the covering gesture', t => {
+  const f = fixture(t,{oledMinutes:1,idleMinutes:0});
+  f.elapse(30000);
+  assert.equal(f.doc.documentElement.dataset.oledDim,'true');
+  assert.equal(f.saver.controllerActivity(),false);
+  assert.equal(f.doc.documentElement.dataset.oledDim,undefined);
+  f.elapse(60000);
+  assert.equal(f.modal.open,true);
+  assert.equal(f.saver.controllerActivity(),true);
+  assert.equal(f.modal.open,false);
+  f.doc.hidden=true;
+  assert.equal(f.saver.controllerActivity(),true);
+});
