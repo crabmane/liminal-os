@@ -22,6 +22,7 @@ const BY_STYLE = Object.freeze({ tower: 'lobby', brutalist: 'office', glass: 'of
   mall: 'shop', shop: 'shop', apartment: 'home', house: 'home', station: 'station', garage: 'empty', venue: 'arcade', hotel: 'lobby', abandoned: 'empty', warehouse: 'vault' });
 const BY_TYPE = Object.freeze({ treasury: 'vault', document_vault: 'vault', memory_bank: 'vault', archive_warehouse: 'vault', cinema: 'hall', colony_commons: 'hall', workflow_hall: 'hall',
   city_hall: 'hall', training_academy: 'hall', private_library: 'library', infinite_library: 'library', hr_department: 'office', midnight_bureau: 'office', passage_gate: 'station' });
+export const ROOM_BY_STYLE = BY_STYLE, ROOM_BY_TYPE = BY_TYPE;
 export const REACH = 2.2; // how near a point has to be to use it, in metres
 
 // Which room a building has. A building that opens nothing is an empty unit; a street kiosk has no inside.
@@ -125,6 +126,17 @@ export function interior(building) {
   if (kind === 'arcade') points.push({ id: 'game', kind: 'game', x: 2.2, z: 6.4, label: 'Play Lamp Round (a game: it changes nothing)' });
   return { id: building.id, kind, name: look.name, w, d, h: FLOOR, floor: look.floor, wall: look.wall, ceiling: look.ceiling,
     slots: { $accent: dist ? dist.color : '#999ea8', $wall: tint }, parts, points, seats, spawn: { x: mid, z: q(d - 2.2), yaw: 0 } };
+}
+// A room as one number, for an edition that generates rooms in another language to compare with:
+// every part, point and seat in order, by its place in whole centimetres. Two rooms with the same
+// digest, size and counts are the same room for every purpose the city has.
+export function roomDigest(room) {
+  let h = 7;
+  const cm = (v) => Math.round(v * 100), fold = (v) => { h = (h * 31 + v) % 2147483647; };
+  for (const p of room.parts) fold(cm(p.x) + 3 * cm(p.z) + 7 * p.rot + 11 * cm(p.y) + 13 * (hashText(p.part) % 100003));
+  for (const p of room.points) fold(cm(p.x) + 3 * cm(p.z) + 17 * (hashText(p.id) % 100003));
+  for (const s of room.seats) fold(cm(s.x) + 3 * cm(s.z) + 7 * s.rot);
+  return h;
 }
 // Whether a circle of radius r at (x, z) touches a wall or a standing part of the room.
 export function roomSolid(room, x, z, r = 0.45) {

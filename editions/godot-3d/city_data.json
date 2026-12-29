@@ -802,6 +802,133 @@
    "brim"
   ]
  },
+ "air": {
+  "seasons": [
+   "spring",
+   "summer",
+   "autumn",
+   "winter"
+  ],
+  "kinds": [
+   "clear",
+   "overcast",
+   "rain",
+   "fog",
+   "snow"
+  ],
+  "odds": {
+   "spring": [
+    35,
+    30,
+    25,
+    10,
+    0
+   ],
+   "summer": [
+    50,
+    28,
+    17,
+    5,
+    0
+   ],
+   "autumn": [
+    25,
+    32,
+    28,
+    15,
+    0
+   ],
+   "winter": [
+    25,
+    30,
+    10,
+    15,
+    20
+   ]
+  },
+  "words": {
+   "clear": "Clear",
+   "overcast": "Overcast",
+   "rain": "Rain",
+   "fog": "Fog",
+   "snow": "Snow"
+  }
+ },
+ "outerNames": {
+  "a": [
+   "Lower",
+   "Upper",
+   "Old",
+   "New",
+   "North",
+   "South",
+   "East",
+   "West",
+   "Far",
+   "Inner",
+   "Outer",
+   "Long",
+   "High",
+   "Low",
+   "Grey",
+   "Quiet"
+  ],
+  "b": [
+   "Annex",
+   "Reach",
+   "Terrace",
+   "Quarter",
+   "Sidings",
+   "Arcade",
+   "Commons",
+   "Yards",
+   "Heights",
+   "Wharf",
+   "Causeway",
+   "Parade",
+   "Hollow",
+   "Crossing",
+   "Exchange",
+   "Meadow"
+  ]
+ },
+ "roomByStyle": {
+  "tower": "lobby",
+  "brutalist": "office",
+  "glass": "office",
+  "hall": "hall",
+  "archive": "library",
+  "datacenter": "server_hall",
+  "lab": "lab",
+  "studio": "studio",
+  "mall": "shop",
+  "shop": "shop",
+  "apartment": "home",
+  "house": "home",
+  "station": "station",
+  "garage": "empty",
+  "venue": "arcade",
+  "hotel": "lobby",
+  "abandoned": "empty",
+  "warehouse": "vault"
+ },
+ "roomByType": {
+  "treasury": "vault",
+  "document_vault": "vault",
+  "memory_bank": "vault",
+  "archive_warehouse": "vault",
+  "cinema": "hall",
+  "colony_commons": "hall",
+  "workflow_hall": "hall",
+  "city_hall": "hall",
+  "training_academy": "hall",
+  "private_library": "library",
+  "infinite_library": "library",
+  "hr_department": "office",
+  "midnight_bureau": "office",
+  "passage_gate": "station"
+ },
+ "roomReach": 2.2,
  "slotDefaults": {
   "$wall": "#7b7873",
   "$trim": "#4f5a66",

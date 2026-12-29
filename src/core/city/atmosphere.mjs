@@ -39,6 +39,8 @@ export function generatedWeather(seed, date, season) {
   return { kind, strength: 0.3 + ((h >>> 8) % 60) / 100, wind: ((h >>> 16) % 41) - 20 };
 }
 const WORDS = Object.freeze({ clear: 'Clear', overcast: 'Overcast', rain: 'Rain', fog: 'Fog', snow: 'Snow' });
+// The weather's tables, for an edition that works the same sky out in another language (city_gen.gd).
+export const AIR = Object.freeze({ seasons: SEASONS, kinds: KINDS, odds: ODDS, words: WORDS });
 // The sky over the city now. `choice` is the owner's weather setting; `live` is the reading the app
 // holds when its optional live weather is on ({ fall, mist, strength, clouds, drift, label }), else
 // null. Returns { kind, fall, strength, mist, clouds, wind, season, source, words }.

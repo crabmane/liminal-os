@@ -24,7 +24,7 @@ threat models) stay binding; this page adds the city's part and takes nothing aw
 - **A layout file.** At most 512 KB, read through one opened handle that answers for the file's
   kind, size and bytes, decoded as strict UTF-8, parsed, then checked field by field. A refused
   file changes nothing. The Godot reader applies the same limits and is tested against the same
-  twenty-four refused files.
+  thirty-four refused files.
 - **A building template file.** At most 64 KB, read the same way as a layout, and checked whole:
   only the fields a building and a furnished room have, every value by the contract. It carries
   no id (the store mints them), no place and no app. Furniture that does not fit the room the

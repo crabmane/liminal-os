@@ -206,7 +206,14 @@ where you stand, and change nothing real.
 streets from the same seed. A door there shows what the building opens in the Electron edition
 and runs nothing. **Load a city layout…** takes a layout file you saved in City Hall. If you read
 task counts in the Archive's report panel first, the city's task buildings are lit by them and
-say when they were read. It has no rooms, subway, people, weather or building tools.
+say when they were read.
+
+It shows the same season and the same generated weather as this edition at the same hour, and
+says that it is generated. **T** lists the subway stations (so does **F** at a station's stairs);
+picking one puts you at its stairs, or at the door of a building over it, since the 3D edition
+has no platforms. **R** at a door walks into the building's room, the same room part for part
+as here, without furniture you placed; **F** uses the terminal or the way out, and **Esc**
+leaves the room. It has no people, rides to watch, sound or building tools.
 
 ## If something is wrong
 

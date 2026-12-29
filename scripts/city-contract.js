@@ -24,6 +24,7 @@ function tables() {
     patterns: city.PATTERNS, zones: city.ZONES, zoneIds: city.ZONE_IDS,
     looks: city.LOOKS, palette: city.PALETTE, themes: city.THEMES, panels: city.PANELS, actions: city.ACTIONS, roomParts: city.ROOM_PARTS,
     wear: { tops: city.WEAR.tops.length, bottoms: city.WEAR.bottoms.length, hats: city.HAT_IDS },
+    air: city.AIR, outerNames: city.OUTER_NAMES, roomByStyle: city.ROOM_BY_STYLE, roomByType: city.ROOM_BY_TYPE, roomReach: city.REACH,
     slotDefaults: city.SLOT_DEFAULTS, rooms: city.ROOMS, meshes: city.UNIT_MESHES,
     kit: city.KIT.map((p) => ({ id: p.id, category: p.category, name: p.name, size: p.size, solids: p.solids, collision: p.collision,
       round: p.round ?? 0, on: p.on ?? null, use: p.use ?? null, seat: p.seat ?? null })),
@@ -76,6 +77,33 @@ function layouts() {
   for (const [why, bad] of refused) { let ok = false; try { city.parseLayout(bad); ok = true; } catch { /* refused, as it should be */ } if (ok) throw Error('The contract lists a layout as refused that this edition accepts: ' + why); }
   return { layout, text, blocks: at.map(([cx, cz]) => ({ cx, cz, block: city.blockOf(seed, cx, cz, layout.edits) })), refused: refused.map(([why, bad]) => ({ why, text: bad })) };
 }
+// The sky on a spread of days and hours, as the Electron edition works it out from the seed and the
+// calendar. No clock is read here: each date is given, so the fixture is the same on every machine.
+function air() {
+  const out = [];
+  for (const seed of SEEDS) for (const [y, m, d] of [[2026, 0, 3], [2026, 2, 21], [2026, 5, 30], [2026, 8, 9], [2026, 11, 29], [2027, 1, 14], [2027, 6, 1], [2028, 1, 29]]) for (const h of [0, 5, 9, 14, 17, 23]) for (const south of [false, true]) {
+    const date = new Date(y, m, d, h, 30), season = city.seasonOf(south ? 'auto-south' : 'auto', date), sky = city.skyOf({ seed, date, choice: 'auto', season });
+    out.push({ seed, at: [y, m, d, h], south, season, sky: { kind: sky.kind, fall: sky.fall, strength: sky.strength, mist: sky.mist, clouds: sky.clouds, wind: sky.wind, words: sky.words } });
+  }
+  return out;
+}
+// The stations a rider is offered and a few rides between them, in the generated city and under the fixture's layout.
+function stations(layout) {
+  const of = (seed, edits) => city.stationsFor(seed, edits, [0, 0], 0).map((s) => ({ id: s.id, grid: s.grid, name: s.name, block: s.block, x: s.x, z: s.z, entrance: s.entrance, lines: s.lines }));
+  const pairs = [[[1, 1], [3, 0]], [[0, 0], [0, 2]], [[2, 1], [0, 1]], [[1, 1], [1, 1]], [[3, 2], [-2, 5]], [[0, 0], [30, -4]]];
+  return { generated: SEEDS.map((seed) => ({ seed, stations: of(seed, null) })), laid: of(layout.layout.seed, layout.layout.edits),
+    trips: pairs.map(([from, to]) => { const t = city.trip(from, to); return { from, to, stops: t.stops, minutes: t.minutes, words: city.tripWords(t) }; }) };
+}
+// Every room of the first twelve districts, of a few blocks far out and of the fixture's layout, each as
+// its kind, its size, its counts and one number (roomDigest). An edition that makes the same numbers makes the same rooms.
+function roomDigests(layout) {
+  const row = (b) => { const r = city.interior(b); return r ? [b.id, r.kind, r.w, r.d, r.parts.length, r.points.length, r.seats.length, city.roomDigest(r)] : [b.id, null]; };
+  const blocks = [];
+  for (let cz = -4; cz <= 4; cz++) for (let cx = -4; cx <= 7; cx++) blocks.push([city.DEFAULT_SEED, cx, cz]);
+  for (const [cx, cz] of SAMPLE) blocks.push(['after-hours', cx, cz]);
+  return { generated: blocks.map(([seed, cx, cz]) => ({ seed, cx, cz, rooms: city.chunk(seed, cx, cz).buildings.map(row) })).filter((x) => x.rooms.length),
+    laid: layout.blocks.map(({ cx, cz, block }) => ({ cx, cz, rooms: block.buildings.map(row) })) };
+}
 function vectors() {
   const words = ['', 'a', 'liminal-city', 'after-hours', 'Seed 42_x'];
   const r = city.rng(city.mix(city.hashText('liminal-city'), 3, -7));
@@ -111,7 +139,9 @@ function build() {
   const data = tables();
   const named = city.directory(city.DEFAULT_SEED);
   const rooms = ROOMS_OF.map((id) => { const b = named.find((x) => x.id === id); if (!b) throw Error('No building ' + id); return { building: b, room: city.interior(b) }; });
-  const contract = { data, vectors: vectors(), blocks: SEEDS.flatMap((seed) => SAMPLE.map(([cx, cz]) => ({ seed, block: city.chunk(seed, cx, cz) }))), rooms, layouts: layouts() };
+  const laid = layouts();
+  const contract = { data, vectors: vectors(), blocks: SEEDS.flatMap((seed) => SAMPLE.map(([cx, cz]) => ({ seed, block: city.chunk(seed, cx, cz) }))), rooms, layouts: laid,
+    air: air(), stations: stations(laid), roomDigests: roomDigests(laid) };
   return { data: JSON.stringify(data, null, 1) + '\n', contract: JSON.stringify(contract) + '\n', districts: districtsDoc() };
 }
 function stale(root = ROOT) {

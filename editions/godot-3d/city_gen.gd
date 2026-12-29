@@ -476,3 +476,304 @@ func _with_station(block: Dictionary) -> Dictionary:
 func block_of(seed_text: String, cx: int, cz: int, edits: Dictionary = {}) -> Dictionary:
 	return _with_station(apply_edits(chunk(seed_text, cx, cz, zoning_of(edits, cx, cz)), edits))
 
+
+# ---- the air: atmosphere.mjs -------------------------------------------------------------------
+# The season and the weather are worked out from the device's calendar and the city's seed with the
+# tables the Electron edition uses (data.air). Nothing is fetched, and it is not a forecast.
+
+## The season of a month (0 is January), on the northern half of the world or the southern.
+static func season_of(month0: int, south: bool = false) -> String:
+	var month := (month0 + (6 if south else 0)) % 12
+	return "spring" if month >= 2 and month <= 4 else "summer" if month >= 5 and month <= 7 else "autumn" if month >= 8 and month <= 10 else "winter"
+
+## Weather made up for this city: the same for a day's three-hour slot wherever the seed is the same.
+func generated_weather(seed_text: String, year: int, month0: int, day: int, hour: int, season: String) -> Dictionary:
+	var h := mix(hash_text(seed_text + ":weather"), [year * 372 + month0 * 31 + day, floori(hour / 3.0)])
+	var odds: Array = data.air.odds.get(season, data.air.odds.summer)
+	var roll := h % 100
+	var kind := "clear"
+	for i in odds.size():
+		if roll < int(odds[i]):
+			kind = String(data.air.kinds[i])
+			break
+		roll -= int(odds[i])
+	return {"kind": kind, "strength": 0.3 + float((h >> 8) % 60) / 100.0, "wind": int((h >> 16) % 41) - 20}
+
+## The sky over the city at a date and hour: what falls, how thick the air is, and the words for it.
+func sky_of(seed_text: String, year: int, month0: int, day: int, hour: int, season: String) -> Dictionary:
+	var made := generated_weather(seed_text, year, month0, day, hour, season)
+	var kind := String(made.kind)
+	var strength := float(made.strength)
+	var fall := "rain" if kind == "rain" else "snow" if kind == "snow" else "dry"
+	var mist := 0.5 + strength * 0.5 if kind == "fog" else 0.15 + strength * 0.2 if fall != "dry" else 0.08 if kind == "overcast" else 0.0
+	var clouds := 0.0 if kind == "clear" else 0.7 if kind == "overcast" else 0.6 if kind == "fog" else 0.85
+	var word := String(data.air.words[kind])
+	var said := "Light " + word.to_lower() if fall != "dry" and strength < 0.5 else word
+	return {"kind": kind, "fall": fall, "strength": strength, "mist": mist, "clouds": clouds, "wind": int(made.wind), "season": season,
+		"source": "generated", "words": "%s · %s · generated weather, not a forecast" % [said, season]}
+
+# ---- the subway: transit.mjs ---------------------------------------------------------------------
+# A station lies under the middle block of every district, on two lines: its column and its row.
+# This edition has no platforms; a station is its stairs on the street, or a building over it.
+
+## The name a district past the first twelve has until its owner gives it one. districts.mjs outerName.
+func outer_name(seed_text: String, dx: int, dz: int) -> String:
+	var h := mix(hash_text(seed_text + ":district"), [dx, dz])
+	var a: Array = data.outerNames.a
+	var b: Array = data.outerNames.b
+	return "%s %s" % [String(a[h % a.size()]), String(b[(h >> 8) % b.size()])]
+
+func station_name(seed_text: String, edits: Dictionary, dx: int, dz: int) -> String:
+	for d: Dictionary in data.districts:
+		if int(d.grid[0]) == dx and int(d.grid[1]) == dz: return String(d.name).trim_prefix("The ").trim_suffix(" District")
+	var named: Variant = edits.get("districts", {}).get("outer_%d_%d" % [dx, dz])
+	if typeof(named) == TYPE_DICTIONARY and named.has("name"): return String(named.name)
+	return outer_name(seed_text, dx, dz)
+
+static func line_name(kind: String, n: int) -> String:
+	if kind == "column": return "Line " + String.chr(65 + n) if n >= 0 and n < 26 else "Line N%d" % n
+	return "Line %d" % (n + 1) if n >= 0 else "Line R%d" % n
+
+func station(seed_text: String, edits: Dictionary, dx: int, dz: int) -> Dictionary:
+	var span := int(data.districtChunks)
+	var cx := int(data.origin[0]) + dx * span + 1
+	var cz := int(data.origin[1]) + dz * span + 1
+	var block := block_of(seed_text, cx, cz, edits)
+	return {"id": "st_%d_%d" % [dx, dz], "grid": [dx, dz], "name": station_name(seed_text, edits, dx, dz), "block": [cx, cz],
+		"x": cx * chunk_size + chunk_size / 2.0, "z": cz * chunk_size + chunk_size / 2.0, "entrance": block.get("entrance"), "lines": [line_name("column", dx), line_name("row", dz)]}
+
+## The stations a rider is offered: the twelve, and every district the owner named or zoned.
+func stations_for(seed_text: String, edits: Dictionary) -> Array:
+	var seen := {}
+	var out := []
+	var grids := []
+	for d: Dictionary in data.districts: grids.append([int(d.grid[0]), int(d.grid[1])])
+	grids.append([0, 0])
+	var outer := RegEx.create_from_string("^outer_(-?\\d+)_(-?\\d+)$")
+	for id: Variant in edits.get("districts", {}).keys():
+		var m := outer.search(String(id))
+		if m != null: grids.append([int(m.get_string(1)), int(m.get_string(2))])
+	for g: Array in grids:
+		var key := "%d,%d" % [g[0], g[1]]
+		if seen.has(key): continue
+		seen[key] = true
+		out.append(station(seed_text, edits, g[0], g[1]))
+	return out
+
+## The ride between two stations: along the row first, then along the column, changing once at most.
+static func trip(from: Array, to: Array) -> Dictionary:
+	var legs := []
+	var dx := int(to[0]) - int(from[0])
+	var dz := int(to[1]) - int(from[1])
+	if dx != 0: legs.append({"line": line_name("row", int(from[1])), "toward": "east" if dx > 0 else "west", "stops": absi(dx)})
+	if dz != 0: legs.append({"line": line_name("column", int(to[0])), "toward": "south" if dz > 0 else "north", "stops": absi(dz)})
+	var stops := absi(dx) + absi(dz)
+	return {"stops": stops, "legs": legs, "minutes": round((1.5 * legs.size() + 0.75 * stops) * 10.0) / 10.0 if stops > 0 else 0.0}
+
+static func trip_words(t: Dictionary) -> String:
+	if t.legs.is_empty(): return "You are already there"
+	var said := []
+	for l: Dictionary in t.legs: said.append("%s %s, %d %s" % [l.line, l.toward, int(l.stops), "stop" if int(l.stops) == 1 else "stops"])
+	return ", then ".join(said)
+
+# ---- the inside of a building: interior.mjs ------------------------------------------------------
+# One room made of kit parts, generated from the building alone: the same building has the same
+# room here as in the Electron edition (the shared fixture holds every room as a number to compare).
+
+static func _q(v: float) -> float:
+	return round(v * 100.0) / 100.0
+
+static func _even(v: float, most: int) -> int:
+	return mini(most, maxi(10, (int(floor(v)) - 2) & ~1))
+
+static func _sides(mid: float, w: float, first: float, step: float, half: float, edge: float = 1.4) -> Array:
+	var out := []
+	var o := first
+	while mid + o + half <= w - edge:
+		out.append(_q(mid - o))
+		out.append(_q(mid + o))
+		o = _q(o + step)
+	return out
+
+static func _rows(d: float, first: float, step: float, last: float = 3.5) -> Array:
+	var out := []
+	var z := first
+	while z <= d - last:
+		out.append(z)
+		z = _q(z + step)
+	return out
+
+func opens_label(opens: Dictionary) -> String:
+	if opens.has("panel"): return str(data.panels.get(opens.panel, opens.panel))
+	return str(data.actions.get(opens.action, opens.action))
+
+## Which room a building has, or "" for one with no inside (a street kiosk).
+func room_kind(b: Dictionary) -> String:
+	if String(b.style) == "kiosk": return ""
+	if b.has("room") and data.rooms.has(b.room): return String(b.room)
+	if opens_of(b) == null: return "empty"
+	return String(data.roomByType.get(b.type, data.roomByStyle.get(b.style, "lobby")))
+
+## The room of a building, or an empty dictionary for one with no inside.
+func interior(b: Dictionary) -> Dictionary:
+	var kind := room_kind(b)
+	if kind == "": return {}
+	var look: Dictionary = data.rooms[kind]
+	var opens: Variant = opens_of(b)
+	var w := float(_even(float(b.w), 24))
+	var d := float(_even(float(b.d), 20))
+	var mid := w / 2.0
+	var parts := []
+	var seats := []
+	var add := func(id: String, x: float, z: float, rot: int = 0, y: float = 0.0) -> void: parts.append({"part": id, "x": x, "z": z, "rot": rot, "y": y})
+	var seat := func(x: float, z: float, rot: int) -> void: seats.append({"x": x, "z": z, "rot": rot})
+	var state := rng(("0x" + String(b.roomKey)).hex_to_int() if b.has("roomKey") else hash_text("room:" + String(b.id)))
+	match kind:
+		"lobby":
+			add.call("reception_desk" if w >= 14 else "counter", mid, 2.2)
+			add.call("terminal", mid, 2.2, 0, 1.15 if w >= 14 else 1.05)
+			add.call("wall_monitor", mid, 0.1, 0, 1.6)
+			add.call("sofa", 1.6, d - 5, 3)
+			add.call("sofa", w - 1.6, d - 5, 1)
+			add.call("plant_pot", 1.0, 1.0)
+			add.call("floor_lamp", 1.0, d - 7)
+			if w >= 16: add.call("elevator_cab", w - 2, 1.7)
+			else: add.call("plant_pot", w - 1, 1.0)
+			if next(state) % 2 == 1: add.call("vending_machine", w - 1.2, d - 0.7, 2)
+		"office":
+			add.call("console_desk", mid, 2.2)
+			for z: float in _rows(d, 6, 3, 4):
+				for x: float in _sides(mid, w, 3, 2.6, 0.8):
+					add.call("desk", x, z)
+					add.call("terminal", x, _q(z - 0.05), 0, 0.76)
+					add.call("office_chair", x, _q(z + 0.75), 2)
+					seat.call(x, _q(z + 0.75), 2)
+			add.call("whiteboard", 0.5, 3.5, 3)
+			for i in 3: add.call("filing_cabinet", w - 0.5, 2.0 + i, 1)
+			add.call("plant_pot", 1.0, d - 1)
+			if next(state) % 2 == 1: add.call("plant_pot", w - 1, d - 1)
+		"server_hall":
+			add.call("console_desk", mid, 2.2)
+			for z: float in _rows(d, 6, 3):
+				for x: float in _sides(mid, w, 2.4, 0.9, 0.4, 0.6): add.call("server_rack", x, z)
+		"library":
+			add.call("console_desk", mid, 2.2)
+			var shelf_rows := _rows(d, 6, 2.5)
+			for k in shelf_rows.size():
+				var z := float(shelf_rows[k])
+				if k == 0 and w >= 14:
+					for x: float in [_q(mid - 4), _q(mid + 4)]:
+						add.call("reading_table", x, z)
+						seat.call(x, _q(z + 1.1), 2)
+					continue
+				for x: float in _sides(mid, w, 2.7, 2.05, 1, 0.5): add.call("bookshelf", x, z)
+			add.call("plant_pot", 1.0, 1.0)
+			if next(state) % 2 == 1: add.call("floor_lamp", w - 1, 1.0)
+		"shop":
+			add.call("counter", mid, 2.2)
+			add.call("terminal", mid, 2.2, 0, 1.05)
+			for z: float in _rows(d, 4.5, 2.2, 3):
+				add.call("bookshelf", 0.4, z, 3)
+				add.call("bookshelf", w - 0.4, z, 1)
+			if w >= 14:
+				for z: float in _rows(d, 7, 3, 4):
+					for x: float in [_q(mid - 4), _q(mid + 4)]: add.call("counter", x, z)
+			add.call("vending_machine", 1.6, d - 0.7, 2)
+			if next(state) % 2 == 1: add.call("vending_machine", w - 1.6, d - 0.7, 2)
+		"lab":
+			add.call("console_desk", mid, 2.2)
+			var off := minf(4.0, _q(mid - 1.8))
+			for z: float in _rows(d, 6, 3, 4):
+				for x: float in [_q(mid - off), _q(mid + off)]:
+					add.call("lab_bench", x, z)
+					seat.call(x, _q(z + 0.95), 2)
+			add.call("whiteboard", 0.5, 3.0, 3)
+			add.call("plant_pot", w - 1, 1.0)
+		"station":
+			add.call("console_desk", mid, 2.2)
+			add.call("wall_monitor", mid, 0.1, 0, 1.7)
+			for z: float in _rows(d, 6, 2.5, 4):
+				for x: float in [_q(mid - 3.2), _q(mid + 3.2)]:
+					add.call("bench", x, z, 2)
+					seat.call(x, z, 2)
+			add.call("vending_machine", w - 1.6, d - 0.7, 2)
+			add.call("trash_bin", 1.0, d - 1)
+		"home":
+			add.call("desk", mid, 2.0)
+			add.call("terminal", mid, 1.95, 0, 0.76)
+			add.call("office_chair", mid, 2.75, 2)
+			seat.call(mid, 2.75, 2)
+			add.call("bed", 1.2, 2.3)
+			add.call("sofa", w - 1.6, d - 5, 1)
+			add.call("bookshelf", w - 0.4, 3.0, 1)
+			add.call("plant_pot", 1.0, d - 1)
+			if next(state) % 2 == 1: add.call("floor_lamp", w - 1, d - 2.6)
+		"vault":
+			add.call("console_desk", mid, 2.2)
+			for z: float in _rows(d, 6, 2):
+				for x: float in _sides(mid, w, 2.4, 1, 0.45, 0.6): add.call("filing_cabinet", x, z)
+		"arcade":
+			add.call("counter", mid, 2.2)
+			add.call("terminal", mid, 2.2, 0, 1.05)
+			for z: float in _rows(d, 4, 1.2, 3):
+				add.call("arcade_cabinet", 0.7, z, 3)
+				add.call("arcade_cabinet", w - 0.7, z, 1)
+			if w >= 14: add.call("sofa", _q(mid - 4), d - 4.5)
+			if next(state) % 2 == 1: add.call("vending_machine", w - 2.2, d - 0.7, 2)
+		"studio":
+			add.call("console_desk", mid, 2.2)
+			add.call("wall_monitor", mid, 0.1, 0, 1.7)
+			for z: float in _rows(d, 6, 3, 4).slice(0, 2):
+				for x: float in _sides(mid, w, 3, 2.6, 0.8):
+					add.call("desk", x, z)
+					add.call("terminal", x, _q(z - 0.05), 0, 0.76)
+					add.call("office_chair", x, _q(z + 0.75), 2)
+					seat.call(x, _q(z + 0.75), 2)
+			add.call("whiteboard", 0.5, 3.5, 3)
+			add.call("sofa", w - 1.6, d - 5, 1)
+		"hall":
+			add.call("console_desk", mid, 2.2)
+			add.call("wall_monitor", mid, 0.1, 0, 1.7)
+			for z: float in _rows(d, 6, 2):
+				for x: float in _sides(mid, w, 3, 2.6, 1.2, 0.6):
+					add.call("bench", x, z, 2)
+					seat.call(x, z, 2)
+	add.call("door_frame", mid, _q(d - 0.2))
+	var points := [{"id": "exit", "kind": "exit", "x": mid, "z": _q(d - 0.8), "label": "Back to the street"}]
+	if opens != null: points.append({"id": "app", "kind": "app", "x": mid, "z": 4.2, "label": "Open " + opens_label(opens)})
+	if kind == "arcade": points.append({"id": "game", "kind": "game", "x": 2.2, "z": 6.4, "label": "Play Lamp Round (a game: it changes nothing)"})
+	var accent := "#999ea8"
+	for dist: Dictionary in data.districts:
+		if dist.id == b.get("districtId"): accent = String(dist.color)
+	var style: Dictionary = data.looks.get(b.style, data.looks.brutalist)
+	return {"id": b.id, "kind": kind, "name": look.name, "w": w, "d": d, "h": float(data.floor), "floor": look.floor, "wall": look.wall, "ceiling": look.ceiling,
+		"slots": {"$accent": accent, "$wall": style.wall[int(b.get("tint", 0)) % 4]}, "parts": parts, "points": points, "seats": seats, "spawn": {"x": mid, "z": _q(d - 2.2), "yaw": 0}}
+
+## Whether a circle of radius r at (x, z) touches a wall or a standing part of the room.
+func room_solid(room: Dictionary, x: float, z: float, r: float = 0.45) -> bool:
+	if x - r < 0.0 or x + r > float(room.w) or z - r < 0.0 or z + r > float(room.d): return true
+	for p: Dictionary in room.parts:
+		if float(p.y) == 0.0 and part_hits(String(p.part), float(p.x), float(p.z), int(p.rot), x, z, r): return true
+	return false
+
+## The nearest interaction point within reach of (x, z), or an empty dictionary.
+func room_point(room: Dictionary, x: float, z: float) -> Dictionary:
+	var best := {}
+	var best_distance := float(data.roomReach)
+	for p: Dictionary in room.points:
+		var dist := Vector2(float(p.x) - x, float(p.z) - z).length()
+		if dist <= best_distance:
+			best = p
+			best_distance = dist
+	return best
+
+## A room as one number: every part, point and seat in order, by its place in whole centimetres. interior.mjs roomDigest.
+static func room_digest(room: Dictionary) -> int:
+	var h := 7
+	for p: Dictionary in room.parts:
+		h = (h * 31 + roundi(float(p.x) * 100.0) + 3 * roundi(float(p.z) * 100.0) + 7 * int(p.rot) + 11 * roundi(float(p.y) * 100.0) + 13 * (hash_text(String(p.part)) % 100003)) % 2147483647
+	for p: Dictionary in room.points:
+		h = (h * 31 + roundi(float(p.x) * 100.0) + 3 * roundi(float(p.z) * 100.0) + 17 * (hash_text(String(p.id)) % 100003)) % 2147483647
+	for s: Dictionary in room.seats:
+		h = (h * 31 + roundi(float(s.x) * 100.0) + 3 * roundi(float(s.z) * 100.0) + 7 * int(s.rot)) % 2147483647
+	return h
