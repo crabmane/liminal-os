@@ -376,9 +376,9 @@ class Harness {
       }
       // The owner's standing instructions for this agent, its department, this project and everyone.
       this.academy.apply(id, agent, project);
-      // A sub-task of a Sales Floor draft is named by its model, which was handed the contact's
-      // record. The task keeps that title; the event log names the draft it belongs to instead.
-      const draft = input.parentId != null ? this.crm.holds(input.parentId) : null;
+      // A sub-task of a draft is named by its model, which was handed a contact's record or what
+      // the owner is writing. The task keeps that title; the event log names the draft it belongs to.
+      const draft = input.parentId != null ? this.private(input.parentId) : null;
       this.events.append('task.created', { title: draft ? `Sub-task of draft ${draft.taskId.slice(0, 8)}` : title, parentId: input.parentId ?? null, scripted: agent.scripted, priority: PRIORITIES[priority] }, { agentId: agent.id, taskId: id });
     });
     this.changed();
@@ -386,7 +386,17 @@ class Harness {
   }
   // Whether what a task wrote is a script's line (scripted, not AI). The task's own record decides,
   // not what its agent runs today: it is a script's unless the record says it was made for a model.
-  scriptedTask(id) { return !this.get("SELECT 1 AS x FROM events WHERE task_id=? AND type='task.created' AND json_extract(data,'$.scripted')=0", id); }
+  scriptedTask(id) { return !this.get("SELECT 1 AS x FROM events WHERE task_id=? AND type='task.created' AND CASE WHEN json_valid(data) THEN json_extract(data,'$.scripted') END=0", id); }
+  // The draft for the owner that a task writes, itself or through the task that handed it off, or
+  // null: a Sales Floor draft (contact: it was handed a contact's record), or one asked at the
+  // Campaign Desk or in the Media Studio. The owner may drop such a text, so its words stay in the
+  // task: no event carries them, nothing of it goes to project memory, no workflow starts on it.
+  private(taskId) {
+    const contact = this.crm.holds(taskId);
+    if (contact) return { taskId: contact.taskId, contact: true };
+    const draft = this.campaigns.holds(taskId) || this.media.holds(taskId);
+    return draft ? { taskId: draft.taskId, contact: false } : null;
+  }
   task(id) {
     const r = this.get('SELECT * FROM tasks WHERE id=?', id);
     if (!r) throw Error('No such task.');
@@ -435,7 +445,7 @@ class Harness {
       // memory, and not into a workflow that starts on finished tasks, where other tasks would be handed it.
       // The same for a draft asked at the Campaign Desk or in the Media Studio: its report is kept
       // beside the piece or the production, and the owner may drop it. All hold for a sub-task too.
-      const kept = this.crm.holds(id) || this.campaigns.holds(id) || this.media.holds(id);
+      const kept = this.private(id);
       if (status === 'done' && !kept) this.memory.archiveTask({ ...t, result }, this.agent(t.agentId));
       this.memory.expire(); // after every task that ends, whether or not it left a report
       this.agentState(t.agentId, status === 'done' ? 'completed' : status === 'failed' ? 'failed' : 'idle', id);
@@ -511,8 +521,8 @@ class Harness {
     this.events.transaction(() => {
       this.run('UPDATE tool_calls SET state=?, output=?, updated_at=? WHERE id=?', state, text, this.now(), call.id);
       this.addMessage(call.taskId, { role: 'tool', content: text, toolCallId: call.ref, toolName: call.tool });
-      // In a task that holds a contact's record, a result's words stay in the task.
-      const summary = this.crm.holds(call.taskId) ? `${text.length} characters, kept in the task` : text.slice(0, 200);
+      // In a task that writes a draft for the owner, a result's words stay in the task.
+      const summary = this.private(call.taskId) ? `${text.length} characters, kept in the task` : text.slice(0, 200);
       this.events.append('step.tool', { seq: call.seq, callId: call.id, tool: call.tool, risk: call.risk, outcome, summary }, { agentId: t.agent_id, taskId: call.taskId });
     });
   }
@@ -527,8 +537,9 @@ class Harness {
         this.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", id, call.id, call.taskId, call.digest, summary, this.now());
         approval = { id };
         // The request itself is kept whole for the owner to read; the event log says only that
-        // one waits, when the task holds a contact's record.
-        const said = this.crm.holds(t.id) ? `${call.tool.replaceAll('_', ' ')} in a task that holds a contact's record. Read the request in the Approval Office.` : summary.slice(0, 700);
+        // one waits, when the task writes a draft for the owner.
+        const draft = this.private(t.id);
+        const said = draft ? `${call.tool.replaceAll('_', ' ')} in a task that ${draft.contact ? "holds a contact's record" : 'writes a draft for you'}. Read the request in the Approval Office.` : summary.slice(0, 700);
         this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: said }, { agentId: t.agentId, taskId: t.id });
       }
       this.callState(call.id, 'pending');

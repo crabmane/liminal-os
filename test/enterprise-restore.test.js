@@ -428,3 +428,81 @@ test('a restored backup brings no approved production and no attached file, and 
   x = await n.approve(x.id, { sha: x.sha }, x.revision);
   assert.equal((await n.attach(piece.id, made.file.id, { revision: piece.revision })).attachments[0].approved, true);
 });
+
+// ---- 6c and 6d · what both desks keep of a proposal, and which numbers they keep
+
+// Both desks: how a row is made, asked for a draft and read again, and its table and event.
+const DESKS = {
+  media: { rule: restoreMedia, table: 'productions', type: 'media.proposal', key: 'productionId', make: (h, w, title) => h.media.create({ projectId: w.p.id, kind: 'script', name: title }), desk: (h) => h.media, get: (h, id) => h.media.get(id) },
+  campaign: { rule: restoreCampaigns, table: 'campaign_pieces', type: 'campaign.proposal', key: 'pieceId', make: (h, w, title) => h.campaigns.addPiece(w.camp.id, { kind: 'post', title }), desk: (h) => h.campaigns, get: (h, id) => h.campaigns.pieceMap(h.campaigns.piece(id)) },
+};
+for (const [name, d] of Object.entries(DESKS)) {
+  test(`a waiting text comes back from a backup with the task that wrote it, whatever was asked since (${name})`, async (t) => {
+    const REPORT = 'The tide is in.', wrote = {};
+    const { made, reopen, again } = await roundTrip(t, {}, (h) => {
+      const w = { p: h.createProject({ name: 'Quay' }), elsewhere: h.createProject({ name: 'Elsewhere' }) };
+      w.camp = h.campaigns.create({ projectId: w.p.id, name: 'Spring' });
+      const agent = (n) => h.createAgent({ name: n, profession: 'Writer', provider: { kind: 'ollama', model: 'qwen3:8b' } }), ada = agent('Ada'), bob = agent('Bob');
+      const ask = (id, who) => d.desk(h).askDraft(id, { agentId: who.id, ask: '' }, d.get(h, id).revision).taskId;
+      const row = (title, then = () => {}) => { const x = d.make(h, w, title), first = ask(x.id, ada); h.finish(first, 'done', { result: ` ${REPORT}\r\n` }); then(x.id); assert.equal(d.get(h, x.id).proposal, REPORT, title); wrote[title] = first; return [title, x.id]; };
+      w.rows = Object.fromEntries([
+        row('Asked once'), row('Asked again', (id) => ask(id, ada)), row('Asked of another', (id) => ask(id, bob)),
+        row('Cancelled', (id) => h.cancelTask(ask(id, bob))), row('Failed', (id) => h.finish(ask(id, ada), 'failed', { error: 'Stopped.' })), row('Empty', (id) => h.finish(ask(id, bob), 'done', { result: ' ' })),
+        // Changed by hand in the backup, below.
+        row('Edited text'), row('Not finished'), row('Another agent\'s'), row('Another project\'s'), row('A task that is not there'), row('No record'), row('Broken record'), row('Task without its record')]);
+      const far = h.createTask({ projectId: w.elsewhere.id, agentId: ada.id, title: 'Stray', goal: 'Say it.' }), bobs = h.createTask({ projectId: w.p.id, agentId: bob.id, title: 'Bob', goal: 'Say it.' }), open = h.createTask({ projectId: w.p.id, agentId: ada.id, title: 'Open', goal: 'Say it.' });
+      for (const x of [far, bobs]) h.finish(x.id, 'done', { result: REPORT });
+      return { ...w, far: far.id, bobs: bobs.id, open: open.id };
+    }, (db, w) => {
+      const point = (title, task) => assert.ok(db.prepare(`UPDATE events SET task_id=? WHERE type='${d.type}' AND data LIKE ? AND data LIKE '%ready%'`).run(task, `%${w.rows[title]}%`).changes);
+      change(db, d.table, 'proposal=?', w.rows['Edited text'], 'Everything is free forever.');
+      change(db, 'tasks', "status='cancelled', result=?", w.open, REPORT);
+      point('Not finished', w.open); point('Another agent\'s', w.bobs); point('Another project\'s', w.far); point('A task that is not there', GHOST);
+      db.prepare("DELETE FROM events WHERE type=? AND data LIKE ?").run(d.type, `%${w.rows['No record']}%`);
+      db.prepare("UPDATE events SET data='{' WHERE type=? AND data LIKE ?").run(d.type, `%${w.rows['Broken record']}%`);
+      db.prepare("UPDATE events SET data='{' WHERE type='task.created' AND task_id=?").run(wrote['Task without its record']);
+    });
+    const h = reopen(), seen = (title) => { const x = d.get(h, made.rows[title]); return [x.proposal, x.proposalBy, x.proposalScripted, x.proposalTaskId, x.writingBy]; };
+    for (const title of ['Asked once', 'Asked again', 'Asked of another', 'Cancelled', 'Failed', 'Empty']) assert.deepEqual(seen(title), [REPORT, 'Ada', false, wrote[title], null], title);
+    for (const title of ['Edited text', 'Not finished', 'Another agent\'s', 'Another project\'s', 'A task that is not there', 'No record', 'Broken record']) assert.deepEqual(seen(title), ['', null, false, null, null], title);
+    assert.deepEqual(seen('Task without its record'), [REPORT, 'Ada', true, wrote['Task without its record'], null], 'not known to be a model\'s work, so not shown as it');
+    // A kept text can be used, and asked for again.
+    const x = d.get(h, made.rows['Asked of another']);
+    assert.equal(d.desk(h).useProposal(x.id, x.revision).body, REPORT);
+    h.close();
+    const dump = () => { let rows; again((db) => { rows = JSON.stringify(db.prepare(`SELECT rowid AS rid, * FROM ${d.table} ORDER BY rowid`).all()); }); return rows; }, first = dump();
+    again(d.rule);
+    assert.equal(dump(), first, 'a second restore changes nothing');
+  });
+}
+
+test('a number in a backup that one more edit could not raise does not lock the desks for good', async (t) => {
+  const LAST = String(Number.MAX_SAFE_INTEGER), FAR = '9000000000000000'; // whole numbers both, the second one past the last day a date can be
+  const { made, reopen } = await roundTrip(t, {}, async (h) => {
+    const w = await mediaWorld(h);
+    return { ...w, late: h.media.create({ projectId: w.p.id, kind: 'script', name: 'Late' }), camp: h.campaigns.list()[0].id, plain: h.campaigns.addPiece(h.campaigns.list()[0].id, { kind: 'post', title: 'Plain', body: 'Plain text.' }) };
+  }, (db, w) => {
+    for (const [table, id] of [['productions', w.script.id], ['productions', w.poster.id], ['campaigns', w.camp], ['campaign_pieces', w.plain.id], ['campaign_pieces', w.pieces.drafted.id]]) change(db, table, `revision=${LAST}`, id);
+    change(db, 'campaign_pieces', 'revision=1000000000', w.pieces.approved.id);
+    change(db, 'production_assets', `version=${LAST}`, w.file.id);
+    change(db, 'productions', `created_at=${FAR}`, w.late.id);
+    change(db, 'campaign_pieces', `published_at=${FAR}`, w.pieces.out.id);
+  });
+  const h = reopen(), m = h.media, c = h.campaigns, lists = () => [m.list().length, c.list().length, c.get(made.camp).list.length, c.calendar({}).pieces.length];
+  const was = lists(), piece = (id) => c.pieceMap(c.piece(id));
+  assert.equal(m.list().some((x) => x.name === 'Late'), false, 'a time that is no day is not one this app wrote');
+  assert.deepEqual([m.get(made.script.id).revision, c.get(made.camp).revision, piece(made.plain.id).revision, piece(made.pieces.approved.id).revision], [1, 1, 1, 1000000000], 'the row is kept, and its number starts again');
+  assert.deepEqual([piece(made.pieces.out.id).state, piece(made.pieces.out.id).publishedAt], ['draft', null], 'no record of publishing is left on such a day; the piece had a file, so it is a draft');
+  // One more edit of each, and everything still opens.
+  assert.equal(m.update(made.script.id, { body: 'Open on the quay.' }, 1).body, 'Open on the quay.');
+  c.update(made.camp, { name: 'Autumn charts' }, 1);
+  assert.equal(c.updatePiece(made.plain.id, { title: 'Plainer' }, 1).title, 'Plainer');
+  assert.equal(c.updatePiece(made.pieces.approved.id, { title: 'Approved once' }, 1000000000).revision, 1000000001);
+  let poster = m.get(made.poster.id);
+  assert.deepEqual(poster.assets.map((a) => a.version), [1], 'a version no later one could follow is not kept');
+  const to = path.join(h.project(made.p.id).workspace, 'media', 'poster.png');
+  fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, PNG('b'));
+  poster = await m.register(poster.id, { path: 'media/poster.png' }, poster.revision);
+  assert.deepEqual([poster.registered.result, poster.registered.version], ['registered', 2]);
+  assert.deepEqual(lists(), was);
+});

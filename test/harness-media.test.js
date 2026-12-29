@@ -29,13 +29,16 @@ const until = async (fn, ms = 5000) => { const end = Date.now() + ms; for (;;) {
 const exactly = (message) => (e) => { assert.equal(e.message, message); return true; };
 
 // A world with two agents whose stand-in model says what the test tells it to (`say.text`), and one
-// that follows a script.
+// that follows a script. `say.act(goal, turn)` gives the tool calls of one answer; `say.offered` is
+// the tools each request named, by its goal.
 function studio(t) {
-  const dir = tempDir('harness-media-'), h = new Harness(dir), sent = [], say = { text: 'A draft.' };
+  const dir = tempDir('harness-media-'), h = new Harness(dir), sent = [], say = { text: 'A draft.', act: () => [], offered: new Map() };
   const r = new Runner(h, { chat: async (config, request) => {
     if (config.kind === 'scripted') return providers.chat(config, request);
     sent.push(request.messages.map((m) => String(m.content)).join('\n---\n'));
-    return { text: say.text, toolCalls: [], model: 'm', usage: { input: 10, output: 5, estimated: false } };
+    const goal = String(request.messages.find((x) => x.role === 'user').content), turn = request.messages.filter((x) => x.role === 'assistant').length;
+    say.offered.set(goal, (request.tools || []).map((d) => d.function.name));
+    return { text: say.text, toolCalls: say.act(goal, turn), model: 'm', usage: { input: 10, output: 5, estimated: false } };
   } });
   t.after(() => { try { r.close(); } catch {} try { h.close(); } catch {} });
   const project = h.createProject({ name: 'Launch' }), m = h.media, c = h.campaigns;
@@ -539,6 +542,78 @@ test('a script\'s line is labelled as one, by the task that wrote it', async (t)
   assert.deepEqual(label(), ['A draft.', 'Ada', false, null, false]);
 });
 
+test('a waiting text is labelled by the task that wrote it, whatever its agent runs today and however a later request ended', (t) => {
+  // The runner is not started: each task is ended by hand, the way the runner ends one.
+  const { h, m, text } = studio(t), MODEL = { kind: 'ollama', model: 'qwen3:8b' }, SCRIPT = { kind: 'scripted', script: [{ say: 'x' }] };
+  const label = (id) => { const g = m.get(id), l = m.list().find((y) => y.id === id); assert.deepEqual([l.proposalBy, l.proposalScripted], [g.proposalBy, g.proposalScripted], 'the list and the production agree'); return [g.proposal, g.proposalBy, g.proposalScripted]; };
+  const ends = { open: () => {}, cancelled: (id) => h.cancelTask(id), failed: (id) => h.finish(id, 'failed', { error: 'The model stopped.' }), 'ended without a report': (id) => h.finish(id, 'done', { result: ' \n ' }) };
+  for (const [first, second, scripted] of [[SCRIPT, MODEL, true], [MODEL, SCRIPT, false]]) for (const [how, end] of Object.entries(ends)) {
+    const sid = h.createAgent({ name: `Sid ${scripted} ${how}`, provider: first }), x = text('script');
+    h.finish(m.askDraft(x.id, { agentId: sid.id, ask: '' }, x.revision).taskId, 'done', { result: 'The tide is in.' });
+    h.updateAgent(sid.id, { provider: second });
+    const again = m.askDraft(x.id, { agentId: sid.id, ask: '' }, m.get(x.id).revision);
+    end(again.taskId);
+    assert.deepEqual(label(x.id), ['The tide is in.', sid.name, scripted], `${scripted ? 'a script wrote it' : 'a model wrote it'}, and the second request is ${how}`);
+    if (how !== 'open') continue;
+    assert.deepEqual([again.writingBy, again.writingScripted], [sid.name, !scripted], 'who is writing now is said apart');
+    h.finish(again.taskId, 'done', { result: 'The tide is out.' });
+    assert.deepEqual(label(x.id), ['The tide is out.', sid.name, !scripted], 'a new report brings its own label');
+  }
+
+  // A record that does not say who wrote the text: no name, and never a model's work.
+  const eve = h.createAgent({ name: 'Eve', provider: MODEL }), x = text('script');
+  const asked = m.askDraft(x.id, { agentId: eve.id, ask: '' }, x.revision);
+  h.finish(asked.taskId, 'done', { result: 'The tide is in.' });
+  assert.deepEqual(label(x.id), ['The tide is in.', 'Eve', false]);
+  h.run("UPDATE events SET data='not a record' WHERE type='media.proposal' AND task_id=? AND data LIKE '%ready%'", asked.taskId);
+  assert.deepEqual(label(x.id), ['The tide is in.', null, true]);
+});
+
+test('the event log repeats nothing a draft task said or did, by any road, and such a task is not offered the memory tool', async (t) => {
+  const { h, r, m, say, project, ada, bob, at, text, events, memories } = studio(t), leaks = (x) => /SECRET/.test(JSON.stringify(x));
+  h.autonomy.set(ada.id, 5, h.autonomy.of(ada.id).revision);
+  // What a careless model might do: quote the text in a sub-task's title, in a file's name, and in memory.
+  say.text = 'SECRET opening scene.';
+  say.act = (goal, turn) => (goal.startsWith('Write ') ? [
+    [{ id: 'c1', name: 'delegate', arguments: { agent: 'Bob', title: 'Check SECRET scene', goal: 'Check the SECRET scene.' } }],
+    [{ id: 'c2', name: 'remember', arguments: { scope: 'project', title: 'SECRET', body: 'SECRET opening scene.' } }],
+    [{ id: 'c3', name: 'write_file', arguments: { path: 'SECRET.md', content: 'SECRET opening scene.' } }]][turn] || [] : []);
+  const x = text('script'), asked = m.askDraft(x.id, { agentId: ada.id, ask: '' }, x.revision), short = asked.taskId.slice(0, 8);
+  r.start();
+  await until(() => h.approvals().length === 1);
+  const waiting = h.approvals()[0];
+  assert.match(waiting.summary, /SECRET\.md/, 'the owner decides on the whole request');
+  h.decide(waiting.id, 'approved');
+  await until(() => h.task(asked.taskId).status === 'done');
+  assert.ok(fs.existsSync(at('SECRET.md')));
+  assert.equal(m.get(x.id).proposal, 'SECRET opening scene.');
+  const child = h.get('SELECT id, title FROM tasks WHERE parent_id=?', asked.taskId);
+  assert.equal(child.title, 'Check SECRET scene', 'the sub-task itself keeps its title');
+
+  assert.deepEqual(h.events.list({ limit: 1000 }).filter(leaks).map((e) => e.type), []);
+  const of = (type) => events(type).sort((a, b) => a.id - b.id).map((e) => e.data);
+  assert.deepEqual(of('task.created').map((d) => d.title), ['Media Studio: a draft of a script', 'Sub-task of draft ' + short]);
+  assert.deepEqual(of('step.tool').map((d) => [d.tool, d.outcome, /^\d+ characters, kept in the task$/.test(d.summary)]), [['delegate', 'ok', true], ['remember', 'refused', true], ['write_file', 'ok', true]]);
+  assert.deepEqual(of('approval.requested').map((d) => d.summary), ['write file in a task that writes a draft for you. Read the request in the Approval Office.']);
+
+  const offered = [...say.offered].filter(([goal]) => goal.startsWith('Write ')).map(([, tools]) => tools);
+  assert.deepEqual([offered.length, offered[0].includes('write_file'), offered[0].includes('remember')], [1, true, false]);
+  assert.equal(h.get("SELECT output FROM tool_calls WHERE task_id=? AND tool='remember'", asked.taskId).output, 'This task writes a draft for the owner, so it saves nothing to memory. Put what matters in your reply: the owner reads it as a proposal.');
+  assert.deepEqual(memories(), []);
+  assert.deepEqual([h.private(asked.taskId), h.private(child.id), h.private('nothing')], [{ taskId: asked.taskId, contact: false }, { taskId: asked.taskId, contact: false }, null]);
+
+  // The same for a sub-task that is added once the production is gone.
+  assert.deepEqual(m.remove(x.id, m.get(x.id).revision).removed, true);
+  const late = h.createTask({ projectId: project.id, agentId: bob.id, parentId: asked.taskId, title: 'Check SECRET again', goal: 'Once more.' });
+  await until(() => h.task(late.id).status === 'done');
+  assert.deepEqual(h.events.list({ limit: 1000 }).filter(leaks).map((e) => e.type), []);
+  // A task that is no draft is logged as before, and may still ask to save a note.
+  const plain = h.createTask({ projectId: project.id, agentId: bob.id, title: 'Tide note', goal: 'Say when low tide is.' });
+  await until(() => h.task(plain.id).status === 'done');
+  assert.ok(of('task.created').some((d) => d.title === 'Tide note'));
+  assert.equal(say.offered.get(plain.goal).includes('remember'), true);
+});
+
 test('no event carries a name, a brief, wording, a file name or a path', async (t) => {
   const { h, m, c, project, ada, put, at, piece } = studio(t);
   const marks = ['MARKNAME', 'MARKBRIEF', 'MARKBODY', 'MARKNOTE', 'MARKASK', 'MARKDRAFT', 'markfile'];
@@ -675,6 +750,89 @@ test('of two changes made at the same time the second sees the first and is refu
   assert.deepEqual([await settled(late), now(q.id).state], [[STALE], 'draft']);
   p = now(p.id);
   assert.equal(p.state, 'draft');
+});
+
+test('contents of an earlier version that are registered again are the newest version, and are what is approved and attached next', async (t) => {
+  const { m, put, piece, approvedFile, events } = studio(t), rel = 'media/poster.png';
+  let x = await approvedFile(rel, png('a')), p = piece();
+  const first = x.assets[0].id;
+  p = await m.attach(p.id, first, { revision: p.revision });
+  put(rel, png('b'), { age: 1 });
+  x = await m.register(x.id, { path: rel }, x.revision);
+  x = await m.submit(x.id, { sha: x.sha }, x.revision);
+  x = await m.approve(x.id, { sha: x.sha }, x.revision);
+  assert.deepEqual([x.registered, x.assets.map((a) => [a.version, a.sha256, a.approved])], [undefined, [[2, sha(png('b')), true], [1, sha(png('a')), false]]]);
+
+  // The owner puts the first file back.
+  put(rel, png('a'), { age: 2 });
+  const before = events('media.asset').length;
+  x = await m.register(x.id, { path: rel }, x.revision);
+  assert.deepEqual(x.registered, { assetId: first, version: 3, result: 'again' });
+  assert.deepEqual([x.state, x.sha, x.approvalHolds, x.approvedSha ?? null, x.versions], ['draft', sha(png('a')), false, null, 2], 'the approval was for the other file');
+  assert.deepEqual(x.assets.map((a) => [a.id === first, a.version, a.sha256, a.now, a.approved]), [[true, 3, sha(png('a')), 'as_registered', false], [false, 2, sha(png('b')), 'moved_on', false]]);
+  assert.deepEqual(events('media.asset').slice(0, events('media.asset').length - before).map((e) => e.data), [{ productionId: x.id, assetId: first, state: 'registered' }]);
+  assert.equal(m.attachments(p.id)[0].version, 3, 'a piece that carries the file shows the number it has now');
+  // Once more changes nothing: it is the newest already.
+  const once = await m.register(x.id, { path: rel }, x.revision);
+  assert.deepEqual([once.registered.result, once.registered.version, once.revision], ['already', 3, x.revision]);
+  x = await m.submit(x.id, { sha: sha(png('a')) }, x.revision);
+  x = await m.approve(x.id, { sha: sha(png('a')) }, x.revision);
+  assert.deepEqual([x.state, x.approvalHolds], ['approved', true]);
+  const q = piece('Second');
+  assert.equal((await m.attach(q.id, first, { revision: q.revision })).id, q.id);
+  await assert.rejects(m.attach(q.id, x.assets[1].id, { revision: q.revision + 1 }), 'the version that is not the newest is not approved');
+
+  // From another place: that is where the record says they are now.
+  put('media/old.png', png('b'));
+  x = await m.register(x.id, { path: 'media/old.png' }, x.revision);
+  assert.deepEqual([x.registered.version, x.registered.result, x.state, x.assets.map((a) => [a.version, a.path])], [4, 'again', 'draft', [[4, 'media/old.png'], [3, rel]]]);
+});
+
+test('standing() says where contents of a production are, only while the file there still holds them, and changes nothing', async (t) => {
+  const { h, m, put, at, approvedFile, text } = studio(t), rel = 'media/poster.png', A = sha(png('a')), B = sha(png('b'));
+  let x = await approvedFile(rel, png('a'));
+  put('media/second.png', png('b'));
+  x = await m.register(x.id, { path: 'media/second.png' }, x.revision);
+  const other = await approvedFile('media/other.png', png('c'), { name: 'Other' }), words = text('script', 'Words.');
+  const dump = () => JSON.stringify(['productions', 'production_assets', 'events'].map((n) => h.all(`SELECT * FROM ${n} ORDER BY rowid`))), was = dump();
+  assert.deepEqual(await m.standing(x.id, A), { assetId: x.assets[1].id, version: 1, path: rel });
+  assert.deepEqual(await m.standing(x.id, B), { assetId: x.assets[0].id, version: 2, path: 'media/second.png' });
+  for (const [id, hash] of [[other.id, A], [x.id, sha(png('c'))], [words.id, words.sha], ['nothing', A], [undefined, A], [x.id, undefined], [x.id, 'abc'], [x.id, A.toUpperCase()]]) assert.equal(await m.standing(id, hash), null, `${id} ${hash}`);
+  // The same size and the same time, and another byte: only a whole read tells.
+  put(rel, png('z'));
+  assert.equal(await m.standing(x.id, A), null);
+  fs.rmSync(at('media/second.png'));
+  assert.equal(await m.standing(x.id, B), null);
+  put(rel, png('a'), { age: 9 });
+  assert.equal((await m.standing(x.id, A)).version, 1, 'the contents decide, not the time');
+  assert.equal(dump(), was, 'nothing was written: no version, no time a file was seen, no event');
+});
+
+test('a piece that carries two versions is one piece, and a production whose piece went out is refused with what is true', async (t) => {
+  const { m, c, put, approvedFile, piece, now } = studio(t), rel = 'media/poster.png';
+  let x = await approvedFile(rel, png('a'));
+  const [one] = x.assets, counts = () => { const g = m.get(x.id), l = m.list().find((y) => y.id === x.id); assert.deepEqual([l.attached, l.published], [g.attached, g.published]); return [g.attached, g.published]; };
+  assert.deepEqual(counts(), [0, 0]);
+  let p = piece('One'), out = piece('Out');
+  p = await m.attach(p.id, one.id, { revision: p.revision });
+  out = await m.attach(out.id, one.id, { revision: out.revision });
+  out = c.submit(out.id, out.revision); out = c.approve(out.id, out.revision);
+  out = await m.recordPublished(out.id, { url: '' }, out.revision);
+  put('media/new.png', png('b'));
+  x = await m.register(x.id, { path: 'media/new.png' }, x.revision);
+  x = await m.submit(x.id, { sha: x.sha }, x.revision); x = await m.approve(x.id, { sha: x.sha }, x.revision);
+  p = await m.attach(p.id, x.assets[0].id, { revision: now(p.id).revision });
+  assert.equal(m.attachments(p.id).length, 2);
+  assert.deepEqual(counts(), [2, 1], 'two pieces, one of them recorded as published');
+  const kept = 'A file of this production is part of 1 piece recorded as published, and stays there as it went out. The production can be removed only after that piece is removed at the Campaign Desk.';
+  assert.throws(() => m.remove(x.id, x.revision), exactly('A file of this production is attached to 1 piece of a campaign. Detach it there first. ' + kept));
+  for (const a of x.assets) p = m.detach(p.id, a.id, { revision: now(p.id).revision });
+  assert.deepEqual(counts(), [1, 1]);
+  assert.throws(() => m.remove(x.id, x.revision), exactly(kept), 'nothing can be detached from a piece that went out, so the owner is not told to');
+  assert.throws(() => m.detach(out.id, one.id, { revision: now(out.id).revision }), /published/);
+  // What the sentence says to do works.
+  c.removePiece(out.id, now(out.id).revision);
+  assert.deepEqual([counts(), m.remove(x.id, x.revision).removed], [[0, 0], true]);
 });
 
 test('a production with an attached file is not removed; removing one stops its draft and never deletes a file', async (t) => {

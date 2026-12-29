@@ -26,6 +26,7 @@ const { randomUUID, createHash } = require('node:crypto');
 const tools = require('./tools');
 const files = require('./media-files');
 const { TERMINAL } = require('./events');
+const { reported, writers, writtenBy, whole, time, lowered, MOST } = require('./campaigns');
 const { untrusted } = require('./db');
 const { resolveProgram, scrubbedEnv } = require('./devtools');
 
@@ -36,7 +37,6 @@ const LIMITS = Object.freeze({ productions: 500, assets: 50, attachments: 10, na
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SHA = /^[0-9a-f]{64}$/;
 const CTRL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
-const CTRL_ALL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
 const STALE = 'This changed since you opened it. Reload and try again.';
 const NOT_SEEN = 'This is not what you looked at. Look again.';
 const PUBLISHED = 'This piece is recorded as published. It is kept as it went out.';
@@ -84,11 +84,14 @@ const form = (r) => {
     ? 'subtitles in the WebVTT format: the first line is WEBVTT, then an empty line, and for every cue a line with its times such as 00:00:01.000 --> 00:00:03.500, its text under it, and an empty line. Add no other text'
     : 'subtitles in the SRT format: for every cue its number, a line with its times such as 00:00:01,000 --> 00:00:03,500, its text under it, and an empty line. Add no other text';
 };
-// A production without its long texts, and how many versions and attachments it has.
+// A production without its long texts, how many versions it has, and how many pieces of a campaign
+// carry a file of it: all of them, and those recorded as published. A piece with two versions is one piece.
+const CARRIED = 'FROM campaign_piece_assets x JOIN production_assets a ON a.id=x.asset_id JOIN campaign_pieces c ON c.id=x.piece_id WHERE a.production_id';
 const SUMMARY = `SELECT p.id, p.project_id, p.kind, p.name, p.state, p.approved_at, p.note, p.proposal_task_id, p.proposal_agent_id, p.revision, p.created_at, p.updated_at,
   p.body<>'' AS written, p.proposal<>'' AS waits,
   (SELECT COUNT(*) FROM production_assets a WHERE a.production_id=p.id) AS versions,
-  (SELECT COUNT(*) FROM campaign_piece_assets x JOIN production_assets a ON a.id=x.asset_id WHERE a.production_id=p.id) AS attached
+  (SELECT COUNT(DISTINCT c.id) ${CARRIED}=p.id) AS attached,
+  (SELECT COUNT(DISTINCT c.id) ${CARRIED}=p.id AND c.state='published') AS published
   FROM productions p`;
 
 class Media {
@@ -116,25 +119,9 @@ class Media {
     if (state) h.events.append('media.production', { productionId: r.id, state });
   }
 
-  // Who wrote the proposal that waits, who is writing one now, and which of it is a script's line
-  // (scripted, not AI). The rules are the Campaign Desk's: see pieceMap there.
-  writers(r) {
-    const h = this.h, task = r.proposal_task_id ? h.get('SELECT status, agent_id FROM tasks WHERE id=?', r.proposal_task_id) : null;
-    // A task is a script's work unless its own event says it was made for a real model, whatever
-    // the agent runs today.
-    const real = r.proposal_task_id ? h.get("SELECT 1 AS x FROM events WHERE task_id=? AND type='task.created' AND json_extract(data,'$.scripted')=0", r.proposal_task_id) : null;
-    const asked = !!r.proposal_task_id && !real, open = !!task && !TERMINAL.includes(task.status);
-    // After the owner asked again, the text that waits is an earlier task's: it is labelled by its author.
-    const wroteIt = !!task && task.status === 'done' && task.agent_id === r.proposal_agent_id;
-    const who = (id) => { if (!id) return null; try { const a = h.agent(id); return { name: a.name, scripted: !!a.scripted }; } catch { return null; } };
-    const author = who(r.proposal_agent_id), writer = open ? who(task.agent_id) : null;
-    return { proposalTaskId: r.proposal_task_id, proposalTaskStatus: task?.status ?? null, proposalBy: author?.name ?? null,
-      proposalScripted: r.waits && !wroteIt ? !!author?.scripted : asked,
-      writingBy: writer?.name ?? null, writingScripted: open ? asked : false };
-  }
   summary(r) {
     return { id: r.id, projectId: r.project_id, projectName: this.h.get('SELECT name FROM projects WHERE id=?', r.project_id)?.name ?? null, kind: r.kind, name: r.name, state: r.state,
-      approvedAt: r.approved_at, note: r.note, written: !!r.written, versions: r.versions, attached: r.attached, proposalWaits: !!r.waits, ...this.writers(r),
+      approvedAt: r.approved_at, note: r.note, written: !!r.written, versions: r.versions, attached: r.attached, published: r.published, proposalWaits: !!r.waits, ...writers(this.h, r, !!r.waits, 'media.proposal', 'productionId'),
       revision: r.revision, createdAt: r.created_at, updatedAt: r.updated_at };
   }
   // Every production, without its brief, text and proposal, and without looking at any file.
@@ -192,6 +179,18 @@ class Media {
     return { assetId: a.id, productionId: r.id, version: a.version, path: a.path, sha256: a.sha256, state, now: this.now(this.asset(a.id), this.root(r.project_id)), found };
   }
 
+  // Where contents this production has registered stand: the version they are and its recorded file,
+  // if that file, read whole now, still holds them. Null otherwise. Unlike look(), this changes nothing.
+  async standing(id, sha256) {
+    const h = this.h, known = typeof id === 'string' && UUID.test(id) && typeof sha256 === 'string' && SHA.test(sha256);
+    const find = () => h.get('SELECT a.id, a.version, a.path, p.project_id FROM production_assets a JOIN productions p ON p.id=a.production_id WHERE p.id=? AND a.sha256=?', id, sha256);
+    const a = known ? find() : null;
+    if (!a) return null;
+    try { if ((await files.inspect(h.project(a.project_id).workspace, a.path)).sha256 !== sha256) return null; } catch { return null; }
+    const now = find(); // the record can change while a file is read
+    return now?.id === a.id && now.path === a.path ? { assetId: now.id, version: now.version, path: now.path } : null;
+  }
+
   create(input) {
     only(input, ['projectId', 'kind', 'name', 'brief'], 'A production');
     const h = this.h, id = randomUUID();
@@ -231,8 +230,11 @@ class Media {
     let cancelled = 0;
     h.events.transaction(() => {
       const r = this.fresh(this.row(id), expected);
-      const n = h.get('SELECT COUNT(DISTINCT x.piece_id) AS n FROM campaign_piece_assets x JOIN production_assets a ON a.id=x.asset_id WHERE a.production_id=?', r.id).n;
-      if (n) throw Error(`A file of this production is attached to ${n} ${n === 1 ? 'piece' : 'pieces'} of a campaign. Detach it there first.`);
+      // A piece recorded as published keeps its files, so nothing can be detached there.
+      const use = h.get(`SELECT COUNT(DISTINCT c.id) AS n, COUNT(DISTINCT CASE WHEN c.state='published' THEN c.id END) AS published ${CARRIED}=?`, r.id), held = use.n - use.published;
+      const why = [held && `A file of this production is attached to ${held} ${held === 1 ? 'piece' : 'pieces'} of a campaign. Detach it there first.`,
+        use.published && `A file of this production is part of ${use.published} ${use.published === 1 ? 'piece' : 'pieces'} recorded as published, and stays there as it went out. The production can be removed only after ${use.published === 1 ? 'that piece is' : 'those pieces are'} removed at the Campaign Desk.`].filter(Boolean);
+      if (why.length) throw Error(why.join(' '));
       if (r.proposal_task_id) cancelled = h.campaigns.stopDraft(r.proposal_task_id, 'The production was removed.');
       h.run('DELETE FROM productions WHERE id=?', r.id);
       h.events.append('media.production', { productionId: r.id, state: 'removed' });
@@ -251,9 +253,11 @@ class Media {
     if (!FILE.includes(r.kind)) throw Error('This production is a text and takes no file. Write its text instead.');
     return r;
   }
-  // Registers a file of the workspace as this production's next version. Contents that are already
-  // registered here are not a new version: the answer says so, and the place is updated if the file
-  // moved. A new version while the owner looks, or after an approval, sends the production back to draft.
+  // Registers a file of the workspace as this production's next version. Contents that are the
+  // newest version already are not a new one: the answer says so, and the place is updated if the
+  // file moved. Contents of an earlier version become the newest again, under the next number: what
+  // the owner looks at and approves is always the newest. A new version, or one that is the newest
+  // again, while the owner looks or after an approval, sends the production back to draft.
   async register(id, input, expected) {
     only(input, ['path'], 'A file to register');
     const h = this.h, open = () => this.takesFile(this.fresh(this.row(id), expected)), first = open();
@@ -261,6 +265,15 @@ class Media {
     let registered;
     h.events.transaction(() => {
       const r = open(), old = h.get('SELECT * FROM production_assets WHERE production_id=? AND sha256=?', r.id, got.sha256);
+      const { n, top } = h.get('SELECT COUNT(*) AS n, MAX(version) AS top FROM production_assets WHERE production_id=?', r.id);
+      const draft = () => this.touch(r, 'state=\'draft\', approved_sha=NULL, approved_at=NULL', [], r.state === 'draft' ? null : 'reopened');
+      if (old && old.version !== top) {
+        h.run('UPDATE production_assets SET path=?, seen_mtime=?, version=?, registered_at=? WHERE id=?', got.rel, got.mtimeMs, top + 1, h.now(), old.id);
+        h.events.append('media.asset', { productionId: r.id, assetId: old.id, state: 'registered' });
+        draft();
+        registered = { assetId: old.id, version: top + 1, result: 'again' };
+        return;
+      }
       if (old) {
         const moved = old.path !== got.rel;
         h.run('UPDATE production_assets SET path=?, seen_mtime=? WHERE id=?', got.rel, got.mtimeMs, old.id);
@@ -271,12 +284,11 @@ class Media {
         registered = { assetId: old.id, version: old.version, result: moved ? 'moved' : 'already' };
         return;
       }
-      const { n, top } = h.get('SELECT COUNT(*) AS n, MAX(version) AS top FROM production_assets WHERE production_id=?', r.id);
       if (n >= LIMITS.assets) throw Error(`A production keeps up to ${LIMITS.assets} versions of its file. Make another production for the next one.`);
       const a = { id: randomUUID(), version: (top ?? 0) + 1 };
       h.run('INSERT INTO production_assets(id,production_id,path,sha256,bytes,type,version,seen_mtime,registered_at) VALUES(?,?,?,?,?,?,?,?,?)', a.id, r.id, got.rel, got.sha256, got.bytes, got.type, a.version, got.mtimeMs, h.now());
       h.events.append('media.asset', { productionId: r.id, assetId: a.id, state: 'registered' });
-      this.touch(r, 'state=\'draft\', approved_sha=NULL, approved_at=NULL', [], r.state === 'draft' ? null : 'reopened');
+      draft();
       registered = { assetId: a.id, version: a.version, result: 'registered' };
     });
     h.changed();
@@ -393,9 +405,9 @@ class Media {
   taskFinished(t) {
     const h = this.h, r = h.get('SELECT id, state FROM productions WHERE proposal_task_id=?', t.id);
     if (!r) return;
-    const report = t.status === 'done' && typeof t.result === 'string' ? t.result.replace(CTRL_ALL, '').replace(/\r\n?/g, '\n').trim() : '';
+    const report = t.status === 'done' ? reported(t.result, LIMITS.body) : '';
     const ready = r.state === 'draft' && report !== '';
-    if (ready) this.touch(r, 'proposal=?, proposal_agent_id=?', [clip(report, LIMITS.body), t.agentId]);
+    if (ready) this.touch(r, 'proposal=?, proposal_agent_id=?', [report, t.agentId]);
     h.events.append('media.proposal', { productionId: r.id, state: ready ? 'ready' : 'ended' }, { agentId: t.agentId, taskId: t.id });
   }
   // The owner takes the proposal as the text. It stays a draft: nothing is approved by this.
@@ -507,9 +519,9 @@ class Media {
 // - What was registered stays as a record. Its file has not been seen here, so it does not show as
 //   registered until it is back and was read again.
 // - A production or a version this build would not have written is dropped, a production with its
-//   versions. A proposal is kept only with the finished task that wrote it, in the same project.
+//   versions. A proposal is kept only with the finished task that wrote it, in the same project: see
+//   writtenBy at the Campaign Desk, as for the bounds of a number.
 function restoreMedia(db) {
-  const whole = (x, min = 0) => Number.isSafeInteger(x) && x >= min;
   const text = (x, max) => typeof x === 'string' && !CTRL.test(x) && !x.includes('\r') && x.length <= max && x === x.trim();
   const one = (x, max, required = false) => text(x, max) && !/[\n\t]/.test(x) && (!required || !!x);
   const id = (x) => typeof x === 'string' && UUID.test(x);
@@ -519,18 +531,17 @@ function restoreMedia(db) {
   const place = (x) => { try { return typeof x === 'string' && x !== '.' && tools.inside(nowhere, x).rel === x; } catch { return false; } };
 
   db.exec("UPDATE campaign_pieces SET state='draft', approved_sha=NULL, approved_at=NULL WHERE state IN ('review','approved') AND id IN (SELECT piece_id FROM campaign_piece_assets); DELETE FROM campaign_piece_assets;");
-  const kinds = new Map();
+  const kinds = new Map(), proposal = writtenBy(db, 'media.proposal', 'productionId');
   for (const r of untrusted(db, 'SELECT rowid AS rid, * FROM productions ORDER BY created_at, id')) {
     const words = TEXT.includes(r.kind);
     const ok = kinds.size < LIMITS.productions && id(r.id) && typeof r.project_id === 'string' && !!db.prepare('SELECT 1 FROM projects WHERE id=?').get(r.project_id)
       && (words || FILE.includes(r.kind)) && one(r.name, LIMITS.name, true) && text(r.brief, LIMITS.brief) && text(r.body, LIMITS.body) && (words || r.body === '')
-      && STATES.includes(r.state) && whole(r.revision, 1) && whole(r.created_at) && whole(r.updated_at);
+      && STATES.includes(r.state) && whole(r.revision, 1) && time(r.created_at) && time(r.updated_at);
     if (!ok) { db.prepare('DELETE FROM productions WHERE rowid=?').run(r.rid); continue; }
     kinds.set(r.id, r.kind);
-    const task = words && id(r.proposal_task_id) ? db.prepare('SELECT status, agent_id FROM tasks WHERE id=? AND project_id=?').get(r.proposal_task_id, r.project_id) : null;
-    const asked = !!task && task.agent_id === r.proposal_agent_id && text(r.proposal, LIMITS.body) && (r.proposal === '' || task.status === 'done');
+    lowered(db, 'productions', r);
     const next = { state: 'draft', approved_sha: null, approved_at: null, note: one(r.note, LIMITS.note) ? r.note : '',
-      proposal: asked ? r.proposal : '', proposal_task_id: asked ? r.proposal_task_id : null, proposal_agent_id: asked ? r.proposal_agent_id : null };
+      ...(words ? proposal(r, r.project_id, LIMITS.body) : { proposal: '', proposal_task_id: null, proposal_agent_id: null }) };
     if (Object.keys(next).some((k) => next[k] !== r[k])) {
       db.prepare('UPDATE productions SET state=?, approved_sha=?, approved_at=?, note=?, proposal=?, proposal_task_id=?, proposal_agent_id=? WHERE rowid=?')
         .run(next.state, next.approved_sha, next.approved_at, next.note, next.proposal, next.proposal_task_id, next.proposal_agent_id, r.rid);
@@ -540,7 +551,7 @@ function restoreMedia(db) {
   for (const a of untrusted(db, 'SELECT rowid AS rid, * FROM production_assets ORDER BY version, registered_at, id')) {
     const kind = kinds.get(a.production_id), seen = versions.get(a.production_id) ?? new Set();
     const ok = FILE.includes(kind) && seen.size < LIMITS.assets && id(a.id) && place(a.path) && typeof a.sha256 === 'string' && SHA.test(a.sha256) && whole(a.bytes, 1) && a.bytes <= files.LIMITS.bytes
-      && Object.hasOwn(files.TYPES, a.type) && files.TYPES[a.type].kind === files.MEDIA_KINDS[kind] && whole(a.version, 1) && !seen.has(a.version) && whole(a.registered_at);
+      && Object.hasOwn(files.TYPES, a.type) && files.TYPES[a.type].kind === files.MEDIA_KINDS[kind] && whole(a.version, 1, MOST) && !seen.has(a.version) && time(a.registered_at);
     if (!ok) { db.prepare('DELETE FROM production_assets WHERE rowid=?').run(a.rid); continue; }
     versions.set(a.production_id, seen.add(a.version));
     if (a.seen_mtime !== null) db.prepare('UPDATE production_assets SET seen_mtime=NULL WHERE rowid=?').run(a.rid);

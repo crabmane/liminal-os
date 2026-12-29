@@ -121,6 +121,23 @@ test('a proposal is labelled with who wrote it, and is used only at the revision
   assert.equal((await cli('media', 'remove', id)).text, 'Removed “Tide slides” and its text. 1 task(s) writing a draft for it were cancelled.');
 });
 
+test('a script\'s line stays labelled as one while a model is asked again, and a writer the record does not name is never shown as a model', async () => {
+  const { dir, cli, make } = await world(), script = path.join(dir, 'bo.json');
+  fs.writeFileSync(script, JSON.stringify([{ say: 'Slide one: the tide.' }]));
+  await cli('agent', 'add', '--name', 'Bo', '--profession', 'Scout', '--provider', 'scripted', '--script', script);
+  const id = await make('carousel', 'Tide slides');
+  await cli('media', 'draft', id, '--agent', 'bo');
+  await cli('run');
+  const inside = (fn) => { const h = new Harness(dir); try { return fn(h); } finally { h.close(); } };
+  inside((h) => h.updateAgent(h.agents()[0].id, { provider: { kind: 'ollama', model: 'qwen3:8b' } }));
+  assert.match((await cli('media', 'draft', id, '--agent', 'bo')).text, /^Asked Bo for a draft: task /, 'the task just made is a model\'s');
+  assert.match((await cli('media')).text, / · a proposal waits, written by Bo \(scripted, not AI\)  · Bo is writing a draft$/);
+  assert.match((await cli('media', 'show', id)).text, /\n  PROPOSAL by Bo \(scripted, not AI\)\. It is not the text until you use it:\n/);
+  inside((h) => h.run("DELETE FROM events WHERE type='media.proposal'"));
+  assert.match((await cli('media')).text, / · a proposal waits, written by a writer the record does not name \(counted as scripted, not AI\)  · Bo is writing a draft$/);
+  assert.match((await cli('media', 'show', id)).text, /\n  PROPOSAL by a writer the record does not name \(counted as scripted, not AI\)\. /);
+});
+
 test('a file is registered by its place in the project, and what is said of it afterwards is only what was looked at', async () => {
   const { folder, cli, put, make, item } = await world();
   put('media/poster.png', PNG('a')); put('notes.txt', 'Notes.');
@@ -191,7 +208,7 @@ test('an approved file goes with a campaign piece, and the piece is recorded as 
   for (const verb of ['submit', 'approve']) await cli('media', verb, id, '--sha', sha(PNG('a')));
   assert.equal((await cli('campaign', 'published', p, '--url', 'https://example.com/tide')).text, 'Recorded “Tide charts” as published by you at https://example.com/tide. Its 1 attached file(s) were read again and are what you approved. The app published nothing.');
   await assert.rejects(cli('media', 'detach', file, '--piece', p), /published/);
-  await assert.rejects(cli('media', 'remove', id), /attached/);
+  await assert.rejects(cli('media', 'remove', id), exactly('A file of this production is part of 1 piece recorded as published, and stays there as it went out. The production can be removed only after that piece is removed at the Campaign Desk.'));
 
   // A piece without a file is recorded as before.
   const plain = await piece('No file');
@@ -201,6 +218,41 @@ test('an approved file goes with a campaign piece, and the piece is recorded as 
   const log = (await cli('events')).text;
   for (const line of [`production ${id} approved`, `file ${file} of production ${id} registered`, `file ${file} of production ${id} attached`, `file ${file} of production ${id} detached`]) assert.ok(log.includes(line), line);
   assert.doesNotMatch(log.split('\n').filter((l) => /production|file /.test(l)).join('\n'), /Poster|poster\.png/);
+});
+
+test('a file that was registered before is said to be the newest version again, and it can be approved', async () => {
+  const { cli, put, make, item } = await world(), rel = 'media/poster.png', a = sha(PNG('a'));
+  put(rel, PNG('a'));
+  const id = await make('image', 'Poster');
+  await cli('media', 'register', id, '--path', rel);
+  put(rel, PNG('b'), 1);
+  await cli('media', 'register', id, '--path', rel);
+  put(rel, PNG('a'), 2);
+  const file = (await item(id)).assets[1].id.slice(0, 8), said = (n, where) => `These contents were registered before. They are the newest version again, as version ${n} (${file}), and the record says they are at ${where}: hash ${a}.`;
+  assert.equal((await cli('media', 'register', id, '--path', rel)).text, said(3, rel), 'a draft stays a draft, and nothing more is said');
+  put(rel, PNG('b'), 3);
+  await cli('media', 'register', id, '--path', rel);
+  for (const verb of ['submit', 'approve']) await cli('media', verb, id, '--sha', sha(PNG('b')));
+  put('media/first.png', PNG('a'));
+  assert.equal((await cli('media', 'register', id, '--path', 'media/first.png')).text, said(5, 'media/first.png') + ' “Poster” is a draft again: another file is the one to approve now.');
+  for (const verb of ['submit', 'approve']) await cli('media', verb, id, '--sha', a);
+  assert.deepEqual([(await item(id)).state, (await item(id)).approvalHolds], ['approved', true]);
+});
+
+test('the list says how many pieces carry a file of a production, and how many of those went out', async () => {
+  const { cli, put, item, approvedFile, piece, revision } = await world(), { id, file } = await approvedFile('Poster', 'media/poster.png', PNG('a'));
+  const [p, out] = [await piece('Tide charts'), await piece('Gone out')], line = async () => (await cli('media')).text.split('\n')[0];
+  assert.doesNotMatch(await line(), /attached/);
+  for (const x of [p, out]) await cli('media', 'attach', file, '--piece', x);
+  assert.match(await line(), /  1 version\(s\)  attached to 2 piece\(s\)$/);
+  for (const verb of ['submit', 'approve']) await cli('campaign', verb, out, '--revision', String(await revision(out)));
+  await cli('campaign', 'published', out);
+  put('media/second.png', PNG('b'));
+  await cli('media', 'register', id, '--path', 'media/second.png');
+  for (const verb of ['submit', 'approve']) await cli('media', verb, id, '--sha', sha(PNG('b')));
+  await cli('media', 'attach', (await item(id)).assets[0].id.slice(0, 8), '--piece', p);
+  assert.match(await line(), /  2 version\(s\)  attached to 2 piece\(s\), 1 of them recorded as published$/, 'a piece with two versions is one piece');
+  assert.deepEqual([(await item(id)).attached, (await item(id)).published], [2, 1]);
 });
 
 test('what the terminal would obey is printed as a code, and the JSON forms are printed as they are', async () => {

@@ -137,6 +137,24 @@ test('a proposal is called scripted by the task that wrote it, not by what its a
   assert.deepEqual(c.calendar({}).pieces, [], 'pieces without a day are not on the calendar');
 });
 
+test('a script\'s line stays labelled as one on the command line while a model is asked again, and a writer the record does not name is never shown as a model', async () => {
+  const dir = folder('campaign-desk-again-'), cli = commandLine(dir);
+  const inside = (fn) => { const h = new Harness(dir); try { return fn(h); } finally { h.close(); } };
+  const id = inside((h) => {
+    const c = h.campaigns, camp = c.create({ projectId: h.createProject({ name: 'Launch' }).id, name: 'Spring charts' });
+    const bo = h.createAgent({ name: 'Bo', profession: 'Scout', provider: { kind: 'scripted', script: [{ say: 'x' }] } });
+    const p = c.addPiece(camp.id, { kind: 'post', title: 'Tide charts are here' });
+    h.finish(c.askDraft(p.id, { agentId: bo.id, ask: '' }, p.revision).taskId, 'done', { result: 'Charts, fresh from the press.' });
+    h.updateAgent(bo.id, { provider: { kind: 'ollama', model: 'qwen3:8b' } });
+    return p.id.slice(0, 8);
+  });
+  assert.match((await cli('campaign', 'draft', id, '--agent', 'bo')).text, /^Asked Bo for a draft: task /, 'the task just made is a model\'s');
+  const shown = async () => (await cli('campaign', 'show', id)).text.split('\n').filter((l) => /PROPOSAL|writing/.test(l)).join('\n');
+  assert.match(await shown(), /PROPOSAL by Bo \(scripted, not AI\)/);
+  inside((h) => h.run("DELETE FROM events WHERE type='campaign.proposal'"));
+  assert.match(await shown(), /PROPOSAL by a writer the record does not name \(counted as scripted, not AI\)/);
+});
+
 test('the command line names who is writing a draft, and says what removing a piece or a campaign stopped', async () => {
   const dir = folder('campaign-desk-writing-');
   const cli = commandLine(dir);

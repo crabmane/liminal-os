@@ -250,6 +250,8 @@ const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028
 const visible = (text) => String(text).replace(/\r\n/g, '\n').replace(HIDDEN, (c) => '\\u{' + c.codePointAt(0).toString(16) + '}');
 const hidden = (text) => (String(text).replace(/\r\n/g, '\n').match(HIDDEN) ?? []).length;
 const size = (n) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+// Who wrote a proposal when the record does not say. It is never shown as a model's work.
+const UNNAMED = 'a writer the record does not name (counted as scripted, not AI)';
 const when = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 // memory add|list|show|edit|delete|ingest|consolidate|export|import
@@ -484,7 +486,7 @@ async function campaignCommand(h, sub = 'list', rest, o, out) {
     ...(o.body === undefined ? {} : { body: o.body }), ...(o.day === undefined ? {} : { dueDay: date(o.day, 'day') }) });
   const row = (x) => `${short(x.id)}  ${x.run.padEnd(8)} ${x.name}  [${x.projectName}]  ${x.pieces} piece(s): ${Object.entries(x.counts).map(([k, n]) => `${k} ${n}`).join(', ')}`;
   // Who wrote a proposal. A script's line always carries its label: it is not AI.
-  const by = (p) => (p.proposalBy ?? 'an agent') + (p.proposalScripted ? ' (scripted, not AI)' : '');
+  const by = (p) => p.proposal && !p.proposalBy ? UNNAMED : (p.proposalBy ?? 'an agent') + (p.proposalScripted ? ' (scripted, not AI)' : '');
   const writer = (p) => (p.writingBy ?? 'an agent') + (p.writingScripted ? ' (scripted, not AI)' : '');
   const stopped = (r) => (r.cancelled ? ` ${r.cancelled} task(s) writing a draft for it were cancelled.` : '');
   // The exact words, each line under a mark, so that text cannot pass for anything else on the screen.
@@ -546,7 +548,7 @@ async function campaignCommand(h, sub = 'list', rest, o, out) {
       const p = piece();
       if (!o.agent) throw Error('Use: campaign draft <piece id> --agent N [--body REQUEST]');
       const y = c.askDraft(p.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, p.revision);
-      out(`Asked ${by(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the piece does not change until you use it.`); return 0;
+      out(`Asked ${writer(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the piece does not change until you use it.`); return 0;
     }
     case 'use': { const p = read('use'); const y = c.useProposal(p.id, p.revision); out(`The proposal by ${by(p)} that you read at revision ${p.revision} is now the text of “${p.title}”. It is still a draft. It is now revision ${y.revision}. The title and text:`); exact(p.title, p.proposal); return 0; }
     case 'drop': { const p = piece(); c.dropProposal(p.id, p.revision); out('Proposal dropped.'); return 0; }
@@ -663,11 +665,11 @@ async function mediaCommand(h, sub = 'list', rest, o, print) {
     return h.campaigns.pieceMap(h.campaigns.piece(pick(o.piece, 'campaign_pieces', 'piece')));
   };
   // Who wrote a proposal. A script's line always carries its label: it is not AI.
-  const by = (x) => (x.proposalBy ?? 'an agent') + (x.proposalScripted ? ' (scripted, not AI)' : '');
+  const by = (x) => x.proposalWaits && !x.proposalBy ? UNNAMED : (x.proposalBy ?? 'an agent') + (x.proposalScripted ? ' (scripted, not AI)' : '');
   const writer = (x) => (x.writingBy ?? 'an agent') + (x.writingScripted ? ' (scripted, not AI)' : '');
   // The list knows the stored state only: whether a file is still the approved one takes a look at the file.
   const state = (x) => (x.state === 'review' ? 'in review' : x.state === 'approved' && !isText(x) && !x.approvalHolds ? 'approved?' : x.state);
-  const row = (x) => `${short(x.id)}  ${state(x).padEnd(9)} ${x.kind.padEnd(12)} ${x.name}  [${x.projectName}]${x.versions ? `  ${x.versions} version(s)` : ''}${x.attached ? `  attached to ${x.attached} piece(s)` : ''}${x.proposalWaits ? `  · a proposal waits, written by ${by(x)}` : ''}${x.writingBy ? `  · ${writer(x)} is writing a draft` : ''}`;
+  const row = (x) => `${short(x.id)}  ${state(x).padEnd(9)} ${x.kind.padEnd(12)} ${x.name}  [${x.projectName}]${x.versions ? `  ${x.versions} version(s)` : ''}${x.attached ? `  attached to ${x.attached} piece(s)${x.published ? `, ${x.published} of them recorded as published` : ''}` : ''}${x.proposalWaits ? `  · a proposal waits, written by ${by(x)}` : ''}${x.writingBy ? `  · ${writer(x)} is writing a draft` : ''}`;
   const closing = 'Nothing is made or published from here. An approval is for exactly the text or the file with the hash shown.';
   // Each line under a mark, so that text cannot pass for a line of this command's own.
   const quoted = (text, mark) => { for (const l of String(text).split('\n')) out(`      ${mark} ${l}`); };
@@ -762,6 +764,7 @@ async function mediaCommand(h, sub = 'list', rest, o, print) {
       if (!o.path) throw Error('Use: media register <id> --path REL. REL is the path of a file inside the project, as "media files" lists it.');
       const y = await m.register(x.id, { path: o.path }, x.revision), g = y.registered, a = y.assets.find((k) => k.id === g.assetId);
       if (g.result === 'registered') out(`Registered ${a.path} as version ${a.version} (${short(a.id)}): ${a.type}, ${size(a.bytes)}, hash ${a.sha256}.${x.state === 'draft' ? '' : ' “' + y.name + '” is a draft again: a new file is a new thing to approve.'}`);
+      else if (g.result === 'again') out(`These contents were registered before. They are the newest version again, as version ${a.version} (${short(a.id)}), and the record says they are at ${a.path}: hash ${a.sha256}.${x.state === 'draft' ? '' : ' “' + y.name + '” is a draft again: another file is the one to approve now.'}`);
       else out(`These contents are version ${a.version} already (${short(a.id)}). ${g.result === 'moved' ? `The record now says they are at ${a.path}.` : 'Nothing changed.'}`);
       return 0;
     }

@@ -159,8 +159,10 @@ class Runner {
         const started = Date.now();
         // A task that was handed a contact's record (a Sales Floor draft, or a sub-task of one).
         const held = h.crm.holds(id);
+        // It saves nothing to memory, and neither does any other task that writes a draft for the owner.
+        const forgets = !!h.private(id);
         const offered = h.autonomy.offered(agent.id, [...tools.definitions(), ...h.plugins.definitions()], name => tools.TOOLS[name]?.risk ?? 'plugin');
-        const request = { messages: h.messages(id), tools: held ? offered.filter(d => d.function.name !== 'remember') : offered, signal, timeoutMs: t.budget.callTimeoutMs };
+        const request = { messages: h.messages(id), tools: forgets ? offered.filter(d => d.function.name !== 'remember') : offered, signal, timeoutMs: t.budget.callTimeoutMs };
         // The token budget is checked before the call too: what is left after this input is the
         // most the reply may use. The input size is an estimate. A script costs nothing.
         if (!providers.isScripted(agent.provider)) {
@@ -263,9 +265,12 @@ class Runner {
       }
     }
     // A task that was handed a contact's record saves nothing to memory, where later tasks would
-    // be handed it: its report is filed on the contact. Refused before any approval is asked.
-    if (call.tool === 'remember' && (call.state === 'planned' || call.state === 'approved') && h.crm.holds(t.id)) {
-      h.completeCall(call, 'error', "This task was handed a contact's record, so it saves nothing to memory. Put what matters in your reply: it is filed on the contact.", 'refused');
+    // be handed it: its report is filed on the contact. The same for a draft of a campaign piece or
+    // of a production, which the owner may drop. Refused before any approval is asked.
+    const draft = call.tool === 'remember' && (call.state === 'planned' || call.state === 'approved') ? h.private(t.id) : null;
+    if (draft) {
+      h.completeCall(call, 'error', draft.contact ? "This task was handed a contact's record, so it saves nothing to memory. Put what matters in your reply: it is filed on the contact."
+        : 'This task writes a draft for the owner, so it saves nothing to memory. Put what matters in your reply: the owner reads it as a proposal.', 'refused');
       return false;
     }
     if ((call.risk === 'write' || call.risk === 'plugin') && call.state === 'planned') { h.requestApproval(call); return true; }
