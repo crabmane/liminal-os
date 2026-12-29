@@ -59,16 +59,17 @@ test('a migration that fails part way is rolled back whole, schema number includ
 });
 
 // Another process that opens the world in `dir`. `ready` is when it is about to: with `lock`, when it has
-// read which schema the file has and asks for the lock to update it. Its patience is set longer than the
+// read which schema the file has and asks for the lock to update it; with `wal`, just before the mode change
+// (after the integrity-read transaction has closed). Its patience is set longer than the
 // real five seconds, so that a slow machine has time to start two of these.
-function opener(t, dir, { lock = false, attach = false } = {}) {
+function opener(t, dir, { lock = false, wal = false, attach = false } = {}) {
   const p = spawn(process.execPath, ['-e', `
     const { DatabaseSync } = require('node:sqlite'), { writeSync } = require('node:fs'), { exec } = DatabaseSync.prototype;
     let told = false;
     const tell = () => { if (!told) writeSync(1, 'ready\\n'); told = true; };
-    DatabaseSync.prototype.exec = function (sql) { if (sql === 'BEGIN IMMEDIATE') tell(); return exec.call(this, sql.replace('busy_timeout=5000', 'busy_timeout=60000')); };
+    DatabaseSync.prototype.exec = function (sql) { if ((${lock} && sql === 'BEGIN IMMEDIATE') || (${wal} && sql === 'PRAGMA journal_mode=WAL')) tell(); return exec.call(this, sql.replace('busy_timeout=5000', 'busy_timeout=60000')); };
     const { Harness } = require(${JSON.stringify(require.resolve('../src/harness'))});
-    if (!${lock}) tell();
+    if (!${lock} && !${wal}) tell();
     new Harness(${JSON.stringify(dir)}, { attach: ${attach} }).close();`],
   { stdio: ['ignore', 'pipe', 'pipe'], env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.toUpperCase().startsWith('GIT_'))) });
   t.after(() => p.kill());
@@ -98,10 +99,12 @@ test('a world whose file is still to be changed to WAL waits for another process
   const other = new DatabaseSync(file);
   t.after(() => { if (other.isOpen) other.close(); });
   assert.equal(other.prepare('PRAGMA journal_mode=DELETE').get().journal_mode, 'delete');
-  other.exec('BEGIN IMMEDIATE');
-  const p = opener(t, dir);
-  await p.ready;
-  await new Promise(r => setTimeout(r, 500));
+  // The fixture's own connection is a writer too. Give its COMMIT the application's
+  // bounded lock patience, rather than failing immediately on a concurrent reader.
+  other.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE');
+  const p = opener(t, dir, { wal: true });
+  await p.ready; // child reached the WAL change, after closing its quick_check read transaction
+  assert.equal(await Promise.race([p.ended, new Promise(r => setTimeout(() => r('waiting'), 500))]), 'waiting');
   other.exec('COMMIT');
   assert.equal(await p.ended, 'opened');
   assert.equal(fs.readFileSync(file)[18], 2, 'and the file is in WAL mode');
