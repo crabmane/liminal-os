@@ -627,28 +627,42 @@ process of its own (`mcp serve`). There is no network port, and nothing here cal
   text for the client's settings, and is in no event, no record, no log, no command line and no
   memory of the page: the next press on the page, or closing it, takes it away. A live event does
   not, so it cannot vanish while it is being copied; the page then shows nothing new until the box
-  is gone.
+  is gone. If the page cannot be drawn again after the access was given, the box is shown all the
+  same.
 - **A client's text is a stranger's text.** A suggestion is shown whole, with every character that
   does not show printed as a code, and with the client's name. It is a record and nothing else
   until the owner decides.
 - **A decision is for what was read.** Approve and Deny carry a mark of exactly what the page
-  showed. If the proposal, its client's name or what stands in its way is different by then,
-  nothing is decided and the page says so. The Approval Office uses the same mark. On the command
-  line `mcp requests` prints the start of that mark beside each proposal, and `mcp approve` needs it
-  (`--sha`). What is approved runs the same code as the owner's own action, once, and the task it
+  showed. If the proposal, the access it came from, its client's name or what stands in its way is
+  different by then, nothing is decided and the page says so. The Approval Office uses the same mark.
+  On the command line `mcp requests` prints the start of that mark beside each proposal, and
+  `mcp approve` needs it (`--sha`). What is approved runs the same code as the owner's own action, once, and the task it
   makes is called "From client <name>: <title>". What is said of it afterwards, to the owner and to
   the client, is what was made then, not whether it has run.
+- **What waits is counted once.** The state of the world gives the number of proposals that wait, and
+  the World overview, the Nexus, the approval desk, the city, End shift, quitting and the screen saver
+  all use that number.
+- **Two accesses with one name are told apart** by when they were given, in the list, in what they
+  suggest and in the Approval Office.
 - **An access is sent to no tool it does not have.** One that covers one project need not name it
   to suggest something. One that covers all projects has to, and learns the ids only with
   "Projects"; to suggest a workflow it needs "Workflows".
 - **Revoking is for good, from the next call on.** It takes a second press. An open session is
   refused at its next call, and what the client suggested and the owner did not decide is set aside.
   Archiving a world revokes every access to it.
+- **A clock set back refuses, and ends nothing.** When this computer's clock stands before the time an
+  access was given or last tried, the access is refused for now. The page, `mcp grants` and
+  Connections say so, it keeps its Revoke button, and what it suggested can be denied but not
+  approved until the clock is right.
 - **The page hears another process.** A client's server writes in a process of its own, so the
   window looks every two seconds for what such a process recorded and draws the page again. It
   passes on only entries of outside clients, each once, and a call that made no entry of its own.
+  Such a draw keeps the place in a long text, and waits while text on the page is selected. The
+  window's list of recent events leaves out single calls, so a client that reads a lot does not push
+  everything else out of it; a reader that asks for what came after an entry still gets every one.
 - **What they did** lists the last calls: when, which access, which tool, whether it was answered
-  or refused, and how large the answer was. What was asked and what was answered is not kept.
+  or refused, and how large the answer was. When it shows only the newest, it says how many there
+  are. What was asked and what was answered is not kept.
   "Last tried" counts a try that was refused, so it can be later than the end of an access.
 - **A client cannot flood a world.** An access makes at most 120 calls in any 60 seconds, however
   many servers it has open. A call past that runs nothing and is told in how many seconds to try
@@ -656,7 +670,8 @@ process of its own (`mcp serve`). There is no network port, and nothing here cal
   entry an hour for each way the calls of an access end, and at most 200 a day for all of them.
 - **Connections** is one list of everything the app works with or could: what is set up, and what
   is missing. It is worked out from this world and this computer, with nothing asked over the
-  network. An entry has a button only when there is a page that it opens.
+  network. Git is asked for its version at most once a minute. An entry has a button only when there
+  is a page that it opens.
 
 Refused, always with the same sentences whether a thing is hidden or does not exist: a task that
 holds a contact's record, with everything above and below it; another project's records for an
@@ -670,13 +685,41 @@ are part of it), and a building of its own in the Technology district. Command l
 `mcp deny`, `integrations`.
 
 Checked: `test/harness-comms.test.js`, `test/harness-comms-cli.test.js`,
-`test/harness-proposals.test.js`, `test/mcp-server.test.js`, `test/integrations.test.js` and
-`test/comms-ui.test.mjs`, where a real client process, started from the text on the page, reads,
-suggests, and is refused after the revoke. A step in `scripts/accept-ui.js` does the same in the
+`test/harness-proposals.test.js`, `test/mcp-server.test.js`, `test/mcp-wire.test.js`,
+`test/integrations.test.js` and `test/comms-ui.test.mjs`, where a real client process, started from
+the text on the page, reads, suggests, and is refused after the revoke. A step in `scripts/accept-ui.js` does the same in the
 real window. It has been written and not run yet, so nothing is claimed about the window here.
 
 Not built: a client over the network, a client on another machine, and any adapter for an outside
 service. No outside AI program was connected in a test: the client there is a script.
+
+#### Review of 5b: one round, 34 reports, 33 confirmed, all closed (2026-12-29)
+
+Three readers who had not seen how it was written read the change (what an access can reach, the
+server and the worlds, the screen), and a second reader tried to refute every report. 33 of the 34
+held. The one that did not: a proposal whose call was cancelled after it had run stays with the
+owner, which the protocol allows. The high one and the ones that changed how it works:
+
+- **A client could fill the record until the world could not be backed up** (high, found by two of the
+  readers). Every call made an entry in the log that is kept for good, also after a revoke. An access
+  now has a limit of calls a minute, and the log gets one entry an hour for each way its calls end, up
+  to a limit a day.
+- **The name of a file from a contact's draft reached a client** through a workflow that starts when a
+  file changes. Such a file starts no workflow.
+- **An archived world was still open to clients.** Archiving now revokes every access to it, and two
+  processes can open one older world at the same moment.
+- **An approval on the command line did not check what had been read.** It now needs the mark that the
+  list prints, and nothing is decided when the proposal reads differently by then.
+- **A restored backup could close the pages for good** with one damaged proposal or a number out of
+  range. Such a record is passed over or counts as changed.
+- **A waiting proposal was counted in two panels only.** The World overview said that nothing waited,
+  and End shift and quitting said 0. There is one count now.
+- **With the clock set back, an open access was shown as ended**, without a Revoke button, and opened
+  again later. It is now said to be refused for now, and can be revoked.
+- **The page went back to the start of a long proposal** at every call of a client. A draw now keeps
+  the place.
+- **What a client reads says who wrote it**, a scripted agent's note included, and what it is told of
+  its proposal is what was made, not that the work was done.
 
 ### Independent review of phases 3 to 5 (2026-12-28)
 
