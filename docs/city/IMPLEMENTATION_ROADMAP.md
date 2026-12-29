@@ -138,8 +138,10 @@ in; "hosted" means this repository's GitHub Actions runners.
   so the city has its own small renderer and plain modules (see Decisions in the design).
 - *Assets (14).* Buildings are made from four solids and a look table, not modelled one by one.
   The kit's 52 parts are original; Blender builds and checks them, it did not author them by hand.
-- *Interface (15).* Project, infrastructure and financial overlays on the map. (Interior
-  customization is City Hall's "This room" since M14.)
+- *Interface (15).* A financial overlay in money: the usage overlay counts tokens, and what is
+  used against a spending limit is on the Treasury's card and on each agent's card (M17).
+  (Project, infrastructure and usage overlays are on the map since M15; interior customization
+  is City Hall's "This room" since M14.)
 - *Multiplayer (16).* Not built. The design it would have to follow is in [SECURITY.md](SECURITY.md).
 - *Godot edition.* Streets, buildings, doors, a loaded layout, task counts read by hand, and
   since M18 the season and generated weather, the station list and each building's generated
