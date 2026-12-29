@@ -41,6 +41,8 @@ const {localModels}=require('./local-models');
 const {stationApi}=require('./station-api');
 const {sealApi}=require('./seal-api');
 const {Departure}=require('./departure');
+const {errorWords}=require('./error-words');
+const {startFailure}=require('./start-failure');
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -659,7 +661,15 @@ const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoo
 const displayView = () => ({ prefs: display.forSession(shown, lowPower), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
-  worlds = new Multiverse(PROFILE);
+  // No window exists yet, so without this the process would stay, unseen, holding the single-instance lock.
+  try { worlds = new Multiverse(PROFILE); }
+  catch (err) {
+    console.error(err);
+    const { title, content } = startFailure(err, PROFILE);
+    dialog.showErrorBox(title, content);
+    app.exit(1);
+    return;
+  }
   presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
@@ -680,10 +690,7 @@ else app.whenReady().then(() => {
       return {error:'The active world changed. Reopen this action in that world.'};
     }
     try { return { value: await api[name](...args) }; }
-    // An error with a code is usually the system's (a file, the database) and may name a path, so only
-    // its code is passed on. The city store's own "damaged" error is written for the owner, names no
-    // path and says how to recover, so its words are passed on as they are.
-    catch (err) { return { error: err.code && err.code !== 'CITY_DAMAGED' ? 'Local operation could not finish (' + err.code + ').' : err.message }; }
+    catch (err) { return { error: errorWords(err) }; }
   });
   nightTimer = setInterval(() => {
     try {

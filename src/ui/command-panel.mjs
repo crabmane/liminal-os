@@ -59,6 +59,7 @@ function eventText(e,names,titles){
     case 'step.model':return (d.provider==='scripted'?who+' · scripted step (not AI)':
       who+' · model step '+d.seq+' · '+d.model+' · '+d.tokensIn+' in / '+d.tokensOut+' out'+(d.estimated?' (estimated)':'')+' · '+d.ms+' ms')+(d.worker?' · on worker '+d.worker:'');
     case 'worker.job':return 'Worker job '+d.outcome+(d.worker?' on '+(names[d.worker]??'worker '+d.worker.slice(0,8)):'')+(d.reason?': '+d.reason:'');
+    case 'worker.listening':return 'Worker link open on '+d.host+':'+d.port;
     case 'worker.link':return 'Worker '+(d.name??'')+' '+d.state+(d.reason?' ('+d.reason+')':'');
     case 'step.tool':return who+' · '+d.tool+' · '+d.outcome;
     case 'approval.requested':return who+' asks to '+d.tool.replace('_',' ');

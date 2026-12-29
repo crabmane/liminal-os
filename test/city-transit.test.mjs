@@ -201,7 +201,7 @@ test('down the stairs on the plaza, a train to another district, and up into the
   assert.ok(Math.hypot(home.x - central.entrance.x, home.z - (central.entrance.z + 5.4)) < 2, 'out in front of the stairs');
   assert.match(ui.said.at(-1), /Up the stairs, back on the street/);
   // A ride reads the saved city and recorded state and writes nothing.
-  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom'].includes(name), name + ' was called');
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
 });
 
 test('a bus stop offers the other stops of its line, the card says how to get to a building, and traffic can be switched off', async () => {

@@ -1,16 +1,17 @@
 import { GENRES } from './dream-radio.mjs';
 // Navigation only. IDs and destinations come from the same catalogs as the
 // desktop, map and roster. A query never becomes an action or an IPC argument.
-import { DESKTOP_GROUPS } from './desktop-panel.mjs';
-import { DISTRICTS, district, districtOf, planRide, rideCard } from './colony-map.mjs';
+import { PANELS } from './panels.mjs';
+import { DISTRICTS, district, districtOf, planRide, rideCard, routesFrom } from './colony-map.mjs';
 
 const fold = s => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
 const scopes = new Map([['>', 'App'], ['#', 'District'], ['@', 'Crew']]);
-const apps = DESKTOP_GROUPS.flatMap(group => group.entries.map(app => ({
+const apps = PANELS.map(app => ({
   kind: 'App', id: app.id, label: app.label, code: app.code, detail: app.description,
-  keywords: app.id === 'settings' ? GENRES.join(' ') : '',
-  stops: DISTRICTS.filter(d => [d.tool, ...d.more].some(tool => tool?.[1] === app.id)),
-})));
+  keywords: [app.caption, app.words, app.id, app.id === 'settings' ? GENRES.join(' ') : ''].join(' '),
+  // A gate is a way in too: the expansion wing is opened from one.
+  stops: DISTRICTS.filter(d => [d.tool, ...d.more].some(tool => tool?.[1] === app.id) || routesFrom(d.id).gate?.panel === app.id),
+}));
 const places = DISTRICTS.map(d => ({
   kind: 'District', id: d.id, label: d.name, code: d.n, stops: [d],
   detail: d.landmark, keywords: [d.role, ...d.enter.map(([name]) => name)].join(' '),

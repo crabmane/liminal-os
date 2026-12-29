@@ -104,6 +104,13 @@ test('the check reads once and says plainly when Ollama is not there', async () 
   assert.deepEqual(down.models, []);
 });
 
+test('asked for the cards only, nothing else is read', async () => {
+  const sent = [];
+  const out = await desk(ollamaFor(answers(), sent)).actions.modelFit('cards');
+  assert.deepEqual(Object.keys(out), ['measuredAt', 'cards']);
+  assert.equal(sent.length, 0, 'Ollama is not asked');
+});
+
 test('a speed check needs its own press, respects Stop All and runs one at a time', async () => {
   const sent = [], held = { models: [{ name: 'llama3:8b', size: 5 * GB, size_vram: 5 * GB }] };
   const ok = desk(ollamaFor(answers({ ps: held }), sent));

@@ -97,7 +97,7 @@ export function buildingCard(doc, { enter, inside, go, live, staff, route, close
       opens.textContent = why ?? 'Opens ' + opensLabel(target) + '.' + (type?.fiction ? ' Fiction: it changes no real record.' : '');
       // What is recorded right now, or a plain statement that this building's lit windows are scenery.
       const reading = live?.(b) ?? null;
-      now.textContent = reading ? 'Now: ' + reading.line + (reading.source === 'machine' ? ' Measured on this computer.' : '') : type?.live ? 'No live reading right now.' : 'Its lit windows are scenery: nothing is measured here.';
+      now.textContent = reading ? 'Now: ' + reading.line + (reading.source === 'machine' ? ' Measured on this computer.' : reading.source === 'graphics' ? ' Read on this computer.' : '') : type?.live ? 'No live reading right now.' : 'Its lit windows are scenery: nothing is measured here.';
       now.dataset.state = reading?.state ?? 'scenery';
       // The scenes this building shows for what the app recorded, each as a sentence.
       const lines = work?.(b) ?? [];

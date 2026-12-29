@@ -427,21 +427,30 @@ class Memory {
     const d = this.h.library.file({ scope, ownerId, name, text });
     return { count: d.parts, ids: d.ids, documentId: d.id, revision: d.revision };
   }
-  // Removes exact duplicates (same layer, owner and text, ignoring case and spacing), keeping
-  // the oldest of each group.
-  consolidate() {
-    const seen = new Map();
-    const drop = [];
-    const docs = new Set();
-    for (const r of this.h.all('SELECT id, scope, owner_id, body, document_id FROM memories ORDER BY created_at, n')) {
+  // Notes with the same layer, owner and text, ignoring case and spacing, oldest first. A library
+  // document's parts are never counted: they are its text and its earlier wordings, and a plain note
+  // that says the same has another source.
+  alike() {
+    const groups = new Map();
+    for (const r of this.h.all('SELECT id, scope, owner_id, title, body FROM memories WHERE document_id IS NULL ORDER BY created_at, n')) {
       const key = r.scope + '\u0000' + (r.owner_id ?? '') + '\u0000' + r.body.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (!seen.has(key)) { seen.set(key, r.id); continue; }
-      drop.push(r.id);
-      if (r.document_id) docs.add(r.document_id);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(r);
     }
+    return [...groups.values()].filter(g => g.length > 1);
+  }
+  // What merging would do, for the owner to read first.
+  duplicates() {
+    return this.alike().map(([kept, ...rest]) => ({ title: kept.title, scope: kept.scope, ownerName: this.ownerName(kept.scope, kept.owner_id), count: rest.length + 1, keptId: kept.id, dropped: rest.map(r => ({ id: r.id, title: r.title })) }));
+  }
+  // Removes exact duplicates, keeping the oldest of each group. With a list of ids, only those: a page
+  // removes what it showed, never a copy that was filed after the person looked.
+  consolidate({ ids = null } = {}) {
+    if (ids !== null && (!Array.isArray(ids) || ids.length > MAX_MEMORIES || !ids.every(x => typeof x === 'string'))) throw Error('Give the memories to remove.');
+    const asked = ids && new Set(ids);
+    const drop = this.alike().flatMap(g => g.slice(1).map(r => r.id)).filter(id => !asked || asked.has(id));
     this.h.events.transaction(() => {
       for (const id of drop) { this.h.run('DELETE FROM memory_versions WHERE memory_id=?', id); this.h.run('DELETE FROM memories WHERE id=?', id); }
-      for (const id of docs) this.h.library.follow(id);
       this.h.events.append('memory.consolidated', { removed: drop.length });
     });
     return { removed: drop.length };

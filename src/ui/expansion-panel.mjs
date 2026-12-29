@@ -13,8 +13,10 @@ function draw(w){
 }
 export async function expansionPanel(ctx){
   const {node,button,row,text,box,call,say,expansion,go}=ctx;
-  const {side,station}=expansion;
   const out=node('div',null,{'data-expansion-panel':''});
+  // The finder can name this panel before any gate has been entered.
+  if(!expansion){out.append(text('Expansion wings open from a station’s gate on the colony map. Choose a station with a gate, then enter it.'));return out;}
+  const {side,station}=expansion;
   let pending=false;
   async function change(input){
     if(pending)return;
