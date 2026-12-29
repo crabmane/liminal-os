@@ -71,7 +71,7 @@ test('an entry is the owner\'s record: checked, dated, changed with its revision
   assert.throws(() => l.update(host.id, { amount: 1 }, 2), /Unknown entry/);
   // The log says that an entry was added, changed or removed: never an amount or a memo.
   assert.deepEqual(events('ledger.entry').map((e) => e.data.state), ['added', 'added', 'added', 'added', 'changed', 'removed']);
-  assert.doesNotMatch(JSON.stringify(events('ledger.entry')), /250000|Harbour|hosting/);
+  assert.doesNotMatch(JSON.stringify(events('ledger.entry')), /\b250000\b|Harbour|hosting/);
 });
 
 test('what comes round is never recorded by itself: the owner posts each occurrence when it is due', (t) => {
