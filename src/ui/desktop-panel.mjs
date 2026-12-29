@@ -1,42 +1,8 @@
+import { DESKTOP_GROUPS, DESKTOP_APP_IDS } from './panels.mjs';
 // The retro desktop is a compact app launcher for the *existing* operator panels.
 // It is not a second runtime or file manager. Only application IDs can be pinned;
 // no custom shortcut may supply a command, URL, argument, or tool permission.
-const group = (name, entries) => Object.freeze({
-  name, entries: Object.freeze(entries.map(([id, label, code, description]) =>
-    Object.freeze({ id, label, code, description }))),
-});
-export const DESKTOP_GROUPS = Object.freeze([
-  group('Work', [
-    ['command', 'Command Mode', 'CMD', 'Review agents, queue tasks and approve exact writes.'],
-    ['office', 'Employee Office', 'OFF', 'An assigned employee’s recorded work, budget and reports.'],
-    ['automation', 'Automation Plant', 'AUT', 'Manage real agent workflows and schedules.'],
-    ['workflows', 'Workflow Stockroom', 'BOX', 'Open the existing sample workflow stockroom.'],
-    ['graphs', 'Workflow Graph', 'GPH', 'Build and inspect the existing workflow graph.'],
-    ['lab', 'Engineering Lab', 'LAB', 'Repositories, check evidence and local development tools.'],
-  ]),
-  group('Knowledge & people', [
-    ['memory', 'Memory Archive', 'MEM', 'Search saved memory and inspect its source and versions.'],
-    ['research', 'Research Lab', 'RES', 'Run the existing synthetic colony experiments (simulation).'],
-    ['hr', 'HR Department', 'HR', 'Recruit and manage employee records.'],
-    ['staff', 'Staff Tower', 'STF', 'Manage the station’s staff and recorded sessions.'],
-    ['crew', 'Crew Quarters', 'CREW', 'Manage pairings and view fictional off-duty life.'],
-  ]),
-  group('System', [
-    ['server', 'Server Room', 'SRV', 'Inspect this device’s real resource readings.'],
-    ['market', 'Plugin Store', 'PKG', 'Review and manage the existing plugin catalog.'],
-    ['relay', 'Relay Tower', 'RLY', 'Review worker machines and their connection scope.'],
-    ['settings', 'Comfort and display', 'CFG', 'Dream Radio, display, accessibility and presence settings.'],
-    ['maintenance', 'Maintenance', 'BKP', 'Export a verified backup of the selected world.'],
-  ]),
-  group('Places & fiction', [
-    ['worlds', 'World Directory', 'WLD', 'Manage and switch local worlds.'],
-    ['layout', 'Layout Studio', 'FIT', 'Fit out rooms within the current local floor.'],
-    ['ecosystem', 'Ecosystem Wing', 'ECO', 'Open the existing ecosystem and integration tools.'],
-    ['colony', 'Colony', 'SIM', 'Inspect colony resources and routines (simulation).'],
-    ['case', 'Casebook', 'CASE', 'Read and investigate the optional fictional mystery.'],
-  ]),
-]);
-export const DESKTOP_APP_IDS = Object.freeze(DESKTOP_GROUPS.flatMap(g => g.entries.map(e => e.id)));
+export { DESKTOP_GROUPS, DESKTOP_APP_IDS };
 const safePins = value =>
   Array.isArray(value) && value.length <= DESKTOP_APP_IDS.length
     && Array.from(value).every(id => DESKTOP_APP_IDS.includes(id)) && new Set(value).size === value.length

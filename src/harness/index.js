@@ -523,7 +523,8 @@ class Harness {
         // The request itself is kept whole for the owner to read; the event log says only that
         // one waits, when the task holds a contact's record.
         const said = this.crm.holds(t.id) ? `${call.tool.replaceAll('_', ' ')} in a task that holds a contact's record. Read the request in the Approval Office.` : summary.slice(0, 700);
-        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: said }, { agentId: t.agentId, taskId: t.id });
+        const target = call.tool === 'write_file' ? tools.fileState(call.args, this.project(t.projectId).workspace) : null;
+        this.events.append('approval.requested', { approvalId: id, callId: call.id, tool: call.tool, summary: said, ...(target ? { target } : {}) }, { agentId: t.agentId, taskId: t.id });
       }
       this.callState(call.id, 'pending');
       if (t.status !== 'approval') this.setStatus(t.id, 'approval');
@@ -531,6 +532,11 @@ class Harness {
     });
     this.changed();
     return approval.id;
+  }
+  // The file a write_file call would replace, as it was when the owner was asked.
+  askedState(call) {
+    const r = this.get("SELECT json_extract(data,'$.target') AS target FROM events WHERE task_id=? AND type='approval.requested' AND json_extract(data,'$.callId')=?", call.taskId, call.id);
+    return r?.target ?? null;
   }
   approval(id) {
     const r = this.get('SELECT a.*, c.tool, t.agent_id FROM approvals a JOIN tool_calls c ON c.id=a.call_id JOIN tasks t ON t.id=a.task_id WHERE a.id=?', id);

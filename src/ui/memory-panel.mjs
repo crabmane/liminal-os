@@ -82,11 +82,22 @@ export async function memoryPanel({call,act,say,node,button,row,text,box}){
     }
     parts.push(addForm(bank),docForm());
     if(bank)parts.push(summaryForm(),retentionView(bank));
-    parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of memories with the same layer, owner and text. Exports are plain JSON for this world; keep them private.',true),
-      row(button('Merge exact duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate');say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');})),
+    parts.push(node('h3','Upkeep'),text('Merging keeps the oldest copy of notes with the same layer, owner and text. Library documents are never merged. You see the list before anything is removed. Exports are plain JSON for this world; keep them private.',true),
+      row(button('Find exact duplicates',()=>act(async()=>{const found=await call('harnessMemoryDuplicates');mem.dupes=found.length>0;say(found.length?found.length+' group'+(found.length===1?'':'s')+' of duplicates found. They are listed below; nothing is removed until you choose.':'No duplicates found.');})),
         button('Export memory archive…',()=>act(async()=>{const r=await call('harnessMemoryExport');say(r?r.count+' memories exported.':'Export cancelled.');})),
         button('Import memory archive…',()=>act(async()=>{const r=await call('harnessMemoryImport');say(r?r.added+' memories imported, '+r.skipped+' skipped.':'Import cancelled.');}))));
+    // Read again at each drawing. Merging removes only the copies on this list, whatever was filed since.
+    const dupes=mem.dupes?await call('harnessMemoryDuplicates'):[];
+    if(dupes.length)parts.push(duplicatesView(dupes));else mem.dupes=false;
     body.replaceChildren(...parts);
+  }
+  function duplicatesView(groups){
+    const v=node('section',null,{class:'memory-duplicates'}),list=node('ul');
+    for(const g of groups)list.append(node('li','“'+g.title+'” · '+(g.ownerName?g.scope+' '+g.ownerName:g.scope)+' · '+g.count+' copies, the oldest is kept ('+g.keptId.slice(0,8)+')'+(g.dropped.some(d=>d.title!==g.title)?'. Removed: '+g.dropped.map(d=>'“'+d.title+'”').join(', '):'')));
+    v.append(node('h4','These would be merged'),list,row(
+      button('Merge these duplicates',()=>act(async()=>{const r=await call('harnessMemoryConsolidate',{ids:groups.flatMap(g=>g.dropped.map(d=>d.id))});mem.dupes=false;say(r.removed?r.removed+' duplicate memor'+(r.removed===1?'y':'ies')+' merged.':'No duplicates found.');}),true),
+      button('Keep them all',()=>act(async()=>{mem.dupes=false;}))));
+    return v;
   }
   function citationView(revision){
     const c=revision.citation;

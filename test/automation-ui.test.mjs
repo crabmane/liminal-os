@@ -55,6 +55,13 @@ test('the Automation Plant makes a workflow, edits a station, runs it, approves,
   assert.equal(panel.querySelector('h2').textContent, 'Automation Plant · agent workflows');
   assert.match(panel.textContent, /No workflows yet/);
 
+  // The picker is the harness's own list, not a copy of it kept in the window.
+  const offered = () => [...panel.querySelectorAll('[aria-label="Template"] option')].map((o) => o.value);
+  assert.deepEqual(offered(), actions.harnessWorkflowTemplates().map((x) => x.id));
+  assert.ok(offered().includes('research-reviewed-intake-v1'));
+  choose('Template', 'research-reviewed-intake-v1');
+  assert.ok(panel.querySelector('.automation-new').textContent.includes('no external action is part of the recipe'));
+  choose('Template', 'release-train');
   field('Workflow name', 'Ship it');
   await acted(() => btn('Create workflow').click(), 'created');
   await until(() => panel.querySelector('[data-open-workflow]'), 'workflow opened');

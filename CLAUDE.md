@@ -7,3 +7,5 @@ For Enterprise District work (organizations, HR, academy, library, treasury, CRM
 For Living Hypernet work, resume from docs/multiverse/LIVING_HYPERNET.md and LIVING_HYPERNET_STATUS.json in that directory; the Multiverse roadmap and existing threat model remain binding.
 
 For Infinite City work, read docs/city/IMPLEMENTATION_ROADMAP.md (plan and verified status) and docs/city/CITY_DESIGN.md first. The city contract lives in src/core/city; after changing it run `node scripts/city-contract.js` and `node scripts/city-assets.js`.
+
+For Project Infinity work, resume from docs/infinity/README.md and ROADMAP.md. After a milestone update docs/infinity/MANIFEST.json and run `node scripts/infinity-manifest.js`; it refuses a claim without a proof.
