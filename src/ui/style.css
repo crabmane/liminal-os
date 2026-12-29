@@ -712,7 +712,7 @@ body[data-map3d="on"] #mall-map{visibility:hidden}
 .map3d-labels{position:absolute;inset:0;z-index:0;isolation:isolate;overflow:hidden;pointer-events:none}
 .map3d-labels:not(.near) .map3d-gate span,.map3d-labels:not(.near) .map3d-door{display:none}
 body[data-map3d="on"] .instructions{padding:2px 7px;margin-left:-7px;background:rgba(13,10,34,.74)}
-.map3d-label{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;padding:3px 8px 3px 4px;font:10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;white-space:nowrap;color:#f3eeff;background:rgba(18,13,44,.9);border:1px solid var(--district);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;user-select:none}
+.map3d-label{position:absolute;left:0;top:0;display:grid;grid-template-columns:auto auto;column-gap:7px;align-items:center;padding:3px 8px 3px 4px;font:10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;white-space:nowrap;color:#f3eeff;background:rgba(18,13,44,.9);border:1px solid var(--district);border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.45);pointer-events:auto;touch-action:none;cursor:pointer;user-select:none}
 .map3d-label[hidden]{display:none}
 .map3d-label strong{font-size:10px}
 .map3d-more{margin-left:6px;font-size:8.5px;opacity:.85}.map3d-more:empty{display:none}

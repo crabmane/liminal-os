@@ -182,3 +182,23 @@ test('a crew member has one name on both maps, and nothing is drawn behind the P
   p.$('idle-court').open = false; p.draw();
   assert.ok(draws > 0, 'and it goes on afterwards');
 });
+
+test('a district asked for by name comes to the middle, also when it is the chosen one already', async (t) => {
+  const p = await open(t, 'name', { prefs: { map: '3d' } });
+  await p.until(() => p.document.body.dataset.map3d === 'on', 'it is up');
+  p.draw();
+  const label = p.document.querySelector('.map3d-label[data-district="archive"]'), at = () => { p.draw(); return label.style.transform; };
+  const press = () => label.dispatchEvent(new p.window.Event('click')), list = () => [...p.$('district-strip').querySelectorAll('button')].find((b) => b.dataset.district === 'archive').click();
+  for (let i = 0; i < 4; i++) p.press('+');
+  const before = at();
+  press();
+  await p.until(() => label.classList.contains('current'), 'it is chosen');
+  assert.equal(at(), before, 'a press leaves it under the pointer');
+  press();
+  assert.equal(at(), before, 'a second one too');
+  list();
+  const middle = at();
+  assert.notEqual(middle, before);
+  p.press('d'); assert.notEqual(at(), middle);
+  list(); assert.equal(at(), middle, 'and again after the map was moved away');
+});

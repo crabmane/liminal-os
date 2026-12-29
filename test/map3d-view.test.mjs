@@ -255,6 +255,12 @@ test('a wheel or a drag that begins on a label is meant for the map, and a plain
   assert.equal(s.calls.length, 0, 'the picture leaves a press to the label');
   label.dispatchEvent(new s.window.Event('click'));
   assert.deepEqual(s.calls, [['district', 'mall']]);
+  // Pressed on a label and let go over something else, where the map hears nothing of it.
+  const yaw = s.map.camera().yaw;
+  s.send('pointerdown', 400, 300, { on, buttons: 1 }); s.send('pointermove', 600, 300, { buttons: 0 }); s.send('pointermove', 700, 300, { buttons: 0 });
+  assert.equal(s.map.camera().yaw, yaw, 'a hand that holds nothing turns nothing');
+  s.send('pointerdown', 400, 300, { on, buttons: 1 }); s.send('pointermove', 600, 300, { buttons: 1 }); s.send('pointerup', 600, 300, { buttons: 0 });
+  assert.notEqual(s.map.camera().yaw, yaw);
 });
 
 test('a district pressed on the picture stays under the pointer, so a double press goes into that one', () => {
@@ -273,6 +279,9 @@ test('a district pressed on the picture stays under the pointer, so a double pre
   // The list and the arrow keys still bring their choice to the middle, the same district too.
   pick('archive'); assert.deepEqual([s.map.camera().x, s.map.camera().z], [spot('archive').x, spot('archive').z]);
   pick(hit[2]); assert.deepEqual([s.map.camera().x, s.map.camera().z], [spot(hit[2]).x, spot(hit[2]).z]);
+  // Asked for by name while it is the chosen one already: the page says so itself.
+  s.map.slide(300, 0); s.map.centre(hit[2]); assert.deepEqual([s.map.camera().x, s.map.camera().z], [spot(hit[2]).x, spot(hit[2]).z]);
+  s.map.reset(); s.map.centre('mall'); assert.deepEqual([s.map.camera().x, s.map.camera().z], [0, 0], 'from afar it is in view already');
 });
 
 test('a computer that was only busy for a moment gets its good picture back, and a slow one is asked less and less often', () => {
@@ -283,6 +292,9 @@ test('a computer that was only busy for a moment gets its good picture back, and
   run(2000, 40); assert.equal(level(), 3, 'not at once');
   run(29000, 40); assert.equal(level(), 2);
   run(62000, 40); assert.equal(level(), 0, 'one level at a time, back to the best');
+  // A try that lasted has worked: the next busy moment is a first one again.
+  run(31000, 40);
+  for (let n = 0; n < 3; n++) { slow(); run(29000, 40); assert.equal(level(), 3); run(3000, 40); assert.equal(level(), 2, 'half a minute each time'); run(92000, 40); assert.equal(level(), 0); }
   // One that is slow again after each try waits twice as long for the next.
   slow(); const waits = [];
   for (let n = 0; n < 4; n++) { let ms = 0; while (level() === 3 && ms < 1e6) { s.tick(40); ms += 40; } waits.push(Math.round(ms / 1000)); slow(); }

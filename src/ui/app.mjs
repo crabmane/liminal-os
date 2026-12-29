@@ -489,7 +489,7 @@ function syncMap3d(status,held=mapHeld()){
       wanted:()=>mode==='colony'&&!cityDesk?.active()&&!retro?.active()&&!court?.open&&!document.hidden,
       area:()=>{const o=colonyArea(),r=picture.getBoundingClientRect?.(),vb=picture.viewBox?.baseVal;if(!o||!r?.width||!vb?.width)return null;
         const k=r.width/vb.width;return {x0:(o.x0-vb.x)*k,x1:(o.x1-vb.x)*k,y0:(o.y0-vb.y)*k,y1:(o.y1-vb.y)*k};},
-      on:{district:(id)=>chooseDistrict(id),enter:(id)=>{if(id!==chosen)chooseDistrict(id);enterDistrict(id);},crew:(id)=>pickCrew(id),
+      on:{district:(id)=>chooseDistrict(id,false,true),enter:(id)=>{if(id!==chosen)chooseDistrict(id);enterDistrict(id);},crew:(id)=>pickCrew(id),
         lost:(why,had)=>{map3dNo=why;syncMap3d(undefined,had);say(why);}}});
     const why=map3d.show();
     if(why){map3dNo=why;say(why);}
@@ -697,8 +697,10 @@ function transitSection(d){
     row(node('label','Ride to',{for:'ride-to'}),pick,board),card);
   return out;
 }
-function chooseDistrict(id,show=false){
+// pressed: chosen by a press on the 3D map, where it already is under the pointer.
+function chooseDistrict(id,show=false,pressed=false){
   if(!findDistrict(id))return;
+  if(id===chosen&&!pressed&&map3dOn())map3d.centre(id);
   const dropped=ride&&id!==chosen?ride.plan.to:null;
   if(dropped)endRide();
   chosen=id;say(dropped?'You got off: the ride to '+stopName(dropped)+' was dropped.':'');

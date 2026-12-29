@@ -309,7 +309,7 @@ let app;
         const r = l.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
         return { id: l.dataset.district, at: [x, y].map((n) => Math.round(n * 10) / 10), hit: document.elementFromPoint(x, y)?.closest('.map3d-label')?.dataset.district ?? null };
       });
-      return { on: document.body.dataset.map3d ?? null, size: box ? [Math.round(box.width), Math.round(box.height)] : null, labels,
+      return { touch: labels.length ? getComputedStyle(document.querySelector('.map3d-label')).touchAction : null, on: document.body.dataset.map3d ?? null, size: box ? [Math.round(box.width), Math.round(box.height)] : null, labels,
         selected: document.querySelector('.map3d-label.current')?.dataset.district ?? null, flat: document.querySelector('#mall-map .district.selected')?.getAttribute('data-district') ?? null,
         heading: document.querySelector('#panel h2')?.textContent ?? '', pressed: document.getElementById('map3d-toggle')?.getAttribute('aria-pressed') ?? null };
     });
@@ -339,7 +339,7 @@ let app;
     // A hosted Windows or Mac machine may have no WebGL2 at all: then the flat map has to stay and say why.
     const said = await p.evaluate(() => ({ notice: document.getElementById('notice')?.textContent ?? '', webgl2: !!document.createElement('canvas').getContext('webgl2') }));
     const noCard = up.on === 'off' && process.platform !== 'linux' && !said.webgl2 && /cannot draw the 3D map/.test(said.notice) && !!before.flat;
-    let picked = up, turned = up, home = up, flat = up, onLabel = up;
+    let picked = up, turned = up, home = up, flat = up, wheeled = up, onLabel = up;
     if (noCard) await p.evaluate(() => window.mall.call('displaySet', { map: 'flat' }));
     else {
       const isle = up.labels.find((l) => l.id === 'engineering')?.at ?? [0, 0];
@@ -356,10 +356,15 @@ let app;
       await p.keyboard.press('h');
       await p.waitForTimeout(1500);
       home = await lens();
-      // The wheel and a drag work on a name too, for the names lie over the picture.
-      const name = home.labels.find((l) => l.id === 'engineering')?.at ?? [0, 0];
+      // The wheel and a drag work on a name too, for the names lie over the picture. The drag begins on
+      // a district that is not the chosen one, and does not choose it.
+      const name = home.labels.find((l) => l.id === 'botanical')?.at ?? [0, 0];
       await p.mouse.move(...name);
       await p.mouse.wheel(0, -300);
+      await p.waitForTimeout(1500);
+      wheeled = await lens();
+      await p.keyboard.press('h');
+      await p.waitForTimeout(1500);
       await p.mouse.down();
       await p.mouse.move(name[0] + 120, name[1], { steps: 6 });
       await p.mouse.up();
@@ -374,9 +379,9 @@ let app;
     await click(p, '01 The Nexus');
     check('The colony map turns 3D and back: twelve districts drawn by the graphics card, a press on an island selects it on both maps, a drag turns the colony and H puts it back',
       noCard || (before.on === 'off' && before.size === null && up.on === 'on' && up.pressed === 'true' && up.labels.length === 12 && up.labels.every((l) => l.hit === l.id) && seen >= 100 &&
-      picked.selected === 'engineering' && picked.flat === 'engineering' && turned.selected === 'engineering' && moved(home, turned) > 40 && moved(home, up) < 2 && moved(home, onLabel) > 40 && onLabel.selected === 'engineering' &&
+      picked.selected === 'engineering' && picked.flat === 'engineering' && turned.selected === 'engineering' && moved(home, turned) > 40 && moved(home, up) < 2 && moved(home, wheeled) > 20 && moved(home, onLabel) > 40 && onLabel.selected === 'engineering' && up.touch === 'none' &&
       flat.on === 'off' && flat.size === null && flat.labels.length === 0 && flat.flat === 'engineering'),
-      { ...(noCard ? { stayedFlat: true } : {}), up: [up.on, up.size, up.labels], said, colours: seen, onLabel: up.on === 'on' ? Math.round(moved(home, onLabel)) : null, picked: [picked.selected, picked.flat, picked.heading], turned: up.on === 'on' ? Math.round(moved(home, turned)) : null, back: up.on === 'on' ? moved(home, up) : null, flat: [flat.on, flat.labels.length, flat.flat] });
+      { ...(noCard ? { stayedFlat: true } : {}), up: [up.on, up.size, up.labels], said, colours: seen, wheeled: up.on === 'on' ? Math.round(moved(home, wheeled)) : null, onLabel: up.on === 'on' ? Math.round(moved(home, onLabel)) : null, touch: up.touch, picked: [picked.selected, picked.flat, picked.heading], turned: up.on === 'on' ? Math.round(moved(home, turned)) : null, back: up.on === 'on' ? moved(home, up) : null, flat: [flat.on, flat.labels.length, flat.flat] });
   }
   // A district opens its existing tool over the colony map and goes back to it; E goes inside
   // where the district has a room, and C comes back out to that district.

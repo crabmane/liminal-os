@@ -135,8 +135,7 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
   // layers: the ids of the system layers (LAYERS of colony-map.mjs) that are switched on }.
   function set(next) {
     if (next.selected !== state.selected) {
-      const s = next.selected !== pressed && goal.zoom > CLOSE && spot(next.selected);
-      if (s) send({ x: s.x, z: s.z });
+      if (next.selected !== pressed) centre(next.selected);
       pressed = null;
     }
     state = next;
@@ -219,7 +218,9 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
     // A picture that kept the next moment waiting was a slow one. A computer that cannot keep up
     // gets a smaller picture before it gets a slow one.
     if (drew) { slow = step > SLOW_MS ? slow + 1 : 0; if (slow >= SLOW_FRAMES && level < LEVELS.length - 1) { level++; slow = 0; dirty = true; changedAt = now; if (climbed) retry = Math.min(RETRY_MAX, retry * 2); climbed = false; } }
-    // It may only have been busy for a moment, so the better picture is tried again after a while.
+    // It may only have been busy for a moment, so the better picture is tried again after a while. A
+    // try that lasted worked, and the next stall is a first one again.
+    if (climbed && now - changedAt > RETRY_MS) { climbed = false; retry = RETRY_MS; }
     if (level && now - changedAt > retry) { level--; slow = 0; dirty = true; changedAt = now; climbed = true; }
     drew = false;
     const calm = quiet();
@@ -265,6 +266,7 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
       if (!drag.label) canvas.setPointerCapture?.(e.pointerId);
     });
     both('pointermove', (e) => {
+      if (e.buttons === 0) drag = null; // let go where the map could not see it: a hand that holds nothing moves nothing
       if (!drag || e.pointerId !== drag.id) { if (e.target !== canvas) return; const hit = under(...at(e)); canvas.style.cursor = hit ? 'pointer' : 'grab'; canvas.title = hit?.crew ? (state.crew ?? []).find((c) => c.id === hit.crew)?.title ?? '' : ''; return; }
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 5) return; // a press that hardly moves is still a press
@@ -299,13 +301,16 @@ export function createMap3d({ layer, on, display, still, wanted, area, make = cr
     send({ zoom: to });
   }
 
+  // Brings a district to the middle for someone who asked for it by name, when the camera is near enough for that to matter.
+  function centre(id) { const s = goal.zoom > CLOSE && spot(id); if (s) send({ x: s.x, z: s.z }); }
+
   // Which way on the flat map an arrow key points, seen from where the camera stands now.
   function way(dx, dy) {
     const s = Math.sin(goal.yaw), c = Math.cos(goal.yaw), x = (dx * c + dy * s) * 2, y = dy * c - dx * s, n = Math.hypot(x, y) || 1;
     return [x / n, y / n];
   }
 
-  return { show, hide, set, refit, zoom, slide, under, way,
+  return { show, hide, set, refit, zoom, slide, centre, under, way,
     turn: (by) => turnTo(goal.yaw + by), tilt: (by) => turnTo(goal.yaw, goal.tilt + by),
     reset: () => send({ ...HOME }),
     active: () => !!canvas, canvas: () => canvas, camera: () => ({ ...goal }),
