@@ -42,7 +42,7 @@ const HOLDS = [[1, 'projects'], [1, 'events'], [2, 'agents'], [2, 'tasks'], [2, 
   [20, 'crm_contacts'], [20, 'crm_entries'], [20, 'crm_draft_tasks'],
   [21, 'ledger_entries'], [21, 'ledger_recurring'], [21, 'model_prices'], [22, 'campaigns'], [22, 'campaign_pieces'], [23, 'sites'], [23, 'site_checks'],
   [24, 'productions'], [24, 'production_assets'], [24, 'campaign_piece_assets'],
-  [25, 'workflow_watch']];
+  [25, 'workflow_watch'], [26, 'mcp_grants'], [26, 'mcp_calls']];
 
 // The schema as capture.js records it: every object but SQLite's own tables and the inner tables
 // the full-text engine writes for itself, each with a hash of its SQL.
@@ -250,6 +250,11 @@ for (const n of numbers.filter((x) => x <= SCHEMA)) {
     let active;
     try {
       active = names(h.agents());
+      // What the old build let another program read is what this one lets it read, no more and no less.
+      for (const r of fx.rows.mcp_grants ?? []) {
+        const g = h.comms.grants().find((x) => x.id === r.id);
+        assert.deepEqual([g.live, g.status, g.capabilities, g.projectId], [r.status === 'active', r.status, JSON.parse(r.capabilities), r.project_id]);
+      }
       // What waits for a file or a call was looked at again from the starting point the old build
       // took, and nothing had changed: neither workflow started.
       if (fx.rows.workflow_watch) {
@@ -271,6 +276,8 @@ for (const n of numbers.filter((x) => x <= SCHEMA)) {
     try {
       assert.deepEqual(names(h.agents()), active);
       assert.equal(h.get('SELECT COUNT(*) AS n FROM workflow_watch').n, 0, 'and waits for nothing: no starting point and no secret is restored');
+      assert.equal(h.comms.grants().length, (fx.rows.mcp_grants ?? []).length, 'the record of what other programs were let in to read came along');
+      assert.equal(h.get("SELECT COUNT(*) AS n FROM mcp_grants WHERE status<>'revoked' OR secret_hash IS NOT NULL").n, 0, 'and none of them opens the restored world');
     } finally { h.close(); }
 
     // The way back: the copy made before the upgrade restores at the schema it was saved at, so

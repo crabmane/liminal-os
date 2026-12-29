@@ -128,6 +128,11 @@ Commands
   ledger post <id> | ledger end <id> record the occurrence that is due (never by itself) | end a recurring item
   ledger price --provider P --model M --in-price A --out-price A --currency C   your price per million tokens
   ledger unprice --provider P --model M | ledger costs [--from D --to D]   recorded tokens times your prices (an estimate; calls are counted by UTC day)
+  mcp grant --name N --can LIST (--project N | --all-projects) [--days N]   let another program on this computer read a part of this world;
+             the secret is shown once. LIST is one or more of these, with commas between them:
+             org.read, projects.read, agents.read, tasks.read, workflows.read, library.read, memory.read, usage.read, files.read, propose
+  mcp grants | mcp revoke <id or name>   every access you made | end one for good, from its next call on
+  mcp calls                          which access used which tool, and how it ended; never what was asked or answered
   models [show <agent>]           each agent's own model and its fallbacks, with the last health check
   models fallback <agent> --provider K --model M [--endpoint URL] [--key-env VAR] [--remote] [--allow-off-device]
                                   add a model to fall back to (at most 3); off this computer only if you say so
@@ -217,6 +222,7 @@ const OPTIONS = {
   amount: { type: 'string' }, category: { type: 'string' }, day: { type: 'string' }, to: { type: 'string' }, 'in-price': { type: 'string' }, 'out-price': { type: 'string' },
   audience: { type: 'string' }, channel: { type: 'string' }, url: { type: 'string' }, state: { type: 'string' },
   folder: { type: 'string' }, sha: { type: 'string' }, path: { type: 'string' }, piece: { type: 'string' },
+  can: { type: 'string' }, 'all-projects': { type: 'boolean' },
 };
 
 function whole(raw, label) {
@@ -1336,6 +1342,9 @@ function line(h, e) {
     'ledger.entry': () => `ledger ${d.kind} ${short(d.entryId)} ${d.state}`,
     'ledger.recurring': () => `recurring item ${short(d.recurringId)} ${d.state}`,
     'ledger.price': () => (d.removed ? `price for ${d.provider} ${d.model} removed` : `price for ${d.provider} ${d.model} saved`),
+    'mcp.grant': () => `access ${short(d.grantId)} for another program ${d.state}`,
+    'mcp.call': () => `access ${short(d.grantId)} called ${d.tool}: ${d.outcome}`,
+    'mcp.request': () => `proposal ${short(d.requestId)} from access ${short(d.grantId)} ${d.state}`,
     'crm.contact': () => `contact ${short(d.contactId)} ${d.state}`,
     'crm.stage': () => `contact ${short(d.contactId)} moved from ${d.from} to ${d.to}`,
     'crm.consent': () => `consent for contact ${short(d.contactId)} recorded as ${d.state}`,
@@ -1537,6 +1546,55 @@ async function workersCommand(h, sub = 'list', rest, o, out) {
   }
 }
 
+// mcp grant|grants|revoke|calls: what another program on this computer may read (the Communications Tower)
+function mcpCommand(h, sub = 'grants', rest, o, print) {
+  const out = (text) => print(visible(text)), c = h.comms;
+  const covers = (g) => (g.allProjects ? 'all projects' : `project ${g.projectName ?? '(gone)'}`);
+  const state = (g) => (g.live ? 'open' : g.status === 'revoked' ? 'revoked' : g.expiresAt !== null && h.now() >= g.expiresAt ? 'ended' : 'refused (the clock was set back)');
+  switch (sub) {
+    case 'grant': {
+      if (!o.name || !o.can || (o.project === undefined) === !o['all-projects']) throw Error('Use: mcp grant --name N --can LIST (--project N | --all-projects) [--days N]. "help" lists what --can takes.');
+      const { grant, secret } = c.create({ name: o.name, capabilities: o.can.split(',').map((x) => x.trim()).filter(Boolean),
+        ...(o.project === undefined ? { allProjects: true } : { projectId: byName(h.projects(), o.project, 'project').id }), ...(o.days === undefined ? {} : { days: whole(o.days, 'days') }) });
+      const words = new Map(c.view().capabilities.map((x) => [x.id, x]));
+      out(`Access “${grant.name}” is open for ${covers(grant)}${grant.expiresAt === null ? ', until you revoke it' : `, until ${when(grant.expiresAt)}`}. ID: ${grant.id}`);
+      for (const id of grant.capabilities) out(`  ${words.get(id).label}: ${words.get(id).words}`);
+      out('What it reads goes to the other program, and from there wherever that program sends it.');
+      out('The secret is shown only now. Whoever has it can read what is listed above:');
+      out(`  ${secret}`);
+      out('Settings for a program that starts tool servers itself:');
+      out(JSON.stringify({ mcpServers: { 'liminal-os': { command: process.execPath, args: [__filename, 'mcp', 'serve', '--dir', h.folder], env: { LIMINAL_MCP_SECRET: secret } } } }, null, 2));
+      return 0;
+    }
+    case 'grants': {
+      const list = c.grants();
+      if (!list.length) out('No other program has access. "mcp grant" makes one.');
+      for (const g of list) {
+        out(`${short(g.id)}  ${state(g).padEnd(8)} ${g.name} · ${covers(g)} · ${g.capabilities.join(', ')}`);
+        out(`          made ${when(g.createdAt)} · ${g.expiresAt === null ? 'no end date' : `ends ${when(g.expiresAt)}`} · ${g.lastUsedAt === null ? 'never used' : `last used ${when(g.lastUsedAt)}`}${g.revokedAt === null ? '' : ` · revoked ${when(g.revokedAt)}`}`);
+      }
+      return 0;
+    }
+    case 'revoke': {
+      const want = rest[0], list = c.grants();
+      if (!want) throw Error('Use: mcp revoke <id or name>. "mcp grants" prints them.');
+      const exact = list.filter((g) => g.id === want), named = list.filter((g) => g.name === want && g.status === 'active'), begins = /^[0-9a-f-]{4,}$/.test(want) ? list.filter((g) => g.id.startsWith(want)) : [];
+      const hits = exact.length ? exact : [...new Set([...named, ...begins])];
+      if (hits.length !== 1) throw Error(hits.length ? 'More than one access fits that. Give the whole id.' : 'No such access.');
+      if (hits[0].status === 'revoked') { out(`Access “${hits[0].name}” was already revoked.`); return 0; }
+      out(`Access “${c.revoke(hits[0].id).name}” is revoked. Its next call is refused.`);
+      return 0;
+    }
+    case 'calls': {
+      const list = c.calls();
+      if (!list.length) out('No other program has called yet.');
+      for (const x of list) out(`${when(x.at)}  ${x.outcome.padEnd(8)} ${x.tool.padEnd(22)} ${x.grantName ?? short(x.grantId)}${x.bytes ? ` · ${size(x.bytes)}` : ''}`);
+      return 0;
+    }
+    default: throw Error('Use: mcp grant | grants | revoke <id or name> | calls (see help)');
+  }
+}
+
 async function runQueued(h, { watch = false, out = console.log } = {}) {
   const runner = new Runner(h, { claudeExecutable: () => findExecutable('claude', true) });
   if (!runner.start()) throw Error(`Another process (pid ${runner.owner}) is running this world. Use that one, or stop it first.`);
@@ -1607,7 +1665,9 @@ async function main(argv, out = console.log) {
   if (!dir) throw Error('Give --dir <world folder> or set LIMINAL_HARNESS_DIR.');
   // Retention rules delete for good. A one-shot command does not apply them by opening the world:
   // `run` does (it is the command that works, like the app), a finished task does, and `memory expire` does.
-  const h = new Harness(dir, { expire: cmd === 'run' });
+  // Another process may be running this world: opening it here recovers nothing. `run`, `serve` and
+  // `workers enroll` do, after they got the running lock.
+  const h = new Harness(dir, { attach: true, expire: cmd === 'run' });
   try {
     switch (cmd) {
       case 'status': {
@@ -1692,6 +1752,7 @@ async function main(argv, out = console.log) {
       case 'campaign': return await campaignCommand(h, sub, rest, o, out);
       case 'site': return siteCommand(h, sub, rest, o, out);
       case 'media': return await mediaCommand(h, sub, rest, o, out);
+      case 'mcp': return mcpCommand(h, sub, rest, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName}${d.scripted ? ' (scripted, not AI)' : ''} · ${d.tool} · ${d.taskTitle}`); return 0; }
         if (sub === 'show') {

@@ -33,6 +33,7 @@ const { Ledger } = require('./ledger');
 const { Campaigns } = require('./campaigns');
 const { WebStudio } = require('./web-studio');
 const { Media } = require('./media');
+const { Comms } = require('./comms');
 
 const NAME = /^[^\x00-\x1f\x7f]+$/; // no control characters; how long a name may be is each caller's own limit
 const IDENTITY_FORMAT = 'liminal-identity/1';
@@ -147,7 +148,9 @@ function rank(p) {
 class Harness {
   // expire: false opens the world without applying the owner's retention rules, for a one-shot
   // command that only looks at or changes them.
-  constructor(folder, { now = Date.now, expire = true } = {}) {
+  // attach: true opens a world that another process may be running: nothing is recovered and nothing
+  // expires. If a Runner of this process then gets the running lock, it does both, once.
+  constructor(folder, { now = Date.now, expire = true, attach = false } = {}) {
     fs.mkdirSync(folder, { recursive: true });
     this.folder = fs.realpathSync(folder);
     this.now = now;
@@ -175,9 +178,19 @@ class Harness {
     this.campaigns = new Campaigns(this);
     this.sites = new WebStudio(this);
     this.media = new Media(this);
+    this.comms = new Comms(this);
+    this.unsettled = { expire };
+    if (!attach) this.settle();
+  }
+  // Cleans up what a crash or a closed window left behind. Only the process that runs the world may:
+  // to any other, work that is going on looks exactly like work that was cut off.
+  settle() {
+    const how = this.unsettled;
+    if (!how) return;
+    this.unsettled = null;
     this.recover();
     // The owner's retention rules are kept when a world opens and after each finished task.
-    if (expire) this.memory.expire();
+    if (how.expire) this.memory.expire();
     this.dev.recover();
     this.workers.recover();
   }

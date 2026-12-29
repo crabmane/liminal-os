@@ -11,8 +11,8 @@
 // A command an older revision does not have is skipped; the steps and their exit
 // codes are printed. The fixture holds rows, a hash of each schema object and the
 // folders and small files a world keeps beside its database. It never holds a path of the
-// machine that made it, nor the secret of a workflow that a call starts: the script stops rather
-// than write one.
+// machine that made it, nor the secret of a workflow that a call starts, nor the secret of an access
+// for another program: the script stops rather than write one.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -39,6 +39,7 @@ const h = new Harness(${JSON.stringify(world)});
 try { ${body} } finally { if (h.close) h.close(); else h.db.close(); }`]);
 const found = (re, text) => (re.exec(text) || [])[1];
 let secret = null; // of the workflow a call starts: shown once, and never in the fixture
+const accesses = []; // the secrets of accesses for other programs: shown once each, and never in the fixture
 
 try {
   if (!fs.existsSync(cliFile)) {
@@ -190,6 +191,17 @@ try {
       if (!secret) throw Error('No secret was shown for the call; nothing was written.');
       cli('firstLook', 'run');
     }
+    // Two accesses for other programs: one is open for one project and was used for one call, the
+    // other covered everything for a month and was revoked.
+    if (/mcp grant --name/.test(cli('help', 'help').out)) {
+      for (const [name, ...what] of [['Desk helper', '--can', 'projects.read,tasks.read', '--project', 'atlas'], ['Old helper', '--can', 'org.read,library.read', '--all-projects', '--days', '30']]) {
+        const shown = found(/^ {2}(lmcp_[A-Za-z0-9_-]{43})$/m, cli('grant' + name.split(' ')[0], 'mcp', 'grant', '--name', name, ...what).out);
+        if (!shown) throw Error('No secret was shown for an access; nothing was written.');
+        accesses.push(shown);
+      }
+      api('calledDesk', "h.comms.call(h.comms.grants().find((g) => g.name === 'Desk helper').id, 'list_tasks', {});");
+      cli('revokeOld', 'mcp', 'revoke', 'Old helper');
+    }
     cli('checkAdd', 'check', 'add', 'atlas', 'hello', '--program', 'node', '--arg=-e', '--arg=0', '--no-ask');
     cli('checkRun', 'check', 'run', 'atlas', 'hello');
     if (/text-tally/.test(cli('catalog', 'plugin', 'catalog').out)) {
@@ -262,7 +274,7 @@ h.hr.fire(h.hr.review(kit.id));`);
     if (text.includes(place) || text.includes(JSON.stringify(place).slice(1, -1))) throw Error(`The world holds a path of this machine (${place}); nothing was written.`);
   }
   // The files are kept as base64, so what they say is looked at apart from the rows.
-  if (secret && [text, ...names.map(f => Buffer.from(files[f], 'base64').toString('utf8'))].some(x => x.includes(secret))) throw Error('The world holds the secret of a call; nothing was written.');
+  for (const s of [secret, ...accesses]) if (s && [text, ...names.map(f => Buffer.from(files[f], 'base64').toString('utf8'))].some(x => x.includes(s))) throw Error('The world holds the secret of a call or of an access; nothing was written.');
   const out = path.join(__dirname, `schema-${schema}.json`);
   fs.writeFileSync(out, text);
   console.log(`${path.basename(out)}: schema ${schema}, revision ${revision}, app ${app}, ${shape.length} schema objects, ${text.length} bytes`);

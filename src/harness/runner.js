@@ -57,6 +57,7 @@ class Runner {
     this.mutex = db;
     fs.writeFileSync(file, JSON.stringify({ pid: process.pid }), { mode: 0o600 });
     this.lockFile = file; this.active = true;
+    this.h.settle(); // a world opened with attach: no one else runs it now, so what looks running was cut off
     // Other processes (the CLI, the API) may queue, decide or cancel work in the same harness.db.
     this.timer = setInterval(() => this.schedule(), 1500);
     this.timer.unref();

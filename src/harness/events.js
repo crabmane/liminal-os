@@ -122,6 +122,10 @@ const TYPES = Object.freeze({
   'ledger.entry': { entryId: 's', kind: ['revenue', 'expense'], state: ['added', 'changed', 'removed'] },
   'ledger.recurring': { recurringId: 's', state: ['added', 'posted', 'ended'] },
   'ledger.price': { provider: 's', model: 's', removed: 'b' },
+  // The Communications Tower: ids and states. What was asked and answered is never in the log.
+  'mcp.grant': { grantId: 's', state: ['created', 'revoked'] },
+  'mcp.call': { grantId: 's', tool: 's', outcome: ['ok', 'refused', 'error'] },
+  'mcp.request': { requestId: 's', grantId: 's', tool: 's', state: ['pending', 'approved', 'denied', 'done', 'failed', 'void'] },
   'harness.recovered': { tasks: 'i' },
   'harness.restored': { tasks: 'i', approvals: 'i', checks: 'i', workflows: 'i', plugins: 'i', workers: 'i', agents: 'i' },
   'harness.stop': { stopped: 'b' },

@@ -97,7 +97,8 @@ class HarnessHub {
   open(worldId, root, { paused = false } = {}) {
     let w = this.worlds.get(worldId);
     if (w) return w;
-    const harness = new Harness(path.join(root, 'harness'));
+    // Another process may be running this world: only the runner below recovers, if it gets the lock.
+    const harness = new Harness(path.join(root, 'harness'), { attach: true });
     if (this.renderSite) harness.sites.render = this.renderSite;
     const opts = Object.fromEntries(Object.entries(this.options).filter(([, v]) => v !== undefined));
     const runner = new Runner(harness, opts);

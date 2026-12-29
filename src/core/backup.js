@@ -19,6 +19,7 @@ const {restoreCampaigns}=require('../harness/campaigns');
 const {restoreSites}=require('../harness/web-studio');
 const {restoreMedia}=require('../harness/media');
 const {restoreWatches}=require('../harness/watch');
+const {restoreComms}=require('../harness/comms');
 const MAX_BYTES=64*1024*1024,MAX_ENTRIES=340,MAX_MANIFEST=96*1024;
 const SIDECARS=['-wal','-shm','-journal'];
 // The tables a database must hold to be taken for that store: the ones its first version made. A table
@@ -166,6 +167,8 @@ function disarmHarness(file,now=Date.now()){
     if(schema>=24)restoreMedia(db);
     // What a workflow watched is not in a backup, and a webhook secret made in another world opens nothing here.
     if(schema>=25)restoreWatches(db);
+    // An access another program had to the other world opens nothing here, and what it had proposed is void.
+    if(schema>=26)restoreComms(db);
     if(has('checks')){counts.checks=run('DELETE FROM checks');run("UPDATE check_runs SET status='interrupted',finished_at=COALESCE(finished_at,?) WHERE status='running'",now);}
     if(has('workflows')){
       counts.workflows=run('UPDATE workflows SET enabled=0,next_run_at=NULL WHERE enabled<>0 OR next_run_at IS NOT NULL');
