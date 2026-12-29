@@ -18,6 +18,7 @@ const { routes, observerRoutes, hookRoute } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const { LIMITS: CRM_LIMITS, parseDay, decodeCsv } = require('./crm');
 const { TEXT: MEDIA_TEXT } = require('./media');
+const { register, STATES } = require('./integrations');
 const plugins = require('./plugins');
 const workers = require('./workers');
 
@@ -176,6 +177,8 @@ Commands
   plugin on|off <id> | remove <id> | rollback <id> <version>
   plugin run <id> <tool> --input T | --file F   runs in the WebAssembly sandbox
   plugin theme <plugin/theme> | plugin theme --none
+  integrations [--json]           what works on this computer, what is ready, and what each outside service would need;
+                                  nothing is asked over the network
   workers [list] | workers jobs    machines that run model calls for this world (Relay Tower)
   workers listen [--host ADDR] [--port n] | workers off
                                   where 'run --watch' and 'serve' open the encrypted worker link
@@ -803,6 +806,24 @@ async function mediaCommand(h, sub = 'list', rest, o, print) {
     }
     default: throw Error('Use: media list|show|new|edit|remove|text|draft|use|drop|files|register|submit|approve|back|verify|attach|detach|tools (see help)');
   }
+}
+
+// What this app works with here, and what is missing for the rest (integrations.js).
+function integrationsCommand(h, sub, o, out) {
+  if (sub !== undefined) throw Error('Use: integrations [--json]');
+  const list = register(h);
+  if (o.json) { out(JSON.stringify(list, null, 2)); return 0; }
+  let group = null;
+  for (const x of list) {
+    if (x.group !== group) out(`${x.group}:`);
+    group = x.group;
+    out(`  ${x.name.padEnd(34)} ${STATES[x.state]}`);
+    out(`    ${visible(x.now)}`);
+    if (x.blocker) out(`    Missing: ${visible(x.blocker)}`);
+    if (x.where) out(`    In the app: ${x.where.label}`);
+  }
+  out('Worked out just now from this world’s records and this computer. Nothing was asked over the network.');
+  return 0;
 }
 
 function ledgerCommand(h, sub = 'list', rest, o, out) {
@@ -1692,6 +1713,7 @@ async function main(argv, out = console.log) {
       case 'campaign': return await campaignCommand(h, sub, rest, o, out);
       case 'site': return siteCommand(h, sub, rest, o, out);
       case 'media': return await mediaCommand(h, sub, rest, o, out);
+      case 'integrations': return integrationsCommand(h, sub, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName}${d.scripted ? ' (scripted, not AI)' : ''} · ${d.tool} · ${d.taskTitle}`); return 0; }
         if (sub === 'show') {
