@@ -34,10 +34,11 @@ class Multiverse {
     checkDirectory(this.catalogueDir);
     this.catalogue=path.join(this.catalogueDir,'catalogue.json');
     this.mallFactory=mallFactory;
-    this.#read();
+    // `world` on an error says what could not be opened, for the message shown before any window exists.
+    try{this.#read();}catch(err){err.world??={list:true};throw err;}
     // The existing profile remains where it is: legacy jobs and receipts are neither copied nor reset.
-    this.get(DEFAULT);
-    try { this.get(this.#activeId); } catch(err) { this.close(); throw err; }
+    try { this.get(DEFAULT); } catch(err) { err.world={label:DEFAULT_LABEL}; throw err; }
+    try { this.get(this.#activeId); } catch(err) { err.world={label:this.#records.get(this.#activeId).label}; this.close(); throw err; }
   }
   get activeId(){ return this.#activeId; }
   get active(){ return this.get(this.#activeId); }
@@ -53,7 +54,7 @@ class Multiverse {
       const label=labelFor(item.label);
       if(item.archived!==undefined&&typeof item.archived!=='boolean')throw Error('Invalid world archive state.');
       this.#records.set(item.id,Object.freeze({id:item.id,label,legacy:false,archived:item.archived===true}));
-      checkDirectory(this.#folder(item.id));
+      try{checkDirectory(this.#folder(item.id));}catch(err){err.world={label,missing:err.code==='ENOENT'};throw err;}
     }
     if(!this.#records.has(state.activeId)||this.#records.get(state.activeId).archived) throw Error('The saved active world no longer exists.');
     this.#activeId=state.activeId;

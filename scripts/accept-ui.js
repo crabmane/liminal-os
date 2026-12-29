@@ -2721,6 +2721,30 @@ let app;
     await p.locator('#home-open').click({ timeout: 10000 });
     await p.waitForSelector('#home-layer[data-ready="yes"]', { timeout: 15000 });
     const firstLook = await p.evaluate(() => document.getElementById('home-layer').dataset.look);
+    // First person, where this computer has 3D: the mouse is held, W and a look down lead to the PC on the desk,
+    // E starts it, and Escape gives the mouse back without leaving the room. Keys pressed with nothing in the
+    // room focused are the room's too, and never the map's under it.
+    const layerNow = () => p.evaluate(() => { const l = document.getElementById('home-layer'); return { ...l.dataset, open: !l.hidden, held: document.pointerLockElement?.className ?? null, use: document.querySelector('.home-use')?.textContent ?? '', map: document.body.dataset.map }; });
+    let first = null;
+    if (firstLook === '3d') {
+      await p.keyboard.press('f');
+      await p.waitForFunction(() => document.pointerLockElement?.classList.contains('home-stage'), null, { timeout: 10000 });
+      await p.keyboard.down('w'); await p.waitForTimeout(1500); await p.keyboard.up('w');
+      await p.keyboard.press('PageDown'); await p.keyboard.press('PageDown');
+      await p.waitForFunction(() => document.querySelector('.home-use')?.textContent.includes('Use the PC'), null, { timeout: 10000 });
+      const aimed = await layerNow();
+      await shot(p, 'your-room-first-person');
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(() => !document.pointerLockElement, null, { timeout: 5000 });
+      await p.waitForTimeout(400);
+      const freed = await layerNow();
+      await p.evaluate(() => document.activeElement?.blur?.());
+      await p.keyboard.press('c'); // the map's own key
+      const stray = await layerNow();
+      await p.keyboard.press('f');
+      await p.waitForFunction(() => document.getElementById('home-layer').dataset.inside === 'no', null, { timeout: 5000 });
+      first = { held: aimed.inside === 'yes' && aimed.held === 'home-stage' && aimed.aim === 'yes', freed: freed.open && freed.inside === 'yes' && freed.held === null, keysStay: stray.map === freed.map && stray.open };
+    }
     await p.locator('.home-bar button', { hasText: /^2D$/ }).click();
     await shot(p, 'your-room');
     await p.locator('.home-bar .home-main').click();
@@ -2765,11 +2789,12 @@ let app;
       asked: said.includes(words),
       answered: /No model was used/.test(said) && task?.status === 'done' && task.agentId === who.id,
       chatClosed,
+      ...(first ?? {}),
       stationBack: await p.evaluate(() => !document.querySelector('main.station > [inert]') && document.activeElement?.id === 'home-open'),
     };
-    check('Your Room takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', Object.values(parts).every(Boolean), { ...parts, firstLook });
+    check('Your Room is walked in first person, takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', Object.values(parts).every(Boolean), { ...parts, firstLook });
   } catch (e) {
-    check('Your Room takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', false, String(e));
+    check('Your Room is walked in first person, takes a lamp and gives it back, its PC chats with a scripted agent through a recorded task and keeps a note, in the real window', false, String(e));
     await p.evaluate(() => document.querySelector('.home-leave')?.click()).catch(() => {});
   }
 

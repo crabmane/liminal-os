@@ -374,7 +374,7 @@ class Runner {
     try {
       out = MEMORY_TOOLS.includes(call.tool) ? h.memory.tool(call.tool, call.args, t)
         : GIT_TOOLS.includes(call.tool) ? h.dev.tool(call.tool, call.args, t)
-        : tools.run(call.tool, call.args, h.project(t.projectId).workspace);
+        : tools.run(call.tool, call.args, h.project(t.projectId).workspace, { was: call.risk === 'write' ? h.askedState(call) : null });
     }
     catch (e) { ok = false; out = 'Error: ' + (e.message || e); }
     h.events.transaction(() => {

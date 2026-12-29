@@ -239,7 +239,7 @@ function open3d({ edits = city.emptyEdits(), state = STATE, fail = [] } = {}) {
   const dd = (k) => card().querySelector(`dd[data-key="${k}"]`)?.textContent;
   return { document, layer, view, said, asked, moving, opened, key, tick, prompt, card, dd };
 }
-const READS = ['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom'], RECORD_READS = ['harnessClasses', 'harnessPersonnel', 'harnessTreasury'];
+const READS = ['cityPrefsGet', 'cityState', 'harnessState', 'modelFit', 'serverRoom'], RECORD_READS = ['harnessClasses', 'harnessPersonnel', 'harnessTreasury'];
 
 test('in the window an agent in reach is asked about with the use key, and its card shows its record, read then and there', async () => {
   const ui = open3d();

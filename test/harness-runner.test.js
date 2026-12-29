@@ -468,3 +468,48 @@ test('a runner in another process holds the world until that process is killed',
   await exited;
   assert.equal(next.start(), true, 'the operating system dropped the dead runner\'s lock');
 });
+
+test('Ollama is asked for a context that fits the request, in coarse steps', async t => {
+  const srv = await fake(t, () => [200, { model: 'qwen3:8b', message: { role: 'assistant', content: 'ok' }, prompt_eval_count: 1, eval_count: 1 }]);
+  const c = providers.validate({ kind: 'ollama', model: 'qwen3:8b', endpoint: `http://127.0.0.1:${srv.port}` });
+  const ask = async (chars, extra = {}) => { await providers.chat(c, { messages: [{ role: 'user', content: 'x'.repeat(chars) }], tools: [], timeoutMs: 5000, ...extra }); return srv.seen.at(-1).body.options; };
+  assert.deepEqual(await ask(10), { num_ctx: 4096 });
+  assert.deepEqual(await ask(10, { maxOutputTokens: 500 }), { num_ctx: 4096, num_predict: 500 });
+  assert.equal((await ask(4 * 7000)).num_ctx, 16384, '7000 of input and room for the reply');
+  assert.equal((await ask(4 * 5000, { maxOutputTokens: 1000 })).num_ctx, 8192);
+  assert.equal((await ask(4 * 7000, { maxOutputTokens: 1000 })).num_ctx, 16384, 'the estimate is given a margin, because code takes more tokens than its bytes say');
+  assert.equal((await ask(900000)).num_ctx, 131072);
+});
+
+test('a local model may be named with a slash, and nothing that changes a path or goes to the cloud', () => {
+  const model = (name) => providers.validate({ kind: 'ollama', model: name }).model;
+  assert.equal(model('hf.co/bartowski/x-GGUF:Q4_K_M'), 'hf.co/bartowski/x-GGUF:Q4_K_M');
+  assert.equal(model('huihui_ai/qwen:7b'), 'huihui_ai/qwen:7b');
+  assert.equal(model('huihui_ai/qwen'), 'huihui_ai/qwen:latest');
+  for (const bad of ['/etc/passwd:1', '../x:1', 'a/../b:1', 'a..b/c:1', 'a//b:1', 'a/b/c/d:1', 'http://x/y:1', 'a/b:1?c', 'a%2fb:1', 'a\\b:1', 'cloud/x:1', 'a/gpt-oss:120b-cloud'])
+    assert.throws(() => model(bad), /Cloud models are not used/, bad);
+});
+
+test('a write is refused when its file changed after the owner was asked', async (t) => {
+  const { h, r, project } = world(t);
+  const write = (content, path = 'plan.md') => ({ say: 'Writing.', tool: { name: 'write_file', arguments: { path, content } } });
+  const a = h.createAgent({ name: 'Rivet', provider: scripted(write('one'), write('two'), write('three'), write('new', 'other.md'), { say: 'done' }) });
+  const task = h.createTask({ projectId: project.id, agentId: a.id, title: 'Plan', goal: 'Plan' });
+  const file = path.join(project.workspace, 'plan.md');
+  r.start();
+  const approve = async () => { await r.idle(); const [p] = h.approvals(); h.decide(p.id, 'approved'); await r.idle(); };
+  await approve(); // one, onto no file
+  await approve(); // two, onto what this task wrote itself
+  assert.equal(fs.readFileSync(file, 'utf8'), 'two');
+  await r.idle();
+  fs.writeFileSync(file, 'the owner edited this');
+  await approve();
+  assert.equal(fs.readFileSync(file, 'utf8'), 'the owner edited this');
+  const results = () => h.messages(task.id).filter(m => m.role === 'tool').map(m => m.content);
+  assert.equal(results()[2], 'Error: That file changed after you asked. Read it again and propose the write again.');
+  await r.idle();
+  fs.writeFileSync(path.join(project.workspace, 'other.md'), 'appeared meanwhile');
+  await approve();
+  assert.equal(fs.readFileSync(path.join(project.workspace, 'other.md'), 'utf8'), 'appeared meanwhile');
+  assert.match(results()[3], /That file changed after you asked/);
+});

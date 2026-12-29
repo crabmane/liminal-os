@@ -29,7 +29,9 @@ test('changes are undone and redone one at a time, a list together, a switch not
   const back = home.redo(); assert.equal(back.room.things.length, n + 2); assert.equal(back.room.things.at(-1).on, false, 'the switch is kept'); assert.throws(() => home.redo(), /nothing to redo/);
   // A lamp switched between an undo and a redo stays switched, and the redo is still there.
   home.undo(); const first = home.change(lamp(5)).room.things.at(-1).id; home.change(lamp(6)); home.undo(); home.change({ do: 'change', id: first, on: false });
-  assert.equal(home.state().canRedo, true); assert.equal(home.redo().room.things.find((x) => x.id === first).on, false); home.undo(); home.undo();
+  assert.equal(home.state().canRedo, true); assert.equal(home.redo().room.things.find((x) => x.id === first).on, false);
+  // And an undo of something else does not switch it back on.
+  home.change({ do: 'change', id: first, on: true }); assert.notEqual(home.undo().room.things.find((x) => x.id === first).on, false); home.undo();
   home.change(lamp(4)); assert.equal(home.state().canRedo, false);
   for (let i = 0; i < STEPS + 10; i++) home.change({ do: 'setting', name: 'Room ' + i });
   let steps = 0; while (home.state().canUndo) { home.undo(); steps++; } assert.equal(steps, STEPS - 1);
@@ -48,7 +50,13 @@ test('pictures and notes are kept, changed, limited and removed; a removed pictu
   const { home } = open(t), dots = '1'.repeat(256);
   const { id } = home.savePicture({ name: 'One', side: 16, dots }); home.setDesk({ picture: id }); home.savePicture({ id, name: 'Two', side: 16, dots });
   assert.deepEqual(home.pictures().map((p) => p.name), ['Two']); assert.throws(() => home.savePicture({ id: 'p99', name: 'x', side: 16, dots }), /not here any more/); assert.throws(() => home.setDesk({ picture: 'p99' }), /album/);
-  home.removePicture(id); assert.equal(home.state().desk.picture, null); assert.throws(() => home.removePicture(id), /not here/);
+  // A frame of a picture that is gone stays empty in every step, whatever later picture gets its number.
+  const frame = CATALOG.find((p) => p.picture && p.sits === 'wall').id; home.change({ do: 'add', part: frame, x: 2, z: 0, pic: id }); home.change(lamp(5));
+  home.removePicture(id); const next = home.savePicture({ name: 'Another', side: 16, dots }); for (const r of [home.state().room, home.undo().room]) assert.equal(r.things.at(r === home.state().room ? -2 : -1).pic, undefined, next.id); home.removePicture(next.id);
+  assert.equal(home.state().desk.picture, null);
+  // Hanging a picture that is gone since is no step any more: each undo shows something.
+  const other = home.savePicture({ name: 'Third', side: 16, dots }).id, hung = home.state().room.things.at(-1).id; home.change({ do: 'change', id: hung, pic: other }); home.change(lamp(6)); home.removePicture(other);
+  let was = JSON.stringify(home.state().room); while (home.state().canUndo) { const now = JSON.stringify(home.undo().room); assert.notEqual(now, was); was = now; } while (home.state().canRedo) home.redo(); assert.throws(() => home.removePicture(id), /not here/);
   const note = home.saveNote({ title: 'A', text: 'b' }); home.saveNote({ id: note.id, title: 'A', text: 'c' }); assert.equal(home.notes()[0].text, 'c'); home.removeNote(note.id); assert.deepEqual(home.notes(), []); assert.throws(() => home.removeNote('n1; DROP'), /not here/);
   for (let i = 0; i < 60; i++) home.saveNote({ title: 'n' + i, text: '' }); assert.throws(() => home.saveNote({ title: 'more', text: '' }), /60 notes/);
 });

@@ -65,15 +65,19 @@ test('recorded token totals come from the tasks the providers reported on', (t) 
   const root = temp(t);
   const hub = new HarnessHub({ send: () => {} });
   t.after(() => hub.closeAll());
-  assert.deepEqual(hub.usage('w', root, { paused: true }), { tasks: 0, tokensIn: 0, tokensOut: 0, estimated: false, modelSeconds: 0 });
+  assert.deepEqual(hub.usage('w', root, { paused: true }), { tasks: 0, calls: 0, tokensIn: 0, tokensOut: 0, estimated: false, modelSeconds: 0 });
   const { harness } = hub.open('w', root);
   const project = harness.createProject({ name: 'Lab' });
   const agent = harness.createAgent({ name: 'Rivet', profession: 'Engineer', provider: { kind: 'scripted', script: [{ say: 'ok' }] } });
   const a = harness.createTask({ projectId: project.id, agentId: agent.id, title: 'A', goal: 'g' });
   const b = harness.createTask({ projectId: project.id, agentId: agent.id, title: 'B', goal: 'g' });
-  harness.addUsage(a.id, { steps: 1, tokensIn: 120, tokensOut: 30, ms: 1500 });
-  harness.addUsage(b.id, { steps: 1, tokensIn: 80, tokensOut: 20, estimated: true, ms: 500 });
-  assert.deepEqual(hub.usage('w', root), { tasks: 2, tokensIn: 200, tokensOut: 50, estimated: true, modelSeconds: 2 });
+  const model = { ...agent, provider: { kind: 'ollama', model: 'm' } };
+  const step = (task, who, input, output, ms, estimated = false) => harness.recordStep(task.id, who, { text: 'ok', toolCalls: [], usage: { input, output, estimated } }, ms);
+  step(a, model, 120, 30, 1500);
+  step(b, model, 80, 20, 500, true);
+  step(b, agent, 0, 0, 7000); // a scripted (not AI) step is no model time
+  harness.addUsage(a.id, { ms: 9000 }); // neither is a tool that ran
+  assert.deepEqual(hub.usage('w', root), { tasks: 2, calls: 2, tokensIn: 200, tokensOut: 50, estimated: true, modelSeconds: 2 });
 });
 
 test('buildings are put up, taken down and refused as the evidence shared with the Godot edition says', (t) => {

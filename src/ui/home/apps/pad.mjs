@@ -222,8 +222,10 @@ function start(win, arg) {
   function sync() {
     const { sheet } = now();
     if (name.value !== sheet.name) name.value = sheet.name;
+    const held = shelf.contains(win.doc.activeElement) ? win.doc.activeElement.getAttribute('data-picture') : null;
     shelf.textContent = '';
-    for (const p of pictures()) shelf.appendChild(thumb(p, `Open ${p.name}`, () => open(p.id)));
+    for (const p of pictures()) { const b = shelf.appendChild(thumb(p, `Open ${p.name}`, () => open(p.id))); b.setAttribute('data-picture', p.id); if (p.id === held) b.focus?.({ preventScroll: true }); }
+    if (held && !shelf.contains(win.doc.activeElement)) canvas.focus?.({ preventScroll: true });
     if (!shelf.firstChild) shelf.appendChild(el('p', 'Nothing saved yet.'));
     draw();
   }
@@ -357,7 +359,7 @@ function start(win, arg) {
       const all = await host.call('homePictureRemove', sheet.id);
       // The drawing stays on the pad, as one that was never saved.
       Object.assign(sheet, { id: null, saved: null });
-      host.changed({ pictures: all.pictures, desk: all.desk });
+      host.changed({ pictures: all.pictures, desk: all.desk, room: all.room });
       sync();
       win.say('Removed from your album. It is still on the pad.');
     });

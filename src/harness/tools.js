@@ -124,6 +124,22 @@ function readText(abs, max) {
   } finally { fs.closeSync(fd); }
 }
 
+// What a write would replace: 'absent' or the SHA-256 of the file's bytes. Null when the path is
+// one the write itself will refuse.
+function fileState(args, workspace) {
+  let fd = null;
+  try {
+    const { abs } = inside(fs.realpathSync(workspace), args.path);
+    let st;
+    try { st = fs.lstatSync(abs); } catch (e) { return e.code === 'ENOENT' ? 'absent' : null; }
+    if (!st.isFile()) return null;
+    fd = fs.openSync(abs, fs.constants.O_RDONLY | NOFOLLOW | NONBLOCK);
+    const hash = createHash('sha256'), chunk = Buffer.alloc(65536);
+    for (let n; (n = fs.readSync(fd, chunk, 0, chunk.length, null)) > 0;) hash.update(chunk.subarray(0, n));
+    return hash.digest('hex');
+  } catch { return null; }
+  finally { if (fd !== null) fs.closeSync(fd); }
+}
 function* walk(root, dir = root, count = { n: 0 }) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
     if (count.n >= WALK_MAX) return;
@@ -135,7 +151,7 @@ function* walk(root, dir = root, count = { n: 0 }) {
 }
 
 // Runs one already-approved (or read-only) file tool. Returns the text the model sees.
-function run(name, args, workspace) {
+function run(name, args, workspace, { was } = {}) {
   const root = fs.realpathSync(workspace);
   if (name === 'list_files') {
     const { abs, rel } = inside(root, args.path);
@@ -164,10 +180,12 @@ function run(name, args, workspace) {
     const { abs, rel } = inside(root, args.path);
     if (rel === '.') throw Error('Name a file to write.');
     const bytes = Buffer.from(args.content, 'utf8');
-    let was = null;
-    try { was = fs.lstatSync(abs); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-    if (was && !was.isFile()) throw Error('That is not a file.');
+    let now = null;
+    try { now = fs.lstatSync(abs); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    if (now && !now.isFile()) throw Error('That is not a file.');
     if (bytes.length > WRITE_MAX) throw Error(`A file may be at most ${WRITE_MAX / 1024} KB.`);
+    // The approval was for the file as it was when it was asked.
+    if (was && fileState(args, workspace) !== was) throw Error('That file changed after you asked. Read it again and propose the write again.');
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     inside(root, args.path); // the folders just made are real folders, not links
     // Opened without truncating, so nothing changes until the file is known to be an ordinary
@@ -199,4 +217,4 @@ function summary(name, args) {
   return `${name} ${canonical(args).slice(0, 400)}`;
 }
 
-module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, inside, repoFolder, readText, redact, UNSEEN, legible, unmark, summary, OUT_MAX, SUMMARY_MAX };
+module.exports = { TOOLS, definitions, digest, canonical, checkArgs, run, fileState, inside, repoFolder, readText, redact, UNSEEN, legible, unmark, summary, OUT_MAX, SUMMARY_MAX };

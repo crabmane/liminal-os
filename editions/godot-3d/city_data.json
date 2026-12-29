@@ -5058,7 +5058,7 @@
    "opens": {
     "panel": "command"
    },
-   "about": "One department and its agents.",
+   "about": "Stands for one department and opens Command Mode.",
    "binds": "department",
    "live": "agents",
    "fiction": false,
@@ -5128,7 +5128,7 @@
    "opens": {
     "panel": "treasury"
    },
-   "about": "Budgets, usage and costs.",
+   "about": "Token budgets, spending limits and recorded use.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5198,7 +5198,7 @@
    "opens": {
     "panel": "approvals"
    },
-   "about": "Approval queue and autonomy levels.",
+   "about": "The approval queue, with the autonomy level of each agent asking.",
    "binds": null,
    "live": "approvals",
    "fiction": false,
@@ -5212,7 +5212,7 @@
    "opens": {
     "panel": "academy"
    },
-   "about": "Instructions, corrections and evaluations.",
+   "about": "Standing instructions and corrections from reviews.",
    "binds": null,
    "live": "agents",
    "fiction": false,
@@ -5254,7 +5254,7 @@
    "opens": {
     "panel": "office"
    },
-   "about": "One agent's office terminal.",
+   "about": "Stands for one agent and opens the Employee Office, which shows whoever is assigned to that desk.",
    "binds": "agent",
    "live": "agents",
    "fiction": false,
@@ -5282,7 +5282,7 @@
    "opens": {
     "panel": "command"
    },
-   "about": "Change an agent's name, avatar and profession.",
+   "about": "Change an agent's look and department in Command Mode.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5380,7 +5380,7 @@
    "opens": {
     "panel": "command"
    },
-   "about": "One project and its tasks.",
+   "about": "Stands for one project and opens Command Mode.",
    "binds": "project",
    "live": "projects",
    "fiction": false,
@@ -5422,7 +5422,7 @@
    "opens": {
     "panel": "maintenance"
    },
-   "about": "Verified backups of this world.",
+   "about": "Export a verified backup of this world.",
    "binds": null,
    "live": "memory",
    "fiction": false,
@@ -5450,7 +5450,7 @@
    "opens": {
     "panel": "library"
    },
-   "about": "Knowledge laid out as a graph.",
+   "about": "The Knowledge Library: filed documents, their revisions and the memories tasks were given.",
    "binds": null,
    "live": "memory",
    "fiction": false,
@@ -5464,7 +5464,7 @@
    "opens": {
     "panel": "memory"
    },
-   "about": "Documents kept with their versions.",
+   "about": "Filed documents, saved as memories with their earlier versions.",
    "binds": null,
    "live": "memory",
    "fiction": false,
@@ -5506,9 +5506,9 @@
    "opens": {
     "panel": "server"
    },
-   "about": "Tokens and model time recorded for this world.",
+   "about": "Tokens and model time recorded for this world’s tasks, on this computer or another. Scripted (not AI) steps are not counted.",
    "binds": null,
-   "live": "machine",
+   "live": "inference",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5520,9 +5520,9 @@
    "opens": {
     "panel": "server"
    },
-   "about": "Graphics hardware readings. Unknown where the device reports none.",
+   "about": "Graphics cards, their memory and memory in use where the driver reports them.",
    "binds": null,
-   "live": "machine",
+   "live": "graphics",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5534,7 +5534,7 @@
    "opens": {
     "panel": "approvals"
    },
-   "about": "Permissions, approvals and the audit trail.",
+   "about": "Approvals waiting for you and the calls already decided.",
    "binds": null,
    "live": "approvals",
    "fiction": false,
@@ -5576,7 +5576,7 @@
    "opens": {
     "panel": "staff"
    },
-   "about": "Tool discovery and transcript diagnosis.",
+   "about": "Local tool discovery and counts from imported transcripts.",
    "binds": null,
    "live": "lab",
    "fiction": false,
@@ -5590,7 +5590,7 @@
    "opens": {
     "panel": "layout"
    },
-   "about": "Furnish and theme rooms in the Layout Studio.",
+   "about": "Furnish rooms in the Layout Studio.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5618,7 +5618,7 @@
    "opens": {
     "panel": "studio"
    },
-   "about": "Image, video and audio production.",
+   "about": "Scripts, storyboards, subtitles and media files, each approved by you. Nothing is generated here.",
    "binds": null,
    "live": null,
    "fiction": false,
@@ -5660,7 +5660,7 @@
    "opens": {
     "panel": "market"
    },
-   "about": "One installed plugin.",
+   "about": "Stands for one installed plugin and opens the Plugin Store.",
    "binds": "plugin",
    "live": "plugins",
    "fiction": false,
@@ -5688,7 +5688,7 @@
    "opens": {
     "panel": "settings"
    },
-   "about": "Themes, comfort and display.",
+   "about": "Comfort, display, keys and sound.",
    "binds": null,
    "live": null,
    "fiction": false,

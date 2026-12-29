@@ -448,3 +448,29 @@ test('a task may be named with up to 80 characters, so a workflow and a step wit
   assert.ok(made, JSON.stringify(h.automation.run(run.id ?? run)).slice(0, 400));
   assert.equal(made.title, 'W'.repeat(40) + ' · ' + 'S'.repeat(36) + '…');
 });
+
+test('a verdict is read from the first line, so a report that says FAIL does not pass', async (t) => {
+  const { h, r, project, agent } = world(t);
+  const a = agent('Rivet', 'FAIL\nTwo checks did not pass.');
+  r.start();
+  const w = h.automation.fromTemplate({ templateId: 'release-train', projectId: project.id, agentId: a.id });
+  const run = h.automation.start(w.id, { input: 'Fix the docs' });
+  await settle(r);
+  assert.equal(statuses(h.automation.run(run.id)).fixes, 'done');
+  assert.equal(statuses(h.automation.run(run.id)).approve, 'skipped');
+});
+
+test('the verdict test takes one whole word at the start of the first line that says anything', async (t) => {
+  const { h, r, project, agent } = world(t);
+  r.start();
+  const cases = [['PASS', 'yes'], ['\n\n**Pass** - all good.\nfail', 'yes'], ['## PASS: ok', 'yes'], ['---\n> pass.', 'yes'], ['__PASS__ - all good', 'yes'], ['PASS_2', 'no'], ['PASSED', 'no'], ['FAIL\nThe tests did not pass.', 'no'], ['It does pass', 'no']];
+  for (const [i, [said, expected]] of cases.entries()) {
+    const a = agent('A' + i, said);
+    const w = wf(h, project, [{ id: 'try', kind: 'agent', agentId: a.id, goal: 'x' }, { id: 'ok', kind: 'condition', after: ['try'], step: 'try', test: 'verdict', value: 'PASS' }], { name: 'Verdict ' + i });
+    const run = h.automation.start(w.id);
+    await settle(r);
+    assert.equal(h.automation.run(run.id).steps.find((s) => s.id === 'ok').output, expected, JSON.stringify(said));
+  }
+  const a = agent('Last', 'x');
+  assert.throws(() => wf(h, project, [{ id: 'try', kind: 'agent', agentId: a.id, goal: 'x' }, { id: 'ok', kind: 'condition', after: ['try'], step: 'try', test: 'verdict', value: 'all good' }], { name: 'Two words' }), /a verdict is one word/);
+});

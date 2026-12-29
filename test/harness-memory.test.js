@@ -253,3 +253,24 @@ test('memories, versions and search survive a restart; the API and command line 
   t.after(() => h.close());
   assert.equal(h.memory.count(), 2);
 });
+
+test('merging never drops or keeps a library document, and says beforehand what it would merge', (t) => {
+  const { h } = world(t);
+  const m = h.memory;
+  const note = m.create({ scope: 'colony', title: 'Before', body: 'Same words.' });
+  const doc = h.library.add({ scope: 'colony', name: 'Twice', text: ['Same words.', 'Same words.'].map((s) => s + ' ' + 'y'.repeat(1400)).join('\n\n') });
+  m.ingest({ scope: 'colony', name: 'Short', text: 'Same words.' });
+  assert.deepEqual(m.duplicates(), [], 'neither a document part nor a note equal to one is a duplicate');
+  const again = m.create({ scope: 'colony', title: 'After', body: 'same   WORDS.' });
+  assert.deepEqual(m.duplicates().map((g) => [g.title, g.count, g.keptId]), [['Before', 2, note.id]]);
+  assert.deepEqual(m.duplicates()[0].dropped, [{ id: again.id, title: 'After' }]);
+  const before = m.count();
+  const later = m.create({ scope: 'colony', title: 'Later', body: 'Same words.' });
+  assert.throws(() => m.consolidate({ ids: 'all' }), /memories to remove/);
+  assert.deepEqual(m.consolidate({ ids: [note.id, again.id] }), { removed: 1 }, 'only what was shown, and never the one that is kept');
+  assert.equal(m.get(later.id).title, 'Later');
+  assert.deepEqual(m.consolidate(), { removed: 1 });
+  assert.equal(m.count(), before - 1);
+  assert.throws(() => m.get(again.id));
+  assert.equal(h.library.get(doc.id).parts, 2);
+});

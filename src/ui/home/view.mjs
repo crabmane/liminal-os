@@ -8,9 +8,9 @@ import { createRenderer } from '../city/gl.mjs';
 import { createDetail, worthTrying, drawsInSoftware } from '../city/cine/detail.mjs';
 import { drawPlan, drawPiece, readPlan, turnRoom, turnBack, RISE, MARK } from './plan.mjs';
 import * as S from './scene.mjs';
-import { createPc } from './pc.mjs';
+import { createPc, appWide } from './pc.mjs';
 
-const WALK = 2.6, SPIN = 2.4, STEP = 0.1, NEAR = 1.5; // metres a second, turns, the grid of the hand, and how near something is used
+const WALK = 2.6, SPIN = 2.4, STEP = 0.1, NEAR = 1.5, REACH = 2.6; // metres a second, turns, the grid of the hand, how near something is used, and how far in first person
 const el = (doc, tag, text, attrs = {}) => { const e = doc.createElement(tag); if (text != null) e.textContent = text; for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) e.setAttribute(k, v === true ? '' : String(v)); return e; };
 const snap = (v, s) => Math.round(v / s) * s;
 const yawOf = (rot) => ((rot + 2) % 4) * Math.PI / 2, rotOf = (yaw) => ((Math.round(yaw / (Math.PI / 2)) + 2) % 4 + 4) % 4;
@@ -37,34 +37,36 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     ui.stage = node('div', null, { class: 'home-stage', tabindex: '0', role: 'application', 'aria-roledescription': 'room', 'aria-describedby': 'home-help' });
     ui.stage.append(ui.deep, ui.flat);
     ui.name = node('strong', '', { class: 'home-name' });
-    ui.two = button('2D', () => setLook('2d')); ui.three = button('3D', () => setLook('3d'));
+    ui.two = button('2D', () => setLook('2d')); ui.three = button('3D', () => setLook('3d')); ui.first = button('First person', () => { if (inside) grab(); else setFirst(true); });
     ui.left = button('⟲', () => spin(-1), { 'aria-label': 'Turn the room left' }); ui.right = button('⟳', () => spin(1), { 'aria-label': 'Turn the room right' });
-    ui.inside = button('Step inside', () => setInside(!inside), { 'aria-pressed': 'false' });
     ui.decorate = button('Decorate', () => setDecorating(!decorating), { 'aria-pressed': 'false', class: 'home-main' });
     ui.undo = button('Undo', () => act(() => call('homeUndo'))); ui.redo = button('Redo', () => act(() => call('homeRedo')));
     ui.pc = button('Use the PC', () => sitAtPc()); ui.leave = button('Leave the room', () => close(), { class: 'home-leave' });
     ui.bar = node('div', null, { class: 'home-bar', role: 'toolbar', 'aria-label': 'Your room' });
     const views = node('span', null, { class: 'home-set', role: 'group', 'aria-label': 'View' }), turns = node('span', null, { class: 'home-set', role: 'group', 'aria-label': 'Turn' }), steps = node('span', null, { class: 'home-set', role: 'group', 'aria-label': 'Changes' });
-    views.append(ui.two, ui.three); turns.append(ui.left, ui.right); steps.append(ui.undo, ui.redo);
-    ui.bar.append(ui.name, views, turns, ui.inside, ui.decorate, steps, ui.pc, ui.leave);
+    views.append(ui.two, ui.three, ui.first); turns.append(ui.left, ui.right); steps.append(ui.undo, ui.redo);
+    ui.bar.append(ui.name, views, turns, ui.decorate, steps, ui.pc, ui.leave);
     ui.tools = node('aside', null, { class: 'home-tools', 'aria-label': 'Decorate', hidden: true });
     ui.card = node('section', null, { class: 'home-card', 'aria-label': 'Chosen thing', hidden: true });
     ui.use = button('', () => useNearest(), { class: 'home-use', hidden: true });
     ui.say = node('p', '', { class: 'home-say', role: 'status', 'aria-live': 'polite' });
     ui.help = node('p', '', { class: 'home-help', id: 'home-help' });
-    ui.pcRoot = node('div', null, { class: 'home-pc', hidden: true });
-    ui.all = node('div', null, { class: 'home-ui' });
-    ui.all.append(ui.stage, ui.bar, ui.tools, ui.card, ui.use, ui.say, ui.help);
+    ui.pcRoot = node('div', null, { class: 'home-pc', hidden: true, tabindex: '-1' });
+    ui.all = node('div', null, { class: 'home-ui', tabindex: '-1' }); // a press beside a button stays in the room
+    ui.dot = node('i', null, { class: 'home-dot', 'aria-hidden': 'true' });
+    ui.all.append(ui.stage, ui.dot, ui.bar, ui.tools, ui.card, ui.use, ui.say, ui.help);
     layer.append(ui.all, ui.pcRoot);
     ui.stage.addEventListener('pointerdown', down); ui.stage.addEventListener('pointermove', move); ui.stage.addEventListener('pointerup', up); ui.stage.addEventListener('pointercancel', up);
     ui.stage.addEventListener('pointerleave', () => { if (hand && !drag) { hand.at = null; dirty = stale = true; } });
     ui.stage.addEventListener('wheel', (e) => { e.preventDefault(); if (look === '3d' && !inside) { cam.zoom = Math.min(S.ZOOM[1], Math.max(S.ZOOM[0], cam.zoom * Math.exp(-e.deltaY * 0.0012))); dirty = true; } }, { passive: false });
     ui.stage.addEventListener('contextmenu', (e) => e.preventDefault());
     layer.addEventListener('keydown', keyDown); layer.addEventListener('keyup', (e) => { keys.delete(keyOf(e)); });
-    ui.stage.addEventListener('blur', () => keys.clear());
+    ui.stage.addEventListener('blur', () => { keys.clear(); free(); }); // the Finder, the mast: they need the pointer
+    doc.addEventListener('pointerlockchange', lockChanged);
+    doc.addEventListener('pointerlockerror', () => { if (everLocked || !on) return; noLock = true; tell('The mouse cannot be held on this computer. Drag to look round.'); });
     pc = makePc({ doc, root: ui.pcRoot, call, say: tell, data, still, hasPanel, state: () => state,
       open: (id) => { close(); open(id); }, closed: () => standUp(),
-      changed: (p) => { state = { ...state, ...p }; if (p.pictures) readPictures(); if (p.desk) applyDesk(); pc.refresh?.(); touch(); },
+      changed: (p) => { state = { ...state, ...p }; if (p.pictures) readPictures(); if (p.room) adopt(p.room); if (p.desk) applyDesk(); pc.refresh?.(); touch(); },
       hang: (id) => { leavePc(); setDecorating(true); tab = 'things'; group = 'walls'; const frame = CATALOG.find((p) => p.picture && p.sits === 'wall'); take(frame.id, { pic: id }); tell('Your picture is in your hand. Press a wall to hang it.'); } });
   }
   let pc = null;
@@ -94,7 +96,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     me.x = Math.min(room.size.w - R.WALKER, Math.max(R.WALKER, me.x)); me.z = Math.min(room.size.d - R.WALKER, Math.max(R.WALKER, me.z));
     touch(); draw();
   }
-  function applyDesk() { const want = state.desk.look; if (want !== look && !(want === '3d' && no3d)) setLook(want, false); }
+  function applyDesk() { const want = state.desk.look; if (want !== (inside ? 'first' : look) && !(want !== '2d' && no3d)) setLook(want, false); }
 
   // ---- opening and leaving ---------------------------------------------------------------------------------
   async function show({ atPc = false } = {}) {
@@ -128,13 +130,14 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     readPictures(); look = state.desk.look; chosen = hand = null; me.path = []; me.on = null; me.pose = 'stand';
     room = state.room; lv = R.levels(room);
     const at = freeNear(room.size.w / 2, room.size.d * 0.72); me.x = at[0]; me.z = at[1]; me.y = 0; me.yaw = 0; me.pitch = 0;
-    cam = { ...S.HOME_CAM }; turn = 0; inside = false;
-    if (look === '3d' && !start3d()) look = '2d';
+    cam = { ...S.HOME_CAM }; turn = 0;
+    inside = look === 'first'; if (look !== '2d') look = start3d() ? '3d' : '2d'; inside = inside && look === '3d';
+    void Promise.resolve().then(() => call('cityPrefsGet')).then(keepEyes, () => {});
     adopt(room); layer.dataset.ready = 'yes';
   }
   function close() {
     if (!on) return;
-    on = false; keys.clear(); leavePc(); win.cancelAnimationFrame?.(frame); frame = 0;
+    on = false; keys.clear(); free(); leavePc(); win.cancelAnimationFrame?.(frame); frame = 0;
     stop3d(); hand = drag = null; decorating = false; damaged?.remove(); damaged = null;
     layer.hidden = true; delete layer.dataset.ready;
     closed(); // first: what lies under the room takes no focus until it is free again
@@ -153,13 +156,41 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     return true;
   }
   function stop3d() { if (!renderer) return; renderer.dispose?.(); renderer = null; const c = node('canvas', null, { class: 'home-canvas home-deep', 'aria-hidden': 'true' }); ui.deep.replaceWith(c); ui.deep = c; }
+  // Three ways to see it: '3d' from outside, '2d', and 'first', which is the 3D view through the owner's own eyes.
   function setLook(next, save = true) {
-    if (next === '3d' && !start3d()) next = '2d';
-    if (next === '2d') { inside = false; stop3d(); }
-    look = next; if (save) void call('homeDesk', { look }).then((desk) => { if (state) state.desk = desk; }, () => {});
-    touch(); draw();
+    const first = next === 'first';
+    if (next !== '2d' && !start3d()) next = '2d';
+    if (next === '2d') stop3d();
+    if (inside && !(first && renderer)) free();
+    inside = first && !!renderer; look = next === '2d' ? '2d' : '3d'; glide = null;
+    if (inside) { me.pitch = -0.08; if (me.pose === 'stand') me.yaw = snap(me.yaw, Math.PI / 2); }
+    if (save) void call('homeDesk', { look: inside ? 'first' : look }).then((desk) => { if (state) state.desk = desk; }, () => {});
+    nearest(); touch(); draw();
   }
-  function setInside(next) { inside = next && look === '3d'; if (inside) { me.pitch = -0.08; if (me.pose === 'stand') me.yaw = snap(me.yaw, Math.PI / 2); } ui.stage.focus?.({ preventScroll: true }); touch(); draw(); }
+  function setFirst(next) { setLook(next ? 'first' : '3d'); ui.stage.focus?.({ preventScroll: true }); if (inside) grab(); }
+
+  // ---- first person: the mouse turns the head ------------------------------------------------------------------
+  // While the mouse is held there is no pointer: a dot in the middle of the picture says what is looked at, a press uses
+  // it, and Escape lets the mouse go (the system does that by itself). Where the mouse cannot be held one drags to look.
+  let locked = false, freedAt = -Infinity, everLocked = false, noLock = false, eyes = { sensitivity: 5, invertY: false, fov: 68 };
+  function grab() {
+    if (locked || noLock || !inside || decorating || seat || pc?.active?.() || !ui.stage.requestPointerLock) return false;
+    ui.stage.focus?.({ preventScroll: true }); // whatever takes the keyboard from it later gets the mouse too
+    try { Promise.resolve(ui.stage.requestPointerLock()).catch(() => {}); } catch { return false; }
+    return true;
+  }
+  function free() { if (locked) doc.exitPointerLock?.(); }
+  function lockChanged() {
+    const now = !!ui.stage && doc.pointerLockElement === ui.stage; if (now === locked) return;
+    locked = now; drag = null; if (now) everLocked = true; else freedAt = Date.now();
+    layer.dataset.mouse = now ? 'held' : 'free'; if (on) draw();
+  }
+  // How far the mouse turns the head is the owner's own choice, the same one as in the city.
+  function turnHead(dx, dy) {
+    const lim = (v) => Math.min(250, Math.max(-250, v || 0)), k = eyes.sensitivity / 5; // a held mouse sometimes jumps
+    me.yaw += lim(dx) * 0.0025 * k; me.pitch = Math.min(1.2, Math.max(-1.2, me.pitch - lim(dy) * 0.0022 * k * (eyes.invertY ? -1 : 1))); dirty = true;
+  }
+  const keepEyes = (p) => { if (p && typeof p === 'object') eyes = { sensitivity: Number(p.sensitivity) || 5, invertY: !!p.invertY, fov: Number(p.fov) || 68 }; touch(); };
   function spin(by) {
     if (look === '2d') turn = (turn + by + 4) % 4;
     else if (inside) me.yaw += by * Math.PI / 4;
@@ -181,7 +212,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     walk(dt);
     if (glide) { glide.at = Math.min(1, glide.at + dt * 3.4); const k = glide.at * glide.at * (3 - 2 * glide.at); cam.yaw = glide.from + (glide.to - glide.from) * k; if (glide.at >= 1) glide = null; dirty = true; }
     if (seat) { seat.at = Math.min(1, seat.at + dt * 1.9); dirty = true; if (seat.at >= 1) { const s = seat; seat = null; s.done(); return; } }
-    if (look === '3d' && renderer?.lost) { stop3d(); no3d = 'The graphics card dropped the 3D room, so it is shown in 2D.'; look = '2d'; tell(no3d); touch(); draw(); }
+    if (look === '3d' && renderer?.lost) { no3d = 'The graphics card dropped the 3D room, so it is shown in 2D.'; setLook('2d', false); tell(no3d); }
     if (look === '3d') paint3d(now, whole); else if (dirty) paint2d();
     ui.stage.dataset.drawn = String((Number(ui.stage.dataset.drawn) || 0) + 1);
   }
@@ -222,9 +253,9 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     // A computer that draws with its processor gets a quick picture while something moves and a sharp one when it rests.
     if (!fine && !dirty && !stale) { if (!rough || now - movedAt < 160) return; rough = false; } else if (!fine) { rough = drawsInSoftware(renderer.name) !== false; movedAt = now; }
     const aspect = b.w / b.h, moving = still() ? 0 : now / 1000;
-    let c = inside ? S.insideOf(me, aspect, room.size, me.pose === 'sit' ? -0.75 : me.pose === 'lie' ? -1.25 : 0) : S.cameraOf(cam, aspect, room.size, clearSpace(b).x / b.w);
+    let c = inside ? S.insideOf(me, aspect, room.size, me.pose === 'sit' ? -0.75 : me.pose === 'lie' ? -1.25 : me.pose === 'walk' && !still() ? Math.sin(me.stride) * 0.02 : 0, eyes.fov * Math.PI / 180) : S.cameraOf(cam, aspect, room.size, clearSpace(b).x / b.w);
     if (seat) c = S.between(seat.from ?? (seat.from = shot ?? c), S.facing(seat.thing, lv.get(seat.thing.id)?.y ?? 0, aspect), seat.at);
-    shot = c;
+    shot = c; if (inside && !decorating && !seat) nearest();
     const now2 = S.hiddenWalls(room.size, c.eye), same = now2.size === hidden.size && [...now2].every((i) => hidden.has(i));
     if (!same) { hidden = now2; stale = true; }
     if (stale) { const made = S.buildScene(drag?.room ?? room, { fine, hidden, pictures, screen: screenHex(), roof: inside, ghost: ghostOf(), chosen }); renderer.spans?.(null); S.upload(renderer, made, 0); if (fine) renderer.lamps?.(made.lamps); }
@@ -272,25 +303,42 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
       if (far) { dx = (x - me.x) / far; dz = (z - me.z) / far; dt = Math.min(dt, far / WALK); }
     }
     const n = Math.hypot(dx, dz);
-    if (!n) { if (me.pose === 'walk') { me.pose = 'stand'; dirty = true; } nearest(); return; }
+    if (!n) { if (me.pose === 'walk') { me.pose = 'stand'; dirty = true; } if (!inside) nearest(); return; }
     const step = WALK * dt * (keys.has('Shift') ? 1.7 : 1), past = stuckIn(), x = me.x + dx / n * step, z = me.z + dz / n * step;
     if (freeAt(x, me.z, past)) me.x = x; if (freeAt(me.x, z, past)) me.z = z;
     if (!inside) me.yaw = Math.atan2(dx, -dz);
-    me.pose = 'walk'; me.stride += dt * 9; dirty = true; nearest();
+    me.pose = 'walk'; me.stride += dt * 9; dirty = true; if (!inside) nearest();
   }
 
   // ---- using things -------------------------------------------------------------------------------------------------
   const called = (t) => part(t.part).name;
   const what = (t) => { const p = part(t.part), lit = t.on ?? p.on; return p.use === 'pc' ? 'Use the PC' : p.use === 'sit' ? 'Sit down' : p.use === 'lie' ? 'Lie down' : p.use === 'arcade' ? 'Play Night Floor' : p.use === 'cat' ? 'Say hello' : p.use === 'shelf' ? 'Look at the books' : p.switch ? (lit ? 'Switch off' : 'Switch on') : null; };
   let nearId = null;
+  // In first person: what the dot is on, or else what is closest to it, no farther than an arm and a step.
+  function aimed() {
+    if (!shot) return null;
+    const ray = S.rayAt(shot, 0, 0), hit = S.pickThing(room, ray, { hidden, lv, but: me.on }), t = hit && hit.far <= REACH && room.things.find((o) => o.id === hit.id);
+    if (t && what(t)) return t;
+    let best = null, near = 0.965;
+    for (const o of room.things) {
+      if (!what(o) || o.id === me.on) continue;
+      const v = [o.x - ray.from[0], lv.get(o.id).y + part(o.part).size[1] / 2 - ray.from[1], o.z - ray.from[2]], far = Math.hypot(...v), k = v.reduce((n, c, i) => n + c * ray.dir[i], 0) / (far || 1);
+      if (far > REACH || k <= near) continue;
+      // Not through a wall or a wardrobe: the first thing on the way there is it, what it stands on, or what stands on it.
+      const way = S.pickThing(room, { from: ray.from, dir: v.map((c) => c / (far || 1)) }, { hidden, lv, but: me.on });
+      if (!way || way.id === o.id || way.far >= far || lv.get(o.id).under === way.id || lv.get(way.id).under === o.id) { best = o; near = k; }
+    }
+    return best;
+  }
   function nearest() {
     let best = null, far = NEAR;
-    if (!decorating) for (const t of room.things) { if (!what(t) || t.id === me.on) continue; const [x0, z0, x1, z1] = R.footprint(t), d = Math.hypot(Math.max(x0 - me.x, 0, me.x - x1), Math.max(z0 - me.z, 0, me.z - z1)); if (d < far - (part(t.part).use === 'pc' ? 0 : 0.25)) { best = t; far = d; } }
+    if (inside) best = decorating ? null : aimed();
+    else if (!decorating) for (const t of room.things) { if (!what(t) || t.id === me.on) continue; const [x0, z0, x1, z1] = R.footprint(t), d = Math.hypot(Math.max(x0 - me.x, 0, me.x - x1), Math.max(z0 - me.z, 0, me.z - z1)); if (d < far - (part(t.part).use === 'pc' ? 0 : 0.25)) { best = t; far = d; } }
     const id = best?.id ?? null, words = best ? `E · ${what(best)}: ${called(best)}` : me.on ? 'E · Get up' : '';
     if (ui.use.textContent !== words) { ui.use.textContent = words; ui.use.hidden = !words; }
-    nearId = id;
+    nearId = id; layer.dataset.aim = inside && id ? 'yes' : 'no';
   }
-  function useNearest() { const t = room.things.find((o) => o.id === nearId); if (t) use(t); else if (me.on) getUp(); }
+  function useNearest() { const t = room.things.find((o) => o.id === nearId); if (t) use(t, inside); else if (me.on) getUp(); }
   // Where to stand to use a thing: before it, else beside it.
   function before(t) {
     const p = part(t.part), hz = p.size[2] / 2 + 0.38, hx = p.size[0] / 2 + 0.38, under = lv.get(t.id)?.under, host = under && room.things.find((o) => o.id === under), out = [];
@@ -298,7 +346,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     for (const [a, b] of [[0, hz], [hx, 0], [-hx, 0], [0, -hz]]) out.push(R.spot(t, a, b));
     return out.find(([x, z]) => freeAt(x, z)) ?? out[0];
   }
-  function use(t) {
+  function use(t, here = false) { // here: what one looks at in first person is used from where one stands
     const p = part(t.part), [x, z] = before(t), near = Math.hypot(...(([x0, z0, x1, z1]) => [Math.max(x0 - me.x, 0, me.x - x1), Math.max(z0 - me.z, 0, me.z - z1)])(R.footprint(t))) < 1.1;
     const doIt = () => {
       const now = room.things.find((o) => o.id === t.id); if (!now) return;
@@ -308,7 +356,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
       if (LINES[p.use]) { tell(p.use === 'cat' && p.switch ? 'The little robot blinks twice.' : LINES[p.use]); if (p.use !== 'fish') return; }
       if (p.switch) void ask({ do: 'change', id: now.id, on: !(now.on ?? p.on) }, LINES[p.use] ?? (p.use === 'radio' && !(now.on ?? p.on) ? 'The radio glows. Dream Radio, with your own music, is in Comfort and display.' : `${p.name} ${(now.on ?? p.on) ? 'off' : 'on'}.`));
     };
-    if (near || p.sits === 'wall' || p.sits === 'ceiling') doIt(); else goTo(x, z, doIt);
+    if (here || near || p.sits === 'wall' || p.sits === 'ceiling') doIt(); else goTo(x, z, doIt);
   }
   function settleOn(t) {
     const p = part(t.part), [ox, oy, oz] = p.seat ?? [0, p.size[1], 0], [x, z] = R.spot(t, ox, oz), under = lv.get(t.id)?.y ?? 0;
@@ -321,6 +369,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     const t = room?.things.find((o) => (id ? o.id === id : part(o.part).use === 'pc'));
     if (!t) { tell('There is no PC in your room. Put one on a desk: Decorate, Screens and sound.'); return; }
     if (hand || decorating) setDecorating(false);
+    free();
     if (part(t.part).switch && (t.on ?? part(t.part).on) === false) void ask({ do: 'change', id: t.id, on: true });
     const [fx, fz] = R.spot(t, 0, 0.75), chair = room.things.filter((o) => part(o.part).use === 'sit').map((o) => [Math.hypot(o.x - fx, o.z - fz), o]).sort((a, b) => a[0] - b[0])[0];
     if (chair && chair[0] < 0.9) settleOn(chair[1]); else { const [x, z] = before(t); if (freeAt(x, z)) { getUp(); me.x = x; me.z = z; me.yaw = Math.atan2(t.x - x, -(t.z - z)); } }
@@ -331,7 +380,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   function standUp(back = true) { leavePc(); getUp(); if (back && on) ui.stage.focus?.({ preventScroll: true }); touch(); if (room) draw(); }
 
   // ---- arranging -------------------------------------------------------------------------------------------------------
-  function setDecorating(next) { decorating = next; hand = drag = null; if (!next) chosen = null; else { inside = false; getUp(); me.path = []; } nearest(); touch(); draw(); }
+  function setDecorating(next) { decorating = next; hand = drag = null; if (!next) chosen = null; else { free(); getUp(); me.path = []; } nearest(); touch(); draw(); }
   // A thing from the catalogue in the hand: it follows the pointer until it is put down.
   function take(id, more = null) { hand = { part: id, at: null, rot: 0, more }; chosen = null; tell(`${part(id).name} is in your hand. Press where it goes. R turns it, Esc puts it back.`); touch(); draw(); ui.stage.focus?.({ preventScroll: true }); }
   function choose(id) { chosen = id; hand = null; touch(); draw(); }
@@ -368,6 +417,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   }
   function down(e) {
     if (!room || pc?.active?.() || seat) return;
+    if (locked) { if (e.button === 0) useNearest(); return; }
     ui.stage.focus?.({ preventScroll: true });
     const id = e.button === 0 ? under(e) : null, t = id && room.things.find((o) => o.id === id);
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, thing: decorating && !hand && t ? t : null, hit: t ?? null, moved: false, room: null, yaw: cam.yaw, tilt: cam.tilt, look: [me.yaw, me.pitch], pan: e.button === 1 || e.button === 2 || e.shiftKey, cam: [cam.x, cam.z] };
@@ -376,6 +426,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   }
   function move(e) {
     if (!room || pc?.active?.()) return;
+    if (locked) { turnHead(e.movementX, e.movementY); return; }
     if (hand) { const at = pointAt(e, part(hand.part), null, e.altKey); if (at) { hand.at = { ...at, rot: at.rot ?? hand.rot }; touch(); } }
     if (!drag || drag.id !== e.pointerId) { if (!hand && !drag) ui.stage.style.cursor = under(e) ? 'pointer' : ''; return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -405,6 +456,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     if (d.moved || e.button !== 0) { if (e.button === 2 && hand && !d.moved) { hand = null; touch(); draw(); } return; }
     if (hand) { const at = pointAt(e, part(hand.part), null, e.altKey) ?? hand.at; if (at) putDown({ ...at, rot: at.rot ?? hand.rot }, e.shiftKey || e.ctrlKey); return; }
     if (decorating) { choose(d.hit?.id ?? null); return; }
+    if (grab()) return;
     if (d.hit && what(d.hit)) { use(d.hit); return; }
     const at = floorUnder(e); if (at && !inside) goTo(Math.min(room.size.w - 0.3, Math.max(0.3, at.x)), Math.min(room.size.d - 0.3, Math.max(0.3, at.z)));
     else if (d.hit) tell(called(d.hit) + (d.hit.text ? ': “' + d.hit.text + '”' : '') + '.');
@@ -421,10 +473,12 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     const rot = (t.rot + by + 4) % 4, { w, d } = room.size;
     void ask({ do: 'move', id: t.id, rot, ...(part(t.part).sits !== 'wall' ? {} : rot % 2 ? { z: t.x / w * d } : { x: t.z / d * w }) });
   }
+  // Which way the picture faces, in quarter turns: what is right and up on the screen.
+  const facingTurn = () => (look === '2d' ? turn : ((Math.round((inside ? -me.yaw : cam.yaw) / (Math.PI / 2)) % 4) + 4) % 4);
   // One step in the directions of the screen: right, down.
   function nudge(dx, dy, g = STEP) {
     const t = thing(); if (!t) return;
-    const p = part(t.part), q = look === '2d' ? turn : ((Math.round(cam.yaw / (Math.PI / 2)) % 4) + 4) % 4, [x, z] = turnBack({ w: 0, d: 0 }, q, dx * g, dy * g);
+    const p = part(t.part), q = facingTurn(), [x, z] = turnBack({ w: 0, d: 0 }, q, dx * g, dy * g);
     if (p.sits === 'wall') { const flat = t.rot % 2 ? { z: t.z + (dx ? (z || dx * g) : 0) } : { x: t.x + (dx ? (x || dx * g) : 0) }; void ask({ do: 'move', id: t.id, ...flat, ...(dy ? { y: Math.max(0, t.y - dy * g) } : {}) }); return; }
     void ask({ do: 'move', id: t.id, x: t.x + x, z: t.z + z });
   }
@@ -434,22 +488,24 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   const keyOf = (e) => (e.key?.length === 1 ? e.key.toLowerCase() : e.key);
   const writing = (t) => !!t?.closest?.('textarea, select, input:not([type="checkbox"]):not([type="range"]):not([type="button"])');
   function keyDown(e) {
-    if (pc?.active?.()) { e.stopPropagation(); return; }
+    if (pc?.active?.()) { if (!appWide(e)) e.stopPropagation(); return; }
     if (e.ctrlKey || e.metaKey) { const k = keyOf(e); if ((k === 'z' || k === 'y') && !writing(e.target) && room) { e.preventDefault(); e.stopPropagation(); const redo = k === 'y' || e.shiftKey; if (redo ? state.canRedo : state.canUndo) void act(() => call(redo ? 'homeRedo' : 'homeUndo')); } return; }
     if (e.key === 'F6') return;
     e.stopPropagation();
     const k = keyOf(e);
-    if (k === 'Escape') { e.preventDefault(); if (seat) { seat = null; touch(); } else if (hand) { hand = null; touch(); draw(); } else if (chosen) choose(null); else if (decorating) setDecorating(false); else if (inside) setInside(false); else if (me.on) getUp(); else close(); return; }
-    if (e.target !== ui.stage || !room) return;
+    if (k === 'Escape') { e.preventDefault(); if (e.repeat) return; if (locked) { free(); return; } if (Date.now() - freedAt < 300) return; /* the press that let the mouse go */ if (seat) { seat = null; touch(); } else if (hand) { hand = null; touch(); draw(); } else if (chosen) choose(null); else if (decorating) setDecorating(false); else if (me.on) getUp(); else close(); return; }
+    // A field keeps its keys, and a button its press; every other key is the room's wherever the focus is in it.
+    if (!room || e.target?.closest?.('input, select, textarea') || (e.target !== ui.stage && (k === 'Enter' || k === ' ') && e.target?.closest?.('button'))) return;
     const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (decorating && (hand || chosen)) {
       if (k === 'r') { e.preventDefault(); turnIt(e.shiftKey ? -1 : 1); return; }
       if (arrows[k]) {
         e.preventDefault(); const g = e.altKey ? 0.01 : e.shiftKey ? 0.5 : STEP;
-        if (hand) { const a = hand.at ?? { x: room.size.w / 2, z: room.size.d / 2, rot: hand.rot }, q = look === '2d' ? turn : ((Math.round(cam.yaw / (Math.PI / 2)) % 4) + 4) % 4, [x, z] = turnBack({ w: 0, d: 0 }, q, arrows[k][0] * g, arrows[k][1] * g); const p = part(hand.part), [, ay] = arrows[k];
+        if (hand) { const a = hand.at ?? { x: room.size.w / 2, z: room.size.d / 2, rot: hand.rot }, q = facingTurn(), [x, z] = turnBack({ w: 0, d: 0 }, q, arrows[k][0] * g, arrows[k][1] * g); const p = part(hand.part), [, ay] = arrows[k];
           // On a wall, left and right go along it and up and down are its height.
           if (p.sits === 'wall') { const rot = a.rot ?? hand.rot; hand.at = { ...a, rot, ...(rot % 2 ? { z: a.z + (z || x) } : { x: a.x + (x || z) }), y: Math.max(0, (a.y ?? p.y ?? 1.2) - ay * g) }; if (ay) hand.at = { ...hand.at, x: a.x, z: a.z }; }
-          else hand.at = { ...a, x: Math.min(room.size.w, Math.max(0, a.x + x)), z: Math.min(room.size.d, Math.max(0, a.z + z)) };
+          else hand.at = { ...a, x: a.x + x, z: a.z + z };
+          const s = ghostOf(); hand.at = { ...hand.at, x: s.x, z: s.z, ...(p.sits === 'wall' ? { y: s.y } : {}) }; // it never goes on beyond the wall unseen
           touch();
         }
         else nudge(...arrows[k], g);
@@ -462,26 +518,29 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     if (k === 'e' || ((k === 'Enter' || k === ' ') && !decorating)) { e.preventDefault(); useNearest(); return; }
     if (k === 'b') { e.preventDefault(); setDecorating(!decorating); return; }
     if (k === 'v') { e.preventDefault(); setLook(look === '3d' ? '2d' : '3d'); return; }
+    if (k === 'f') { e.preventDefault(); setFirst(!inside); return; }
+    if (inside && (k === 'PageUp' || k === 'PageDown')) { e.preventDefault(); me.pitch = Math.min(1.2, Math.max(-1.2, me.pitch + (k === 'PageUp' ? 0.15 : -0.15))); dirty = true; return; }
     if (k === '+' || k === '=' || k === '-') { e.preventDefault(); cam.zoom = Math.min(S.ZOOM[1], Math.max(S.ZOOM[0], cam.zoom * (k === '-' ? 0.87 : 1.15))); dirty = true; return; }
     if (['w', 'a', 's', 'd', 'Shift'].includes(k) || arrows[k]) { if (k !== 'Shift') e.preventDefault(); keys.add(k); }
   }
 
   // ---- the tools -------------------------------------------------------------------------------------------------------------
   const TABS = [['things', 'Things'], ['walls', 'Walls and floor'], ['room', 'Room and light'], ['you', 'You'], ['ideas', 'Ideas']];
-  const HELP = { live: 'Click the floor to walk, or a thing to use it · WASD walk · E use · Q turn · V 2D or 3D · B decorate · Esc leave', inside: 'WASD walk · drag or arrow keys look round · E use · Esc step back out', decorate: 'Click a thing to choose it, drag it to move it · R turn · arrow keys nudge · Delete put away · Esc done', hand: 'Click where it goes · R turn · Shift keeps another in your hand · Esc puts it back' };
+  const HELP = { live: 'Click the floor to walk, or a thing to use it · WASD walk · E use · Q turn · V 2D or 3D · F first person · B decorate · Esc leave', inside: 'Click to look with the mouse · WASD walk · arrows turn · E use · F see it from outside · B decorate · Esc leave', held: 'The mouse looks round · WASD walk, Shift hurries · click or E uses what you look at · Esc lets the mouse go', insideDecorate: 'Click a thing to choose it, drag it to move it · drag beside it to look round · WASD walk · R turn · Delete put away · Esc done', decorate: 'Click a thing to choose it, drag it to move it · R turn · arrow keys nudge · Delete put away · Esc done', hand: 'Click where it goes · R turn · Shift keeps another in your hand · Esc puts it back' };
   let drawnTools = '', held = null;
   function draw() {
     if (!room || !built) return;
     const had = ui.all.contains(doc.activeElement) ? doc.activeElement : null;
     layer.dataset.look = look; layer.dataset.mode = decorating ? 'decorate' : 'live'; layer.dataset.inside = inside ? 'yes' : 'no';
     ui.name.textContent = room.name; layer.setAttribute('aria-label', room.name);
-    ui.two.setAttribute('aria-pressed', String(look === '2d')); ui.three.setAttribute('aria-pressed', String(look === '3d')); ui.three.disabled = !!no3d; ui.three.title = no3d ?? '';
-    ui.inside.hidden = look !== '3d' || decorating; ui.inside.setAttribute('aria-pressed', String(inside)); ui.inside.textContent = inside ? 'Step back out' : 'Step inside';
+    ui.two.setAttribute('aria-pressed', String(look === '2d')); ui.three.setAttribute('aria-pressed', String(look === '3d' && !inside)); ui.first.setAttribute('aria-pressed', String(inside)); ui.first.disabled = !!no3d; ui.first.title = no3d ?? 'See the room through your own eyes'; ui.three.disabled = !!no3d; ui.three.title = no3d ?? '';
     ui.decorate.setAttribute('aria-pressed', String(decorating)); ui.decorate.textContent = decorating ? 'Done decorating' : 'Decorate';
     ui.undo.disabled = !state.canUndo; ui.redo.disabled = !state.canRedo;
-    ui.help.textContent = HELP[hand ? 'hand' : decorating ? 'decorate' : inside ? 'inside' : 'live'];
+    ui.help.textContent = HELP[hand ? 'hand' : decorating ? (inside ? 'insideDecorate' : 'decorate') : locked ? 'held' : inside ? 'inside' : 'live'];
     ui.stage.setAttribute('aria-label', `${room.name}, ${room.things.length} thing${room.things.length === 1 ? '' : 's'}`);
     ui.tools.hidden = !decorating;
+    // The bar takes a second line in a narrow window; what stands under it starts below that.
+    ui.all.style.setProperty?.('--home-under', Math.max(52, ui.bar.offsetHeight || 0) + 'px');
     if (decorating) drawTools();
     drawCard();
     // Whoever was on a control that is gone or switched off is back on the room itself, never on the page behind it.
@@ -501,7 +560,7 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
   }
   function drawTools() {
     // Drawn again only when what it shows changed, and never while the owner is typing in it.
-    const key = JSON.stringify([tab, group, search, hand?.part, tab === 'things' ? [room.things.map((t) => t.id + t.part), chosen] : [room.finish, room.mood, room.view, room.size, room.name, room.me, state.desk.light]]);
+    const key = JSON.stringify([tab, group, search, hand?.part, tab === 'things' ? [room.things.map((t) => t.id + t.part), chosen] : [room.finish, room.mood, room.view, room.size, room.name, room.me, state.desk.light, eyes]]);
     if (key === drawnTools && ui.tools.firstChild) return;
     const was = doc.activeElement; held = ui.tools.contains(was) ? was.getAttribute('data-key') : null;
     if (held === 'search' && key !== drawnTools && ui.list) { drawnTools = key; fillThings(); return; }
@@ -552,6 +611,11 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     for (const m of MOODS) moods.append(button(m.name, () => ask({ do: 'setting', mood: m.id }), { 'aria-pressed': String(room.mood === m.id), 'data-key': 'mood-' + m.id }));
     body.append(moods, field('Out of the windows', pick('Out of the windows', VIEWS.map((v) => [v.id, v.name]), room.view, (view) => ask({ do: 'setting', view }))),
       field('3D light', pick('3D light', [['auto', 'Automatic'], ['fine', 'Rich (needs a graphics card)'], ['simple', 'Simple']], state.desk.light, (light) => { noFine = false; void act(async () => { state = { ...state, desk: await call('homeDesk', { light }) }; return null; }); touch(); })));
+    // The owner's own choices for looking round, kept with those of the city (City Hall shows them too).
+    const set = (change) => void act(async () => { keepEyes(await call('cityPrefsSet', change)); return null; }), from = (list, now) => [...new Set([...list, now])].sort((a, b) => a - b);
+    body.append(node('h3', 'First person'), row(field('Look speed', pick('Look speed', from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], eyes.sensitivity).map((v) => [v, v]), eyes.sensitivity, (v) => set({ sensitivity: Number(v) }))),
+      field('Field of view', pick('Field of view', from([50, 60, 70, 80, 90, 100], eyes.fov).map((v) => [v, v + '°']), eyes.fov, (v) => set({ fov: Number(v) }))),
+      field('Mouse up', pick('Mouse up', [['no', 'Looks up'], ['yes', 'Looks down']], eyes.invertY ? 'yes' : 'no', (v) => set({ invertY: v === 'yes' })))), node('p', 'The same as in the city.', { class: 'home-small' }));
   }
   function tabYou(body) {
     const set = (k) => (v) => ask({ do: 'setting', me: { [k]: v } });
@@ -580,8 +644,10 @@ export function homeView({ layer, call, say, data, open, hasPanel, still, closed
     if (kept) ui.card.querySelector(`[data-key="${kept}"]`)?.focus?.();
   }
 
-  win.addEventListener?.('resize', () => { if (on) dirty = true; });
+  win.addEventListener?.('resize', () => { if (on) { dirty = true; draw(); } });
   return { show, close, refresh, active: () => on, toggle: () => (on ? close() : show()), heard: (m) => { if (on) pc?.heard?.(m); }, settled: () => busy, get waiting() { return waiting; },
     // For the checks: what is on the screen now, and where a thing is in the picture.
+    // A key that was pressed while nothing in the room had the focus.
+    key: (e) => { if (!on || layer.contains(e.target)) return; if (pc?.active?.()) { if (pc.key(e)) e.preventDefault(); return; } ui.stage?.focus?.({ preventScroll: true }); keyDown(e); },
     look: () => ({ look, inside, decorating, chosen, hand: hand?.part ?? null, room, me: { ...me }, fine, turn, plan, planAt, shot, lv }) };
 }

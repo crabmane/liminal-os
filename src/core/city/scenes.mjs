@@ -104,7 +104,7 @@ export const OVERLAYS = Object.freeze(['none', 'projects', 'infrastructure', 'us
 export const OVERLAY_WORDS = Object.freeze({ none: 'No overlay', projects: 'Projects', infrastructure: 'Infrastructure', usage: 'Usage' });
 const PROJECT_COLORS = Object.freeze(['#7fe9ff', '#ffd166', '#ff8fa3', '#9bf6a5', '#c9a7ff', '#ffb37a', '#8fb8ff', '#f4f1e6']);
 const INFRA = Object.freeze({ quiet: ['#6f8fb3', 'Quiet'], busy: ['#5ad17a', 'Busy'], attention: ['#ffb454', 'Needs a look'], none: ['#59606b', 'No reading right now'] });
-const INFRA_SOURCES = Object.freeze(['machine', 'relay', 'plugins', 'lab']);
+const INFRA_SOURCES = Object.freeze(['machine', 'graphics', 'inference', 'relay', 'plugins', 'lab']);
 const USAGE_STEPS = Object.freeze(['#6b5a2a', '#a3842f', '#d9ae3a', '#ffd95a']);
 
 // { kind, title, entries: Map(buildingId -> { color, line }), legend: [{ color, label }] }, or null for no overlay.
@@ -124,11 +124,11 @@ export function overlayOf(kind, { scenes = null, pulse = null, people = [], buil
   if (kind === 'infrastructure') {
     for (const b of buildings) {
       if (!INFRA_SOURCES.includes(typeOf(b.type)?.live)) continue;
-      const reading = liveOf(b, pulse), state = reading ? (INFRA[reading.state] ? reading.state : 'busy') : 'none';
+      const reading = liveOf(b, pulse), state = !reading || reading.state === null ? 'none' : INFRA[reading.state] ? reading.state : 'busy';
       entries.set(b.id, { color: INFRA[state][0], line: reading ? reading.line : 'No live reading right now.' });
     }
     for (const [color, label] of Object.values(INFRA)) legend.push({ color, label });
-    return { kind, title: 'This computer, the relay, plugins and checks', entries, legend };
+    return { kind, title: 'This computer, model use, the relay, plugins and checks', entries, legend };
   }
   const rows = scenes?.usage.byAgent ?? [], per = new Map();
   for (const r of rows) { const id = workOf.get(r.id); if (id) per.set(id, [...(per.get(id) ?? []), r]); }

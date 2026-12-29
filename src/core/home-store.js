@@ -71,10 +71,29 @@ class HomeStore {
       if (JSON.stringify(next) === JSON.stringify(room)) return;
       const quiet = list.every(contract.isQuiet);
       this.keep(step, next, quiet);
-      // A lamp switched after an undo is still switched after the redo: the steps ahead get it too, where it is there.
-      if (quiet) for (const s of this.db.prepare('SELECT id,room FROM home_steps WHERE id>?').all(step)) { try { this.db.prepare('UPDATE home_steps SET room=? WHERE id=?').run(JSON.stringify(list.reduce(contract.change, contract.validRoom(JSON.parse(s.room)))), s.id); } catch { /* it is not in that step */ } }
+      // A switch is no step, so undo and redo never flip it back: every other step that has the same thing gets it too.
+      if (quiet) {
+        const what = new Map(next.things.map((t) => [t.id, t.part]));
+        this.others(step, (r) => list.filter((op) => r.things.some((t) => t.id === op.id && t.part === what.get(op.id))).reduce(contract.change, r));
+      }
     });
     return this.brief();
+  }
+  // Changes every kept step but this one, where the change means something there. A step that cannot be read is left as it is.
+  others(step, change) {
+    const write = this.db.prepare('UPDATE home_steps SET room=? WHERE id=?');
+    for (const s of this.db.prepare('SELECT id,room FROM home_steps WHERE id<>?').all(step)) {
+      let body; try { body = JSON.stringify(change(contract.validRoom(JSON.parse(s.room)))); } catch { continue; }
+      if (body !== s.room) write.run(body, s.id);
+    }
+  }
+  // Steps that have become the same as the one before them are one step: an undo always shows something.
+  tidy() {
+    const { step } = this.row(), drop = this.db.prepare('DELETE FROM home_steps WHERE id=?'); let last = null;
+    for (const s of this.db.prepare('SELECT id,room FROM home_steps ORDER BY id').all()) {
+      if (last?.room !== s.room) { last = s; continue; }
+      if (s.id === step) { drop.run(last.id); last = s; } else drop.run(s.id);
+    }
   }
   // A furnished room to start from. It replaces what is there, as one step that can be undone.
   idea(id) {
@@ -129,11 +148,14 @@ class HomeStore {
     const list = this.pictures();
     return { pictures: list, id: input.id ?? list.at(-1).id };
   }
-  // A picture that is gone is gone from its frames and from the desktop too: an empty frame stays.
+  // A picture that is gone is gone from its frames, in every kept step, and from the desktop too: an empty
+  // frame stays, and never shows a later picture that was given the same number.
   removePicture(id) {
     const n = this.number(id, 'p', 'picture');
     this.tx(() => {
       if (!this.db.prepare('DELETE FROM home_pictures WHERE id=?').run(n).changes) throw Error('That picture is not here any more.');
+      this.others(-1, (r) => ({ ...r, things: r.things.map((t) => { if (t.pic !== id) return t; const { pic, ...rest } = t; return rest; }) }));
+      this.tidy();
       const desk = this.desk();
       if (desk.picture === id) this.db.prepare('UPDATE home_state SET desk=? WHERE singleton=1').run(JSON.stringify({ ...desk, picture: null }));
     });

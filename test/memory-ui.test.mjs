@@ -104,7 +104,11 @@ test('the Memory Archive adds, edits, searches, deletes, files documents and mer
   assert.match(panel.querySelector('[data-layer="project"]').textContent, /from document/);
 
   actions.harnessMemoryCreate({ scope: 'colony', title: 'Quiet hours again', body: 'No construction after midnight.' });
-  await acted(() => btn('Merge exact duplicates').click(), 'merged');
+  await acted(() => btn('Find exact duplicates').click(), 'duplicates listed');
+  assert.match(panel.querySelector('.memory-duplicates').textContent, /Quiet hours.*2 copies, the oldest is kept/);
+  assert.equal(total(), 4, 'nothing is removed before the person confirms');
+  await acted(() => btn('Merge these duplicates').click(), 'merged');
+  assert.equal(panel.querySelector('.memory-duplicates'), null);
   assert.equal(notice.textContent, '1 duplicate memory merged.');
   assert.equal(total(), 3);
   // accept-ui reads the first "#<number>" on the page as a receipt id; the archive adds none.

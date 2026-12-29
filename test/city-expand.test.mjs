@@ -285,7 +285,7 @@ test('a lift, stairs and a tunnel carry the walker from a room to its roof, unde
   assert.deepEqual([out.space, out.inside], [null, null]);
   assert.ok(Math.hypot(out.x - other.door[0], out.z - other.door[1]) < 3, 'on the street by the other building');
   // Nothing on the way wrote anything: the view read the saved city, its view choices and recorded state, and no more.
-  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom'].includes(name), name + ' was called');
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
 });
 
 test('an unmarked door is remembered once it is used, listed in fast travel, and writes nothing else', async () => {
@@ -317,6 +317,6 @@ test('an unmarked door is remembered once it is used, listed in fast travel, and
   assert.deepEqual(entries.map((e) => [e.kind, e.building.id]), [['passage', a.id]]);
   assert.match(entries[0].label, new RegExp('Unmarked passage · behind ' + a.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ', leads to '));
   // The only thing the passage wrote is that it was found.
-  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'cityFound'].includes(name), name + ' was called');
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit', 'cityFound'].includes(name), name + ' was called');
 });
 

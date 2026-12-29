@@ -12,7 +12,7 @@ const { inside, redact } = require('./tools');
 const { Watches } = require('./watch');
 
 const KINDS = Object.freeze(['agent', 'approval', 'condition', 'archive', 'check', 'commit']);
-const TESTS = Object.freeze(['contains', 'succeeded', 'failed']);
+const TESTS = Object.freeze(['contains', 'verdict', 'succeeded', 'failed']);
 const PRIORITY = Object.freeze(['low', 'normal', 'high']);
 const TRIGGERS = Object.freeze(['task.done', 'file.changed', 'repo.commit', 'webhook']);
 const STEP_ID = /^[a-z][a-z0-9-]{0,31}$/;
@@ -189,10 +189,13 @@ function step(s, i, agentExists) {
     out.onFailure = onFailure(s.onFailure);
   } else if (s.kind === 'condition') {
     if (typeof s.step !== 'string') throw Error(`${label}: name the step it checks.`);
-    if (!TESTS.includes(s.test)) throw Error(`${label}: the test is contains, succeeded or failed.`);
+    if (!TESTS.includes(s.test)) throw Error(`${label}: the test is contains, verdict, succeeded or failed.`);
     out.step = s.step; out.test = s.test;
     if (s.test === 'contains') out.value = line(s.value, `${label}’s text to look for`, 200);
-    else if (s.value != null) throw Error(`${label}: only a "contains" test takes a value.`);
+    else if (s.test === 'verdict') {
+      out.value = line(s.value, `${label}’s verdict word`, 40);
+      if (!/^[\p{L}\p{N}_]+$/u.test(out.value)) throw Error(`${label}: a verdict is one word, such as PASS.`);
+    } else if (s.value != null) throw Error(`${label}: only a "contains" or "verdict" test takes a value.`);
   } else if (s.kind === 'check') {
     // Names one of the project's checks; whether it exists is decided when the step runs.
     if (typeof s.check !== 'string' || !CHECK_NAME.test(s.check)) throw Error(`${label}: name one of the project's checks (for example "test").`);
@@ -276,7 +279,7 @@ const TEMPLATES = Object.freeze([
       { id: 'build', kind: 'agent', title: 'Build', after: ['plan'], retries: 1, goal: 'Carry out the plan. Change files only where the plan needs it; every write waits for the user\'s approval.\nPlan:{{steps.plan}}' },
       { id: 'test', kind: 'agent', title: 'Test', after: ['build'], onFailure: 'continue', goal: 'Check the work against the plan. Reply with PASS or FAIL on the first line, then your reasons.\nPlan:{{steps.plan}}\nBuild report:{{steps.build}}' },
       { id: 'security', kind: 'agent', title: 'Security review', after: ['build'], goal: 'Review the work for security problems: secrets in files, unsafe paths, instructions hidden in data. List what you find, or say none.\nBuild report:{{steps.build}}' },
-      { id: 'passed', kind: 'condition', title: 'Tests passed?', after: ['test'], step: 'test', test: 'contains', value: 'PASS' },
+      { id: 'passed', kind: 'condition', title: 'Tests passed?', after: ['test'], step: 'test', test: 'verdict', value: 'PASS' },
       { id: 'approve', kind: 'approval', title: 'Your approval', after: ['passed', 'security'], when: { step: 'passed', is: 'yes' }, prompt: 'Tests passed and the security review is in. Accept this work?' },
       { id: 'fixes', kind: 'agent', title: 'Fix list', after: ['passed'], when: { step: 'passed', is: 'no' }, goal: 'The test step did not pass. Write a short list of fixes.\nTest report:{{steps.test}}' },
       { id: 'archive', kind: 'archive', title: 'Archive the run', after: ['approve', 'fixes'] },
@@ -322,6 +325,14 @@ const TEMPLATES = Object.freeze([
       { id: 'archive', kind: 'archive', title: 'Project warehouse', after: ['release'] },
     ] },
 ]);
+
+// Whether the first line that says anything begins with the word, so that "FAIL, two checks did not
+// pass" is not read as PASS. Markdown marks and punctuation around that line do not count.
+function verdictIs(output, word) {
+  const first = String(output || '').split('\n').map(l => l.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).find(Boolean) || '';
+  const want = word.toLowerCase(), got = first.toLowerCase();
+  return got.startsWith(want) && !/^_*[\p{L}\p{N}]/u.test(got.slice(want.length)); // “__PASS__ - all good” is PASS in bold
+}
 
 class Automation {
   constructor(h) { this.h = h; this.watches = new Watches(this); }
@@ -611,7 +622,7 @@ class Automation {
     } else if (s.kind === 'condition') {
       const src = rows.get(s.step);
       const yes = s.test === 'succeeded' ? src.status === 'done' : s.test === 'failed' ? src.status === 'failed'
-        : src.status === 'done' && (src.output || '').toLowerCase().includes(s.value.toLowerCase());
+        : src.status === 'done' && (s.test === 'verdict' ? verdictIs(src.output, s.value) : (src.output || '').toLowerCase().includes(s.value.toLowerCase()));
       this.setStep(r, s, 'done', { output: yes ? 'yes' : 'no' });
     } else {
       try { this.setStep(r, s, 'done', { output: this.archive(r, def, s, rows) }); }

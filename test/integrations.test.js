@@ -97,8 +97,7 @@ test('each outside service is not connected, names the account and the exact per
 });
 
 test('every “where” opens a panel the window has, under the name the window gives it', (t) => {
-  const w = world(t), source = fs.readFileSync(path.join(__dirname, '..', 'src', 'ui', 'app.mjs'), 'utf8');
-  const captions = Object.fromEntries([.../^const captions=\{(.+)\};$/m.exec(source)[1].matchAll(/(\w+):'([^']+)'/g)].map((m) => [m[1], m[2]]));
+  const w = world(t), { panelCaptions: captions } = require('../src/ui/panels.mjs');
   for (const x of w.list()) if (x.where) assert.equal(captions[x.where.panel]?.split(' · ')[0], x.where.label, x.id);
   // The entry about outside clients points to their own page, and to none in a build without that part.
   assert.deepEqual(w.of('clients').where, { panel: 'comms', label: PANELS.comms });

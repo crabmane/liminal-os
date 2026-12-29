@@ -31,6 +31,7 @@ import { memoryPanel } from './memory-panel.mjs';
 import { officePanel } from './office-panel.mjs';
 import { stationFinder } from './station-finder.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
+import { panelCaptions } from './panels.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
 import { marketPanel, applyTheme } from './market-panel.mjs';
@@ -991,6 +992,8 @@ function mountSection(holder,id){
   }
   if(id==='maintenance'){
     holder.append(text('Back up this world’s workflows, receipts, sample files, Staff, housing, installs and Studio records. Other worlds and imported cross-world summaries are not included. Keep the backup private.',true),
+      text('Files in project workspaces are not included. They are in this world’s folder, under harness/workspaces: keep them in their own Git repository or copy them yourself.',true),
+      text('To restore, run node scripts/restore-backup.js BACKUP_FOLDER NEW_PROFILE_FOLDER from the LIMINAL OS source code. It always writes a new profile folder and leaves this world as it is. Start LIMINAL OS with LIMINAL_2D_PROFILE set to that folder to open it.',true),
       button('Export verified world backup…',()=>act(async()=>{
         const r=await call('backupWorld');say(r?'Verified backup saved ('+r.files+' files).':'Backup cancelled.');
       }),true));
@@ -1039,7 +1042,7 @@ async function sourceShare(host,r){
     }),true)));
 }
 // Every panel the console can show, by id. A city building opens one of these or says it is not built yet.
-const captions={home:'Your room',city:'City Hall · the Infinite City',station:'Station Board · quests, focus, commands, activity, hours, notices',research:'Research Lab · synthetic experiments',expansion:'Expansion wing · colony simulation',workflows:'Workflow Stockroom',graphs:'Workflow Graph',staff:'Staff Tower',hr:'HR Department',hq:'Executive Headquarters',academy:'Training Academy',library:'Knowledge Library',planning:'Planning Room',approvals:'Approval Office',models:'Model Lab',crm:'Sales Floor',ledger:'Ledger',campaigns:'Campaign Desk',web:'Web Studio',studio:'Media Studio',comms:'Communications Center',treasury:'Treasury',layout:'Layout Studio',ecosystem:'Ecosystem Wing',worlds:'World Directory',maintenance:'Maintenance',colony:'Colony · simulation',chat:'Crew chat',command:'Command Mode · AI agents',crew:'Crew Quarters · pairings and off-duty life',case:'Casebook · the missing Platform 13 (fiction)',server:'Server Room · this device',memory:'Memory Archive · colony memory',office:'Employee Office · task and memory terminal',automation:'Automation Plant · agent workflows',lab:'Engineering Lab · repositories and checks',market:'Plugin Store · plugins',relay:'Relay Tower · worker machines',settings:'Comfort and display',desktop:'Station desktop · application launcher',scout:'Scout tools · context, budget, skills, patrol, watchtower'};
+const captions=panelCaptions;
 const hasPanel=(id)=>Object.hasOwn(captions,id);
 function render(live=false){
   mount?.destroy?.();mount=null;
@@ -1166,6 +1169,7 @@ const finder=stationFinder({
   snapshot:()=>({world:data.worldId,crew:data.crew,pins:desktopPins,riding:!!ride,
     from:mode==='colony'?chosen:HOME_DISTRICT[room]??chosen}),
   navigate(item,trip){
+    if(homeDesk?.active())homeDesk.close(); // where the Finder leads lies under the room
     if(!trip&&item.kind==='App'){openPanel(item.id);return;}
     picked=null;
     showDesk();
@@ -1254,7 +1258,7 @@ function nightControls(){
 }
 // Harness events arrive as they happen. Redraw the crew from recorded state (a few at a time), and
 // an open Command Mode unless the user is typing in it.
-let harnessPending=null;
+let harnessPending=null, linkOpened=false; // the link's opening may arrive behind another event of the same moment
 const editingIn=typingIn;
 window.mall?.onHarness?.((message)=>{
   if(message?.seal){if(message.worldId===data.worldId)say('This world\u2019s activity record does not match its seal. The Station Board says where.');return;}
@@ -1264,9 +1268,11 @@ window.mall?.onHarness?.((message)=>{
     if(cue==='approval')screensaver?.wake();
   }
   if(message&&message.worldId===data.worldId)homeDesk?.heard(message);
+  if(message?.worldId===data.worldId&&message.event?.type==='worker.listening')linkOpened=true;
   if(!message||message.worldId!==data.worldId||harnessPending)return;
   harnessPending=setTimeout(async()=>{
     harnessPending=null;
+    const relayNews=linkOpened;linkOpened=false;
     // The city shows recorded state: an event of this world is the moment to read it again,
     // so a window lights or an agent sits down now and not at the city's next look.
     if(cityDesk?.active())void cityDesk.readLive?.();
@@ -1276,7 +1282,7 @@ window.mall?.onHarness?.((message)=>{
       const crew=await crewFor(project);
       if(data!==d||selected!==project||busy)return;
       data.crew=crew;renderShell();renderMap();
-      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office'||overlay==='web'||overlay==='studio'||overlay==='comms')&&!editingIn(panel)&&!readingIn(panel)&&!showsOnce(panel))render(true);
+      if((overlay==='command'||overlay==='automation'||overlay==='lab'||overlay==='crew'||overlay==='office'||overlay==='web'||overlay==='studio'||overlay==='comms'||(overlay==='relay'&&relayNews))&&!editingIn(panel)&&!readingIn(panel)&&!showsOnce(panel))render(true);
     }catch{}
   },250);
   harnessPending?.unref?.();
@@ -1309,6 +1315,8 @@ window.addEventListener('keydown',(e)=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&e.key?.toLowerCase()==='k'){
     e.preventDefault();finder.open();return;
   }
+  // The owner's room lies over all of this: a key is the room's, also when nothing in it has the focus.
+  if(homeDesk?.active()&&e.key!=='F6'){if(!isControl(e.target))homeDesk.key(e);return;}
   if(e.altKey||e.ctrlKey||e.metaKey) return;
   const k=e.key?.length===1?e.key.toLowerCase():e.key;
   // Inside the city view its own keys apply; only the app-wide ones pass.

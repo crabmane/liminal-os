@@ -1158,7 +1158,7 @@ two high ones and the ones that changed how it works:
 Each fix has a test that fails when the fix is taken out. One guard has no test, because no
 difference can be seen from outside: the tool lookup runs with the scrubbed environment.
 
-Totals on the tree with main `5cc155a` (Linux x64): `npm run check` 1,515 tests, 1,514 passed, none
+Totals on the tree with main `192e40a` (Linux x64): `npm run check` 1,527 tests, 1,526 passed, none
 failed, one skipped. The hosted Windows run then found that stopping Git there stopped only the starter
 Git for Windows puts on PATH; the app now runs the real one. The window run passed on this branch before the review's fixes; after them the
 whole run is left to the hosted checks.

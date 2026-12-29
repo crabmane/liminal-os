@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as city from '../src/core/city/index.mjs';
 import { DISTRICTS as COLONY } from '../src/ui/colony-map.mjs';
+import { PANELS } from '../src/ui/panels.mjs';
 
 const require = createRequire(import.meta.url);
 const SEED = city.DEFAULT_SEED;
@@ -49,8 +50,7 @@ test('every named building type opens a panel or an action, or says it is scener
 
 test('every panel the app has is opened by a named building of the city', () => {
   const read = (file) => fs.readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  const captions = read('../src/ui/app.mjs').match(/const captions=\{([^}]*)\}/)[1];
-  const panels = [...captions.matchAll(/(\w+):'/g)].map((m) => m[1]);
+  const panels = PANELS.map((p) => p.id);
   assert.ok(panels.length >= 26, 'the panel list was read from the app');
   const opened = new Set(city.directory(SEED).map((b) => city.opensOf(b)?.panel).filter(Boolean));
   assert.deepEqual(panels.filter((p) => !opened.has(p)), [], 'no app is left without a building');

@@ -11,13 +11,20 @@ const list = (v) => (Array.isArray(v) ? v : []);
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 // The app's state as the city reads it. state is the window's harnessState answer, machine its
-// serverRoom answer; either may be null (not loaded, refused, another world).
-export function pulseOf(state, machine = null) {
+// serverRoom answer, hardware its modelFit answer about the graphics cards; each may be null (not
+// loaded, refused, another world).
+export function pulseOf(state, machine = null, hardware = null) {
   if (!state || typeof state !== 'object') return null;
   const agents = list(state.agents), tasks = list(state.tasks);
   const by = (states) => agents.filter((a) => states.includes(a.state)).length;
   const sys = machine?.system ?? null, load = Array.isArray(sys?.load) ? num(sys.load[0]) : null, cpus = num(sys?.cpus);
+  // An agent is in the state 'working' only while its model is asked (runner.js), so a real one stands for a model answering.
+  const used = machine?.harness;
   return {
+    inference: Number.isInteger(used?.calls) ? { calls: used.calls, tokensIn: num(used.tokensIn), tokensOut: num(used.tokensOut), estimated: !!used.estimated, seconds: num(used.modelSeconds),
+      answering: agents.filter((a) => a.state === 'working' && !a.scripted).length } : null,
+    graphics: Array.isArray(hardware?.cards) ? hardware.cards.slice(0, 16).map((c) => ({ name: typeof c?.name === 'string' && c.name ? c.name : (c?.vendor ? c.vendor + ' ' : '') + 'graphics card',
+      totalMB: num(c?.totalMB), usedMB: num(c?.usedMB), busy: num(c?.busy) })) : null,
     agents: { total: agents.length, working: by(BUSY), review: by(['approval']), held: by(['blocked', 'failed', 'dependencies']), scripted: agents.filter((a) => a.scripted).length },
     tasks: { open: tasks.filter((t) => !DONE.includes(t.status)).length, done: tasks.filter((t) => t.status === 'done').length, listed: tasks.length },
     approvals: (count(state.approvals) ?? 0) + (count(state.automation?.approvals) ?? 0) + (count(state.proposals) ?? 0),
@@ -33,6 +40,10 @@ export function pulseOf(state, machine = null) {
 }
 const many = (n, one, more = one + 's') => `${n} ${n === 1 ? one : more}`;
 const R = (label, value, unit = '') => ({ label, value, unit });
+const gb = (mb) => (mb / 1024).toFixed(1);
+const sum = (cards, key) => (cards.length ? cards.reduce((n, c) => n + c[key], 0) : null);
+const cardWords = (c) => c.name + ': ' + (c.totalMB === null ? 'no memory figure reported' : c.usedMB === null ? `${gb(c.totalMB)} GB of graphics memory, use not reported`
+  : `${gb(c.usedMB)} of ${gb(c.totalMB)} GB of graphics memory in use`) + (c.busy === null ? '' : `, ${c.busy}% busy`) + '.';
 // A reading of each source: { share, state, line, readings } or null when the pulse lacks it.
 // share is the part of the building's windows that are lit, from 0 to 1.
 const SOURCES = Object.freeze({
@@ -84,6 +95,26 @@ const SOURCES = Object.freeze({
       line: [m.loadShare !== null ? `Processor load ${pct(m.loadShare)}%` : 'Processor load is not reported on this system', m.memoryShare !== null ? `memory ${pct(m.memoryShare)}% in use` : null, m.appMB !== null ? `this app ${m.appMB} MB` : null].filter(Boolean).join(', ') + '.',
       readings: [R('Processor load', pct(m.loadShare), '%'), R('Memory in use', pct(m.memoryShare), '%'), R('Memory of this app', m.appMB, 'MB'), R('Processor cores', m.cpus), R('Up for', m.uptimeHours, 'hours')] };
   },
+  // Lit from memory in use and nothing else: without that figure the windows stay scenery.
+  graphics(p) {
+    const cards = p.graphics;
+    if (!cards) return null;
+    const sized = cards.filter((c) => c.totalMB), measured = sized.filter((c) => c.usedMB !== null);
+    const used = sum(measured, 'usedMB'), share = used === null ? null : used / sum(measured, 'totalMB');
+    // Quiet is a reading too: a card whose driver tells nothing about its use has no state.
+    const told = share !== null || cards.some((c) => c.busy !== null);
+    return { share: share === null ? null : 0.08 + 0.8 * share, state: !told ? null : share > 0.9 ? 'attention' : cards.some((c) => c.busy > 0) ? 'busy' : 'quiet',
+      line: cards.length ? cards.map(cardWords).join(' ') : 'No graphics card was reported.',
+      readings: [R('Graphics cards', cards.length), R('Graphics memory', sized.length ? Number(gb(sum(sized, 'totalMB'))) : null, 'GB'), R(measured.length < sized.length ? `Graphics memory in use (${measured.length} of ${sized.length} cards report it)` : 'Graphics memory in use', used === null ? null : Number(gb(used)), 'GB')] };
+  },
+  inference(p) {
+    const i = p.inference;
+    if (!i) return null;
+    const now = i.answering ? ` ${many(i.answering, 'model is', 'models are')} answering now.` : '';
+    return { share: i.answering ? 0.3 + 0.2 * i.answering : i.calls ? 0.08 : 0.03, state: i.answering ? 'busy' : 'quiet',
+      line: (i.calls ? `${i.tokensIn} tokens in and ${i.tokensOut} out over ${many(i.calls, 'model call')}, ${i.seconds} s of model time, recorded for this world’s tasks${i.estimated ? ' (some counts estimated)' : ''}.` : 'No model call is recorded for this world’s tasks.') + now,
+      readings: [R('Model calls', i.calls), R('Tokens in', i.tokensIn), R('Tokens out', i.tokensOut), R('Model time', i.seconds, 's'), R('Answering now', i.answering)] };
+  },
 });
 export const LIVE_SOURCES = Object.freeze(Object.keys(SOURCES));
 // What one building shows right now: null when its type has no live source or nothing is known,
@@ -98,6 +129,7 @@ export function liveOf(building, pulse) {
 // A short text that changes exactly when what the city draws from the pulse changes.
 export function pulseKey(pulse) {
   if (!pulse) return '';
-  const m = pulse.machine;
-  return JSON.stringify([pulse.agents, pulse.tasks, pulse.approvals, pulse.projects, pulse.memories, pulse.plugins, pulse.lab, pulse.workers, m ? [Math.round((m.loadShare ?? 0) * 10), Math.round((m.memoryShare ?? 0) * 10)] : null]);
+  const m = pulse.machine, i = pulse.inference;
+  const cards = pulse.graphics?.map((c) => [c.name, c.totalMB, c.usedMB === null ? null : Math.round(c.usedMB / (c.totalMB || 1) * 10), c.busy === null ? null : c.busy > 0]) ?? null;
+  return JSON.stringify([pulse.agents, pulse.tasks, pulse.approvals, pulse.projects, pulse.memories, pulse.plugins, pulse.lab, pulse.workers, m ? [Math.round((m.loadShare ?? 0) * 10), Math.round((m.memoryShare ?? 0) * 10)] : null, i ? [i.calls, i.tokensIn, i.tokensOut, i.answering] : null, cards]);
 }

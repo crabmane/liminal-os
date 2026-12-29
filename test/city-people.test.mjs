@@ -153,7 +153,7 @@ test('the window draws each agent where it is, with its name and state, and read
   assert.deepEqual(ui.view.record(at('technology.dev-studio')).employees, ['a1', 'a4']);
   assert.deepEqual(ui.view.record(at('research.research-lab')).employees, ['a2']);
   // What the city asked the app for: saved city, view choices and recorded state. No model, no task, no write.
-  assert.deepEqual([...new Set(ui.asked)].sort(), ['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom']);
+  assert.deepEqual([...new Set(ui.asked)].sort(), ['cityPrefsGet', 'cityState', 'harnessState', 'modelFit', 'serverRoom']);
 });
 
 test('with nobody on staff the city has no people of its own, and passers-by can be switched off', async () => {
