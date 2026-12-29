@@ -17,6 +17,7 @@ const { serve } = require('./server');
 const { routes, observerRoutes } = require('./api');
 const { INGEST_MAX } = require('./memory');
 const { LIMITS: CRM_LIMITS, parseDay, decodeCsv } = require('./crm');
+const { TEXT: MEDIA_TEXT } = require('./media');
 const plugins = require('./plugins');
 const workers = require('./workers');
 
@@ -107,6 +108,17 @@ Commands
   site check <id>                    run the named static rules over the files as they are now
   site submit|approve <id> --sha HASH   HASH is what "site show" prints: you approve exactly the files you looked at
   site back <id> [--note WHY] | site export <id> --out FOLDER   a copy of an approved site to a new folder on this computer
+  media [list] | media show <id> [--json] | media tools   texts and files made for a campaign; nothing is made or published here,
+                                  and tools says which programs were found and that no image, video or voice service is connected
+  media new --project N --kind K --name T [--body BRIEF] | media edit <id> [--name T] [--body BRIEF] | media remove <id>
+                                  K, a text: script, storyboard, subtitles, carousel, voice_script; a file: image, thumbnail, video, audio
+  media text <id> --body TEXT | --file F   the text itself; a new text after approval goes back to draft
+  media draft <id> --agent N [--body REQUEST]   an agent's draft is a proposal until you use it
+  media use <id> --revision N | media drop <id>   use takes the proposal you read as the text; N is what "media show" prints
+  media files <id> | media register <id> --path REL   the project's files that fit | keep one as the next version; REL is a path in the project
+  media submit|approve <id> --sha HASH   HASH is what "media show" prints: you approve exactly the text or the file you looked at
+  media back <id> [--note WHY] | media verify <file id>   verify reads a registered file again and compares its hash
+  media attach|detach <file id> --piece <piece id>   an approved file goes with a campaign piece; the piece is a draft again
   ledger [list] [--from D --to D] [--kind revenue|expense]   entries of a range of days (default: this month on this computer's calendar)
   ledger add --kind K --amount 12.50 --currency EUR [--category C] [--note MEMO] [--day YYYY-MM-DD]
              [--project N] [--department N] [--agent N]      your own record, dated today here unless you give a day; nothing is paid or charged
@@ -194,7 +206,7 @@ const OPTIONS = {
   value: { type: 'string' }, currency: { type: 'string' }, tags: { type: 'string' }, 'follow-up': { type: 'string' }, due: { type: 'boolean' },
   amount: { type: 'string' }, category: { type: 'string' }, day: { type: 'string' }, to: { type: 'string' }, 'in-price': { type: 'string' }, 'out-price': { type: 'string' },
   audience: { type: 'string' }, channel: { type: 'string' }, url: { type: 'string' }, state: { type: 'string' },
-  folder: { type: 'string' }, sha: { type: 'string' },
+  folder: { type: 'string' }, sha: { type: 'string' }, path: { type: 'string' }, piece: { type: 'string' },
 };
 
 function whole(raw, label) {
@@ -237,6 +249,8 @@ function short(id) { return String(id || '').slice(0, 8); }
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
 const visible = (text) => String(text).replace(/\r\n/g, '\n').replace(HIDDEN, (c) => '\\u{' + c.codePointAt(0).toString(16) + '}');
 const hidden = (text) => (String(text).replace(/\r\n/g, '\n').match(HIDDEN) ?? []).length;
+const size = (n) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const when = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
 
 // memory add|list|show|edit|delete|ingest|consolidate|export|import
 function memoryCommand(h, sub, rest, o, out) {
@@ -452,7 +466,7 @@ function crmCommand(h, sub = 'list', rest, o, out) {
     default: throw Error('Use: crm list|show|summary|add|edit|move|consent|log|draft|archive|restore|remove|export|import (see help)');
   }
 }
-function campaignCommand(h, sub = 'list', rest, o, out) {
+async function campaignCommand(h, sub = 'list', rest, o, out) {
   const c = h.campaigns;
   const date = (raw, name) => { if (raw === 'none') return null; const at = parseDay(String(raw)); if (!Number.isFinite(at)) throw Error(`--${name} is a day of the calendar like 2027-03-31, or "none".`); return at; };
   const day = (at) => (at == null ? 'no day' : new Date(at).toISOString().slice(0, 10));
@@ -481,6 +495,7 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     out(`      revision ${p.revision}, the text:`);
     if (p.body) quoted(p.body, '|'); else out('      (no text yet)');
     if (p.proposal) { out(`      PROPOSAL by ${by(p)}. It is not the piece until you use it:`); quoted(p.proposal, '?'); }
+    for (const a of h.media.attachments(p.id)) out(visible(`      attached: ${a.path}, version ${a.version} of “${a.name}” (${short(a.assetId)}), ${a.approved ? 'approved' : 'NOT APPROVED as it is'}, ${HERE[a.now]}`));
   };
   // The piece as the owner read it. --revision is the number "campaign show" printed beside those words;
   // any other number is refused with the sentence the window uses.
@@ -526,7 +541,7 @@ function campaignCommand(h, sub = 'list', rest, o, out) {
     case 'submit': { const p = read('submit'); const y = c.submit(p.id, p.revision); out(`“${p.title}” is in review. It is now revision ${y.revision}. The title and text you sent, as worded at revision ${p.revision}:`); exact(p.title, p.body); return 0; }
     case 'approve': { const p = read('approve'); const y = c.approve(p.id, p.revision); out(`Approved “${p.title}” as worded at revision ${p.revision}. Nothing was published. It is now revision ${y.revision}. The title and text you approved:`); exact(p.title, p.body); return 0; }
     case 'back': { const p = piece(); c.sendBack(p.id, o.note === undefined ? {} : { note: o.note }, p.revision); out(`“${p.title}” is a draft again.`); return 0; }
-    case 'published': { const p = piece(); const y = c.recordPublished(p.id, o.url === undefined ? {} : { url: o.url }, p.revision); out(`Recorded “${y.title}” as published by you${y.publishedUrl ? ' at ' + y.publishedUrl : ''}. The app published nothing.`); return 0; }
+    case 'published': { const p = piece(); const y = await h.media.recordPublished(p.id, o.url === undefined ? {} : { url: o.url }, p.revision); out(`Recorded “${y.title}” as published by you${y.publishedUrl ? ' at ' + y.publishedUrl : ''}.${y.attachments.length ? ` Its ${y.attachments.length} attached file(s) were read again and are what you approved.` : ''} The app published nothing.`); return 0; }
     case 'draft': {
       const p = piece();
       if (!o.agent) throw Error('Use: campaign draft <piece id> --agent N [--body REQUEST]');
@@ -548,8 +563,6 @@ function siteCommand(h, sub = 'list', rest, o, print) {
     if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one site; give more of its id.` : `No site with id ${prefix || '(none)'}.`);
     return s.get(ids[0].id);
   };
-  const size = (n) => (n < 1024 ? `${n} bytes` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
-  const when = (at) => new Date(at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   // A list row knows the stored state only: whether an approval still holds takes a read of the files, which "site show" does.
   const state = (x) => (x.state === 'review' ? 'in review' : x.state === 'approved' && x.approvalHolds === undefined ? 'approved?' : x.state);
   const who = (t) => (t.agentName ?? 'an agent') + (t.scripted ? ' (scripted, not AI)' : '');
@@ -620,6 +633,165 @@ function siteCommand(h, sub = 'list', rest, o, print) {
     }
     case 'preview': throw Error('A picture of a page is drawn by the app window (a hidden window with scripts off and no network). Open the Web Studio in the app and press Draw.');
     default: throw Error('Use: site list|show|rules|new|edit|remove|starter|ask|check|submit|approve|back|export (see help)');
+  }
+}
+
+// What the size and time of a registered file say, in words that do not promise more than that.
+const HERE = {
+  as_registered: 'same size and time as when it was last read (no proof: "media verify" reads it again)',
+  moved_on: 'not known to be the registered file: "media verify" reads it',
+  missing: 'NOT THERE now',
+};
+const MEDIA_TEXT_MAX = 400 * 1024; // the longest text a production keeps, if every character took four bytes
+
+// media list|show|new|edit|remove|text|draft|use|drop|files|register|submit|approve|back|verify|attach|detach|tools
+async function mediaCommand(h, sub = 'list', rest, o, print) {
+  const m = h.media, isText = (x) => MEDIA_TEXT.includes(x.kind);
+  // Names, texts and file names can hold what an agent wrote: every line is printed with its control
+  // characters made visible. The --json forms are for programs and are printed as they are.
+  const out = (l) => print(visible(l));
+  const json = (x) => { print(JSON.stringify(x, null, 2)); return 0; };
+  const pick = (prefix, table, what) => {
+    const ids = typeof prefix === 'string' && /^[0-9a-f-]{4,36}$/.test(prefix) ? h.all(`SELECT id FROM ${table} WHERE id LIKE ?`, prefix + '%') : [];
+    if (ids.length !== 1) throw Error(ids.length ? `"${prefix}" matches more than one ${what}; give more of its id.` : `No ${what} with id ${prefix || '(none)'}.`);
+    return ids[0].id;
+  };
+  const item = () => m.get(pick(rest[0], 'productions', 'production'));
+  const file = () => pick(rest[0], 'production_assets', 'registered file');
+  const piece = (verb) => {
+    if (!o.piece) throw Error(`Use: media ${verb} <file id> --piece <piece id>. "media show" prints the file ids, "campaign show" the piece ids.`);
+    return h.campaigns.pieceMap(h.campaigns.piece(pick(o.piece, 'campaign_pieces', 'piece')));
+  };
+  // Who wrote a proposal. A script's line always carries its label: it is not AI.
+  const by = (x) => (x.proposalBy ?? 'an agent') + (x.proposalScripted ? ' (scripted, not AI)' : '');
+  const writer = (x) => (x.writingBy ?? 'an agent') + (x.writingScripted ? ' (scripted, not AI)' : '');
+  // The list knows the stored state only: whether a file is still the approved one takes a look at the file.
+  const state = (x) => (x.state === 'review' ? 'in review' : x.state === 'approved' && !isText(x) && !x.approvalHolds ? 'approved?' : x.state);
+  const row = (x) => `${short(x.id)}  ${state(x).padEnd(9)} ${x.kind.padEnd(12)} ${x.name}  [${x.projectName}]${x.versions ? `  ${x.versions} version(s)` : ''}${x.attached ? `  attached to ${x.attached} piece(s)` : ''}${x.proposalWaits ? `  · a proposal waits, written by ${by(x)}` : ''}${x.writingBy ? `  · ${writer(x)} is writing a draft` : ''}`;
+  const closing = 'Nothing is made or published from here. An approval is for exactly the text or the file with the hash shown.';
+  // Each line under a mark, so that text cannot pass for a line of this command's own.
+  const quoted = (text, mark) => { for (const l of String(text).split('\n')) out(`      ${mark} ${l}`); };
+  // The hash of what the owner looked at. "media show" prints it; any other is refused.
+  const seen = (verb) => {
+    if (typeof o.sha !== 'string' || !o.sha) throw Error(`Use: media ${verb} <id> --sha HASH. HASH is what "media show" prints for the text or the newest file, so that you ${verb} what you looked at and nothing else.`);
+    return { sha: o.sha };
+  };
+  const shown = (x) => {
+    out(row(x));
+    out(`  revision ${x.revision}`);
+    if (x.brief) for (const l of x.brief.split('\n')) out(`      brief | ${l}`);
+    if (x.note) out(`  sent back: ${x.note}`);
+    if (isText(x)) {
+      if (x.body) { out('  the text:'); quoted(x.body, '|'); out(`  hash of this text: ${x.sha}`); }
+      else out('  no text yet.');
+      if (x.state === 'approved') out(x.approvalHolds ? `  approved ${when(x.approvedAt)}, for this text.` : '  The text is not the one that was approved. Send it back and approve it as it is.');
+      if (x.proposal) { out(`  PROPOSAL by ${by(x)}. It is not the text until you use it:`); quoted(x.proposal, '?'); }
+      return;
+    }
+    if (!x.assets.length) { out('  no file registered yet. "media files <id>" lists the ones in the project that fit.'); return; }
+    for (const a of x.assets) {
+      out(`  ${short(a.id)}  version ${a.version}  ${a.path}  ${a.type}, ${size(a.bytes)}, registered ${when(a.registeredAt)}${a.approved ? ', the approved one' : ''}${a.attached ? `, attached to ${a.attached} piece(s)` : ''}`);
+      out(`            ${HERE[a.now]}; hash ${a.sha256}`);
+    }
+    out(`  hash of the newest file: ${x.sha}`);
+    if (x.state === 'approved') out(`  approved ${when(x.approvedAt)}, for the file with hash ${x.approvedSha}.${x.approvalHolds ? '' : ' What is at its place now is not known to be that file.'}`);
+    out('  Open the file itself before you approve it: only its name, size and hash are printed here.');
+  };
+  switch (sub) {
+    case 'list': {
+      const list = m.list();
+      if (o.json) return json(list);
+      if (!list.length) out('No productions.');
+      for (const x of list) out(row(x));
+      if (list.some((x) => state(x) === 'approved?')) out('approved?: a file was approved. "media show <id>" looks whether it is still at its place, "media verify <file id>" reads it again.');
+      return 0;
+    }
+    case 'show': { const x = item(); if (o.json) return json(x); shown(x); out(closing); return 0; }
+    case 'new': {
+      const x = m.create({ projectId: byName(h.projects(), o.project, 'project').id, kind: o.kind, name: o.name, ...(o.body === undefined ? {} : { brief: o.body }) });
+      out(`Production ${short(x.id)} “${x.name}” is a draft (${x.kind}). ${isText(x) ? 'Write its text with "media text", or ask an agent with "media draft".' : 'Register a file of the project with "media register".'}`);
+      return 0;
+    }
+    case 'edit': { const x = item(); const y = m.update(x.id, { ...(o.name === undefined ? {} : { name: o.name }), ...(o.body === undefined ? {} : { brief: o.body }) }, x.revision); out(y.revision === x.revision ? 'Nothing changed.' : `Saved “${y.name}”.`); return 0; }
+    case 'text': {
+      if ((o.body === undefined) === (o.file === undefined)) throw Error('Use: media text <id> --body TEXT | --file F');
+      const x = item(); let body = o.body;
+      if (o.file !== undefined) {
+        const st = fs.statSync(o.file);
+        if (!st.isFile() || st.size > MEDIA_TEXT_MAX) throw Error(`Choose a text file of at most ${MEDIA_TEXT_MAX / 1024} KB.`);
+        try { body = new TextDecoder('utf-8', { fatal: true }).decode(fs.readFileSync(o.file)); } catch { throw Error('That file is not UTF-8 text.'); }
+      }
+      const y = m.update(x.id, { body }, x.revision);
+      out(y.revision === x.revision ? 'Nothing changed.' : `Saved the text of “${y.name}”. It is ${y.state === 'review' ? 'in review' : `a ${y.state}`}${x.state !== y.state ? ': a new text is a new thing to approve' : ''}. Hash of this text: ${y.sha}`);
+      return 0;
+    }
+    case 'remove': {
+      const x = item(), r = m.remove(x.id, x.revision);
+      out(`Removed “${x.name}”${isText(x) ? ' and its text' : ''}. ${isText(x) ? '' : 'Its files were left where they are. '}${r.cancelled ? `${r.cancelled} task(s) writing a draft for it were cancelled.` : ''}`.trim());
+      return 0;
+    }
+    case 'draft': {
+      const x = item();
+      if (!o.agent) throw Error('Use: media draft <id> --agent N [--body REQUEST]');
+      const y = m.askDraft(x.id, { agentId: byName(h.agents(), o.agent, 'agent').id, ask: o.body ?? '' }, x.revision), g = y.handed;
+      out(`Asked ${writer(y)} for a draft: task ${short(y.taskId)}. Its report is a proposal; the text does not change until you use it.`);
+      const cut = [g.brief < g.briefOf && `the first ${g.brief} of ${g.briefOf} characters of the brief`, g.draft < g.draftOf && `the first ${g.draft} of ${g.draftOf} characters of the text so far`, g.notes < g.notesOf && `${g.notes} of ${g.notesOf} brand note(s)`].filter(Boolean);
+      if (cut.length) out(`A task's goal holds only so much: the agent was handed ${cut.join(', ')}.`);
+      return 0;
+    }
+    case 'use': {
+      const x = item(), n = whole(o.revision, 'revision');
+      if (n === undefined) throw Error('Use: media use <id> --revision N. N is the revision "media show" prints beside the proposal, so that you use the words you read and no others.');
+      const y = m.useProposal(x.id, n);
+      out(`The proposal by ${by(x)} that you read at revision ${n} is now the text of “${y.name}”. It is still a draft. It is now revision ${y.revision}. The text:`);
+      quoted(y.body, '|');
+      out(`  hash of this text: ${y.sha}`);
+      return 0;
+    }
+    case 'drop': { const x = item(); m.dropProposal(x.id, x.revision); out('Proposal dropped.'); return 0; }
+    case 'files': {
+      const x = item(), r = m.candidates(x.id);
+      if (o.json) return json(r);
+      if (!r.files.length) out('No file in this project fits this production.');
+      for (const f of r.files) out(`  ${f.rel}  ${f.type}, ${size(f.bytes)}`);
+      if (r.more) out('There is more in this project than was looked through or listed. A file that is not listed can still be registered by its path.');
+      return 0;
+    }
+    case 'register': {
+      const x = item();
+      if (!o.path) throw Error('Use: media register <id> --path REL. REL is the path of a file inside the project, as "media files" lists it.');
+      const y = await m.register(x.id, { path: o.path }, x.revision), g = y.registered, a = y.assets.find((k) => k.id === g.assetId);
+      if (g.result === 'registered') out(`Registered ${a.path} as version ${a.version} (${short(a.id)}): ${a.type}, ${size(a.bytes)}, hash ${a.sha256}.${x.state === 'draft' ? '' : ' “' + y.name + '” is a draft again: a new file is a new thing to approve.'}`);
+      else out(`These contents are version ${a.version} already (${short(a.id)}). ${g.result === 'moved' ? `The record now says they are at ${a.path}.` : 'Nothing changed.'}`);
+      return 0;
+    }
+    case 'submit': { const x = item(), y = await m.submit(x.id, seen('submit'), x.revision); out(`“${y.name}” is in review, for the ${isText(y) ? 'text' : 'file'} with hash ${y.sha}.`); return 0; }
+    case 'approve': { const x = item(), y = await m.approve(x.id, seen('approve'), x.revision); out(`Approved “${y.name}” for exactly the ${isText(y) ? 'text' : 'file'} with hash ${y.approvedSha}. Nothing was published.`); return 0; }
+    case 'back': { const x = item(); m.sendBack(x.id, o.note === undefined ? {} : { note: o.note }, x.revision); out(`“${x.name}” is a draft again. Its approval, if it had one, has ended.`); return 0; }
+    case 'verify': {
+      const r = await m.verify(file()), at = r.path;
+      if (o.json) return json(r);
+      if (r.state === 'same') out(`Read ${at} again: it is the file that was registered as version ${r.version}, hash ${r.sha256}.`);
+      else if (r.state === 'missing') out(`There is no file at ${at} now. Version ${r.version} was registered with hash ${r.sha256}.`);
+      else out(`Read ${at} again: it is NOT the file that was registered as version ${r.version}. Registered hash: ${r.sha256}. ${r.found ? `Hash now: ${r.found.sha256}. Register it to make it a new version.` : 'What is there now is not a file this studio takes.'}`);
+      return 0;
+    }
+    case 'attach': case 'detach': {
+      const p = piece(sub), a = m.asset(file()), was = p.state === 'draft' ? '' : `, and “${p.title}” is a draft again: approve the piece with what goes with it`;
+      if (sub === 'attach') await m.attach(p.id, a.id, { revision: p.revision }); else m.detach(p.id, a.id, { revision: p.revision });
+      out(`${sub === 'attach' ? 'Attached' : 'Took off'} ${a.path}, version ${a.version}, ${sub === 'attach' ? 'to' : 'from'} “${p.title}”${was}.`);
+      return 0;
+    }
+    case 'tools': {
+      const r = m.tools();
+      if (o.json) return json(r);
+      out('Programs looked for by name on this computer. None was started, and nothing here uses them:');
+      for (const x of r.programs) out(`  ${x.name.padEnd(8)} ${x.found ? 'found' : 'not found'}`);
+      out('Making media:');
+      for (const [what, x] of Object.entries(r.generation)) out(`  ${what.padEnd(8)} ${x.state.replace('_', ' ')}. It needs: ${x.needs}`);
+      return 0;
+    }
+    default: throw Error('Use: media list|show|new|edit|remove|text|draft|use|drop|files|register|submit|approve|back|verify|attach|detach|tools (see help)');
   }
 }
 
@@ -1091,6 +1263,9 @@ function line(h, e) {
     'site.checked': () => `site ${short(d.siteId)} checked: ${d.findings} finding(s) on ${d.pages} page(s)`,
     'site.previewed': () => `site ${short(d.siteId)} drawn at ${d.width} wide${d.blank ? ' (blank)' : ''}`,
     'site.exported': () => `site ${short(d.siteId)} copied out: ${d.files} file(s)`,
+    'media.production': () => `production ${short(d.productionId)} ${d.state.replace('_', ' ')}`,
+    'media.asset': () => `file ${short(d.assetId)} of production ${short(d.productionId)} ${d.state}`,
+    'media.proposal': () => `draft proposal for production ${short(d.productionId)} ${d.state}`,
     'ledger.entry': () => `ledger ${d.kind} ${short(d.entryId)} ${d.state}`,
     'ledger.recurring': () => `recurring item ${short(d.recurringId)} ${d.state}`,
     'ledger.price': () => (d.removed ? `price for ${d.provider} ${d.model} removed` : `price for ${d.provider} ${d.model} saved`),
@@ -1442,8 +1617,9 @@ async function main(argv, out = console.log) {
       case 'models': return modelsCommand(h, sub, rest, o, out);
       case 'crm': return crmCommand(h, sub, rest, o, out);
       case 'ledger': return ledgerCommand(h, sub, rest, o, out);
-      case 'campaign': return campaignCommand(h, sub, rest, o, out);
+      case 'campaign': return await campaignCommand(h, sub, rest, o, out);
       case 'site': return siteCommand(h, sub, rest, o, out);
+      case 'media': return await mediaCommand(h, sub, rest, o, out);
       case 'approvals': {
         if (sub === 'history') { const list = h.office.history(50); if (!list.length) out('Nothing has been decided yet.'); for (const d of list) out(`${new Date(d.at).toISOString().slice(0, 16).replace('T', ' ')}  ${d.status.padEnd(8)} ${d.agentName} · ${d.tool} · ${d.taskTitle}`); return 0; }
         if (sub === 'show') {
