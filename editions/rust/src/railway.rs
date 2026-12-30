@@ -102,6 +102,17 @@ pub fn world_name(m: &Multiverse, id: &str) -> String { m.registry.world(id).and
 /// What was read from a typed path: nothing is taken yet.
 #[derive(Debug)]
 pub struct Found { pub from: String, text: String, pub lines: Vec<String> }
+/// Checks a selected recovery JSON without adopting it or displaying its private contents.
+pub fn check_recovery(typed: &str) -> Res<Value> {
+    let path = Path::new(typed.trim());
+    if !path.is_absolute() || !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) {
+        fail!("Choose an existing local recovery JSON file.");
+    }
+    let bytes = liminal_core::reading::private_snapshot(path, profile::MAX_BYTES as u64)?
+        .ok_or_else(|| Fail::new("Choose an existing local recovery JSON file."))?;
+    let text = std::str::from_utf8(&bytes).map_err(|_| Fail::new("The file is unreadable, too large, or incompatible with this profile reader."))?;
+    liminal_worlds::recovery_check::inspect_profile(&Profile::of(text))
+}
 /// Reads the file once. Only the file itself: no link, no folder, no more than a profile may hold.
 pub fn look_in(typed: &str) -> Res<Found> {
     let path = Path::new(typed.trim());
@@ -118,10 +129,7 @@ pub fn look_in(typed: &str) -> Res<Found> {
     // Godot's Save Recovery Copy names the file profile.json. Accept that name only
     // for a genuinely paused, readable board without any saved one-use authority.
     if recovery {
-        if p.section("workbench").get("paused") != Some(&Value::Bool(true)) || !p.section("worker_handoff").is_empty() {
-            fail!("This is not a paused recovery copy without a saved worker approval.");
-        }
-        if board(&p).unreadable { fail!("The recovery copy's Workbench records could not be read."); }
+        liminal_worlds::recovery_check::inspect_profile(&p)?;
     }
     // The copy with its one-use approval taken out and its board paused, as that edition makes one.
     let text = p.recovery_copy()?;
@@ -197,7 +205,7 @@ pub fn export_recovery(d: &Desk, folder: &str) -> Res<String> {
     let text = on_disk(&at(d)).map_err(Fail::new)?.ok_or_else(|| Fail::new("This world has no saved railway file to export."))?;
     let p = Profile::of(&text);
     let copy = p.recovery_copy()?;
-    if board(&Profile::of(&copy)).unreadable { fail!("The recovery copy's Workbench records could not be read."); }
+    liminal_worlds::recovery_check::inspect_profile(&Profile::of(&copy))?;
     let to = crate::session::new_outside(&d.root, folder)?;
     match std::fs::symlink_metadata(&to) {
         Ok(_) => fail!("Choose a new folder; nothing was overwritten."),
@@ -439,6 +447,38 @@ mod tests {
         d.look = true;
         assert_eq!(export_recovery(&d, &parent.join("look-only").to_string_lossy()).unwrap_err().0, crate::session::LOOK_ONLY);
         assert!(!parent.join("look-only").exists());
+        std::fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn checking_a_renamed_recovery_file_reports_only_counts_and_never_adopts_it() {
+        let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let parent = std::env::temp_dir().join(format!("liminal-rail-check-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&parent).unwrap();
+        let file = parent.join("renamed.JSON");
+        let path = file.to_string_lossy();
+        let mut p = Profile::new();
+        p.set_value("notes", "Private journal", json!("Never show my text")).unwrap();
+        let task = |id: f64, state: &str| json!({"id":id, "title":"Private title", "recipe":"fixture", "crew":"June", "note":"", "after":0.0, "state":state, "result":{}});
+        p.set_value("workbench", "", json!({"next":3.0, "paused":true, "tasks":[task(1.0,"queued"),task(2.0,"running")], "events":[]})).unwrap();
+        let text = p.recovery_copy().unwrap();
+        std::fs::write(&file, &text).unwrap();
+        assert_eq!(check_recovery(&path).unwrap(), json!({"version":1,"ok":true,"notes":1,"tasks":2,"queued":1,"interrupted_on_reopen":1}));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+        assert!(!used(&d));
+        read(&mut d, |p, _, _| assert!(p.section("notes").is_empty()));
+        assert!(!used(&d));
+        // A check is not an import: the explicit import retains its recognized names.
+        assert!(look_in(&path).is_err());
+        #[cfg(any(unix, windows))] {
+            let alias = parent.join("alias.json");
+            std::fs::hard_link(&file, &alias).unwrap();
+            assert!(check_recovery(&alias.to_string_lossy()).is_err());
+            std::fs::remove_file(alias).unwrap();
+        }
+        std::fs::write(&file, b"{\"version\":1,\"notes\":{\"bad\":\"\xff\"}}").unwrap();
+        assert!(check_recovery(&path).is_err());
+        assert!(!used(&d));
         std::fs::remove_dir_all(parent).unwrap();
     }
 

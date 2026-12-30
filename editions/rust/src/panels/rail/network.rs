@@ -52,7 +52,7 @@ fn seen(d: &mut Desk, id: &str) -> Seen {
     })
 }
 #[derive(Default)]
-pub struct Network { form: Form, cancelling: Option<(String, f64)>, planned: Option<(String, String, Plan, String)>, found: Option<Found> }
+pub struct Network { form: Form, cancelling: Option<(String, f64)>, planned: Option<(String, String, Plan, String)>, found: Option<Found>, recovery_report: Option<(String, Value)> }
 impl Tool for Network {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = can(ui, c);
@@ -107,6 +107,21 @@ impl Tool for Network {
 
         heading(ui, "What these worlds keep");
         quiet(ui, "One file of this world, railway.json, in the form of a Godot 2D profile. It comes along when a copy of this profile is brought in. The Time Machine does not back it up yet. A Godot profile keeps a colony, a casebook, a Research Lab, wings and night checks of its own; this app has the first three of its own world, and those of a Godot profile stay in its file unseen.");
+        fold(ui, "rail recovery check", "Check a local recovery copy", self.recovery_report.is_some(), |ui| {
+            quiet(ui, "Only counts are shown. Checking a file does not restore it, run any task or show its private notes.");
+            let path = self.form.line(ui, true, "Whole path of recovery JSON to check", 1000, "", "/home/you/recovery/profile.json");
+            if self.recovery_report.as_ref().is_some_and(|(old, _)| old != &path) { self.recovery_report = None; }
+            if button(ui, !path.trim().is_empty(), "Check this recovery file", "Check this recovery file") {
+                self.recovery_report = match railway::check_recovery(&path) {
+                    Ok(report) => Some((path, report)),
+                    Err(e) => { *c.say = e.0; None }
+                };
+            }
+            if let Some((_, report)) = &self.recovery_report {
+                ui.label(format!("Last check of this file: readable paused copy: {} notes, {} tasks ({} queued, {} interrupted on reopen).", n(report, "notes"), n(report, "tasks"), n(report, "queued"), n(report, "interrupted_on_reopen")));
+                quiet(ui, "Nothing was restored. Check again if the file changes; an older build may not be able to open it.");
+            }
+        });
         fold(ui, "rail import", "Take in a Godot 2D profile or paused recovery copy", self.found.is_some(), |ui| self.import(ui, c));
         fold(ui, "rail recovery export", "Save a railway recovery copy", false, |ui| {
             quiet(ui, "Exports only this world's railway record, including any notes and journals. The file is not encrypted; choose a private new folder. The task board is paused and the worker approval is removed. The desktop databases and project files are not included.");
