@@ -79,7 +79,7 @@ impl Front {
                     if said[1].is_object() { workspace(&mut said[1]); }
                     else if let Some(rows) = said[1].as_array_mut() { for row in rows { workspace(row); } }
                 } else if s(a, 1) == "state" {
-                    if let Some(rows) = said[1]["projects"].as_array_mut() { for row in rows { workspace(row); } }
+                    if let Some(rows) = said[1].get_mut("projects").and_then(Value::as_array_mut) { for row in rows { workspace(row); } }
                 }
                 let dir = js::quote(&self.w.dir.to_string_lossy());
                 js::parse(&js::stringify(&said).replace(&dir[1..dir.len() - 1], "<profile>")).unwrap_or_default()
