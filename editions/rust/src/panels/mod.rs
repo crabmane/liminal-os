@@ -1,0 +1,90 @@
+//! The tools of the desk, one file each. To add one: write its file with a type that has `Tool`, and
+//! add its id from `liminal_city::PANELS` to `make`. Nothing else in the window has to change.
+//!
+//! What a tool does to records is a plain function over `Desk`, which answers the sentence to show or
+//! refuses with one. Drawing only calls those, so everything can be tested without a window.
+mod approvals;
+mod colony;
+mod command;
+mod layout;
+mod parts;
+mod rooms;
+mod settings;
+mod staff;
+#[cfg(test)]
+mod tests;
+mod worlds;
+use crate::app::ink;
+use crate::session::{Desk, LOOK_ONLY};
+use eframe::egui::{self, RichText, Ui};
+use liminal_base::Res;
+use liminal_city::PANELS;
+use liminal_station::geo;
+use std::collections::HashMap;
+
+/// What a tool may use while it draws.
+pub struct Ctx<'a> { pub desk: &'a mut Desk, /** The line shown above the desk: what was just done, or why not. */ pub say: &'a mut String, /** Set to open another tool. */ pub open: &'a mut Option<String> }
+impl Ctx<'_> {
+    /// Does one thing and says how it went. True when it was done.
+    pub fn act(&mut self, work: impl FnOnce(&mut Desk) -> Res<String>) -> bool {
+        let done = self.desk.may().and_then(|()| work(self.desk));
+        self.desk.touched();
+        let ok = done.is_ok();
+        *self.say = done.unwrap_or_else(|e| e.0);
+        ok
+    }
+    /// Whether controls that change something can be pressed.
+    pub fn can(&self) -> bool { !self.desk.look }
+    /// A button that opens another tool.
+    pub fn door(&mut self, ui: &mut Ui, label: &str, id: &str) { if ui.button(label).clicked() { *self.open = Some(id.into()); } }
+}
+pub trait Tool { fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>); }
+
+fn make(id: &str) -> Option<Box<dyn Tool>> {
+    Some(match id {
+        "command" => Box::<command::Command>::default(),
+        "approvals" => Box::<approvals::Approvals>::default(),
+        "staff" => Box::<staff::Staff>::default(),
+        "colony" => Box::<colony::ColonyDesk>::default(),
+        "worlds" => Box::<worlds::Worlds>::default(),
+        "layout" => Box::<layout::Studio>::default(),
+        "settings" => Box::<settings::Comfort>::default(),
+        "atrium" => Box::new(rooms::Room::Atrium),
+        "shop" => Box::new(rooms::Room::Shop),
+        "arcade" => Box::new(rooms::Room::Arcade),
+        "outbox" => Box::new(rooms::Room::outbox()),
+        _ => return None,
+    })
+}
+/// A tool of the directory, or a room of the mall with something to do in it.
+pub fn known(id: &str) -> Option<&'static str> { PANELS.iter().find(|p| p.0 == id).map(|p| p.2).or_else(|| geo::room(id).filter(|_| has(id)).map(|r| r.label)) }
+/// Whether a tool really works here.
+pub fn has(id: &str) -> bool { make(id).is_some() }
+
+/// The tools that were opened, with what was typed in them.
+#[derive(Default)]
+pub struct Panels { made: HashMap<String, Box<dyn Tool>> }
+impl Panels {
+    /// Draws one tool. Without a desk, `why` says what keeps it closed. Answers false to go back.
+    pub fn show(&mut self, ui: &mut Ui, id: &str, desk: Option<&mut Desk>, why: &str, say: &mut String, open: &mut Option<String>) -> bool {
+        let mut stay = true;
+        parts::title(ui, known(id).unwrap_or(id));
+        if ui.button("Back to the desk").clicked() { stay = false; }
+        ui.add_space(4.0);
+        if !self.made.contains_key(id) { if let Some(t) = make(id) { self.made.insert(id.into(), t); } }
+        match (self.made.get_mut(id), desk) {
+            (None, _) => { ui.label("This tool has not been moved into the native edition yet. It still works in the desktop edition."); }
+            (_, None) => { ui.label(why); }
+            (Some(t), Some(desk)) => {
+                if desk.look { ui.label(RichText::new(LOOK_ONLY).color(ink(0xffd69f))); }
+                ui.spacing_mut().item_spacing.y = 5.0;
+                t.draw(ui, &mut Ctx { desk, say, open });
+            }
+        }
+        stay
+    }
+    /// Another profile or world was opened: nothing typed or chosen before belongs to it.
+    pub fn clear(&mut self) { self.made.clear(); }
+}
+/// The size chosen in Comfort and display.
+pub fn apply_display(ctx: &egui::Context, prefs: &liminal_base::Value) { settings::apply(ctx, prefs); }

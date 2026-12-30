@@ -1,10 +1,14 @@
 //! The window: the station in 2D or 3D on the left, the desk on the right. Both views show the same
-//! scene, read from a private copy of a saved profile or, without one, the untouched default station.
+//! scene. The window works in the native edition's own profile, or looks at a private copy of a saved one.
 use crate::gpu::Gpu;
+use crate::panels::{self, Panels};
 use crate::profile::{self, Copy};
+use crate::session::{self, Desk, Place};
 use crate::view3d::Walker;
 use eframe::egui::{self, Color32, Key, RichText, TextureHandle};
-use liminal_city::{find_panels, PANELS};
+use liminal_base::{Clock, Res};
+use liminal_city::find_panels;
+use liminal_core::display;
 use liminal_core::reading::{text, Reading};
 use liminal_station::art::{self, describe, Label, Scene};
 use liminal_station::geo::{self, Camera, Tile, ROOMS};
@@ -16,44 +20,100 @@ use std::sync::mpsc;
 pub enum View { Flat, Solid, Walk }
 /// What the command line may ask for when it opens the window.
 #[derive(Default, Debug, Clone)]
-pub struct Start { pub profile: Option<PathBuf>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, pub at: Option<Tile> }
+pub struct Start { /** A saved profile to look at a copy of. */ pub profile: Option<PathBuf>, /** The tool that is open at first. */ pub panel: Option<String>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, pub at: Option<Tile> }
 
 pub(crate) fn ink(c: u32) -> Color32 { let [_, r, g, b] = c.to_be_bytes(); Color32::from_rgb(r, g, b) }
 pub(crate) const PAPER: u32 = 0xe9e4f7;
 pub(crate) const QUIET: u32 = 0xa9a3c4;
 
 pub struct App {
-    pub(crate) start: Start, pub(crate) copy: Option<Copy>, pub(crate) reading: Option<Reading>, pub(crate) scene: Scene, pub(crate) view: View, pub(crate) camera: Camera, pub(crate) walker: Walker, pub(crate) turn: f32, pub(crate) half: f32,
-    pub(crate) picked: Option<String>, pub(crate) say: String, pub(crate) find: String, pub(crate) path: String, pub(crate) panel: Option<&'static str>,
+    // The desk closes before the copy it looks at is removed.
+    pub(crate) start: Start, pub(crate) desk: Option<Desk>, /** Why no tool can work now. */ pub(crate) why: String, pub(crate) shown: u64, pub(crate) panels: Panels, pub(crate) copy: Option<Copy>, pub(crate) reading: Option<Reading>, pub(crate) scene: Scene, pub(crate) view: View, pub(crate) camera: Camera, pub(crate) walker: Walker, pub(crate) turn: f32, pub(crate) half: f32,
+    pub(crate) picked: Option<String>, pub(crate) say: String, pub(crate) find: String, pub(crate) path: String, pub(crate) panel: Option<String>,
     /// The 2D picture and what it was painted for.
     pub(crate) flat: Option<(TextureHandle, Vec<Label>, Camera, usize, (f64, f64), [usize; 2])>, pub(crate) revision: usize,
     pub(crate) gpu: Option<Gpu>, pub(crate) texture: Option<egui::TextureId>, pub(crate) built: Option<(usize, i32, i32)>, pub(crate) names: Vec<([f32; 3], String, u32)>,
     pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, start: Start) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, start: Start) -> Self { Self::with(&cc.egui_ctx, start) }
+    pub fn with(ctx: &egui::Context, start: Start) -> Self {
         let mut style = egui::Visuals::dark();
         style.panel_fill = ink(0x17142a); style.window_fill = ink(0x1f1b38); style.override_text_color = Some(ink(PAPER)); style.extreme_bg_color = ink(0x0f0d1f);
         style.selection.bg_fill = ink(0x6b5aa8); style.hyperlink_color = ink(0xffc999);
-        cc.egui_ctx.set_visuals(style);
+        ctx.set_visuals(style);
         let mut app = Self {
-            copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
+            desk: None, why: String::new(), shown: 0, panels: Panels::default(), copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
             picked: None, say: String::new(), find: String::new(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, texture: None, built: None, names: Vec::new(), frames: 0, shot: None, start,
         };
-        if let Some(p) = app.start.profile.clone() { let world = app.start.world.clone(); app.open(p, world.as_deref()); } else if let Some(p) = profile::usual_place() { app.path = p.display().to_string(); }
+        let world = app.start.world.clone();
+        if let Some(p) = profile::usual_place() { app.path = p.display().to_string(); }
+        if let Some(p) = app.start.profile.clone() { app.open(p, world.as_deref()); }
+        else {
+            app.home(ctx);
+            if let (Some(w), Some(d)) = (world, &mut app.desk) { if let Err(e) = d.enter(&w) { app.say = e.0; } }
+        }
+        app.refresh();
         if let Some(at) = app.start.at { app.select(at); app.camera.focus = (f64::from(at.0) + 0.5, f64::from(at.1) + 0.5); let (x, z) = solid::middle(at); (app.walker.x, app.walker.z) = (x, z); }
+        app.panel = app.start.panel.clone();
         app
+    }
+    /// Opens the native edition's own profile. A picture gets a fresh one, unless a folder was named.
+    fn home(&mut self, ctx: &egui::Context) {
+        self.desk = None; // the lock is given back before it is asked for again
+        self.copy = None; self.reading = None; self.panel = None; self.panels.clear();
+        let own = if self.start.shot.is_some() && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else { Place::usual().and_then(|p| Desk::open(&p, Clock::system())) };
+        match own {
+            Ok(d) => { panels::apply_display(ctx, &display::load(&d.root)); self.why.clear(); self.desk = Some(d); }
+            Err(e) => { self.why = format!("Your native profile is not open, so no tool can work. {e}"); self.say = self.why.clone(); }
+        }
+        self.shown = 0;
     }
     fn open(&mut self, from: PathBuf, world: Option<&str>) {
         match Copy::take(&from).and_then(|c| Ok((c.read(world, None)?, c))) {
-            Ok((r, c)) => { self.say = format!("Showing a copy of {}. The saved profile itself was only read.", r.label); self.copy = Some(c); self.show(r); }
+            Ok((r, c)) => {
+                self.desk = None; self.panels.clear();
+                self.say = format!("Showing a copy of {}. The saved profile itself was only read.", r.label);
+                self.copy = Some(c);
+                self.look_at(r);
+            }
             Err(e) => self.say = profile::refused(&e),
         }
     }
+    /// Shows one world of the copy, and opens its tools to look in.
+    fn look_at(&mut self, r: Reading) {
+        let Some(c) = &self.copy else { return };
+        let opened = match self.desk.take() { Some(d) => Ok(d), None => Desk::looking(&c.folder(), Clock::system()) }.and_then(|mut d| { d.enter(&r.world)?; d.project = r.project.clone(); d.touched(); Ok(d) });
+        match opened { Ok(d) => { self.shown = d.stamp; self.why.clear(); self.desk = Some(d); } Err(e) => self.why = format!("The tools of this world could not be opened. {e}") }
+        self.show(r);
+    }
+    /// Takes the copy that is shown into the native edition's own folder.
+    fn bring_in(&mut self, ctx: &egui::Context, place: Res<Place>) {
+        let Some(c) = &self.copy else { return };
+        self.desk = None; // everything in the copy is written down before it is taken
+        match place.and_then(|p| session::bring_in(&c.folder(), &p, &Clock::system())) {
+            Ok(d) => {
+                self.copy = None; self.panels.clear(); self.shown = 0; self.why.clear();
+                panels::apply_display(ctx, &display::load(&d.root));
+                self.desk = Some(d);
+                self.say = "The copy is now your native profile. Its worlds are paused. What was waiting for approval or running was ended, not carried on, and the files of samples and agents did not come with it.".into();
+            }
+            Err(e) => { self.say = e.0; if let Ok(r) = c.read(self.reading.as_ref().map(|r| r.world.clone()).as_deref(), None) { self.look_at(r); } }
+        }
+    }
+    /// Reads the map again when something recorded changed.
+    fn refresh(&mut self) {
+        let Some(d) = &mut self.desk else { return };
+        if !d.look { d.pulse(); }
+        if d.stamp == self.shown { return; }
+        self.shown = d.stamp;
+        match d.reading() { Ok(r) => { let picked = self.picked.take(); self.show(r); self.picked = picked.filter(|p| self.scene.crew.iter().any(|m| m.id == *p)); } Err(e) => self.say = format!("This world could not be read. {e}") }
+    }
     fn show(&mut self, r: Reading) {
-        let selected = self.scene.selected;
+        let (selected, room) = (self.scene.selected, std::mem::take(&mut self.scene.room));
         self.scene = profile::scene(&r);
         self.scene.selected = if self.scene.world.walkable(selected.0, selected.1) { selected } else { (5, 8) };
+        self.scene.room = room;
         self.reading = Some(r); self.picked = None; self.revision += 1;
     }
     pub(crate) fn select(&mut self, at: Tile) {
@@ -76,17 +136,25 @@ impl App {
                 egui::ComboBox::from_id_salt("world").selected_text(&r.label).show_ui(ui, |ui| for (id, label, archived) in &r.worlds { if ui.selectable_label(*id == r.world, if *archived { format!("{label} (archived)") } else { label.clone() }).clicked() { want = Some(id.clone()); } });
                 if r.paused { ui.colored_label(ink(0xffd69f), "Paused"); }
             } else { ui.label(RichText::new("Default station, no profile open").color(ink(QUIET))); }
-            if let (Some(id), Some(c)) = (want, &self.copy) { match c.read(Some(&id), None) { Ok(r) => self.show(r), Err(e) => self.say = profile::refused(&e) } }
+            if let Some(id) = want {
+                self.panels.clear();
+                if let Some(c) = &self.copy { match c.read(Some(&id), None) { Ok(r) => self.look_at(r), Err(e) => self.say = profile::refused(&e) } }
+                else if let Some(d) = &mut self.desk { self.say = d.enter(&id).map_or_else(|e| e.0, |()| "Switched worlds.".into()); }
+            }
+            ui.separator();
+            let whose = if self.copy.is_some() { "A copy, look only" } else if self.desk.is_some() { "Your native profile" } else { "No profile open" };
+            ui.label(RichText::new(whose).color(ink(QUIET)));
         });
     }
-    fn desk(&mut self, ui: &mut egui::Ui) {
+    fn desk_side(&mut self, ui: &mut egui::Ui) {
         let heading = |ui: &mut egui::Ui, t: &str| { ui.add_space(8.0); ui.label(RichText::new(t).strong().color(ink(0xffc999))); };
         if !self.say.is_empty() { ui.label(RichText::new(&self.say).color(ink(0xbaf4d1))); }
-        if let Some(id) = self.panel {
-            let name = PANELS.iter().find(|p| p.0 == id).map_or(id, |p| p.2);
-            heading(ui, name);
-            ui.label("This tool has not been moved into the native edition yet. It still works in the desktop edition.");
-            if ui.button("Back to the desk").clicked() { self.panel = None; }
+        if let Some(id) = self.panel.clone() {
+            let world = self.desk.as_ref().map(|d| d.world().to_owned());
+            let mut open = None;
+            if !self.panels.show(ui, &id, self.desk.as_mut(), &self.why, &mut self.say, &mut open) { self.panel = None; }
+            if open.is_some() { self.panel = open; }
+            if self.desk.as_ref().map(|d| d.world().to_owned()) != world { self.panels.clear(); }
             return;
         }
         let at = self.scene.selected;
@@ -102,6 +170,9 @@ impl App {
         let mut go = None;
         ui.horizontal_wrapped(|ui| for r in &ROOMS { if ui.selectable_label(self.scene.room == r.id, RichText::new(r.label).color(ink(r.color))).clicked() { go = Some(r.id); } });
         if let Some(id) = go { self.go(id); }
+        let here = self.scene.room.clone();
+        if panels::has(&here) { if let Some(r) = geo::room(&here) { if ui.button(format!("Go into {}", r.label)).clicked() { self.panel = Some(here); } } }
+        self.whose(ui);
         let mut pick = None;
         if let Some(r) = &self.reading {
             heading(ui, "In this world");
@@ -110,14 +181,27 @@ impl App {
             for p in &r.projects { if ui.selectable_label(r.project.as_deref() == Some(text(p, "id")), format!("{} ({})", text(p, "label"), text(p, "mode"))).clicked() { pick = Some((r.world.clone(), text(p, "id").to_owned())); } }
             for n in &r.notes { ui.colored_label(ink(0xff8f8f), n); }
         }
-        if let (Some((w, p)), Some(c)) = (pick, &self.copy) { match c.read(Some(&w), Some(&p)) { Ok(r) => self.show(r), Err(e) => self.say = profile::refused(&e) } }
+        if let Some((w, p)) = pick {
+            if let Some(c) = &self.copy { match c.read(Some(&w), Some(&p)) { Ok(r) => self.look_at(r), Err(e) => self.say = profile::refused(&e) } }
+            else if let Some(d) = &mut self.desk { d.project = Some(p); d.touched(); }
+        }
         heading(ui, "Open a saved profile");
         ui.label(RichText::new("It is copied first and only the copy is opened. Close the desktop edition before you do this.").small().color(ink(QUIET)));
         ui.add(egui::TextEdit::singleline(&mut self.path).hint_text("Profile folder, or drop it on the window").desired_width(f32::INFINITY));
         if ui.add_enabled(!self.path.trim().is_empty(), egui::Button::new("Open a copy")).clicked() { let p = PathBuf::from(self.path.trim()); self.open(p, None); }
         heading(ui, "Tools");
         ui.add(egui::TextEdit::singleline(&mut self.find).hint_text("Find a tool").desired_width(f32::INFINITY));
-        for (id, code, name) in find_panels(&self.find) { if ui.button(format!("{code}  {name}")).clicked() { self.panel = Some(id); } }
+        for (id, code, name) in find_panels(&self.find) { if ui.button(format!("{code}  {name}")).clicked() { self.panel = Some((*id).into()); } }
+    }
+    /// What can be done with the profile as a whole.
+    fn whose(&mut self, ui: &mut egui::Ui) {
+        if self.copy.is_some() {
+            ui.add_space(8.0);
+            ui.label(RichText::new("This copy").strong().color(ink(0xffc999)));
+            ui.label(RichText::new("Bring it in to work in it here. Your native profile must still be empty. What was approved, waiting or running is not carried on.").small().color(ink(QUIET)));
+            if ui.button("Bring this copy in").clicked() { let ctx = ui.ctx().clone(); self.bring_in(&ctx, Place::usual()); }
+            if ui.button("Back to my native profile").clicked() { let ctx = ui.ctx().clone(); self.say.clear(); self.home(&ctx); }
+        } else if self.desk.is_none() && ui.button("Try to open my native profile again").clicked() { let ctx = ui.ctx().clone(); self.say.clear(); self.home(&ctx); }
     }
     fn keys(&mut self, ui: &egui::Ui) {
         if ui.ctx().egui_wants_keyboard_input() { return; }
@@ -136,7 +220,7 @@ impl App {
         }
         if hit(Key::Enter) || (hit(Key::E) && self.view == View::Flat) {
             let at = self.scene.selected;
-            if let Some(r) = ROOMS.iter().find(|r| r.at == at) { self.say = format!("{} is here on the map. Its inside has not been moved into the native edition yet.", r.label); }
+            if let Some(r) = ROOMS.iter().find(|r| r.at == at) { if panels::has(r.id) { self.panel = Some(r.id.into()); return; } self.say = format!("{} is here on the map. Its inside has not been moved into the native edition yet.", r.label); }
         }
         if hit(Key::Plus) || hit(Key::Equals) { self.camera.zoom = geo::clamp_zoom(self.camera.zoom * 1.25); self.half = (self.half / 1.25).clamp(5.0, 48.0); }
         if hit(Key::Minus) { self.camera.zoom = geo::clamp_zoom(self.camera.zoom / 1.25); self.half = (self.half * 1.25).clamp(5.0, 48.0); }
@@ -168,9 +252,14 @@ pub fn save_png(file: &std::path::Path, w: u32, h: u32, rgba: &[u8]) -> Result<(
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         if let Some(p) = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned())) { self.path = p.display().to_string(); self.open(p, None); }
+        self.refresh();
+        // Agents record from a thread of their own, so the window looks again while they work.
+        if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { ui.ctx().request_repaint_after(std::time::Duration::from_millis(if d.busy() { 200 } else { 1500 })); }
         self.keys(ui);
         egui::Panel::top("top").show(ui, |ui| self.top(ui));
-        egui::Panel::right("desk").default_size(300.0).show(ui, |ui| egui::ScrollArea::vertical().show(ui, |ui| self.desk(ui)));
+        // An open tool gets a wider place of its own; the map stays beside it.
+        let (place, size) = if self.panel.is_some() { ("tool", 580.0) } else { ("desk", 300.0) };
+        egui::Panel::right(place).default_size(size).show(ui, |ui| egui::ScrollArea::vertical().id_salt(self.panel.clone()).auto_shrink(false).show(ui, |ui| self.desk_side(ui)));
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(ink(0x0c1226))).show(ui, |ui| if self.view == View::Flat { self.flat(ui) } else { self.solid(ui, frame) });
         self.picture(ui);
     }

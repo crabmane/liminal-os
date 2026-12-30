@@ -15,6 +15,8 @@ impl Copy {
         reading::copy(&copy.from, &copy.at.join("profile"))?;
         Ok(copy)
     }
+    /// The private folder that holds the copied profile.
+    pub fn folder(&self) -> PathBuf { self.at.join("profile") }
     pub fn read(&self, world: Option<&str>, project: Option<&str>) -> Res<Reading> { reading::read(&self.at.join("profile"), world, project) }
 }
 impl Drop for Copy { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.at); } }
@@ -78,16 +80,16 @@ pub fn usual_place() -> Option<PathBuf> {
 pub fn refused(e: &Fail) -> String { format!("That profile was not opened. {e}") }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use sha2::{Digest, Sha256};
     use std::collections::BTreeMap;
     use std::fs;
 
     /// Rebuilds a profile saved by 0.48.1 from the desktop edition's own upgrade fixture, write-ahead logs included.
-    struct Saved { at: PathBuf, _open: Vec<rusqlite::Connection> }
+    pub(crate) struct Saved { pub(crate) at: PathBuf, _open: Vec<rusqlite::Connection> }
     impl Saved {
-        fn new() -> Self {
+        pub(crate) fn new() -> Self {
             let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/fixtures/profile-upgrade/profile-0.48.1.json");
             let d: Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
             let at = std::env::temp_dir().join(format!("liminal-saved-{}", ids::uuid()));
@@ -114,7 +116,7 @@ mod tests {
             }
             Self { at, _open: open }
         }
-        fn prints(&self) -> BTreeMap<PathBuf, String> {
+        pub(crate) fn prints(&self) -> BTreeMap<PathBuf, String> {
             fn walk(d: &Path, out: &mut BTreeMap<PathBuf, String>) { for e in fs::read_dir(d).unwrap() { let p = e.unwrap().path(); if p.is_dir() { walk(&p, out) } else if !p.to_string_lossy().ends_with("-shm") { out.insert(p.clone(), format!("{:x?}", Sha256::digest(fs::read(&p).unwrap()))); } } }
             let mut out = BTreeMap::new();
             walk(&self.at, &mut out);
