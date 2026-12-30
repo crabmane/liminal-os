@@ -48,6 +48,22 @@ impl Files {
             "folderName" => files::folder_name(a[0].as_str())?.into(),
             "types" => { let l = files::LIMITS; json!([{ "files": l.files, "bytes": l.bytes, "file": l.file, "pages": l.pages, "depth": l.depth, "folders": l.folders, "skipped": l.skipped, "path": l.path }, files::TYPES]) }
             "scan" => { let (name, s) = files::scan(&work, text(&a[0]), &limits(a.get(1)))?; json!({ "folder": name, "files": s.files_json(), "pages": s.pages, "bytes": s.bytes, "sha": s.sha, "skipped": s.skipped_json() }) }
+            "scanCase" => {
+                let (_, canonical) = files::scan(&work, "site", &files::LIMITS)?;
+                let got = files::scan(&work, "SITE", &files::LIMITS);
+                if work.join("SITE").exists() {
+                    let (name, actual) = got?;
+                    assert_eq!(name, "SITE");
+                    assert_eq!(actual.files_json(), canonical.files_json());
+                    assert_eq!(actual.pages, canonical.pages);
+                    assert_eq!(actual.bytes, canonical.bytes);
+                    assert_eq!(actual.sha, canonical.sha);
+                    assert_eq!(actual.skipped, canonical.skipped);
+                } else {
+                    assert_eq!(got.unwrap_err().0, "There is no folder SITE/ in this project yet.");
+                }
+                "verified".into()
+            }
             "resolve" => files::resolve(&work, text(&a[0]), text(&a[1]), &limits(a.get(2))).map_or(Value::Null, |s| json!({ "abs": s.abs.to_string_lossy(), "rel": s.rel, "type": s.kind, "bytes": s.bytes })),
             "exportTo" => { let (dest, s) = files::export_to(&work, text(&a[0]), &at(&a[1]), a.get(2).and_then(|h| h["expect"].as_str()), &limits(a.get(2)))?; json!({ "files": s.files.len(), "bytes": s.bytes, "sha": s.sha, "dest": dest.to_string_lossy(), "skipped": s.skipped_json() }) }
             "link" => { std::os::unix::fs::symlink(at(&a[0]), at(&a[1]))?; Value::Null }

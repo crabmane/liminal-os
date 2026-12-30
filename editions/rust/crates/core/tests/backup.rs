@@ -119,7 +119,7 @@ impl Subject for World {
     fn open(x: &Stage) -> Res<Self> { Ok(Self(x.dir.clone(), Mall::open(&x.dir.join("source"), x.clock.clone())?, x.clock.clone())) }
     fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> { self.work(op, a).map_err(|e| Fail(e.0.replace(&*self.0.to_string_lossy(), "<profile>"))) }
 }
-#[test] fn world_backups_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/world-backup.json")), 17); }
+#[test] fn world_backups_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/world-backup.json")), if cfg!(target_os = "linux") { 17 } else { 16 }); }
 
 fn temp() -> PathBuf { let d = std::env::temp_dir().join(format!("liminal-backup-test-{}", liminal_base::ids::uuid())); fs::create_dir(&d).expect("temp folder"); fs::canonicalize(d).expect("temp folder") }
 /// A world with a guide and one project's files, as the recorded sample has it.

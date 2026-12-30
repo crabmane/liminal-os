@@ -4357,7 +4357,7 @@
      }
     },
     {
-     "op": "comms.ask",
+     "op": "comms.caseAsk",
      "args": [
       {
        "$": "n.grant.id"
@@ -4367,10 +4367,7 @@
        "path": "B.TXT"
       }
      ],
-     "want": {
-      "text": "There is no such file or folder here.",
-      "isError": true
-     }
+     "want": "verified"
     },
     {
      "op": "comms.ask",

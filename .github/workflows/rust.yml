@@ -14,7 +14,7 @@ on:
       - 'test/fixtures/profile-upgrade/**'
       - '.github/workflows/rust.yml'
   pull_request:
-    branches: [main]
+    branches: [main, claude/rust-unified-app]
     paths:
       - 'editions/rust/**'
       - 'docs/rust/**'
@@ -62,7 +62,9 @@ jobs:
         if: runner.os == 'Linux'
         run: node scripts/rust-cases.mjs --check
       - name: Verify what was drawn from the original
+        shell: bash
         run: |
+          set -euo pipefail
           node scripts/rust-station.mjs --check
           node scripts/rust-city.mjs --check
           node scripts/rust-city-life.mjs --check
