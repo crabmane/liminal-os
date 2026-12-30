@@ -227,6 +227,9 @@ pub fn findn(text: &[char], wanted: &[char]) -> Option<usize> {
 /// The text of bytes that `get_string_from_utf8` gives back whole. It drops the mark some editors put
 /// first, so bytes with that mark are not such a text.
 pub fn utf8(bytes: &[u8]) -> Option<&str> { if bytes.starts_with(b"\xef\xbb\xbf") { None } else { std::str::from_utf8(bytes).ok() } }
+/// Bytes as the engine makes a text of them when it does not ask: a BOM is dropped, and what is no UTF-8
+/// has a mark in its place.
+pub fn shown(bytes: &[u8]) -> String { String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)).into_owned() }
 /// `sha256_text()`.
 pub fn sha256(s: &str) -> String { js::sha256(s) }
 /// A field of a dictionary as text, or nothing.

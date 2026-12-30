@@ -68,4 +68,4 @@ fn card(id: &str, name: &str, at: &str) -> String {
     gd::written(&json!({"format": FORMAT, "edition": "godot", "exportedAt": at, "identities": [{"id": electron_id(id), "name": name}]}), "  ", false)
 }
 fn only(row: &Value, keys: &[&str]) -> bool { gd::map(row).len() == keys.len() && keys.iter().all(|k| gd::map(row).contains_key(*k)) }
-fn stamp(s: &str) -> bool { s.len() == 24 && s.bytes().zip(*b"0000-00-00T00:00:00.000Z").all(|(c, m)| if m == b'0' { c.is_ascii_digit() } else { c == m }) }
+pub(crate) fn stamp(s: &str) -> bool { s.len() == 24 && s.bytes().zip(*b"0000-00-00T00:00:00.000Z").all(|(c, m)| if m == b'0' { c.is_ascii_digit() } else { c == m }) }

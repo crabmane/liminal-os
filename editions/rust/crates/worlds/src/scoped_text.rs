@@ -30,7 +30,7 @@ const NO_FOLDER: &str = "This folder could not be opened.";
 const NO_FILE: &str = "This file could not be opened.";
 
 pub(crate) fn absolute(path: &str) -> bool { !path.contains("://") && (path.starts_with(['/', '\\']) || path.contains(":/") || path.contains(":\\")) }
-fn file_name(path: &str) -> &str { path.rsplit(['/', '\\']).next().unwrap_or(path) }
+pub(crate) fn file_name(path: &str) -> &str { path.rsplit(['/', '\\']).next().unwrap_or(path) }
 pub(crate) fn extension(path: &str) -> String { file_name(path).rsplit_once('.').map_or(String::new(), |(_, e)| e.chars().map(gd::lower).collect()) }
 fn join(folder: &str, name: &str) -> String { if folder.ends_with('/') { format!("{folder}{name}") } else { format!("{folder}/{name}") } }
 pub(crate) fn is_link(path: &str) -> bool { fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink()) }

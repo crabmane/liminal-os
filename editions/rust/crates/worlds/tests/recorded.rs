@@ -11,6 +11,7 @@ use liminal_worlds::{agent_policy as policy, crew_memory as memory, demo_check a
 use liminal_worlds::{atlas::Atlas, classes, community_layout as layout, custom_crew as crew, exact_text as exact, gd, profile::{Kept, Profile}, world_bundle as bundle, world_packages as packages, world_registry::Registry};
 use liminal_worlds::{approved_handoff as handoff, guide_check as guides, guide_flow as flows, guide_night as nights, reply_wait, server_room};
 use liminal_worlds::{casebook, colony, crew_life, research, wing_buildings as plots, wings};
+use liminal_worlds::{core_snapshot, freight::Flight, traveler::{self, Kept as Card}};
 use std::path::PathBuf;
 
 fn replay(group: &str) { replay_with::<Godot>(group); }
@@ -30,6 +31,7 @@ fn replay_with<S: Subject>(group: &str) {
 #[test] fn chosen_as_recorded() { replay_with::<Records>("chosen"); }
 #[test] fn office_as_recorded() { replay_with::<Records>("office"); }
 #[test] fn notebooks_as_recorded() { replay_with::<Records>("notebooks"); }
+#[test] fn preview_as_recorded() { replay_with::<Preview>("preview"); }
 #[test] fn shift_as_recorded() { replay_with::<Records>("shift"); }
 #[test] fn town_as_recorded() { replay_with::<Records>("town"); }
 #[test] fn outpost_as_recorded() { replay_with::<Records>("outpost"); }
@@ -462,5 +464,28 @@ impl Records {
             "lab.roll_back" => done(research::roll_back(p, s(0), s(1)))?,
             other => fail!("unknown step {other}"),
         })
+    }
+}
+
+/// The 3D edition keeps no profile. Only the ride goes on from one step to the next.
+struct Preview(Flight);
+impl Subject for Preview {
+    fn open(_: &Stage) -> Res<Self> { Ok(Self(Flight::new())) }
+    fn call(&mut self, op: &str, args: &[Value]) -> Res<Value> {
+        let s = |i: usize| args[i].as_str().unwrap_or_else(|| panic!("{op}: text argument {i}"));
+        let told = |f: &Flight| { let w = |n: f32| json!(f64::from(n)); json!([w(f.at[0]), w(f.at[1]), w(f.at[2]), w(f.velocity[0]), w(f.velocity[1]), w(f.velocity[2]), f.stop, f.elapsed, f.airborne, f.assisted, f.finished, f.readout(), f.guidance()]) };
+        Ok(sorted(match op {
+            "report" => { let r = core_snapshot::from_bytes(s(0).as_bytes())?; json!([core_snapshot::describe(&r, ""), core_snapshot::describe(&r, "10:20:30")]) }
+            "crew" => {
+                if s(0).len() > 8192 { fail!("This file is larger than the 8 KiB limit."); }
+                json!({"entries": traveler::read(s(0).as_bytes())?.iter().map(|e| json!({"id": e.id, "name": e.name, "profession": e.profession})).collect::<Vec<_>>()})
+            }
+            "kept" => match traveler::kept(args[0].as_str().map(str::as_bytes)) { Card::Nobody => json!({}), Card::Unreadable => json!("unreadable"), Card::Here { id, name } => json!({"id": id, "name": name}) },
+            "card" => json!(traveler::card(s(0), s(1))),
+            "ride" => { self.0 = Flight::new(); told(&self.0) }
+            "fly" => { let axis = std::array::from_fn(|i| args[0][i].as_f64().unwrap() as f32); for _ in 0..args[2].as_f64().unwrap() as usize { self.0.fly(axis, args[1].as_f64().unwrap()); } told(&self.0) }
+            "assist" => { self.0.assist(); Value::Null }
+            other => fail!("unknown step {other}"),
+        }))
     }
 }

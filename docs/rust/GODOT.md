@@ -122,26 +122,29 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `world_window.gd` | c | The picture of the world somebody is in | |
 | `../addons/sealed_export/plugin.gd`, `seal.gd` | d | Seals what an export of the app contains | |
 
-The files under `editions/godot/tests` are all **d**. What they assert is in `crates/worlds/tests/by_hand.rs` for the ported files, each with its source.
+The files under `editions/godot/tests` are all **d**. What they assert of the ported files is in `crates/worlds/tests/*_by_hand.rs` and `by_hand.rs`, each with its source; where the desktop and that edition share recorded answers (`tests/fixtures/*-parity.json`), the port is held to the same file.
 
 ## 3D: `editions/godot-3d`
 
 | File | Kind | What it is | In Rust |
 |---|---|---|---|
-| `archive.gd` | c | The first room, its panels and the notebook; the rules of the note (8 KiB, an explicit save) are **b** | not yet |
+| `archive.gd` | c | The first room, its panels and the notebook; the rules of the note (8 KiB, an explicit save) are **b** | the note: **ported** `preview_note.rs`, which returns the text it would save; the words of the traveler card are in `traveler.rs`; the room, and asking a running desktop for its counts, are left out |
 | `atrium.gd` | c | The mall concourse | |
 | `city.gd` | c | The Infinite City as it is walked | |
-| `city_furniture.gd` | a | `city/furnish.rs`; checks one room when it is entered | |
-| `city_gen.gd` | a | `city/generate.rs`; reads a `liminal-city/1` layout and never writes one | |
-| `core_snapshot.gd` | b | Reads a task summary or trace that a runtime wrote, version 1, and refuses anything else | not yet |
-| `freight.gd` | b | Roofline Express: a cargo ride over the roofs; cargo and time last for the visit | not yet |
+| `city_furniture.gd` | a | `city/furnish.rs`; checks one room when it is entered | **ported** in `city_gen.rs`: `crates/city` does it; an arrangement that does not work leaves the whole room as it was |
+| `city_gen.gd` | a | `city/generate.rs`; reads a `liminal-city/1` layout and never writes one | **ported** `city_gen.rs`: which layouts it takes and why not, and a room that stays as it was; blocks, rooms, stations and skies are `crates/city`'s |
+| `core_snapshot.gd` | b | Reads a task summary or trace that a runtime wrote, version 1, and refuses anything else | **ported** `core_snapshot.rs` |
+| `freight.gd` | b | Roofline Express: a cargo ride over the roofs; cargo and time last for the visit | **ported** `freight.rs`: how the shuttle moves and lands, and what is told; the drawing and the keys are left out |
 | `motor_court.gd` | c | A courtyard with its own camera | |
 | `road_weather.gd` | b | One weather request at a time, only when turned on for this visit | not yet; nearest is `core/weather.rs` |
-| `traveler.gd` | b | Signs in one traveler from a crew file: the ID and the name | not yet |
+| `traveler.gd` | b | Signs in one traveler from a crew file: the ID and the name | **ported** `traveler.rs`; the kept card is read, and its text is made and not written |
 | `smoke.gd`, `smoke_atrium.gd`, `smoke_city.gd`, `smoke_core_live.gd`, `smoke_core_snapshot.gd`, `smoke_traveler.gd` | d | Checks | |
+
+What the checks assert of the ported rules is in `crates/worlds/tests/preview_by_hand.rs`. `record_preview.gd` loads three of these files from beside the 2D project, since they need nothing else of theirs.
 
 ## What the port changed
 
 - `profile.gd`: nothing is written. `Profile::saved` is the exact text that edition would have saved.
+- A report, a copy, a patch, a draft or an export is a text that is returned, or a check named `may_save…`; saving it as a file is left out, and so is everything that would send, run or start something.
 - A number too large for a decimal is refused; the engine reads it as infinite.
 - `gd.rs` holds what the engine does with numbers, JSON, sorting and texts, and `classes.rs` its Unicode classes. Both are written from knowledge of the engine, not from its source in this repository, until `cases/godot-engine.json` is recorded.
