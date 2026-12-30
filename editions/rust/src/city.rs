@@ -132,7 +132,7 @@ impl Indoors { pub fn room(&self) -> Option<&Room> { if let Space::Inside(r) = &
 pub struct City {
     pub world: World, pub mode: Mode, pub flat: bool, pub me: Walker, pub pitch: f64, pub free: Flyer, pub free_pitch: f64, pub zoom: f32, pub back: f32, pub pan: (f64, f64), stride: f64,
     pub inside: Option<Indoors>, pub near: Option<(Near, String, bool)>, pub rides: Option<(String, Vec<(String, Goal)>)>, pub card: Option<Building>, pub travel: Option<String>,
-    pub preset: &'static Preset, pub clock: &'static str, pub weather: &'static str, pub still: bool, pub traffic: bool, pub passers: bool, pub labels: bool,
+    pub preset: &'static Preset, pub clock: &'static str, pub weather: &'static str, pub still: bool, /** Held still by the comfort choice, not by a press here. */ pub held: bool, pub traffic: bool, pub passers: bool, pub labels: bool,
     pub people: Vec<Person>, pub say: Option<String>, /** A tool a building opened, for the app. */ pub tool: Option<String>, /** A room of the station a building leads to. */ pub floor: Option<String>,
     pub sky: Sky, pub hours: f64, pub season: &'static str, pub env: liminal_city::atmosphere::Env, sky_due: f64, places: Vec<(String, Goal)>,
 }
@@ -142,7 +142,7 @@ impl City {
         let season = season_of("auto", when);
         let mut c = Self {
             world: World::new(seed), mode: Mode::First, flat: false, me: Walker { x: SPAWN.0, z: SPAWN.1, yaw: SPAWN.2 }, pitch: 0.0, free: Flyer { x: SPAWN.0, y: 70.0, z: SPAWN.1 + 90.0, yaw: 0.0 }, free_pitch: -0.55, zoom: 70.0, back: 6.0, pan: (0.0, 0.0), stride: 0.0,
-            inside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), clock: "local", weather: "auto", still: false, traffic: true, passers: true, labels: true,
+            inside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true,
             people: vec![], say: None, tool: None, floor: None, sky: sky_of(seed, when, "auto", season, None), hours: 12.0, season, env: env_at(12.0), sky_due: 0.0, places: vec![],
         };
         c.air(when);

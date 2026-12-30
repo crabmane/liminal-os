@@ -4,6 +4,7 @@ mod app;
 mod city;
 mod city_view;
 mod cli;
+mod finder;
 mod gpu;
 mod home;
 mod health;

@@ -1,7 +1,9 @@
 //! What several offices say and do alike: files at a path the owner types, characters that cannot be
 //! seen in a text, and which agents have a model off this computer.
 use super::parts::*;
+use crate::session::Desk;
 use liminal_base::{fail, files, Res, Value};
+use liminal_harness::{Harness, How};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -31,6 +33,15 @@ pub fn save(path: &str, text: impl AsRef<[u8]>, what: &str) -> Res<()> {
     if made.is_err() { fail!("Could not {what}."); }
     Ok(())
 }
+
+/// Does something that may read or copy a large file on a thread of its own, with its own hold of the
+/// harness, so the window stays free. What it did comes back under `key`, as the sentence to show.
+pub fn away(d: &mut Desk, key: &str, work: impl FnOnce(&Harness) -> Res<String> + Send + 'static) -> Res<()> {
+    let (folder, clock) = (d.stores().folder.join("harness"), d.clock.clone());
+    d.errand(key, move || Ok(work(&Harness::open(&folder, clock, How { expire: false, attach: true })?)?.into()))
+}
+/// That sentence, once.
+pub fn done(d: &mut Desk, key: &str) -> Option<Res<String>> { Some(d.back(key)?.map(|x| word(&x))) }
 
 // Text as it is read
 

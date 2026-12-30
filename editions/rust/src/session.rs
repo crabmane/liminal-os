@@ -89,6 +89,27 @@ pub fn outside(root: &Path, path: &str) -> Res<PathBuf> {
     Ok(real)
 }
 
+/// A new folder the owner names, or an empty one, under the same rules. It may lie beside this profile.
+pub fn new_outside(root: &Path, path: &str) -> Res<PathBuf> {
+    let p = Path::new(path.trim());
+    if !p.is_absolute() || p.file_name().is_none() { fail!("Type the whole path of the new folder, from the top folder down to its name."); }
+    let (at, own) = (resolve(p)?, files::real(root)?);
+    if at.starts_with(&own) || own.starts_with(&at) { fail!("Choose a folder outside this app’s own folder."); }
+    Place::at(at.clone()).checked().map_err(|e| if e.0 == NOT_OURS { Fail::new("That folder belongs to the desktop edition, which keeps its own profile. The native edition never writes there. Choose another folder.") } else { e })?;
+    Ok(at)
+}
+
+/// The records of a world that another program was given access to: a world of a profile this edition made,
+/// and never the desktop edition's, for opening one brings its records up to date.
+pub fn served(dir: &Path) -> Res<PathBuf> {
+    let at = Place::at(dir.to_owned()).checked()?;
+    let world = at.parent().filter(|_| at.file_name().is_some_and(|n| n == "harness") && at.join("harness.db").is_file());
+    let Some(world) = world else { fail!("There is no world in that folder.") };
+    if ![Some(world), world.ancestors().nth(2)].into_iter().flatten().any(|r| r.join(MARK).is_file()) { fail!("That world is not in a profile of the native edition, so it was not opened."); }
+    own_files(world)?;
+    Ok(at)
+}
+
 /// Held while a window owns the profile. The operating system drops it when its owner ends, however
 /// it ends, so a lock file left by a crash never keeps anyone out.
 struct Lock { file: fs::File }
@@ -190,7 +211,9 @@ impl Drop for Gone { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
 
 /// Something asked on a thread of its own, so the window never waits for the network. It holds the
 /// profile until it is answered, for it may still write what it learned.
-struct Errand { key: String, hear: mpsc::Receiver<Res<Value>> }
+struct Errand { key: String, hear: mpsc::Receiver<Res<Value>>, /** Set for one that Stop All ends. */ stop: Option<Stop> }
+/// Nobody waits for it any more, so what can be stopped is.
+impl Drop for Errand { fn drop(&mut self) { if let Some(s) = &self.stop { s.stop(); } } }
 
 /// The stores of the world that is open.
 pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: Rc<LayoutStore>, /** Your room, which is kept beside the housing. */ pub home: HomeStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub eco: Ecosystem, pub harness: Harness }
@@ -274,13 +297,19 @@ impl Desk {
     }
     /// Asks something that takes a while: `work` runs on a thread of its own and must open its own stores.
     /// Its answer comes back under `key`. One question of a kind is out at a time.
-    pub fn errand(&mut self, key: &str, work: impl FnOnce() -> Res<Value> + Send + 'static) -> Res<()> {
+    pub fn errand(&mut self, key: &str, work: impl FnOnce() -> Res<Value> + Send + 'static) -> Res<()> { self.sent(key, None, work) }
+    /// The same for a question to a model: Stop All ends it, and what it answers after that is not taken.
+    pub fn errand_until_stopped(&mut self, key: &str, work: impl FnOnce(&Stop) -> Res<Value> + Send + 'static) -> Res<()> {
+        let stop = Stop::default();
+        self.sent(key, Some(stop.clone()), move || work(&stop))
+    }
+    fn sent(&mut self, key: &str, stop: Option<Stop>, work: impl FnOnce() -> Res<Value> + Send + 'static) -> Res<()> {
         self.may()?;
         if self.out(key) { fail!("That is being asked already. Wait for its answer."); }
         let (say, hear) = mpsc::channel();
         let held = self.lock.clone();
         std::thread::Builder::new().name("errand".into()).spawn(move || { let _ = say.send(work()); drop(held); })?;
-        self.errands.push(Errand { key: key.into(), hear });
+        self.errands.push(Errand { key: key.into(), hear, stop });
         Ok(())
     }
     pub fn out(&self, key: &str) -> bool { self.errands.iter().any(|e| e.key == key) }
@@ -288,9 +317,9 @@ impl Desk {
     pub fn back(&mut self, key: &str) -> Option<Res<Value>> {
         let i = self.errands.iter().position(|e| e.key == key)?;
         let said = match self.errands[i].hear.try_recv() { Ok(x) => x, Err(mpsc::TryRecvError::Empty) => return None, Err(_) => Err(Fail::new("The answer was lost.")) };
-        self.errands.remove(i);
+        let e = self.errands.remove(i);
         self.touched();
-        Some(said)
+        Some(if e.stop.as_ref().is_some_and(Stop::stopped) { Err(Fail::new("Dispatch was stopped, so the reply was not kept.")) } else { said })
     }
     pub fn reading(&self) -> Res<Reading> { reading::read(&self.root, Some(&self.stores.id), self.project.as_deref()) }
 
@@ -307,6 +336,7 @@ impl Desk {
         self.may()?;
         if !paused && self.keep.writing { fail!("Files are being brought back from a backup. Wait for that to finish."); }
         if let (true, Some(e)) = (paused, &self.engine) { e.stop.stop(); }
+        if paused { for s in self.errands.iter().filter_map(|e| e.stop.as_ref()) { s.stop(); } }
         if paused { self.stores.harness.stop_checks(); } // the ones started from this window
         self.mall()?.pause(paused)?;
         if let Some(e) = &self.engine { let _ = e.tell.send(if paused { Word::Stop } else { Word::Resume }); }

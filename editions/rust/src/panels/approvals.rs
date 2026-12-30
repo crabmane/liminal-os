@@ -2,6 +2,7 @@
 //! the harness's own records and decides through the same function as Command Mode, bound to that one
 //! exact call. Counterpart of `src/ui/approvals-panel.mjs` and `src/harness/approval-office.js`.
 use super::command::{asked_for, decide};
+use super::comms;
 use super::parts::*;
 use super::shared::robot;
 use super::{Ctx, Tool};
@@ -16,14 +17,15 @@ fn ago(ms: i64) -> String { match ms { ..60_000 => "under a minute".into(), ..3_
 fn stamp(at: i64) -> String { format!("{} UTC", clock::iso(at).get(..16).unwrap_or("").replace('T', " ")) }
 
 /// Everything that waits, calls and workflow steps alike, the longest wait first, and what was decided.
-pub struct Office { pub items: Vec<Value>, pub history: Vec<Value>, elsewhere: String, names: HashMap<String, String> }
+pub struct Office { pub items: Vec<Value>, pub history: Vec<Value>, /** Proposals of outside clients that are over. */ pub proposals: Vec<Value>, clients: HashMap<String, String>, elsewhere: String, names: HashMap<String, String> }
 pub fn office(d: &Desk) -> Res<Office> {
-    let (q, history) = (d.harness().approval_queue()?, d.harness().approval_history(30)?);
+    let q = d.harness().approval_view()?;
+    let (history, clients) = (list(&q, "history").to_vec(), comms::client_names(list(&q, "clients")));
     let items = list(&q, "items").to_vec();
     // A request keeps its name when another is decided, so a name never passes from one to another.
-    let said: Vec<(String, String)> = items.iter().chain(&history).map(|x| (s(x, "id").to_owned(), label(x))).collect();
+    let said: Vec<(String, String)> = items.iter().chain(&history).map(|x| (s(x, "id").to_owned(), if x["kind"] == "mcp" { comms::title(&clients, x) } else { label(x) })).collect();
     let names = names(said.iter().map(|(a, b)| (a.as_str(), b.as_str())));
-    Ok(Office { items, history, elsewhere: s(&q, "elsewhere").into(), names })
+    Ok(Office { items, history, proposals: list(&q, "proposals").to_vec(), clients, elsewhere: s(&q, "elsewhere").into(), names })
 }
 fn label(x: &Value) -> String { if x["kind"] == "step" { format!("{} · {} (step {})", s(x, "workflow"), s(x, "title"), s(x, "stepId")) } else { format!("{}’s {} in “{}”", s(x, "agentName"), asked_for(s(x, "tool")), s(x, "taskTitle")) } }
 /// One decision for one step of one run, the same as in the Automation Plant.
@@ -34,7 +36,7 @@ pub struct Approvals { kept: Kept<Office>, whole: Option<Value> }
 impl Tool for Approvals {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
-        ui.label("Everything that waits for you, longest wait first. An approval is for one exact call or step: it cannot be reused, and it grants nothing beyond it.");
+        ui.label("Everything that waits for you, longest wait first. An approval is for one exact call, step or proposal: it cannot be reused, and it grants nothing beyond it.");
         quiet(ui, "An agent’s autonomy level decides what it may ask for at all; you set it in its personnel file. Nothing here is decided for you.");
         let o = match self.kept.get(c.desk.stamp, || office(c.desk)) { Ok(o) => o, Err(e) => { ui.label(format!("The queue could not be read. {e}")); return; } };
         if c.desk.paused().unwrap_or(false) { ui.label("Dispatch is stopped, so agents wait until you resume it. You can still decide."); }
@@ -45,6 +47,7 @@ impl Tool for Approvals {
         for x in &o.items {
             let (id, name) = (s(x, "id"), o.names.get(s(x, "id")).map_or("this call", String::as_str));
             let waits = format!("waiting {}", ago((now - n(x, "at")).max(0)));
+            if x["kind"] == "mcp" { comms::proposal(ui, c, x, &comms::who(&o.clients, x), name, &waits); continue; }
             if x["kind"] == "step" { card(ui, |ui| {
                 ui.strong(format!("Workflow “{}” waits at “{}”", s(x, "workflow"), s(x, "title")));
                 quiet(ui, format!("{}{}", if x["stepKind"] == "check" { "A check that runs as you, not in a sandbox" } else { "A step that asks for your go-ahead" }, if x["at"].is_null() { String::new() } else { format!(" · {waits}") }));
@@ -77,8 +80,12 @@ impl Tool for Approvals {
         }
         heading(ui, &format!("Decided ({})", o.history.len()));
         quiet(ui, "Tool calls you decided, newest first, and calls that ended before a decision. Workflow decisions are in each run’s own record.");
-        if o.history.is_empty() { quiet(ui, "Nothing has been decided yet."); }
+        if o.history.is_empty() { quiet(ui, if o.proposals.is_empty() { "Nothing has been decided yet." } else { "No tool call has been decided yet." }); }
         for p in &o.history { ui.label(format!("{} · {} · {}{} · {} · task “{}”", stamp(n(p, "at")), was(s(p, "status")), s(p, "agentName"), robot(p["scripted"] == true), asked_for(s(p, "tool")), s(p, "taskTitle"))); }
+        if !o.proposals.is_empty() {
+            heading(ui, &format!("Proposals of outside clients, decided ({})", o.proposals.len()));
+            for r in &o.proposals { ui.label(comms::ended(c.desk, &o.clients, r)); }
+        }
         ui.horizontal_wrapped(|ui| { c.door(ui, "Open Command Mode", "command"); c.door(ui, "Open the Automation Plant", "automation"); });
     }
 }

@@ -376,6 +376,8 @@ fn sweep(dir: &Path) {
 }
 /// For the moment the app quits: the copies stop, and their part files go at once.
 pub fn stop_bring_ins() { for (part, stop) in running().iter() { stop.store(true, Ordering::SeqCst); fs::remove_file(part).ok(); } }
+/// How many bytes the copies this process is writing hold so far.
+pub fn brought_so_far() -> u64 { running().keys().filter_map(|p| fs::metadata(p).ok()).map(|m| m.len()).sum() }
 
 /// What was brought in, where, and whether the workspace had it already.
 #[derive(Clone, Debug, PartialEq, Eq)]

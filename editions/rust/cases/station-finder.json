@@ -1,0 +1,6557 @@
+{
+ "source": "scripts/rust-cases/station-finder.mjs",
+ "cases": [
+  {
+   "name": "everything that can be found, and the way there",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "entries",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      }
+     ],
+     "want": [
+      {
+       "key": "App:command",
+       "code": "CMD",
+       "label": "Command Mode",
+       "detail": "Review agents, queue tasks and approve exact writes.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:office",
+       "code": "OFF",
+       "label": "Employee Office",
+       "detail": "An assigned employee’s recorded work, budget and reports.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:automation",
+       "code": "AUT",
+       "label": "Automation Plant",
+       "detail": "Manage real agent workflows and schedules.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 06 Industrial District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:workflows",
+       "code": "BOX",
+       "label": "Workflow Stockroom",
+       "detail": "Open the existing sample workflow stockroom.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 06 Industrial District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:graphs",
+       "code": "GPH",
+       "label": "Workflow Graph",
+       "detail": "Build and inspect the existing workflow graph.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 06 Industrial District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:lab",
+       "code": "LAB",
+       "label": "Engineering Lab",
+       "detail": "Repositories, check evidence and local development tools.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:approvals",
+       "code": "APR",
+       "label": "Approval Office",
+       "detail": "Approve or deny what waits for you, and see what was decided.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:hq",
+       "code": "HQ",
+       "label": "Executive Headquarters",
+       "detail": "Record your organization’s objectives, products and policies. Nothing here starts work.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:planning",
+       "code": "PLN",
+       "label": "Planning Room",
+       "detail": "Break objectives into steps that become real agent tasks when you start them.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:crm",
+       "code": "CRM",
+       "label": "Sales Floor",
+       "detail": "Your own record of contacts. Nothing here sends them anything.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:campaigns",
+       "code": "CMP",
+       "label": "Campaign Desk",
+       "detail": "Plan campaigns and approve wording. Nothing here publishes.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:web",
+       "code": "WEB",
+       "label": "Web Studio",
+       "detail": "Build a website from files, check it, and approve exactly what you looked at. Nothing here is put online.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:studio",
+       "code": "MED",
+       "label": "Media Studio",
+       "detail": "Write scripts, storyboards and subtitles, and keep image, video and audio files with their approvals. Nothing here is published.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 10 The Dreamscape (3 stops, passing 06 Industrial District, 03 Engineering District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:ledger",
+       "code": "LDG",
+       "label": "Ledger",
+       "detail": "Your own record of money in and out. Nothing here pays or charges.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:treasury",
+       "code": "TRS",
+       "label": "Treasury",
+       "detail": "Recorded model token use and your limits that pause work. No money amounts.",
+       "pinned": true,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:memory",
+       "code": "MEM",
+       "label": "Memory Archive",
+       "detail": "Search saved memory and inspect its source and versions.",
+       "pinned": true,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "3 stops, 2 changes."
+       }
+      },
+      {
+       "key": "App:library",
+       "code": "LIB",
+       "label": "Knowledge Library",
+       "detail": "Keep the documents your agents may read, shelf by shelf.",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "3 stops, 2 changes."
+       }
+      },
+      {
+       "key": "App:academy",
+       "code": "ACA",
+       "label": "Training Academy",
+       "detail": "Write standing instructions later tasks are given to read. No model is trained.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:research",
+       "code": "RES",
+       "label": "Research Lab",
+       "detail": "Run the existing synthetic colony experiments (simulation).",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:models",
+       "code": "MDL",
+       "label": "Model Lab",
+       "detail": "Choose each agent’s model and fallbacks, and check they can be reached.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:hr",
+       "code": "HR",
+       "label": "HR Department",
+       "detail": "Recruit and manage employee records.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:staff",
+       "code": "STF",
+       "label": "Staff Tower",
+       "detail": "Manage the station’s staff and recorded sessions.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:crew",
+       "code": "CREW",
+       "label": "Crew Quarters",
+       "detail": "Manage pairings and view fictional off-duty life.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:chat",
+       "code": "CHAT",
+       "label": "Crew chat",
+       "detail": "Talk with a crew member through a model you approve for each message.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:station",
+       "code": "STN",
+       "label": "Station Board",
+       "detail": "Quests, focus, commands, activity, hours and notices from recorded events.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:server",
+       "code": "SRV",
+       "label": "Server Room",
+       "detail": "Inspect this device’s real resource readings.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:comms",
+       "code": "COM",
+       "label": "Communications Center",
+       "detail": "Let an outside AI program read what you choose, and see what it suggests. Nothing it suggests happens until you approve it.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:market",
+       "code": "PKG",
+       "label": "Plugin Store",
+       "detail": "Review and manage the existing plugin catalog.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:relay",
+       "code": "RLY",
+       "label": "Relay Tower",
+       "detail": "Review worker machines and their connection scope.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:scout",
+       "code": "SCT",
+       "label": "Scout tools",
+       "detail": "Inspect context, budgets, skills and monitors. Nothing here is saved.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:settings",
+       "code": "CFG",
+       "label": "Comfort and display",
+       "detail": "Dream Radio, display, accessibility and presence settings.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:maintenance",
+       "code": "MNT",
+       "label": "Maintenance",
+       "detail": "See how this world and this computer are doing, and repair.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 09 Midnight District (4 stops, passing 12 Hypernet Transit Hub, 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "4 stops, no changes."
+       }
+      },
+      {
+       "key": "App:timemachine",
+       "code": "BKP",
+       "label": "Time Machine",
+       "detail": "Make, check and bring back this app’s own copies of this world.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 09 Midnight District (4 stops, passing 12 Hypernet Transit Hub, 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "4 stops, no changes."
+       }
+      },
+      {
+       "key": "App:security",
+       "code": "SEC",
+       "label": "Security Center",
+       "detail": "See who may do what, what was connected to, and look for secrets in a project.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 09 Midnight District (4 stops, passing 12 Hypernet Transit Hub, 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "4 stops, no changes."
+       }
+      },
+      {
+       "key": "App:home",
+       "code": "HOME",
+       "label": "Your room",
+       "detail": "Your own private room, in 2D or 3D, with a PC to reach your agents.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:city",
+       "code": "CITY",
+       "label": "City Hall",
+       "detail": "Walk or manage the city view of this app. Scenery is labelled.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:worlds",
+       "code": "WLD",
+       "label": "World Directory",
+       "detail": "Manage and switch local worlds.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:layout",
+       "code": "FIT",
+       "label": "Layout Studio",
+       "detail": "Fit out rooms within the current local floor.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 10 The Dreamscape (3 stops, passing 06 Industrial District, 03 Engineering District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:ecosystem",
+       "code": "ECO",
+       "label": "Ecosystem Wing",
+       "detail": "Open the existing ecosystem and integration tools.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:colony",
+       "code": "SIM",
+       "label": "Colony",
+       "detail": "Inspect colony resources and routines (simulation).",
+       "pinned": false,
+       "stop": "botanical",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 08 Botanical District (2 stops, passing 12 Hypernet Transit Hub)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:case",
+       "code": "CASE",
+       "label": "Casebook",
+       "detail": "Read and investigate the optional fictional mystery.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:expansion",
+       "code": "EXP",
+       "label": "Expansion wing",
+       "detail": "Survey and fit out wings entered from a station gate (colony simulation).",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 06 Industrial District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:desktop",
+       "code": "DSK",
+       "label": "Station desktop",
+       "detail": "Open and pin the station’s applications.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:nexus",
+       "code": "01",
+       "label": "The Nexus",
+       "detail": "Central glass rotunda with the floating cube",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:mall",
+       "code": "02",
+       "label": "Infinite Mall",
+       "detail": "Southeast fountain and dolphin billboard",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "District:engineering",
+       "code": "03",
+       "label": "Engineering District",
+       "detail": "Blue lab above the east bridge",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "District:archive",
+       "code": "04",
+       "label": "The Archive",
+       "detail": "Northwest stacks behind the luminous book",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "3 stops, 2 changes."
+       }
+      },
+      {
+       "key": "District:observatory",
+       "code": "05",
+       "label": "The Observatory",
+       "detail": "Northeast telescope and midnight sky",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)",
+         "Glass Shuttle from 03 Engineering District to 05 The Observatory (1 stop)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:industrial",
+       "code": "06",
+       "label": "Industrial District",
+       "detail": "East loading docks under copper pipes",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 06 Industrial District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "District:residential",
+       "code": "07",
+       "label": "Residential District",
+       "detail": "Western pool courtyard and apartments",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "District:botanical",
+       "code": "08",
+       "label": "Botanical District",
+       "detail": "Southwest glasshouses and indoor rain",
+       "pinned": false,
+       "stop": "botanical",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 08 Botanical District (2 stops, passing 12 Hypernet Transit Hub)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "District:midnight",
+       "code": "09",
+       "label": "Midnight District",
+       "detail": "West neon cinema and rain-dark arcade",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 09 Midnight District (4 stops, passing 12 Hypernet Transit Hub, 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "4 stops, no changes."
+       }
+      },
+      {
+       "key": "District:dreamscape",
+       "code": "10",
+       "label": "The Dreamscape",
+       "detail": "North stairway above the pink clouds",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 10 The Dreamscape (3 stops, passing 06 Industrial District, 03 Engineering District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "District:backrooms",
+       "code": "11",
+       "label": "Backrooms Sandbox",
+       "detail": "Northwest yellow service maze",
+       "pinned": false,
+       "stop": "backrooms",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)",
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 11 Backrooms Sandbox (2 stops, passing 04 The Archive)"
+        ],
+        "total": "4 stops, 2 changes."
+       }
+      },
+      {
+       "key": "District:hypernet",
+       "code": "12",
+       "label": "Hypernet Transit Hub",
+       "detail": "Southern station and violet train hall",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "Crew:a1",
+       "code": "STF",
+       "label": "Ada",
+       "detail": "Builder · active",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "Crew:b2",
+       "code": "STF",
+       "label": "Kit Åström",
+       "detail": "Reviewer · idle · off duty (simulation)",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "Crew:h:1",
+       "code": "AGT",
+       "label": "June",
+       "detail": "Archivist · waiting · scripted (not AI)",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 07 Residential District (3 stops, passing 12 Hypernet Transit Hub, 08 Botanical District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "Crew:h:2",
+       "code": "AGT",
+       "label": "Memory",
+       "detail": "Engineer · thinking",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Violet Loop from 02 Infinite Mall to 03 Engineering District (2 stops, passing 06 Industrial District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      }
+     ]
+    },
+    {
+     "op": "entries",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [],
+       "from": "nexus"
+      }
+     ],
+     "want": [
+      {
+       "key": "App:command",
+       "code": "CMD",
+       "label": "Command Mode",
+       "detail": "Review agents, queue tasks and approve exact writes.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:office",
+       "code": "OFF",
+       "label": "Employee Office",
+       "detail": "An assigned employee’s recorded work, budget and reports.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:automation",
+       "code": "AUT",
+       "label": "Automation Plant",
+       "detail": "Manage real agent workflows and schedules.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 06 Industrial District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:workflows",
+       "code": "BOX",
+       "label": "Workflow Stockroom",
+       "detail": "Open the existing sample workflow stockroom.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 06 Industrial District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:graphs",
+       "code": "GPH",
+       "label": "Workflow Graph",
+       "detail": "Build and inspect the existing workflow graph.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 06 Industrial District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:lab",
+       "code": "LAB",
+       "label": "Engineering Lab",
+       "detail": "Repositories, check evidence and local development tools.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:approvals",
+       "code": "APR",
+       "label": "Approval Office",
+       "detail": "Approve or deny what waits for you, and see what was decided.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:hq",
+       "code": "HQ",
+       "label": "Executive Headquarters",
+       "detail": "Record your organization’s objectives, products and policies. Nothing here starts work.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:planning",
+       "code": "PLN",
+       "label": "Planning Room",
+       "detail": "Break objectives into steps that become real agent tasks when you start them.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:crm",
+       "code": "CRM",
+       "label": "Sales Floor",
+       "detail": "Your own record of contacts. Nothing here sends them anything.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:campaigns",
+       "code": "CMP",
+       "label": "Campaign Desk",
+       "detail": "Plan campaigns and approve wording. Nothing here publishes.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:web",
+       "code": "WEB",
+       "label": "Web Studio",
+       "detail": "Build a website from files, check it, and approve exactly what you looked at. Nothing here is put online.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:studio",
+       "code": "MED",
+       "label": "Media Studio",
+       "detail": "Write scripts, storyboards and subtitles, and keep image, video and audio files with their approvals. Nothing here is published.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 10 The Dreamscape (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:ledger",
+       "code": "LDG",
+       "label": "Ledger",
+       "detail": "Your own record of money in and out. Nothing here pays or charges.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:treasury",
+       "code": "TRS",
+       "label": "Treasury",
+       "detail": "Recorded model token use and your limits that pause work. No money amounts.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:memory",
+       "code": "MEM",
+       "label": "Memory Archive",
+       "detail": "Search saved memory and inspect its source and versions.",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:library",
+       "code": "LIB",
+       "label": "Knowledge Library",
+       "detail": "Keep the documents your agents may read, shelf by shelf.",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:academy",
+       "code": "ACA",
+       "label": "Training Academy",
+       "detail": "Write standing instructions later tasks are given to read. No model is trained.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:research",
+       "code": "RES",
+       "label": "Research Lab",
+       "detail": "Run the existing synthetic colony experiments (simulation).",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:models",
+       "code": "MDL",
+       "label": "Model Lab",
+       "detail": "Choose each agent’s model and fallbacks, and check they can be reached.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:hr",
+       "code": "HR",
+       "label": "HR Department",
+       "detail": "Recruit and manage employee records.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:staff",
+       "code": "STF",
+       "label": "Staff Tower",
+       "detail": "Manage the station’s staff and recorded sessions.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:crew",
+       "code": "CREW",
+       "label": "Crew Quarters",
+       "detail": "Manage pairings and view fictional off-duty life.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:chat",
+       "code": "CHAT",
+       "label": "Crew chat",
+       "detail": "Talk with a crew member through a model you approve for each message.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:station",
+       "code": "STN",
+       "label": "Station Board",
+       "detail": "Quests, focus, commands, activity, hours and notices from recorded events.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:server",
+       "code": "SRV",
+       "label": "Server Room",
+       "detail": "Inspect this device’s real resource readings.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:comms",
+       "code": "COM",
+       "label": "Communications Center",
+       "detail": "Let an outside AI program read what you choose, and see what it suggests. Nothing it suggests happens until you approve it.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:market",
+       "code": "PKG",
+       "label": "Plugin Store",
+       "detail": "Review and manage the existing plugin catalog.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:relay",
+       "code": "RLY",
+       "label": "Relay Tower",
+       "detail": "Review worker machines and their connection scope.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:scout",
+       "code": "SCT",
+       "label": "Scout tools",
+       "detail": "Inspect context, budgets, skills and monitors. Nothing here is saved.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:settings",
+       "code": "CFG",
+       "label": "Comfort and display",
+       "detail": "Dream Radio, display, accessibility and presence settings.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:maintenance",
+       "code": "MNT",
+       "label": "Maintenance",
+       "detail": "See how this world and this computer are doing, and repair.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 09 Midnight District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:timemachine",
+       "code": "BKP",
+       "label": "Time Machine",
+       "detail": "Make, check and bring back this app’s own copies of this world.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 09 Midnight District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:security",
+       "code": "SEC",
+       "label": "Security Center",
+       "detail": "See who may do what, what was connected to, and look for secrets in a project.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 09 Midnight District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:home",
+       "code": "HOME",
+       "label": "Your room",
+       "detail": "Your own private room, in 2D or 3D, with a PC to reach your agents.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:city",
+       "code": "CITY",
+       "label": "City Hall",
+       "detail": "Walk or manage the city view of this app. Scenery is labelled.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:worlds",
+       "code": "WLD",
+       "label": "World Directory",
+       "detail": "Manage and switch local worlds.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:layout",
+       "code": "FIT",
+       "label": "Layout Studio",
+       "detail": "Fit out rooms within the current local floor.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 10 The Dreamscape (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:ecosystem",
+       "code": "ECO",
+       "label": "Ecosystem Wing",
+       "detail": "Open the existing ecosystem and integration tools.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:colony",
+       "code": "SIM",
+       "label": "Colony",
+       "detail": "Inspect colony resources and routines (simulation).",
+       "pinned": false,
+       "stop": "botanical",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 08 Botanical District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:case",
+       "code": "CASE",
+       "label": "Casebook",
+       "detail": "Read and investigate the optional fictional mystery.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:expansion",
+       "code": "EXP",
+       "label": "Expansion wing",
+       "detail": "Survey and fit out wings entered from a station gate (colony simulation).",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:desktop",
+       "code": "DSK",
+       "label": "Station desktop",
+       "detail": "Open and pin the station’s applications.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "District:nexus",
+       "code": "01",
+       "label": "The Nexus",
+       "detail": "Central glass rotunda with the floating cube",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "District:mall",
+       "code": "02",
+       "label": "Infinite Mall",
+       "detail": "Southeast fountain and dolphin billboard",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:engineering",
+       "code": "03",
+       "label": "Engineering District",
+       "detail": "Blue lab above the east bridge",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "District:archive",
+       "code": "04",
+       "label": "The Archive",
+       "detail": "Northwest stacks behind the luminous book",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "District:observatory",
+       "code": "05",
+       "label": "The Observatory",
+       "detail": "Northeast telescope and midnight sky",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "District:industrial",
+       "code": "06",
+       "label": "Industrial District",
+       "detail": "East loading docks under copper pipes",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 06 Industrial District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:residential",
+       "code": "07",
+       "label": "Residential District",
+       "detail": "Western pool courtyard and apartments",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:botanical",
+       "code": "08",
+       "label": "Botanical District",
+       "detail": "Southwest glasshouses and indoor rain",
+       "pinned": false,
+       "stop": "botanical",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 08 Botanical District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:midnight",
+       "code": "09",
+       "label": "Midnight District",
+       "detail": "West neon cinema and rain-dark arcade",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 09 Midnight District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:dreamscape",
+       "code": "10",
+       "label": "The Dreamscape",
+       "detail": "North stairway above the pink clouds",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 10 The Dreamscape (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:backrooms",
+       "code": "11",
+       "label": "Backrooms Sandbox",
+       "detail": "Northwest yellow service maze",
+       "pinned": false,
+       "stop": "backrooms",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 11 Backrooms Sandbox (2 stops, passing 04 The Archive)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "District:hypernet",
+       "code": "12",
+       "label": "Hypernet Transit Hub",
+       "detail": "Southern station and violet train hall",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "Crew:a1",
+       "code": "STF",
+       "label": "Ada",
+       "detail": "Builder · active",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "Crew:b2",
+       "code": "STF",
+       "label": "Kit Åström",
+       "detail": "Reviewer · idle · off duty (simulation)",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "South lift from 01 The Nexus to 12 Hypernet Transit Hub (1 stop)",
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "Crew:h:1",
+       "code": "AGT",
+       "label": "June",
+       "detail": "Archivist · waiting · scripted (not AI)",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)",
+         "Violet Loop from 04 The Archive to 07 Residential District (2 stops, passing 09 Midnight District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "Crew:h:2",
+       "code": "AGT",
+       "label": "Memory",
+       "detail": "Engineer · thinking",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      }
+     ]
+    },
+    {
+     "op": "entries",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall",
+       "riding": true
+      }
+     ],
+     "want": [
+      {
+       "key": "App:command",
+       "code": "CMD",
+       "label": "Command Mode",
+       "detail": "Review agents, queue tasks and approve exact writes.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:office",
+       "code": "OFF",
+       "label": "Employee Office",
+       "detail": "An assigned employee’s recorded work, budget and reports.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": null
+      },
+      {
+       "key": "App:automation",
+       "code": "AUT",
+       "label": "Automation Plant",
+       "detail": "Manage real agent workflows and schedules.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": null
+      },
+      {
+       "key": "App:workflows",
+       "code": "BOX",
+       "label": "Workflow Stockroom",
+       "detail": "Open the existing sample workflow stockroom.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": null
+      },
+      {
+       "key": "App:graphs",
+       "code": "GPH",
+       "label": "Workflow Graph",
+       "detail": "Build and inspect the existing workflow graph.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": null
+      },
+      {
+       "key": "App:lab",
+       "code": "LAB",
+       "label": "Engineering Lab",
+       "detail": "Repositories, check evidence and local development tools.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": null
+      },
+      {
+       "key": "App:approvals",
+       "code": "APR",
+       "label": "Approval Office",
+       "detail": "Approve or deny what waits for you, and see what was decided.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:hq",
+       "code": "HQ",
+       "label": "Executive Headquarters",
+       "detail": "Record your organization’s objectives, products and policies. Nothing here starts work.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:planning",
+       "code": "PLN",
+       "label": "Planning Room",
+       "detail": "Break objectives into steps that become real agent tasks when you start them.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:crm",
+       "code": "CRM",
+       "label": "Sales Floor",
+       "detail": "Your own record of contacts. Nothing here sends them anything.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:campaigns",
+       "code": "CMP",
+       "label": "Campaign Desk",
+       "detail": "Plan campaigns and approve wording. Nothing here publishes.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:web",
+       "code": "WEB",
+       "label": "Web Studio",
+       "detail": "Build a website from files, check it, and approve exactly what you looked at. Nothing here is put online.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": null
+      },
+      {
+       "key": "App:studio",
+       "code": "MED",
+       "label": "Media Studio",
+       "detail": "Write scripts, storyboards and subtitles, and keep image, video and audio files with their approvals. Nothing here is published.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": null
+      },
+      {
+       "key": "App:ledger",
+       "code": "LDG",
+       "label": "Ledger",
+       "detail": "Your own record of money in and out. Nothing here pays or charges.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "App:treasury",
+       "code": "TRS",
+       "label": "Treasury",
+       "detail": "Recorded model token use and your limits that pause work. No money amounts.",
+       "pinned": true,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "App:memory",
+       "code": "MEM",
+       "label": "Memory Archive",
+       "detail": "Search saved memory and inspect its source and versions.",
+       "pinned": true,
+       "stop": "archive",
+       "card": null
+      },
+      {
+       "key": "App:library",
+       "code": "LIB",
+       "label": "Knowledge Library",
+       "detail": "Keep the documents your agents may read, shelf by shelf.",
+       "pinned": false,
+       "stop": "archive",
+       "card": null
+      },
+      {
+       "key": "App:academy",
+       "code": "ACA",
+       "label": "Training Academy",
+       "detail": "Write standing instructions later tasks are given to read. No model is trained.",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "App:research",
+       "code": "RES",
+       "label": "Research Lab",
+       "detail": "Run the existing synthetic colony experiments (simulation).",
+       "pinned": false,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "App:models",
+       "code": "MDL",
+       "label": "Model Lab",
+       "detail": "Choose each agent’s model and fallbacks, and check they can be reached.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "App:hr",
+       "code": "HR",
+       "label": "HR Department",
+       "detail": "Recruit and manage employee records.",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "App:staff",
+       "code": "STF",
+       "label": "Staff Tower",
+       "detail": "Manage the station’s staff and recorded sessions.",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "App:crew",
+       "code": "CREW",
+       "label": "Crew Quarters",
+       "detail": "Manage pairings and view fictional off-duty life.",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "App:chat",
+       "code": "CHAT",
+       "label": "Crew chat",
+       "detail": "Talk with a crew member through a model you approve for each message.",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "App:station",
+       "code": "STN",
+       "label": "Station Board",
+       "detail": "Quests, focus, commands, activity, hours and notices from recorded events.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "App:server",
+       "code": "SRV",
+       "label": "Server Room",
+       "detail": "Inspect this device’s real resource readings.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "App:comms",
+       "code": "COM",
+       "label": "Communications Center",
+       "detail": "Let an outside AI program read what you choose, and see what it suggests. Nothing it suggests happens until you approve it.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:market",
+       "code": "PKG",
+       "label": "Plugin Store",
+       "detail": "Review and manage the existing plugin catalog.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:relay",
+       "code": "RLY",
+       "label": "Relay Tower",
+       "detail": "Review worker machines and their connection scope.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:scout",
+       "code": "SCT",
+       "label": "Scout tools",
+       "detail": "Inspect context, budgets, skills and monitors. Nothing here is saved.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "App:settings",
+       "code": "CFG",
+       "label": "Comfort and display",
+       "detail": "Dream Radio, display, accessibility and presence settings.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:maintenance",
+       "code": "MNT",
+       "label": "Maintenance",
+       "detail": "See how this world and this computer are doing, and repair.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": null
+      },
+      {
+       "key": "App:timemachine",
+       "code": "BKP",
+       "label": "Time Machine",
+       "detail": "Make, check and bring back this app’s own copies of this world.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": null
+      },
+      {
+       "key": "App:security",
+       "code": "SEC",
+       "label": "Security Center",
+       "detail": "See who may do what, what was connected to, and look for secrets in a project.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": null
+      },
+      {
+       "key": "App:home",
+       "code": "HOME",
+       "label": "Your room",
+       "detail": "Your own private room, in 2D or 3D, with a PC to reach your agents.",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "App:city",
+       "code": "CITY",
+       "label": "City Hall",
+       "detail": "Walk or manage the city view of this app. Scenery is labelled.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "App:worlds",
+       "code": "WLD",
+       "label": "World Directory",
+       "detail": "Manage and switch local worlds.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:layout",
+       "code": "FIT",
+       "label": "Layout Studio",
+       "detail": "Fit out rooms within the current local floor.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": null
+      },
+      {
+       "key": "App:ecosystem",
+       "code": "ECO",
+       "label": "Ecosystem Wing",
+       "detail": "Open the existing ecosystem and integration tools.",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "App:colony",
+       "code": "SIM",
+       "label": "Colony",
+       "detail": "Inspect colony resources and routines (simulation).",
+       "pinned": false,
+       "stop": "botanical",
+       "card": null
+      },
+      {
+       "key": "App:case",
+       "code": "CASE",
+       "label": "Casebook",
+       "detail": "Read and investigate the optional fictional mystery.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": null
+      },
+      {
+       "key": "App:expansion",
+       "code": "EXP",
+       "label": "Expansion wing",
+       "detail": "Survey and fit out wings entered from a station gate (colony simulation).",
+       "pinned": false,
+       "stop": "industrial",
+       "card": null
+      },
+      {
+       "key": "App:desktop",
+       "code": "DSK",
+       "label": "Station desktop",
+       "detail": "Open and pin the station’s applications.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "District:nexus",
+       "code": "01",
+       "label": "The Nexus",
+       "detail": "Central glass rotunda with the floating cube",
+       "pinned": false,
+       "stop": "nexus",
+       "card": null
+      },
+      {
+       "key": "District:mall",
+       "code": "02",
+       "label": "Infinite Mall",
+       "detail": "Southeast fountain and dolphin billboard",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "District:engineering",
+       "code": "03",
+       "label": "Engineering District",
+       "detail": "Blue lab above the east bridge",
+       "pinned": false,
+       "stop": "engineering",
+       "card": null
+      },
+      {
+       "key": "District:archive",
+       "code": "04",
+       "label": "The Archive",
+       "detail": "Northwest stacks behind the luminous book",
+       "pinned": false,
+       "stop": "archive",
+       "card": null
+      },
+      {
+       "key": "District:observatory",
+       "code": "05",
+       "label": "The Observatory",
+       "detail": "Northeast telescope and midnight sky",
+       "pinned": false,
+       "stop": "observatory",
+       "card": null
+      },
+      {
+       "key": "District:industrial",
+       "code": "06",
+       "label": "Industrial District",
+       "detail": "East loading docks under copper pipes",
+       "pinned": false,
+       "stop": "industrial",
+       "card": null
+      },
+      {
+       "key": "District:residential",
+       "code": "07",
+       "label": "Residential District",
+       "detail": "Western pool courtyard and apartments",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "District:botanical",
+       "code": "08",
+       "label": "Botanical District",
+       "detail": "Southwest glasshouses and indoor rain",
+       "pinned": false,
+       "stop": "botanical",
+       "card": null
+      },
+      {
+       "key": "District:midnight",
+       "code": "09",
+       "label": "Midnight District",
+       "detail": "West neon cinema and rain-dark arcade",
+       "pinned": false,
+       "stop": "midnight",
+       "card": null
+      },
+      {
+       "key": "District:dreamscape",
+       "code": "10",
+       "label": "The Dreamscape",
+       "detail": "North stairway above the pink clouds",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": null
+      },
+      {
+       "key": "District:backrooms",
+       "code": "11",
+       "label": "Backrooms Sandbox",
+       "detail": "Northwest yellow service maze",
+       "pinned": false,
+       "stop": "backrooms",
+       "card": null
+      },
+      {
+       "key": "District:hypernet",
+       "code": "12",
+       "label": "Hypernet Transit Hub",
+       "detail": "Southern station and violet train hall",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "Crew:a1",
+       "code": "STF",
+       "label": "Ada",
+       "detail": "Builder · active",
+       "pinned": false,
+       "stop": "engineering",
+       "card": null
+      },
+      {
+       "key": "Crew:b2",
+       "code": "STF",
+       "label": "Kit Åström",
+       "detail": "Reviewer · idle · off duty (simulation)",
+       "pinned": false,
+       "stop": "mall",
+       "card": null
+      },
+      {
+       "key": "Crew:h:1",
+       "code": "AGT",
+       "label": "June",
+       "detail": "Archivist · waiting · scripted (not AI)",
+       "pinned": false,
+       "stop": "residential",
+       "card": null
+      },
+      {
+       "key": "Crew:h:2",
+       "code": "AGT",
+       "label": "Memory",
+       "detail": "Engineer · thinking",
+       "pinned": false,
+       "stop": "engineering",
+       "card": null
+      }
+     ]
+    },
+    {
+     "op": "entries",
+     "args": [
+      {
+       "from": "hypernet"
+      }
+     ],
+     "want": [
+      {
+       "key": "App:command",
+       "code": "CMD",
+       "label": "Command Mode",
+       "detail": "Review agents, queue tasks and approve exact writes.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:office",
+       "code": "OFF",
+       "label": "Employee Office",
+       "detail": "An assigned employee’s recorded work, budget and reports.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:automation",
+       "code": "AUT",
+       "label": "Automation Plant",
+       "detail": "Manage real agent workflows and schedules.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 06 Industrial District (2 stops, passing 02 Infinite Mall)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:workflows",
+       "code": "BOX",
+       "label": "Workflow Stockroom",
+       "detail": "Open the existing sample workflow stockroom.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 06 Industrial District (2 stops, passing 02 Infinite Mall)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:graphs",
+       "code": "GPH",
+       "label": "Workflow Graph",
+       "detail": "Build and inspect the existing workflow graph.",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 06 Industrial District (2 stops, passing 02 Infinite Mall)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:lab",
+       "code": "LAB",
+       "label": "Engineering Lab",
+       "detail": "Repositories, check evidence and local development tools.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:approvals",
+       "code": "APR",
+       "label": "Approval Office",
+       "detail": "Approve or deny what waits for you, and see what was decided.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:hq",
+       "code": "HQ",
+       "label": "Executive Headquarters",
+       "detail": "Record your organization’s objectives, products and policies. Nothing here starts work.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:planning",
+       "code": "PLN",
+       "label": "Planning Room",
+       "detail": "Break objectives into steps that become real agent tasks when you start them.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:crm",
+       "code": "CRM",
+       "label": "Sales Floor",
+       "detail": "Your own record of contacts. Nothing here sends them anything.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:campaigns",
+       "code": "CMP",
+       "label": "Campaign Desk",
+       "detail": "Plan campaigns and approve wording. Nothing here publishes.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:web",
+       "code": "WEB",
+       "label": "Web Studio",
+       "detail": "Build a website from files, check it, and approve exactly what you looked at. Nothing here is put online.",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:studio",
+       "code": "MED",
+       "label": "Media Studio",
+       "detail": "Write scripts, storyboards and subtitles, and keep image, video and audio files with their approvals. Nothing here is published.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 10 The Dreamscape (1 stop)"
+        ],
+        "total": "3 stops, 2 changes."
+       }
+      },
+      {
+       "key": "App:ledger",
+       "code": "LDG",
+       "label": "Ledger",
+       "detail": "Your own record of money in and out. Nothing here pays or charges.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:treasury",
+       "code": "TRS",
+       "label": "Treasury",
+       "detail": "Recorded model token use and your limits that pause work. No money amounts.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:memory",
+       "code": "MEM",
+       "label": "Memory Archive",
+       "detail": "Search saved memory and inspect its source and versions.",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:library",
+       "code": "LIB",
+       "label": "Knowledge Library",
+       "detail": "Keep the documents your agents may read, shelf by shelf.",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:academy",
+       "code": "ACA",
+       "label": "Training Academy",
+       "detail": "Write standing instructions later tasks are given to read. No model is trained.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 07 Residential District (2 stops, passing 08 Botanical District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:research",
+       "code": "RES",
+       "label": "Research Lab",
+       "detail": "Run the existing synthetic colony experiments (simulation).",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:models",
+       "code": "MDL",
+       "label": "Model Lab",
+       "detail": "Choose each agent’s model and fallbacks, and check they can be reached.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:hr",
+       "code": "HR",
+       "label": "HR Department",
+       "detail": "Recruit and manage employee records.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 07 Residential District (2 stops, passing 08 Botanical District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:staff",
+       "code": "STF",
+       "label": "Staff Tower",
+       "detail": "Manage the station’s staff and recorded sessions.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 07 Residential District (2 stops, passing 08 Botanical District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:crew",
+       "code": "CREW",
+       "label": "Crew Quarters",
+       "detail": "Manage pairings and view fictional off-duty life.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 07 Residential District (2 stops, passing 08 Botanical District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:chat",
+       "code": "CHAT",
+       "label": "Crew chat",
+       "detail": "Talk with a crew member through a model you approve for each message.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 07 Residential District (2 stops, passing 08 Botanical District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:station",
+       "code": "STN",
+       "label": "Station Board",
+       "detail": "Quests, focus, commands, activity, hours and notices from recorded events.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:server",
+       "code": "SRV",
+       "label": "Server Room",
+       "detail": "Inspect this device’s real resource readings.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:comms",
+       "code": "COM",
+       "label": "Communications Center",
+       "detail": "Let an outside AI program read what you choose, and see what it suggests. Nothing it suggests happens until you approve it.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:market",
+       "code": "PKG",
+       "label": "Plugin Store",
+       "detail": "Review and manage the existing plugin catalog.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:relay",
+       "code": "RLY",
+       "label": "Relay Tower",
+       "detail": "Review worker machines and their connection scope.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:scout",
+       "code": "SCT",
+       "label": "Scout tools",
+       "detail": "Inspect context, budgets, skills and monitors. Nothing here is saved.",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "App:settings",
+       "code": "CFG",
+       "label": "Comfort and display",
+       "detail": "Dream Radio, display, accessibility and presence settings.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:maintenance",
+       "code": "MNT",
+       "label": "Maintenance",
+       "detail": "See how this world and this computer are doing, and repair.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 09 Midnight District (3 stops, passing 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:timemachine",
+       "code": "BKP",
+       "label": "Time Machine",
+       "detail": "Make, check and bring back this app’s own copies of this world.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 09 Midnight District (3 stops, passing 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:security",
+       "code": "SEC",
+       "label": "Security Center",
+       "detail": "See who may do what, what was connected to, and look for secrets in a project.",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 09 Midnight District (3 stops, passing 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "App:home",
+       "code": "HOME",
+       "label": "Your room",
+       "detail": "Your own private room, in 2D or 3D, with a PC to reach your agents.",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 07 Residential District (2 stops, passing 08 Botanical District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "App:city",
+       "code": "CITY",
+       "label": "City Hall",
+       "detail": "Walk or manage the city view of this app. Scenery is labelled.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:worlds",
+       "code": "WLD",
+       "label": "World Directory",
+       "detail": "Manage and switch local worlds.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:layout",
+       "code": "FIT",
+       "label": "Layout Studio",
+       "detail": "Fit out rooms within the current local floor.",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 10 The Dreamscape (1 stop)"
+        ],
+        "total": "3 stops, 2 changes."
+       }
+      },
+      {
+       "key": "App:ecosystem",
+       "code": "ECO",
+       "label": "Ecosystem Wing",
+       "detail": "Open the existing ecosystem and integration tools.",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:colony",
+       "code": "SIM",
+       "label": "Colony",
+       "detail": "Inspect colony resources and routines (simulation).",
+       "pinned": false,
+       "stop": "botanical",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 08 Botanical District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "App:case",
+       "code": "CASE",
+       "label": "Casebook",
+       "detail": "Read and investigate the optional fictional mystery.",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:expansion",
+       "code": "EXP",
+       "label": "Expansion wing",
+       "detail": "Survey and fit out wings entered from a station gate (colony simulation).",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      },
+      {
+       "key": "App:desktop",
+       "code": "DSK",
+       "label": "Station desktop",
+       "detail": "Open and pin the station’s applications.",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "District:nexus",
+       "code": "01",
+       "label": "The Nexus",
+       "detail": "Central glass rotunda with the floating cube",
+       "pinned": false,
+       "stop": "nexus",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "District:mall",
+       "code": "02",
+       "label": "Infinite Mall",
+       "detail": "Southeast fountain and dolphin billboard",
+       "pinned": false,
+       "stop": "mall",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 02 Infinite Mall (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "District:engineering",
+       "code": "03",
+       "label": "Engineering District",
+       "detail": "Blue lab above the east bridge",
+       "pinned": false,
+       "stop": "engineering",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:archive",
+       "code": "04",
+       "label": "The Archive",
+       "detail": "Northwest stacks behind the luminous book",
+       "pinned": false,
+       "stop": "archive",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 04 The Archive (1 stop)"
+        ],
+        "total": "2 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:observatory",
+       "code": "05",
+       "label": "The Observatory",
+       "detail": "Northeast telescope and midnight sky",
+       "pinned": false,
+       "stop": "observatory",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 05 The Observatory (2 stops, passing 03 Engineering District)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:industrial",
+       "code": "06",
+       "label": "Industrial District",
+       "detail": "East loading docks under copper pipes",
+       "pinned": false,
+       "stop": "industrial",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 06 Industrial District (2 stops, passing 02 Infinite Mall)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "District:residential",
+       "code": "07",
+       "label": "Residential District",
+       "detail": "Western pool courtyard and apartments",
+       "pinned": false,
+       "stop": "residential",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 07 Residential District (2 stops, passing 08 Botanical District)"
+        ],
+        "total": "2 stops, no changes."
+       }
+      },
+      {
+       "key": "District:botanical",
+       "code": "08",
+       "label": "Botanical District",
+       "detail": "Southwest glasshouses and indoor rain",
+       "pinned": false,
+       "stop": "botanical",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 08 Botanical District (1 stop)"
+        ],
+        "total": "1 stop, no changes."
+       }
+      },
+      {
+       "key": "District:midnight",
+       "code": "09",
+       "label": "Midnight District",
+       "detail": "West neon cinema and rain-dark arcade",
+       "pinned": false,
+       "stop": "midnight",
+       "card": {
+        "legs": [
+         "Violet Loop from 12 Hypernet Transit Hub to 09 Midnight District (3 stops, passing 08 Botanical District, 07 Residential District)"
+        ],
+        "total": "3 stops, no changes."
+       }
+      },
+      {
+       "key": "District:dreamscape",
+       "code": "10",
+       "label": "The Dreamscape",
+       "detail": "North stairway above the pink clouds",
+       "pinned": false,
+       "stop": "dreamscape",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 03 Engineering District (1 stop)",
+         "Violet Loop from 03 Engineering District to 10 The Dreamscape (1 stop)"
+        ],
+        "total": "3 stops, 2 changes."
+       }
+      },
+      {
+       "key": "District:backrooms",
+       "code": "11",
+       "label": "Backrooms Sandbox",
+       "detail": "Northwest yellow service maze",
+       "pinned": false,
+       "stop": "backrooms",
+       "card": {
+        "legs": [
+         "South lift from 12 Hypernet Transit Hub to 01 The Nexus (1 stop)",
+         "Glass Shuttle from 01 The Nexus to 11 Backrooms Sandbox (2 stops, passing 04 The Archive)"
+        ],
+        "total": "3 stops, 1 change."
+       }
+      },
+      {
+       "key": "District:hypernet",
+       "code": "12",
+       "label": "Hypernet Transit Hub",
+       "detail": "Southern station and violet train hall",
+       "pinned": false,
+       "stop": "hypernet",
+       "card": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "what is found and in which order",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "",
+      []
+     ],
+     "want": [
+      "App:treasury",
+      "App:memory",
+      "App:command",
+      "App:office",
+      "App:automation",
+      "App:workflows",
+      "App:graphs",
+      "App:lab",
+      "App:approvals",
+      "App:hq",
+      "App:planning",
+      "App:crm",
+      "App:campaigns",
+      "App:web",
+      "App:studio",
+      "App:ledger",
+      "App:library",
+      "App:academy",
+      "App:research",
+      "App:models",
+      "App:hr",
+      "App:staff",
+      "App:crew",
+      "App:chat",
+      "App:station",
+      "App:server",
+      "App:comms",
+      "App:market",
+      "App:relay",
+      "App:scout",
+      "App:settings",
+      "App:maintenance",
+      "App:timemachine",
+      "App:security",
+      "App:home",
+      "App:city",
+      "App:worlds",
+      "App:layout",
+      "App:ecosystem",
+      "App:colony",
+      "App:case",
+      "App:expansion",
+      "App:desktop",
+      "District:nexus",
+      "District:mall",
+      "District:engineering",
+      "District:archive",
+      "District:observatory",
+      "District:industrial",
+      "District:residential",
+      "District:botanical",
+      "District:midnight",
+      "District:dreamscape",
+      "District:backrooms",
+      "District:hypernet",
+      "Crew:a1",
+      "Crew:b2",
+      "Crew:h:1",
+      "Crew:h:2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      " ",
+      []
+     ],
+     "want": [
+      "App:treasury",
+      "App:memory",
+      "App:command",
+      "App:office",
+      "App:automation",
+      "App:workflows",
+      "App:graphs",
+      "App:lab",
+      "App:approvals",
+      "App:hq",
+      "App:planning",
+      "App:crm",
+      "App:campaigns",
+      "App:web",
+      "App:studio",
+      "App:ledger",
+      "App:library",
+      "App:academy",
+      "App:research",
+      "App:models",
+      "App:hr",
+      "App:staff",
+      "App:crew",
+      "App:chat",
+      "App:station",
+      "App:server",
+      "App:comms",
+      "App:market",
+      "App:relay",
+      "App:scout",
+      "App:settings",
+      "App:maintenance",
+      "App:timemachine",
+      "App:security",
+      "App:home",
+      "App:city",
+      "App:worlds",
+      "App:layout",
+      "App:ecosystem",
+      "App:colony",
+      "App:case",
+      "App:expansion",
+      "App:desktop",
+      "District:nexus",
+      "District:mall",
+      "District:engineering",
+      "District:archive",
+      "District:observatory",
+      "District:industrial",
+      "District:residential",
+      "District:botanical",
+      "District:midnight",
+      "District:dreamscape",
+      "District:backrooms",
+      "District:hypernet",
+      "Crew:a1",
+      "Crew:b2",
+      "Crew:h:1",
+      "Crew:h:2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "mem",
+      []
+     ],
+     "want": [
+      "App:memory",
+      "Crew:h:2",
+      "App:office",
+      "App:chat",
+      "App:timemachine",
+      "District:archive"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "memory",
+      []
+     ],
+     "want": [
+      "Crew:h:2",
+      "App:memory",
+      "App:office",
+      "District:archive"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "MEM",
+      []
+     ],
+     "want": [
+      "App:memory",
+      "Crew:h:2",
+      "App:office",
+      "App:chat",
+      "App:timemachine",
+      "District:archive"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "TRS",
+      []
+     ],
+     "want": [
+      "App:treasury"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "08",
+      []
+     ],
+     "want": [
+      "District:botanical"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "#08",
+      []
+     ],
+     "want": [
+      "District:botanical"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "# 08",
+      []
+     ],
+     "want": [
+      "District:botanical"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "#",
+      []
+     ],
+     "want": [
+      "District:nexus",
+      "District:mall",
+      "District:engineering",
+      "District:archive",
+      "District:observatory",
+      "District:industrial",
+      "District:residential",
+      "District:botanical",
+      "District:midnight",
+      "District:dreamscape",
+      "District:backrooms",
+      "District:hypernet"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "@",
+      []
+     ],
+     "want": [
+      "Crew:a1",
+      "Crew:b2",
+      "Crew:h:1",
+      "Crew:h:2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      ">",
+      []
+     ],
+     "want": [
+      "App:treasury",
+      "App:memory",
+      "App:command",
+      "App:office",
+      "App:automation",
+      "App:workflows",
+      "App:graphs",
+      "App:lab",
+      "App:approvals",
+      "App:hq",
+      "App:planning",
+      "App:crm",
+      "App:campaigns",
+      "App:web",
+      "App:studio",
+      "App:ledger",
+      "App:library",
+      "App:academy",
+      "App:research",
+      "App:models",
+      "App:hr",
+      "App:staff",
+      "App:crew",
+      "App:chat",
+      "App:station",
+      "App:server",
+      "App:comms",
+      "App:market",
+      "App:relay",
+      "App:scout",
+      "App:settings",
+      "App:maintenance",
+      "App:timemachine",
+      "App:security",
+      "App:home",
+      "App:city",
+      "App:worlds",
+      "App:layout",
+      "App:ecosystem",
+      "App:colony",
+      "App:case",
+      "App:expansion",
+      "App:desktop"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "@kit",
+      []
+     ],
+     "want": [
+      "Crew:b2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "åström",
+      []
+     ],
+     "want": [
+      "Crew:b2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "astrom",
+      []
+     ],
+     "want": [
+      "Crew:b2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "ＭＥＭ",
+      []
+     ],
+     "want": [
+      "App:memory",
+      "Crew:h:2",
+      "App:office",
+      "App:chat",
+      "App:timemachine",
+      "District:archive"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "mall",
+      []
+     ],
+     "want": [
+      "District:mall",
+      "App:crm",
+      "App:campaigns",
+      "App:market",
+      "App:settings",
+      "App:ecosystem",
+      "Crew:b2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "the mall",
+      []
+     ],
+     "want": [
+      "App:crm",
+      "App:market",
+      "App:settings",
+      "App:ecosystem",
+      "District:mall"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "mall the",
+      []
+     ],
+     "want": [
+      "App:crm",
+      "App:market",
+      "App:settings",
+      "App:ecosystem",
+      "District:mall"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "vaporwave",
+      []
+     ],
+     "want": [
+      "App:settings"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "websites",
+      []
+     ],
+     "want": [
+      "App:web"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "no such station",
+      []
+     ],
+     "want": []
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "june scripted",
+      []
+     ],
+     "want": [
+      "Crew:h:1"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "off duty",
+      []
+     ],
+     "want": [
+      "App:crew",
+      "District:residential",
+      "Crew:b2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      ">june",
+      []
+     ],
+     "want": []
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "@ada",
+      []
+     ],
+     "want": [
+      "Crew:a1"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "approval",
+      []
+     ],
+     "want": [
+      "App:approvals",
+      "App:studio",
+      "District:nexus"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "o",
+      []
+     ],
+     "want": [
+      "App:memory",
+      "App:command",
+      "App:office",
+      "App:automation",
+      "App:workflows",
+      "App:graphs",
+      "App:approvals",
+      "App:planning",
+      "App:crm",
+      "App:web",
+      "App:studio",
+      "App:library",
+      "App:models",
+      "App:staff",
+      "App:station",
+      "App:server",
+      "App:comms",
+      "App:market",
+      "App:relay",
+      "App:scout",
+      "App:settings",
+      "App:home",
+      "App:worlds",
+      "App:layout",
+      "App:ecosystem",
+      "App:colony",
+      "App:case",
+      "App:expansion",
+      "App:desktop",
+      "District:observatory",
+      "District:botanical",
+      "District:backrooms",
+      "Crew:b2",
+      "Crew:h:2",
+      "App:treasury",
+      "App:lab",
+      "App:hq",
+      "App:campaigns",
+      "App:ledger",
+      "App:academy",
+      "App:research",
+      "App:hr",
+      "App:crew",
+      "App:chat",
+      "App:maintenance",
+      "App:timemachine",
+      "App:security",
+      "App:city",
+      "District:nexus",
+      "District:mall",
+      "District:engineering",
+      "District:archive",
+      "District:industrial",
+      "District:residential",
+      "District:midnight",
+      "District:dreamscape",
+      "District:hypernet",
+      "Crew:h:1"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "#archive",
+      []
+     ],
+     "want": [
+      "District:archive"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      ">>",
+      []
+     ],
+     "want": []
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "@@kit",
+      []
+     ],
+     "want": []
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "ﬁ",
+      []
+     ],
+     "want": [
+      "App:office",
+      "App:approvals",
+      "District:mall",
+      "App:crm",
+      "App:campaigns",
+      "App:web",
+      "App:studio",
+      "App:crew",
+      "App:market",
+      "App:city",
+      "App:layout",
+      "App:ecosystem",
+      "App:case",
+      "App:expansion",
+      "District:engineering",
+      "District:residential",
+      "District:midnight",
+      "Crew:b2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "command mode",
+      []
+     ],
+     "want": [
+      "App:command"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "é",
+      []
+     ],
+     "want": [
+      "App:office",
+      "App:lab",
+      "App:hq",
+      "App:ecosystem",
+      "App:expansion",
+      "District:engineering",
+      "App:treasury",
+      "App:memory",
+      "App:command",
+      "App:approvals",
+      "App:crm",
+      "App:campaigns",
+      "App:web",
+      "App:studio",
+      "App:ledger",
+      "App:library",
+      "App:academy",
+      "App:research",
+      "App:models",
+      "App:hr",
+      "App:staff",
+      "App:crew",
+      "App:chat",
+      "App:server",
+      "App:comms",
+      "App:market",
+      "App:relay",
+      "App:maintenance",
+      "App:timemachine",
+      "App:security",
+      "App:worlds",
+      "App:case",
+      "App:desktop",
+      "District:nexus",
+      "District:mall",
+      "District:archive",
+      "District:observatory",
+      "District:residential",
+      "District:dreamscape",
+      "District:hypernet",
+      "Crew:h:1",
+      "Crew:h:2",
+      "App:automation",
+      "App:workflows",
+      "App:graphs",
+      "App:planning",
+      "App:station",
+      "App:scout",
+      "App:settings",
+      "App:home",
+      "App:city",
+      "App:layout",
+      "App:colony",
+      "District:industrial",
+      "District:botanical",
+      "District:midnight",
+      "District:backrooms",
+      "Crew:a1",
+      "Crew:b2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "mem",
+      [
+       "Crew:h:2"
+      ]
+     ],
+     "want": [
+      "App:memory",
+      "Crew:h:2",
+      "App:office",
+      "App:chat",
+      "App:timemachine",
+      "District:archive"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "",
+      [
+       "District:archive",
+       "App:command",
+       "App:memory"
+      ]
+     ],
+     "want": [
+      "App:memory",
+      "App:treasury",
+      "District:archive",
+      "App:command",
+      "App:office",
+      "App:automation",
+      "App:workflows",
+      "App:graphs",
+      "App:lab",
+      "App:approvals",
+      "App:hq",
+      "App:planning",
+      "App:crm",
+      "App:campaigns",
+      "App:web",
+      "App:studio",
+      "App:ledger",
+      "App:library",
+      "App:academy",
+      "App:research",
+      "App:models",
+      "App:hr",
+      "App:staff",
+      "App:crew",
+      "App:chat",
+      "App:station",
+      "App:server",
+      "App:comms",
+      "App:market",
+      "App:relay",
+      "App:scout",
+      "App:settings",
+      "App:maintenance",
+      "App:timemachine",
+      "App:security",
+      "App:home",
+      "App:city",
+      "App:worlds",
+      "App:layout",
+      "App:ecosystem",
+      "App:colony",
+      "App:case",
+      "App:expansion",
+      "App:desktop",
+      "District:nexus",
+      "District:mall",
+      "District:engineering",
+      "District:observatory",
+      "District:industrial",
+      "District:residential",
+      "District:botanical",
+      "District:midnight",
+      "District:dreamscape",
+      "District:backrooms",
+      "District:hypernet",
+      "Crew:a1",
+      "Crew:b2",
+      "Crew:h:1",
+      "Crew:h:2"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [
+        "treasury",
+        "memory"
+       ],
+       "from": "mall"
+      },
+      "o",
+      [
+       "App:office",
+       "App:outbox"
+      ]
+     ],
+     "want": [
+      "App:memory",
+      "App:office",
+      "App:command",
+      "App:automation",
+      "App:workflows",
+      "App:graphs",
+      "App:approvals",
+      "App:planning",
+      "App:crm",
+      "App:web",
+      "App:studio",
+      "App:library",
+      "App:models",
+      "App:staff",
+      "App:station",
+      "App:server",
+      "App:comms",
+      "App:market",
+      "App:relay",
+      "App:scout",
+      "App:settings",
+      "App:home",
+      "App:worlds",
+      "App:layout",
+      "App:ecosystem",
+      "App:colony",
+      "App:case",
+      "App:expansion",
+      "App:desktop",
+      "District:observatory",
+      "District:botanical",
+      "District:backrooms",
+      "Crew:b2",
+      "Crew:h:2",
+      "App:treasury",
+      "App:lab",
+      "App:hq",
+      "App:campaigns",
+      "App:ledger",
+      "App:academy",
+      "App:research",
+      "App:hr",
+      "App:crew",
+      "App:chat",
+      "App:maintenance",
+      "App:timemachine",
+      "App:security",
+      "App:city",
+      "District:nexus",
+      "District:mall",
+      "District:engineering",
+      "District:archive",
+      "District:industrial",
+      "District:residential",
+      "District:midnight",
+      "District:dreamscape",
+      "District:hypernet",
+      "Crew:h:1"
+     ]
+    },
+    {
+     "op": "find",
+     "args": [
+      {
+       "crew": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder",
+         "status": "active"
+        },
+        {
+         "id": "b2",
+         "label": "Kit Åström",
+         "role": "Reviewer",
+         "status": "idle",
+         "offDuty": {
+          "district": "mall",
+          "doing": "window shopping"
+         }
+        },
+        {
+         "id": "h:1",
+         "label": "June",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Archivist",
+         "state": "waiting",
+         "status": "idle",
+         "scripted": true
+        },
+        {
+         "id": "h:2",
+         "label": "Memory",
+         "role": "Agent",
+         "agent": true,
+         "profession": "Engineer",
+         "state": "thinking",
+         "status": "active"
+        }
+       ],
+       "pins": [],
+       "from": "mall"
+      },
+      "mem",
+      []
+     ],
+     "want": [
+      "App:memory",
+      "Crew:h:2",
+      "App:office",
+      "App:chat",
+      "App:timemachine",
+      "District:archive"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "phrases that open a panel",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "phrase",
+     "args": [
+      "open treasury"
+     ],
+     "want": {
+      "id": "treasury"
+     }
+    },
+    {
+     "op": "phrase",
+     "args": [
+      " Open  Planning\tRoom "
+     ],
+     "want": {
+      "id": "planning"
+     }
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "OPEN approval office"
+     ],
+     "want": {
+      "id": "approvals"
+     }
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open memory archive"
+     ],
+     "want": {
+      "id": "memory"
+     }
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open"
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open "
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open the door"
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open treasury!"
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open treasury\n"
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "opening"
+     ],
+     "want": null
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "reopen treasury"
+     ],
+     "want": null
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open 1"
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      "open trésor"
+     ],
+     "want": {}
+    },
+    {
+     "op": "phrase",
+     "args": [
+      ""
+     ],
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "sums",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sum",
+     "args": [
+      "=1+2*3"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 7"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      " \t= (1+2)*3"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 9"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=2+2=4"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "1+1"
+     ],
+     "want": null
+    },
+    {
+     "op": "sum",
+     "args": [
+      "="
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "= "
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1/3"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0.3333333333333333"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=-2--3"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=−4×2÷8"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: -1"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=+-+5"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: -5"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=.5+5."
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 5.5"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0.1+0.2"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0.30000000000000004"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1/0"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Cannot divide by zero."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0/5"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=-0"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1e5"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0x10"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=2(3)"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=(1"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1)"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 2"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1,5"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: The number is outside the supported range (absolute value at most 1e100)."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1e+100"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000*10"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: The number is outside the supported range (absolute value at most 1e100)."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=(((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Use at most 32 nested parentheses or unary signs."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=--------------------------------1"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=---------------------------------1"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Use at most 32 nested parentheses or unary signs."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: The number is outside the supported range (absolute value at most 1e100)."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Use at most 256 characters."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1\n"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1+ 2"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001*0.0000000000000000000000000000001"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1e-232"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001/1000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1.0000000000000001e-241"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=100000000000000000000000"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1e+23"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1/1000000000"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1e-9"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=123456789012345678"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 123456789012345680"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=abc"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=."
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=5%2"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    }
+   ]
+  },
+  {
+   "name": "units",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sum",
+     "args": [
+      "=1 m to cm"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 100 cm"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 m to kg"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: choose compatible supported units."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=5 km to mi"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 3.10685596118667 mi"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 in to mm"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 25.4 mm"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=(2+3) ft to in"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 60 in"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=72 F to C"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 22.2222222222222 C"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=100 C to F"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 212 F"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0 K to C"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: -273.15 C"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=-40 C to F"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: -40 F"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=-40 F to C"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: -40 C"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 GiB to MB"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1073.741824 MB"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 TB to TiB"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0.909494701772928 TiB"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 b to B"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: choose compatible supported units."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 M to cm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: choose compatible supported units."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 m to m"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1 m"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1/3 m to m"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0.333333333333333 m"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0 m to km"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0 km"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 lb to oz"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 16 oz"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=16 oz to lb"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1 lb"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 m  to\tcm  "
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 100 cm"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1m to cm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=m to cm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "= m to cm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=x m to cm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 m to"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 m to cm to mm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Enter a valid arithmetic expression."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1/0 m to cm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: Cannot divide by zero."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 toString to m"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: choose compatible supported units."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 m to constructor"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: choose compatible supported units."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 to to to"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: choose compatible supported units."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=100000000000000.5 m to m"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 100000000000001 m"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1000000000000005 mm to m"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1000000000000.01 m"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 km to mm"
+     ],
+     "want": {
+      "ok": false,
+      "text": "Error: The number is outside the supported range (absolute value at most 1e100)."
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=3 yd to m"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 2.7432 m"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 mm to km"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1e-207 km"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=98.6 F to C"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 37 C"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 kg to lb"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 2.20462262184878 lb"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=20 C to K"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 293.15 K"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 mg to kg"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 0.000001 kg"
+     }
+    },
+    {
+     "op": "sum",
+     "args": [
+      "=1 g to mg"
+     ],
+     "want": {
+      "ok": true,
+      "text": "Result: 1000 mg"
+     }
+    }
+   ]
+  }
+ ]
+}

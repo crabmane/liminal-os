@@ -8,8 +8,10 @@ mod approvals;
 mod automation;
 mod campaigns;
 mod case;
+mod chat;
 mod colony;
 mod command;
+mod comms;
 mod crew;
 mod crm;
 mod desktop;
@@ -30,15 +32,21 @@ mod models;
 mod office;
 mod parts;
 mod planning;
+mod research;
 mod rooms;
+mod scout;
 mod sealed;
 mod security;
 mod settings;
 mod shared;
+mod sites;
 mod staff;
 mod station;
+mod studio;
 #[cfg(test)]
 mod office_tests;
+#[cfg(test)]
+mod studio_tests;
 #[cfg(test)]
 mod works_tests;
 #[cfg(test)]
@@ -75,7 +83,11 @@ impl Ctx<'_> {
     /// Opens another tool with something to begin with.
     pub fn send(&mut self, id: &str, what: Value) { self.hand.insert(id.into(), what); *self.open = Some(id.into()); }
 }
-pub trait Tool { fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>); }
+pub trait Tool {
+    fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>);
+    /// Another tool, or none, is on the screen now: what may be shown only once is forgotten here.
+    fn left(&mut self) {}
+}
 
 fn make(id: &str) -> Option<Box<dyn Tool>> {
     Some(match id {
@@ -101,6 +113,12 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "ledger" => Box::<ledger::Ledger>::default(),
         "crm" => Box::<crm::Crm>::default(),
         "campaigns" => Box::<campaigns::Campaigns>::default(),
+        "web" => Box::<sites::Sites>::default(),
+        "studio" => Box::<studio::Studio>::default(),
+        "comms" => Box::<comms::Comms>::default(),
+        "research" => Box::<research::Lab>::default(),
+        "chat" => Box::<chat::Chat>::default(),
+        "scout" => Box::<scout::Scout>::default(),
         "library" => Box::<library::Library>::default(),
         "memory" => Box::<memory::Memory>::default(),
         "academy" => Box::<academy::Academy>::default(),
@@ -126,11 +144,12 @@ pub fn has(id: &str) -> bool { make(id).is_some() }
 
 /// The tools that were opened, with what was typed in them.
 #[derive(Default)]
-pub struct Panels { /** The world the tools below were opened in. */ world: String, made: HashMap<String, Box<dyn Tool>>, hand: HashMap<String, Value> }
+pub struct Panels { /** The world the tools below were opened in. */ world: String, made: HashMap<String, Box<dyn Tool>>, /** The tool on the screen. */ on: Option<String>, hand: HashMap<String, Value> }
 impl Panels {
     /// Draws one tool. Without a desk, `why` says what keeps it closed. Answers false to go back.
     pub fn show(&mut self, ui: &mut Ui, id: &str, desk: Option<&mut Desk>, why: &str, say: &mut String, open: &mut Option<String>) -> bool {
         let mut stay = true;
+        if self.on.as_deref() != Some(id) { self.leave(); self.on = Some(id.into()); }
         parts::title(ui, known(id).unwrap_or(id));
         if ui.button("Back to the desk").clicked() { stay = false; }
         ui.add_space(4.0);
@@ -146,12 +165,16 @@ impl Panels {
                 t.draw(ui, &mut Ctx { desk, say, open, hand: &mut self.hand });
             }
         }
+        if !stay { self.leave(); }
         stay
     }
+    /// No tool is on the screen any more.
+    pub fn leave(&mut self) { if let Some(t) = self.on.take().and_then(|id| self.made.get_mut(&id)) { t.left(); } }
     /// Another profile or world was opened: nothing typed or chosen before belongs to it.
-    pub fn clear(&mut self) { self.made.clear(); self.hand.clear(); }
+    pub fn clear(&mut self) { self.made.clear(); self.hand.clear(); self.on = None; }
 }
 pub use shared::save as save_new;
 pub use station::seal_reading;
-/// The size chosen in Comfort and display.
+pub use settings::{hold, light};
+/// The choices of Comfort and display that this window follows.
 pub fn apply_display(ctx: &egui::Context, prefs: &liminal_base::Value) { settings::apply(ctx, prefs); }

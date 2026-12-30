@@ -9,7 +9,7 @@ use liminal_base::{json, Clock};
 use std::time::Duration;
 #[allow(dead_code)]
 #[path = "../../crates/harness/tests/stand_in/mod.rs"]
-mod stand_in;
+pub mod stand_in;
 use stand_in::StandIn;
 
 fn new() -> Desk { Desk::throwaway(Clock::system()).unwrap() }

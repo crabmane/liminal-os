@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio", "comms", "research", "chat", "scout"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;
@@ -42,12 +42,12 @@ pub(crate) fn unnamed(t: &TreeUpdate) -> Option<String> {
     t.nodes.iter().map(|n| &n.1).find(|n| n.role() != egui::Role::Label && (n.supports_action(Action::Click) || n.supports_action(Action::Focus)) && n.label().is_none_or(|l| l.trim().is_empty()) && n.labelled_by().is_empty()).map(|n| format!("{n:?}"))
 }
 fn named(t: &TreeUpdate, heard: &str) -> Option<NodeId> { t.nodes.iter().find(|(_, n)| n.label() == Some(heard) && n.supports_action(Action::Click)).map(|n| n.0) }
-fn twins(t: &TreeUpdate) -> Option<String> {
+pub(super) fn twins(t: &TreeUpdate) -> Option<String> {
     let mut heard: Vec<&str> = t.nodes.iter().filter(|(_, n)| n.role() != egui::Role::Label && n.supports_action(Action::Click)).filter_map(|(_, n)| n.label()).collect();
     heard.sort_unstable();
     heard.windows(2).find(|w| w[0] == w[1]).map(|w| w[0].to_owned())
 }
-pub(super) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
+pub(crate) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
 pub(super) fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
     while !done(d) { assert!(Instant::now() < end, "waited too long for {what}"); std::thread::sleep(Duration::from_millis(30)); }
@@ -66,7 +66,7 @@ fn busy() -> Desk { fill(Desk::throwaway(Clock::system()).unwrap()) }
 /// Makes a busy world to take pictures of: LIMINAL_NATIVE_PROFILE=<new folder> cargo test -- --ignored a_busy_world
 #[test]
 #[ignore = "only for pictures"]
-fn a_busy_world_is_kept_for_pictures() { fill(Desk::open(&Place::at(std::env::var_os("LIMINAL_NATIVE_PROFILE").expect("a folder").into()), Clock::system()).unwrap()); }
+fn a_busy_world_is_kept_for_pictures() { super::studio_tests::clients(&mut fill(Desk::open(&Place::at(std::env::var_os("LIMINAL_NATIVE_PROFILE").expect("a folder").into()), Clock::system()).unwrap())); }
 fn fill(mut d: Desk) -> Desk {
     assert_eq!(command::starter_crew(&mut d).unwrap(), "3 agents joined the colony.");
     assert_eq!(command::starter_crew(&mut d).unwrap(), "0 agents joined the colony.");
@@ -86,6 +86,7 @@ fn fill(mut d: Desk) -> Desk {
     worlds::create(&mut d, "Night Annex").unwrap();
     super::office_tests::fill(&mut d);
     super::works_tests::fill(&mut d);
+    super::studio_tests::fill(&mut d);
     d.touched();
     let t = queue(&mut d, "Write the log");
     wait(&mut d, "the first write to be asked for", |d| waiting(d) == 1);
@@ -118,7 +119,7 @@ fn every_tool_draws_on_an_empty_and_on_a_busy_world_and_every_control_has_a_name
             if NEW.contains(&id) { assert_eq!(twins(&t), None, "{id} on the {kind} world has two controls with one name"); }
             // And with a record of it opened, if it opens records.
             let first = t.nodes.iter().filter_map(|(_, n)| n.label().filter(|l| ["Open ", "Read ", "View "].iter().any(|w| l.starts_with(w)) && n.role() == egui::Role::Button)).find(|l| !["Open Command Mode", "Open the memory archive"].contains(l)).map(str::to_owned);
-            if let (true, Some(first)) = (["planning", "crm", "campaigns", "library", "memory", "automation"].contains(&id), first) {
+            if let (true, Some(first)) = (["planning", "crm", "campaigns", "library", "memory", "automation", "web", "studio"].contains(&id), first) {
                 let mut one = Glass::new();
                 one.press(id, &mut d, &first);
                 ALL_OPEN.with(|o| o.set(true));
