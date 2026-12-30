@@ -190,6 +190,25 @@ fn take_with(d: &mut Desk, found: &Found, aside: bool, replace: impl FnOnce(&Pat
     d.touched();
     Ok(format!("The copy was taken in. The Godot profile itself was only read. Its approval for a worker did not come with it, and its task board is paused.{kept}"))
 }
+/// Save just the railway profile in a newly created folder named by the owner.
+/// A Godot recovery file is paused, has no one-use worker authority, and may contain private notes.
+pub fn export_recovery(d: &Desk, folder: &str) -> Res<String> {
+    d.may()?;
+    let text = on_disk(&at(d)).map_err(Fail::new)?.ok_or_else(|| Fail::new("This world has no saved railway file to export."))?;
+    let p = Profile::of(&text);
+    let copy = p.recovery_copy()?;
+    if board(&Profile::of(&copy)).unreadable { fail!("The recovery copy's Workbench records could not be read."); }
+    let to = crate::session::new_outside(&d.root, folder)?;
+    match std::fs::symlink_metadata(&to) {
+        Ok(_) => fail!("Choose a new folder; nothing was overwritten."),
+        Err(e) if files::missing(&e) => {}
+        Err(e) => return Err(e.into()),
+    }
+    files::make_private_dir(&to)?;
+    // The new folder contains only this file; the existing writer uses a synced temporary.
+    files::replace(&to.join("profile.json"), &copy)?;
+    Ok("Saved profile.json as a paused Godot recovery copy. The railway file itself is unchanged; no worker approval, desktop databases or project files were exported.".into())
+}
 /// What of a row the panels show.
 pub fn text<'a>(v: &'a Value, k: &str) -> &'a str { v[k].as_str().unwrap_or("") }
 
@@ -384,6 +403,43 @@ mod tests {
         assert!(take(&mut d, &found, true).is_err());
         assert!(!file.with_file_name("railway-until-1800000000000.json").exists());
         assert_eq!(std::fs::read_to_string(&sentinel).unwrap(), found.text);
+    }
+
+    #[test]
+    fn a_railway_recovery_export_round_trips_into_another_world_without_overwriting() {
+        let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let mut other = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let parent = std::env::temp_dir().join(format!("liminal-rail-export-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&parent).unwrap();
+        let folder = parent.join("recovery");
+        let path = folder.to_string_lossy();
+        assert!(export_recovery(&d, &path).unwrap_err().0.contains("no saved railway file"));
+        assert!(!folder.exists());
+        change(&mut d, |p, _, _| {
+            p.set_value("notes", "arrival", json!("A saved note")).unwrap();
+            p.set_value("worker_handoff", "", json!({"task":1})).unwrap();
+            Ok(())
+        }).unwrap();
+        let original = std::fs::read(at(&d)).unwrap();
+        assert!(export_recovery(&d, &d.root.join("inside").to_string_lossy()).is_err());
+        assert!(!d.root.join("inside").exists());
+        assert!(export_recovery(&d, &path).unwrap().starts_with("Saved profile.json"));
+        let file = folder.join("profile.json");
+        let copied = std::fs::read(&file).unwrap();
+        assert!(export_recovery(&d, &path).unwrap_err().0.contains("new folder"));
+        assert_eq!(std::fs::read(&file).unwrap(), copied);
+        assert_eq!(std::fs::read(at(&d)).unwrap(), original);
+        let reviewed = look_in(&file.to_string_lossy()).unwrap();
+        take(&mut other, &reviewed, false).unwrap();
+        read(&mut other, |p, _, _| {
+            assert_eq!(p.section("notes")["arrival"], "A saved note");
+            assert_eq!(p.section("workbench")["paused"], true);
+            assert!(p.section("worker_handoff").is_empty());
+        });
+        d.look = true;
+        assert_eq!(export_recovery(&d, &parent.join("look-only").to_string_lossy()).unwrap_err().0, crate::session::LOOK_ONLY);
+        assert!(!parent.join("look-only").exists());
+        std::fs::remove_dir_all(parent).unwrap();
     }
 
 }

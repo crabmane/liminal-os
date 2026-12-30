@@ -108,6 +108,13 @@ impl Tool for Network {
         heading(ui, "What these worlds keep");
         quiet(ui, "One file of this world, railway.json, in the form of a Godot 2D profile. It comes along when a copy of this profile is brought in. The Time Machine does not back it up yet. A Godot profile keeps a colony, a casebook, a Research Lab, wings and night checks of its own; this app has the first three of its own world, and those of a Godot profile stay in its file unseen.");
         fold(ui, "rail import", "Take in a Godot 2D profile or paused recovery copy", self.found.is_some(), |ui| self.import(ui, c));
+        fold(ui, "rail recovery export", "Save a railway recovery copy", false, |ui| {
+            quiet(ui, "Exports only this world's railway record, including any notes and journals. The file is not encrypted; choose a private new folder. The task board is paused and the worker approval is removed. The desktop databases and project files are not included.");
+            let folder = self.form.line(ui, can, "New folder for railway recovery copy", 1000, "", "/home/you/railway-recovery");
+            if button(ui, can && railway::used(c.desk) && !folder.trim().is_empty(), "Save paused railway recovery", "Save paused railway recovery") {
+                c.act(|d| railway::export_recovery(d, &folder));
+            }
+        });
     }
 }
 impl Network {
