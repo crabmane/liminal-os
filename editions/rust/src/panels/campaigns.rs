@@ -3,12 +3,14 @@
 //! Counterpart of `src/ui/campaigns-panel.mjs`.
 use super::parts::*;
 use super::shared::{self, robot};
+use super::studio;
 use super::{Ctx, Tool};
 use crate::session::Desk;
 use eframe::egui::Ui;
-use liminal_base::{json, Res, Value};
+use liminal_base::{fail, js, json, Res, Value};
 use liminal_harness::campaigns::{KINDS, RUNS, STATES};
 use liminal_harness::index::Agent;
+use liminal_harness::media::FILE;
 use std::collections::HashMap;
 
 fn kind(k: &str) -> &str { match k { "post" => "Post", "email" => "E-mail", "article" => "Article", "ad" => "Advertisement", "page" => "Page", "other" => "Other", k => k } }
@@ -31,8 +33,35 @@ pub fn remove_piece(d: &mut Desk, piece: &str, rev: &Value) -> Res<String> { d.m
 pub fn submit(d: &mut Desk, piece: &str, rev: &Value) -> Res<String> { d.may()?; d.harness().submit_piece(&piece.into(), rev)?; Ok("In review.".into()) }
 pub fn approve(d: &mut Desk, piece: &str, rev: &Value) -> Res<String> { d.may()?; d.harness().approve_piece(&piece.into(), rev)?; Ok("Approved as it is worded now. Nothing was published.".into()) }
 pub fn send_back(d: &mut Desk, piece: &str, why: &str, rev: &Value) -> Res<String> { d.may()?; d.harness().send_piece_back(&piece.into(), &json!({ "note": why }), rev)?; Ok("A draft again.".into()) }
-/// No attached file can be read again here, so the store refuses a piece that has one.
-pub fn published(d: &mut Desk, piece: &str, url: &str, rev: &Value) -> Res<String> { d.may()?; d.harness().record_published(&piece.into(), &json!({ "url": url }), rev, &[])?; Ok("Recorded as published by you. The app published nothing.".into()) }
+/// A piece that carries files is recorded on a thread: each is read whole again, and must still be the approved one.
+pub fn published(d: &mut Desk, piece: &str, url: &str, rev: &Value) -> Res<String> {
+    d.may()?;
+    const SAID: &str = "Recorded as published by you. The app published nothing.";
+    if d.harness().attachments(&piece.into())?.is_empty() { d.harness().publish_piece(&piece.into(), &json!({ "url": url }), rev)?; return Ok(SAID.into()); }
+    let (piece, url, rev) = (piece.to_owned(), url.to_owned(), rev.clone());
+    shared::away(d, studio::BUSY, move |h| { h.publish_piece(&piece.into(), &json!({ "url": url }), &rev)?; Ok(format!("{SAID} Each attached file was read again and is the approved one.")) })?;
+    Ok("Reading the attached files whole. The piece is recorded only if each is still the approved one.".into())
+}
+fn reopened(was: &str, y: &Value) -> &'static str { if y["state"] != was { " The piece is a draft again." } else { "" } }
+/// Attaches the approved version of a production, after its file was read whole on a thread.
+pub fn attach(d: &mut Desk, piece: &str, production: &str, rev: &Value) -> Res<String> {
+    d.may()?;
+    let (piece, production, rev) = (piece.to_owned(), production.to_owned(), rev.clone());
+    shared::away(d, studio::BUSY, move |h| {
+        let was = h.piece(&piece.as_str().into())?;
+        let p = h.production(&production.into())?;
+        let Some(a) = list(&p, "assets").iter().find(|a| a["approved"] == true) else { fail!("This file is not approved any more. Look at it in the Media Studio.") };
+        let y = h.attach_media(&piece.into(), &a["id"], &json!({ "revision": rev }))?;
+        Ok(format!("Attached, version {}: it was read whole just now.{}", n(a, "version"), reopened(s(&was, "state"), &y)))
+    })?;
+    Ok("Reading the file whole before it is attached.".into())
+}
+pub fn detach(d: &mut Desk, piece: &str, asset: &str, rev: &Value) -> Res<String> {
+    d.may()?;
+    let was = d.harness().piece(&piece.into())?;
+    let y = d.harness().detach_media(&piece.into(), &asset.into(), &json!({ "revision": rev }))?;
+    Ok(format!("Detached. The file and its production stay as they are.{}", reopened(s(&was, "state"), &y)))
+}
 pub fn ask(d: &mut Desk, piece: &str, agent: &str, ask: &str, rev: &Value) -> Res<String> { d.may()?; d.harness().ask_piece_draft(&piece.into(), &json!({ "agentId": agent, "ask": ask }), rev)?; Ok("Asked. The draft is shown here as a proposal when the task ends.".into()) }
 pub fn proposal(d: &mut Desk, piece: &str, rev: &Value, take: bool) -> Res<String> {
     d.may()?;
@@ -45,11 +74,15 @@ pub fn proposal(d: &mut Desk, piece: &str, rev: &Value, take: bool) -> Res<Strin
 const FIXED: [&str; 21] = ["new campaign", "new piece", "Plan a campaign", "New campaign project", "New campaign name", "New campaign goal", "New campaign audience", "New campaign first day", "New campaign last day", "Save new campaign", "Add a piece", "New piece kind", "New piece channel", "New piece title", "New piece text", "New piece day", "Save new piece", "Media Studio", "Sales Floor", "Approval Office", "Executive Headquarters"];
 fn campaign_forms(n: &str) -> Vec<String> { ["Open", "State of", "Save state of", "Close", "Remove", "Keep"].iter().map(|w| format!("{w} {n}")).collect() }
 fn piece_forms(p: &str) -> Vec<String> {
-    let mut v: Vec<String> = ["Use the proposal for", "Drop the proposal for", "Kind of", "Channel of", "Title of", "Text of", "Day of", "Save", "Reason to send back", "Reword", "Keep", "Remove", "Agent to draft", "Request for the draft of", "Ask for a draft of", "Ask an agent for a draft of"].iter().map(|w| format!("{w} {p}")).collect();
+    let mut v: Vec<String> = ["Use the proposal for", "Drop the proposal for", "Kind of", "Channel of", "Title of", "Text of", "Day of", "Save", "Reason to send back", "Reword", "Keep", "Remove", "Agent to draft", "Request for the draft of", "Ask for a draft of", "Ask an agent for a draft of", "File to attach to", "Attach the picked file to"].iter().map(|w| format!("{w} {p}")).collect();
     v.extend([format!("Leave {p} as it is"), format!("Send {p} for review"), format!("Approve {p} as worded"), format!("Send {p} back"), format!("Where {p} was published"), format!("Record {p} as published by me"), format!("Remove {p} for good")]);
+    v.extend((1..=TAKES).map(|k| detach_name(p, k)));
     v
 }
-struct View { all: Vec<Value>, names: HashMap<String, String>, open: Value, pieces: HashMap<String, String>, files: HashMap<String, i64>, agents: Vec<Agent>, projects: Vec<(String, String)>, routes: Vec<Value> }
+/// How many files a piece takes, as the store has it.
+const TAKES: usize = 10;
+fn detach_name(p: &str, k: usize) -> String { format!("Detach file {k} from {p}") }
+struct View { all: Vec<Value>, names: HashMap<String, String>, open: Value, pieces: HashMap<String, String>, /** What each piece carries. */ files: HashMap<String, Vec<Value>>, /** Approved files of the campaign’s own project, by production. */ ready: Vec<(String, String)>, /** What the Media Studio calls each production. */ called: HashMap<String, String>, agents: Vec<Agent>, projects: Vec<(String, String)>, routes: Vec<Value> }
 fn view(d: &Desk, open: Option<&str>) -> Res<View> {
     let h = d.harness();
     let all = h.campaigns()?;
@@ -58,8 +91,18 @@ fn view(d: &Desk, open: Option<&str>) -> Res<View> {
     let mut taken: Vec<String> = FIXED.iter().map(|x| (*x).into()).collect();
     for n in names.values() { taken.extend(campaign_forms(n)); taken.extend((0..=list(&open, "list").len() + 1).map(|k| remove_all(n, k as i64))); }
     let pieces = name_all(list(&open, "list").iter().map(|p| (s(p, "id"), s(p, "title"))), &taken.iter().map(String::as_str).collect::<Vec<_>>(), piece_forms);
-    let files = h.db().all("SELECT piece_id, COUNT(*) AS n FROM campaign_piece_assets GROUP BY piece_id", &[])?.iter().map(|r| (r["piece_id"].as_str().unwrap_or("").to_owned(), r["n"].as_i64().unwrap_or(0))).collect();
-    Ok(View { all, names, open, pieces, files, agents: h.agents()?, projects: h.projects()?.into_iter().map(|p| (p.id, p.name)).collect(), routes: h.routes()? })
+    let files = list(&open, "list").iter().map(|p| Ok((s(p, "id").to_owned(), h.attachments(&p["id"])?))).collect::<Res<_>>()?;
+    let media = if open.is_null() { vec![] } else { h.productions()? };
+    let called = studio::production_names(&media);
+    let fit: Vec<&Value> = media.iter().filter(|m| m["state"] == "approved" && m["projectId"] == open["projectId"] && FILE.contains(&s(m, "kind"))).collect();
+    // Two that were named alike also say which file it is.
+    let alike = |m: &Value| (s(m, "name").trim().to_lowercase(), s(m, "kind").to_owned());
+    let ready = fit.iter().map(|m| {
+        let twin = fit.iter().filter(|o| alike(o) == alike(m)).count() > 1;
+        let more = if twin { h.production(&m["id"])?["assets"].as_array().into_iter().flatten().find(|a| a["approved"] == true).map_or(String::new(), |a| format!(" · version {}, hash {}", n(a, "version"), js::head(s(a, "sha256"), 8))) } else { String::new() };
+        Ok((s(m, "id").to_owned(), format!("{} · {}{more}", called[s(m, "id")], studio::kind(s(m, "kind")))))
+    }).collect::<Res<_>>()?;
+    Ok(View { all, names, open, pieces, files, ready, called, agents: h.agents()?, projects: h.projects()?.into_iter().map(|p| (p.id, p.name)).collect(), routes: h.routes()? })
 }
 fn remove_all(n: &str, k: i64) -> String { format!("Remove {n} and its {} for good", plural(k, "piece", "pieces")) }
 fn writing(p: &Value) -> bool { let t = s(p, "proposalTaskStatus"); !t.is_empty() && !["done", "failed", "cancelled"].contains(&t) }
@@ -106,8 +149,24 @@ impl Campaigns {
                 if button(ui, can, &label, &label) { c.act(|d| proposal(d, id, rev, false)); }
             });
         }
-        let files = v.files.get(id).copied().unwrap_or(0);
-        if files > 0 { ui.label(format!("It carries {} from the Media Studio, which has not been moved into the native edition yet: they cannot be read or detached here, so this piece cannot be recorded as published here.", plural(files, "file", "files"))); }
+        // The files that go with it, each with what is known of it now.
+        let (files, busy, editing) = (v.files.get(id).map_or(&[][..], Vec::as_slice), c.desk.out(studio::BUSY), edit.as_deref() == Some(id));
+        let called = |a: &Value| v.called.get(s(a, "productionId")).map_or(s(a, "name"), String::as_str).to_owned();
+        for (i, a) in files.iter().enumerate() {
+            ui.label(format!("File {}: {} · {} · version {} · {} · {} · {} · {}", i + 1, called(a), studio::kind(s(a, "kind")), n(a, "version"), studio::typed(s(a, "type")), shared::visible(s(a, "path")).0, if a["approved"] == true { "approved" } else { "no longer approved" }, studio::now(s(a, "now"))));
+            let label = detach_name(name, i + 1);
+            if st != "published" && !editing && button(ui, can, &label, &label) { c.act(|d| detach(d, id, s(a, "assetId"), rev)); }
+        }
+        if st != "published" && !editing && !v.ready.is_empty() {
+            let left: Vec<(String, String)> = v.ready.iter().filter(|m| !files.iter().any(|a| a["productionId"] == m.0 && a["approved"] == true)).cloned().collect();
+            if files.len() >= TAKES { quiet(ui, format!("It carries {} files, which is as many as a piece takes.", files.len())); }
+            else if !left.is_empty() {
+                let which = f.pick(ui, can && !busy, &format!("File to attach to {name}"), &left, "");
+                let label = format!("Attach the picked file to {name}");
+                if button(ui, can && !busy, &label, &label) && c.act(|d| attach(d, id, &which, rev)) { f.clear(); }
+            }
+        }
+        let gone = files.iter().find(|a| a["approved"] != true || a["now"] == "missing");
         if edit.as_deref() == Some(id) && st != "published" {
             card(ui, |ui| {
                 let since = words.began(rev);
@@ -133,10 +192,12 @@ impl Campaigns {
                 if button(ui, can, &label, &label) && c.act(|d| send_back(d, id, &why, rev)) { f.clear(); }
             });
         }
-        if st == "approved" && files == 0 {
+        // Offered when every file could still be the approved one: each is read whole again before the record is made.
+        if let (true, Some(a)) = (st == "approved", gone) { ui.label(format!("It cannot be recorded as published with “{}”: that file is {}. Detach it, or see to it in the Media Studio.", called(a), if a["approved"] == true { studio::now("missing") } else { "no longer approved" })); }
+        if st == "approved" && gone.is_none() {
             let url = f.line(ui, can, &format!("Where {name} was published"), 500, "", "https://… or leave empty");
             let label = format!("Record {name} as published by me");
-            if button(ui, can, &label, &label) && c.act(|d| published(d, id, &url, rev)) { f.clear(); }
+            if button(ui, can && (files.is_empty() || !busy), &label, &label) && c.act(|d| published(d, id, &url, rev)) { f.clear(); }
         }
         ui.horizontal_wrapped(|ui| {
             let label = format!("Send {name} for review");
@@ -165,6 +226,7 @@ impl Tool for Campaigns {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
         let open = self.open.clone();
+        studio::tend(ui, c);
         let v = match self.kept.get(c.desk.stamp, || view(c.desk, open.as_deref())) { Ok(v) => v, Err(e) => { ui.label(format!("The campaigns could not be read. {e}")); return; } };
         ui.label("What the organization means to say, where and when. Nothing here publishes, mails or buys an advertisement: “published” is your own record that you put a piece out.");
         quiet(ui, "Your approval is for the exact title and text. New wording after it goes back to draft. An agent’s draft is a proposal you use or drop; it approves nothing.");
@@ -187,7 +249,7 @@ impl Tool for Campaigns {
             if button(ui, can, &label, &label) && c.act(|d| set_run(d, id, &to, rev)) { f.clear(); }
             let pieces = list(x, "list");
             ui.strong(format!("Pieces ({})", pieces.len()));
-            if pieces.is_empty() { quiet(ui, "None yet."); } else { quiet(ui, "Files are approved in the Media Studio, which has not been moved into the native edition yet, so none can be attached here."); }
+            if pieces.is_empty() { quiet(ui, "None yet."); } else { quiet(ui, format!("A piece can carry files that you approved in the Media Studio for this project. {}", if v.ready.is_empty() { "None is approved now." } else { "Attaching or detaching one makes a piece that is in review or approved a draft again." })); }
             for p in pieces { card(ui, |ui| Self::piece(ui, c, v, p, self.forms.entry(s(p, "id").into()).or_default(), &mut self.words, &mut self.edit, &mut self.confirm)); }
             fold(ui, ("add", id), "Add a piece", pieces.is_empty(), |ui| {
                 let f = self.forms.entry(format!("new {id}")).or_default();

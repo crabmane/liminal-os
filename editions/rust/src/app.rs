@@ -273,6 +273,8 @@ pub fn save_png(file: &std::path::Path, w: u32, h: u32, rgba: &[u8]) -> Result<(
     Ok(())
 }
 impl eframe::App for App {
+    /// A copy that is being brought in stops with the window, and leaves no part of itself.
+    fn on_exit(&mut self) { liminal_harness::media_files::stop_bring_ins(); }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         if let Some(p) = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned())) { self.path = p.display().to_string(); self.open(p, None); }
         self.refresh();

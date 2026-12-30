@@ -38,6 +38,7 @@ mod shared;
 mod sites;
 mod staff;
 mod station;
+mod studio;
 #[cfg(test)]
 mod office_tests;
 #[cfg(test)]
@@ -105,6 +106,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "crm" => Box::<crm::Crm>::default(),
         "campaigns" => Box::<campaigns::Campaigns>::default(),
         "web" => Box::<sites::Sites>::default(),
+        "studio" => Box::<studio::Studio>::default(),
         "library" => Box::<library::Library>::default(),
         "memory" => Box::<memory::Memory>::default(),
         "academy" => Box::<academy::Academy>::default(),
