@@ -3,56 +3,148 @@
 use crate::multiverse::Multiverse;
 use liminal_base::{fail, files, json, Clock, Db, Fail, Map, Res, Value};
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
-/// The files of one world, in the order a copy is taken. Nothing else is read.
+/// The allowed database stores of one world. Nothing else is read as a database.
 const STORES: [&str; 6] = ["mall.db", "staff.db", "housing.db", "colony.db", "ecosystem.sqlite", "harness/harness.db"];
 type Row = Map<String, Value>;
 
-fn plain(file: &Path) -> Res<bool> {
-    let m = match fs::symlink_metadata(file) { Ok(m) => m, Err(e) if files::missing(&e) => return Ok(false), Err(e) => return Err(e.into()) };
-    if !m.is_file() || files::links(&m) != 1 { fail!("{} is a link or not a plain file, so it was not read.", file.display()); }
+// Windows junctions and other reparse points must not be confused with ordinary folders.
+fn redirected(m: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    { use std::os::windows::fs::MetadataExt; m.file_attributes() & 0x400 != 0 }
+    #[cfg(not(windows))]
+    { m.file_type().is_symlink() }
+}
+fn directory(path: &Path) -> Res<bool> {
+    let m = match fs::symlink_metadata(path) { Ok(m) => m, Err(e) if files::missing(&e) => return Ok(false), Err(e) => return Err(e.into()) };
+    if redirected(&m) || !m.is_dir() { fail!("{} is not an ordinary profile folder.", path.display()); }
     Ok(true)
 }
-fn world(from: &Path, to: &Path) -> Res<()> {
-    fs::create_dir_all(to)?;
-    for store in STORES {
-        // The write-ahead log holds what the other edition saved last; without it the copy is older than the profile.
-        for part in ["", "-wal"] {
-            let name = format!("{store}{part}");
-            let source = from.join(&name);
-            if !plain(&source)? { continue; }
-            let target = to.join(&name);
-            if let Some(dir) = target.parent() { fs::create_dir_all(dir)?; }
-            fs::copy(&source, &target)?;
-        }
-    }
-    // What the owner wrote on the Station Board, the seal over the record, and the worlds of the railway. One too large to be read is left out.
-    for (name, most) in [("station.json", 256 * 1024), ("seal.json", 16 * 1024 * 1024), ("railway.json", 1024 * 1024)] {
-        if plain(&from.join(name))? && fs::metadata(from.join(name))?.len() <= most { fs::copy(from.join(name), to.join(name))?; }
+fn plain(file: &Path) -> Res<Option<fs::Metadata>> {
+    let m = match fs::symlink_metadata(file) { Ok(m) => m, Err(e) if files::missing(&e) => return Ok(None), Err(e) => return Err(e.into()) };
+    if redirected(&m) || !m.is_file() || files::links(&m) != 1 { fail!("{} is a link or not a plain file, so it was not read.", file.display()); }
+    Ok(Some(m))
+}
+#[derive(Default)]
+struct Plan { files: Vec<(PathBuf, fs::Metadata)>, dirs: Vec<PathBuf> }
+fn add(plan: &mut Plan, file: PathBuf, most: Option<u64>) -> Res<()> {
+    if let Some(m) = plain(&file)? {
+        if most.is_none_or(|limit| m.len() <= limit) { plan.files.push((file, m)); }
     }
     Ok(())
 }
-/// Copies what this edition reads of a saved profile into an empty folder.
+fn world(from: &Path, plan: &mut Plan) -> Res<()> {
+    if !directory(from)? { fail!("A saved world changed while it was being read."); }
+    // A regular database reached through a redirected harness folder is not part of this
+    // authorized profile. Check the parent before opening either the database or its WAL.
+    plan.dirs.push(from.to_path_buf());
+    let _ = directory(&from.join("harness"))?;
+    for store in STORES {
+        for part in ["", "-wal"] { add(plan, from.join(format!("{store}{part}")), None)?; }
+    }
+    for (name, most) in [("station.json", 256 * 1024), ("seal.json", 16 * 1024 * 1024), ("railway.json", 1024 * 1024)] {
+        add(plan, from.join(name), Some(most))?;
+    }
+    Ok(())
+}
+fn planned(from: &Path) -> Res<Plan> {
+    let mut plan = Plan::default();
+    world(from, &mut plan)?;
+    add(&mut plan, from.join("display.json"), None)?;
+    let worlds = from.join(".multiverse");
+    if directory(&worlds)? {
+        plan.dirs.push(worlds.clone());
+        add(&mut plan, worlds.join("catalogue.json"), None)?;
+        for entry in fs::read_dir(&worlds)? {
+            let entry = entry?;
+            let kind = fs::symlink_metadata(entry.path())?;
+            if redirected(&kind) { fail!("A world folder in the profile is a link, so it was not read."); }
+            if kind.is_dir() { world(&entry.path(), &mut plan)?; }
+        }
+    }
+    plan.files.sort_by(|a, b| a.0.cmp(&b.0));
+    plan.dirs.sort();
+    Ok(plan)
+}
+fn same(a: &fs::Metadata, b: &fs::Metadata) -> bool {
+    if redirected(a) || redirected(b) || !a.is_file() || !b.is_file() || files::links(a) != 1 || files::links(b) != 1 ||
+        a.len() != b.len() || !matches!((a.modified(), b.modified()), (Ok(x), Ok(y)) if x == y) { return false; }
+    #[cfg(unix)]
+    { use std::os::unix::fs::MetadataExt; (a.dev(), a.ino()) == (b.dev(), b.ino()) }
+    #[cfg(windows)]
+    { use std::os::windows::fs::MetadataExt; a.creation_time() == b.creation_time() }
+    #[cfg(not(any(unix, windows)))]
+    { true }
+}
+fn changed() -> Fail { Fail::new("The saved profile changed while it was being copied. Close the other edition and try again.") }
+fn confined(from: &Path, source: &Path) -> Res<()> {
+    // Recheck the existing parent chain relative to the authorized, canonical root.
+    let rel = source.strip_prefix(from).map_err(|_| changed())?;
+    let mut at = from.to_path_buf();
+    let parent = rel.parent().ok_or_else(changed)?;
+    if !directory(&at)? { return Err(changed()); }
+    for part in parent.components() {
+        let std::path::Component::Normal(name) = part else { return Err(changed()); };
+        at.push(name);
+        if !directory(&at)? { return Err(changed()); }
+    }
+    if !files::real(source)?.starts_with(from) { return Err(changed()); }
+    Ok(())
+}
+fn copy_file(from: &Path, source: &Path, target: &Path, expected: &fs::Metadata) -> Res<()> {
+    confined(from, source)?;
+    if !plain(source)?.is_some_and(|m| same(expected, &m)) { return Err(changed()); }
+    let mut how = fs::OpenOptions::new();
+    how.read(true);
+    // Open the reparse point itself on Windows; do not follow a last-component redirect.
+    #[cfg(windows)]
+    { use std::os::windows::fs::OpenOptionsExt; how.custom_flags(0x00200000); }
+    let input = liminal_base::plain::try_open(&mut how, source)?;
+    if !same(expected, &input.metadata()?) { return Err(changed()); }
+    if let Some(dir) = target.parent() { fs::create_dir_all(dir)?; }
+    let mut out = fs::OpenOptions::new();
+    out.write(true).create_new(true);
+    #[cfg(unix)]
+    { use std::os::unix::fs::OpenOptionsExt; out.mode(0o600); }
+    let mut out = out.open(target)?;
+    let count = std::io::copy(&mut (&input).take(expected.len().saturating_add(1)), &mut out)?;
+    out.sync_all()?;
+    confined(from, source)?;
+    if count != expected.len() || !same(expected, &input.metadata()?) || !plain(source)?.is_some_and(|m| same(expected, &m)) {
+        return Err(changed());
+    }
+    Ok(())
+}
+/// Copies what this edition reads into a fresh private folder, or an existing ordinary empty folder.
+/// This is a best-effort stable snapshot, not an atomic snapshot of a running SQLite application.
+/// It refuses observed membership, size, time and (on Unix) file identity changes. Callers discard a
+/// failed staging copy; the original is never opened for writing, and no link is accepted knowingly.
 pub fn copy(profile: &Path, to: &Path) -> Res<()> {
     let at = fs::symlink_metadata(profile).map_err(|_| Fail::new("There is no folder there."))?;
-    if !at.is_dir() { fail!("Choose the profile folder itself, not a file or a link to it."); }
-    if !plain(&profile.join("mall.db"))? { fail!("That folder is not a LIMINAL OS profile: it has no mall.db."); }
-    if to.exists() && fs::read_dir(to)?.next().is_some() { fail!("The folder for the copy is not empty."); }
+    if redirected(&at) || !at.is_dir() { fail!("Choose the profile folder itself, not a file or a link to it."); }
+    if plain(&profile.join("mall.db"))?.is_none() { fail!("That folder is not a LIMINAL OS profile: it has no mall.db."); }
+    let exists = directory(to)?;
+    if exists && fs::read_dir(to)?.next().is_some() { fail!("The folder for the copy is not empty."); }
     let (from, inside) = (files::real(profile)?, to.parent().map(files::real).transpose()?);
     if inside.is_some_and(|d| d.starts_with(&from)) { fail!("A copy is never kept inside the profile it was taken from."); }
-    world(&from, to)?;
-    if plain(&from.join("display.json"))? { fs::copy(from.join("display.json"), to.join("display.json"))?; }
-    let worlds = from.join(".multiverse");
-    match fs::symlink_metadata(&worlds) {
-        Err(e) if files::missing(&e) => return Ok(()),
-        Err(e) => return Err(e.into()),
-        Ok(m) if !m.is_dir() => fail!("The profile's list of worlds is a link, so it was not read."),
-        Ok(_) => {}
+    let plan = planned(&from)?;
+    if !plan.files.iter().any(|(file, _)| file == &from.join("mall.db")) { return Err(changed()); }
+    if !exists { files::make_private_dir(to)?; }
+    let target = files::real(to)?;
+    if !directory(&target)? { return Err(changed()); }
+    if target.starts_with(&from) { fail!("A copy is never kept inside the profile it was taken from."); }
+    for dir in &plan.dirs {
+        let relative = dir.strip_prefix(&from).map_err(|_| changed())?;
+        fs::create_dir_all(target.join(relative))?;
     }
-    fs::create_dir_all(to.join(".multiverse"))?;
-    if plain(&worlds.join("catalogue.json"))? { fs::copy(worlds.join("catalogue.json"), to.join(".multiverse/catalogue.json"))?; }
-    for entry in fs::read_dir(&worlds)? { let entry = entry?; if entry.file_type()?.is_dir() { world(&entry.path(), &to.join(".multiverse").join(entry.file_name()))?; } }
+    for (source, expected) in &plan.files {
+        let relative = source.strip_prefix(&from).map_err(|_| changed())?;
+        copy_file(&from, source, &target.join(relative), expected)?;
+    }
+    let after = planned(&from)?;
+    if plan.dirs != after.dirs || plan.files.len() != after.files.len() || plan.files.iter().zip(&after.files).any(|((a, m), (b, n))| a != b || !same(m, n)) { return Err(changed()); }
     Ok(())
 }
 
@@ -123,4 +215,28 @@ pub fn read(folder: &Path, want: Option<&str>, chosen: Option<&str>) -> Res<Read
     }) { (r.agents, r.tasks, r.approvals, r.agent_projects, r.departments) = (agents, tasks, approvals, projects, departments); }
     r.notes = notes;
     Ok(r)
+}
+
+#[cfg(test)]
+mod copy_tests {
+    use super::*;
+
+    #[test]
+    fn a_stale_planned_file_is_refused_before_target_creation() {
+        let root = std::env::temp_dir().join(format!("liminal-copy-stale-{}", liminal_base::ids::uuid()));
+        fs::create_dir(&root).unwrap();
+        let from = root.join("source");
+        fs::create_dir(&from).unwrap();
+        let from = files::real(&from).unwrap();
+        let file = from.join("mall.db");
+        fs::write(&file, "one").unwrap();
+        let plan = planned(&from).unwrap();
+        assert_eq!(plan.files.len(), 1);
+        fs::write(&file, "different length").unwrap();
+        let target = root.join("copy");
+        assert!(copy_file(&from, &file, &target, &plan.files[0].1).is_err());
+        assert!(!target.exists());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "different length");
+        fs::remove_dir_all(root).unwrap();
+    }
 }
