@@ -137,6 +137,25 @@ fn confined(from: &Path, source: &Path) -> Res<()> {
     if !files::real(source)?.starts_with(from) { return Err(changed()); }
     Ok(())
 }
+/// Read one explicitly selected profile file. Apply the same identity and link checks
+/// as a full migration, including the open handle. Only absence returns None.
+pub fn snapshot(file: &Path, limit: u64) -> Res<Option<Vec<u8>>> {
+    let parent = file.parent().ok_or_else(changed)?;
+    if !directory(parent)? { return Ok(None); }
+    let Some(before) = plain(file)? else { return Ok(None) };
+    let size = before.meta.len();
+    if size > limit { fail!("The selected file exceeds the {limit} byte limit."); }
+    let input = open_source(file)?;
+    if !same(&before, &stamped(&input)?) { return Err(changed()); }
+    let mut bytes = Vec::new();
+    (&input).take(size.saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 != size || !same(&before, &stamped(&input)?) ||
+        !directory(parent)? || !plain(file)?.is_some_and(|after| same(&before, &after)) {
+        return Err(changed());
+    }
+    Ok(Some(bytes))
+}
+
 fn copy_file(from: &Path, source: &Path, target: &Path, expected: &Stamp) -> Res<()> {
     confined(from, source)?;
     if !plain(source)?.is_some_and(|m| same(expected, &m)) { return Err(changed()); }

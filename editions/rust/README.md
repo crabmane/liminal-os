@@ -24,6 +24,20 @@ The tools that work here are one file each in `src/panels`; the others say that 
 
 Keys: arrows or W A S D move, + and - zoom, V changes the view, Q and E turn the 3D views, Enter opens a doorway. Drag to move the map; in the 3D mall hold the right button and drag to turn it.
 
+## Checking Godot copies before importing
+
+Run these commands from the Rust edition with absolute paths to closed, disposable copies.
+
+```sh
+cargo run --release -- inspect-godot 2d /copies/colony-v1.json
+cargo run --release -- inspect-godot 3d /copies/traveler-v1.json
+cargo run --release -- inspect-godot crew /copies/crew-identity.json
+```
+
+Each command prints JSON with the same identity in UUID and Godot crew formats. The 2D report includes recognized saved locations, destinations and counts of notes and community packages. The check opens no native profile, starts no task and prints no names or note contents. A refusal exits with code 2.
+
+In the World Directory, open **Import a Godot 2D profile or restore a railway backup**. Review the copy before confirming. A visible writer lock requires a new read after the writer closes. When replacing an existing railway profile, the app writes, syncs and checks a separate copy of its original bytes before switching. **Review latest backup** previews the most recent timestamped copy in this world. Restoring also backs up the current file. Each import or restore pauses the task board and removes the one-use worker approval. Keep an independent backup of the world. These local railway backups are separate from Time Machine.
+
 ## How it is checked
 
 ```sh
