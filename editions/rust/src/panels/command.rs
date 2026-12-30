@@ -1,0 +1,324 @@
+//! Command Mode: the colony's agents. Everything here is read from the harness (agents, tasks, tool
+//! calls, approvals, events); nothing is shown as progress that the harness did not record.
+//! Counterpart of `src/ui/command-panel.mjs`.
+use super::parts::*;
+use super::{Ctx, Tool};
+use crate::session::Desk;
+use eframe::egui::{self, Ui};
+use liminal_base::{fail, json, Res, Value};
+use liminal_harness::avatar::{PARTS, PROFESSIONS};
+use liminal_harness::events::Event;
+use liminal_harness::index::{Agent, Approval, Project, Task, ToolCall};
+use liminal_station::sprites;
+use std::collections::HashMap;
+
+const COLUMNS: [&str; 5] = ["Queued", "Working", "Waiting for you", "Done", "Stopped"];
+const PRIORITY: [(&str, &str); 3] = [("low", "Low"), ("normal", "Normal"), ("high", "High")];
+pub const SCRIPTED: &str = "Scripted demo (not AI)";
+const STARTERS: [(&str, &str); 3] = [("June", "Archivist"), ("Kit", "Engineer"), ("Moss", "Sentinel")];
+
+/// The one provider of this edition: a fixed walk through the tools, so the approval flow can be
+/// seen without a model. The words are those of `DEMO_SCRIPT` in src/harness/desktop.js.
+pub fn demo() -> Value {
+    json!({ "kind": "scripted", "script": [
+        { "say": "Looking at the workspace first.", "tool": { "name": "list_files", "arguments": { "path": "." } } },
+        { "say": "I will leave a short log for the colony.", "tool": { "name": "write_file", "arguments": { "path": "colony-log.md", "content": "# Colony log\n\nThis file was written by the scripted demo (not AI) after you approved it.\n" } } },
+        { "say": "Scripted demo finished. No model was used." },
+    ] })
+}
+
+// What a press does
+
+pub fn starter_crew(d: &mut Desk) -> Res<String> {
+    d.may()?;
+    let taken: Vec<String> = d.harness().db().all("SELECT name FROM agents", &[])?.iter().filter_map(|r| r["name"].as_str().map(str::to_lowercase)).collect();
+    let mut made = 0;
+    for (name, profession) in STARTERS { if !taken.contains(&name.to_lowercase()) { d.harness().create_agent(&json!({ "name": name, "profession": profession, "provider": demo() }))?; made += 1; } }
+    Ok(format!("{} joined the colony.", plural(made, "agent", "agents")))
+}
+pub fn add_agent(d: &mut Desk, name: &str, profession: &str) -> Res<Agent> { d.may()?; d.harness().create_agent(&json!({ "name": name, "profession": profession, "provider": demo() })) }
+pub fn save_look(d: &mut Desk, agent: &str, look: &Value) -> Res<String> { d.may()?; Ok(format!("{}’s look saved.", d.harness().update_agent(agent, &json!({ "avatar": look }))?.name)) }
+pub fn join_department(d: &mut Desk, agent: &str, department: &str) -> Res<String> {
+    d.may()?;
+    let a = d.harness().assign_department(agent, Some(department).filter(|x| !x.is_empty()))?;
+    Ok(match &a.department_id { Some(id) => format!("{} joined {}.", a.name, s(&d.harness().department(id)?, "name")), None => format!("{} left their department.", a.name) })
+}
+pub fn create_department(d: &mut Desk, name: &str) -> Res<String> { d.may()?; Ok(format!("Department {} created.", s(&d.harness().create_department(&json!({ "name": name }))?, "name"))) }
+pub fn remove_department(d: &mut Desk, id: &str) -> Res<String> {
+    d.may()?;
+    let name = s(&d.harness().department(id)?, "name").to_owned();
+    d.harness().remove_department(id)?;
+    Ok(format!("Department {name} removed. Its agents stay in the colony."))
+}
+pub fn create_project(d: &mut Desk, name: &str) -> Res<Project> { d.may()?; d.harness().create_project(&json!({ "name": name })) }
+#[derive(Clone, Default)]
+pub struct Draft { pub project: String, pub agent: String, pub title: String, pub goal: String, pub priority: String }
+pub fn queue_task(d: &mut Desk, t: &Draft) -> Res<Task> {
+    d.may()?;
+    let priority = if t.priority.is_empty() { "normal" } else { &t.priority };
+    d.harness().create_task(&json!({ "projectId": t.project, "agentId": t.agent, "title": t.title, "goal": t.goal, "priority": priority }))
+}
+pub fn set_priority(d: &mut Desk, task: &str, to: &str) -> Res<String> { d.may()?; Ok(format!("{} set to {to} priority.", d.harness().set_priority(task, &to.into())?.title)) }
+pub fn cancel(d: &mut Desk, task: &str) -> Res<String> { d.may()?; d.harness().cancel_task(task)?; Ok("Task cancelled.".into()) }
+/// One decision for one exact call. A decided call is refused, so a second press changes nothing.
+pub fn decide(d: &mut Desk, approval: &str, yes: bool) -> Res<()> {
+    d.may()?;
+    if let Some(why) = { let a = d.harness().approval(approval)?; d.harness().elsewhere_refusal(&a.task_id)? } { fail!("{why}"); }
+    d.harness().decide(approval, if yes { "approved" } else { "denied" }).map(|_| ())
+}
+/// The words for an agent's work that no model did.
+pub fn asked_for(tool: &str) -> String { tool.replace('_', " ") }
+
+// What is shown
+
+pub struct View {
+    pub agents: Vec<Agent>, pub names: HashMap<String, String>, pub projects: Vec<Project>, pub departments: Vec<(String, String)>, pub tasks: usize, pub titles: HashMap<String, String>, pub heard: HashMap<String, String>,
+    pub approvals: Vec<Approval>, pub board: Vec<(&'static str, Vec<Task>)>, pub usage: Value, pub events: Vec<Event>, pub open: Option<Detail>, pub scripted_tasks: HashMap<String, bool>, /** Requests of tasks that no model works on. */ pub scripted_asks: Vec<String>,
+}
+pub struct Detail { pub task: Task, pub scripted: bool, pub messages: Vec<Value>, pub calls: Vec<ToolCall>, pub given: Vec<String>, pub events: Vec<Event> }
+
+pub fn detail(d: &Desk, id: &str) -> Res<Detail> {
+    let h = d.harness();
+    let calls = h.db().all("SELECT id FROM tool_calls WHERE task_id=? ORDER BY seq", &[id.into()])?.iter().map(|r| h.tool_call(r["id"].as_str().unwrap_or(""))).collect::<Res<_>>()?;
+    let given = h.db().all("SELECT u.version, m.title FROM memory_uses u LEFT JOIN memories m ON m.id=u.memory_id WHERE u.task_id=?", &[id.into()])?.iter()
+        .map(|r| match r["title"].as_str() { Some(t) => format!("“{t}”, version {}", r["version"]), None => "a memory deleted since".into() }).collect();
+    let mut events = h.events.list(0, 500, Some(id))?;
+    events.drain(..events.len().saturating_sub(20));
+    let mut messages: Vec<Value> = h.messages(id)?.into_iter().filter(|m| m["role"] != "system").collect();
+    messages.drain(..messages.len().saturating_sub(40));
+    Ok(Detail { task: h.task(id)?, scripted: h.scripted_task(id)?, messages, calls, given, events })
+}
+pub fn view(d: &Desk, project: &str, department: &str, open: Option<&str>) -> Res<View> {
+    let h = d.harness();
+    let names = h.db().all("SELECT id, name, fired_at FROM agents", &[])?.iter().map(|r| (r["id"].as_str().unwrap_or("").to_owned(), format!("{}{}", r["name"].as_str().unwrap_or(""), if r["fired_at"].is_null() { "" } else { " (former)" }))).collect();
+    let all = h.db().all("SELECT id, title FROM tasks", &[])?;
+    let pairs: Vec<(String, String)> = all.iter().map(|r| (r["id"].as_str().unwrap_or("").to_owned(), r["title"].as_str().unwrap_or("").to_owned())).collect();
+    let mut seen: HashMap<&str, usize> = HashMap::new();
+    for (_, t) in &pairs { *seen.entry(t).or_default() += 1; }
+    let heard = pairs.iter().map(|(id, t)| (id.clone(), if seen[t.as_str()] > 1 { format!("{t} ({})", short(id)) } else { t.clone() })).collect();
+    let board = h.board(Some(project).filter(|p| !p.is_empty()), Some(department).filter(|p| !p.is_empty()))?;
+    let scripted_tasks = board.iter().flat_map(|c| c.1.iter().take(12)).map(|t| Ok((t.id.clone(), h.scripted_task(&t.id)?))).collect::<Res<_>>()?;
+    let approvals = h.approvals("pending")?;
+    let mut scripted_asks = Vec::new();
+    for a in &approvals { if h.scripted_task(&a.task_id)? { scripted_asks.push(a.id.clone()); } }
+    let last = h.db().int("SELECT COALESCE(MAX(id),0) n FROM events", &[])?;
+    let mut events = h.events.list((last - 12).max(0), 12, None)?;
+    events.reverse();
+    Ok(View { agents: h.agents()?, names, projects: h.projects()?, departments: h.departments()?.iter().map(|x| (s(x, "id").into(), s(x, "name").into())).collect(), tasks: pairs.len(), heard, titles: pairs.into_iter().collect(),
+        approvals, board, usage: h.usage()?, events, open: open.map(|id| detail(d, id)).transpose()?, scripted_tasks, scripted_asks })
+}
+/// One recorded event in words. Rooms that are not here yet have theirs named by their kind only.
+pub fn event_text(e: &Event, v: &View) -> String {
+    let who = e.agent_id.as_ref().and_then(|a| v.names.get(a)).map_or("An agent", String::as_str);
+    let task = e.task_id.as_ref().and_then(|t| v.titles.get(t)).map_or("a task".to_owned(), |t| format!("“{t}”"));
+    let d = &e.data;
+    let why = |k: &str| d[k].as_str().filter(|r| !r.is_empty()).map_or(String::new(), |r| format!(" · {r}"));
+    match e.kind.as_str() {
+        "agent.created" => format!("{} joined the colony ({}, {})", s(d, "name"), s(d, "profession"), s(d, "provider")),
+        "hr.fired" => format!("{} left the roster · {} open tasks cancelled", s(d, "name"), n(d, "cancelled")),
+        "hr.hired" => format!("{}{}{} as a sub-agent", s(d, "name"), if d["rehire"] == true { " rejoined " } else { " joined " }, v.names.get(s(d, "leadId")).map_or("a lead", String::as_str)),
+        "agent.updated" => format!("{who} was updated"),
+        "agent.state" => format!("{who} · {}{}", s(d, "state"), why("reason")),
+        "agent.department" => d["department"].as_str().map_or(format!("{who} left their department"), |x| format!("{who} joined {x}")),
+        "project.created" => format!("Project {} created", s(d, "name")),
+        "department.created" => format!("Department {} created", s(d, "name")),
+        "department.removed" => format!("Department {} removed", s(d, "name")),
+        "task.created" => format!("Task “{}” queued for {who}{}{}", s(d, "title"), d["priority"].as_str().filter(|p| *p != "normal").map_or(String::new(), |p| format!(" at {p} priority")), if d["scripted"] == true { " (scripted, not AI)" } else { "" }),
+        "task.priority" => format!("{task} set to {} priority", s(d, "priority")),
+        "task.state" => format!("{task} · {}{}", s(d, "status"), why("reason")),
+        "task.budget" => format!("{task} hit its {} limit ({} of {})", s(d, "limit"), n(d, "used"), n(d, "max")),
+        "step.model" if d["provider"] == "scripted" => format!("{who} · scripted step (not AI)"),
+        "step.model" => format!("{who} · model step {} · {} · {} in / {} out{} · {} ms", n(d, "seq"), s(d, "model"), n(d, "tokensIn"), n(d, "tokensOut"), if d["estimated"] == true { " (estimated)" } else { "" }, n(d, "ms")),
+        "step.tool" => format!("{who} · {} · {}", s(d, "tool"), s(d, "outcome")),
+        "approval.requested" => format!("{who} asks to {}", asked_for(s(d, "tool"))),
+        "approval.decided" => format!("Request {}", s(d, "decision")),
+        "provider.error" => format!("{who} · provider error: {}", s(d, "message")),
+        "harness.recovered" => format!("{} task(s) recovered after a restart", n(d, "tasks")),
+        "harness.stop" => if d["stopped"] == true { "Agents stopped".into() } else { "Agents resumed".into() },
+        "memory.created" => format!("Memory “{}” saved to {} memory{}{}", s(d, "title"), s(d, "scope"), if d["source"] == "agent" { format!(" by {who}") } else { String::new() }, if d["redacted"] == true { " (a secret was masked)" } else { "" }),
+        k => format!("{} · {task}", k.replace('.', " · ")).trim_end_matches(" · a task").to_owned(),
+    }
+}
+fn table(ui: &mut Ui, id: &str, head: &[&str], rows: &[Vec<String>]) {
+    egui::ScrollArea::horizontal().id_salt(id).show(ui, |ui| egui::Grid::new(id).striped(true).show(ui, |ui| {
+        for h in head { ui.strong(*h); }
+        ui.end_row();
+        for r in rows { for c in r { ui.label(c); } ui.end_row(); }
+    }));
+}
+
+#[derive(Default)]
+pub struct Command { kept: Kept<View>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String) }
+impl Tool for Command {
+    fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
+        let can = c.can();
+        quiet(ui, "Command Mode drives the colony’s agents. In the native edition they run the scripted demo and nothing else: fixed steps, no model (not AI). Model connections have not been moved yet. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here.");
+        let stamp = c.desk.stamp;
+        let (board, open) = (self.board.clone(), self.task.clone());
+        let v = match self.kept.get(stamp, || view(c.desk, &board.0, &board.1, open.as_deref())) { Ok(v) => v, Err(e) => { ui.label(format!("This world’s agents could not be read. {e}")); return; } };
+        let mut stale = false;
+        ui.horizontal_wrapped(|ui| { c.door(ui, "Approval Office", "approvals"); c.door(ui, "Staff Tower", "staff"); });
+        if c.desk.paused().unwrap_or(false) {
+            card(ui, |ui| { ui.label("Dispatch is stopped, so agents wait until you resume it."); if button(ui, can, "Resume dispatch", "Resume dispatch") { c.act(|d| d.pause(false).map(|()| "Dispatch resumed.".into())); } });
+        } else if can && ui.button("Stop dispatch").clicked() { c.act(|d| d.pause(true).map(|()| "Dispatch stopped. Agents were asked to stop.".into())); }
+        if let Some(w) = c.desk.working() {
+            if !w.active && w.owner.is_some() { card(ui, |ui| ui.label("Another LIMINAL harness process is running this world’s agents. This window shows what it records.")); }
+            if let Some(p) = &w.problem { card(ui, |ui| ui.label(p)); }
+        }
+        let name = |id: &str| v.names.get(id).map_or("An agent", String::as_str);
+
+        // Approvals first: an agent is waiting on you.
+        if !v.approvals.is_empty() {
+            heading(ui, "Waiting for you");
+            let alike: Vec<(&str, &str)> = v.approvals.iter().map(|a| (a.id.as_str(), name(&a.agent_id))).collect();
+            let asks = names(alike.iter().copied());
+            for a in &v.approvals {
+                card(ui, |ui| {
+                    ui.strong(format!("{}{} wants to {}", name(&a.agent_id), if v.scripted_asks.contains(&a.id) { " (scripted, not AI)" } else { "" }, asked_for(&a.tool)));
+                    exact(ui, &a.summary);
+                    ui.horizontal_wrapped(|ui| {
+                        if main_button(ui, can, "Approve this write", &format!("Approve this write: {}", asks[&a.id])) { c.act(|d| decide(d, &a.id, true).map(|()| "Write approved. The agent goes on.".into())); }
+                        if button(ui, can, "Deny", &format!("Deny: {}", asks[&a.id])) { c.act(|d| decide(d, &a.id, false).map(|()| "Write denied. The agent is told.".into())); }
+                    });
+                });
+            }
+        }
+
+        heading(ui, "Agents");
+        if v.agents.is_empty() {
+            ui.label("No agents yet. Start a crew of three (June the Archivist, Kit the Engineer, Moss the Sentinel who reviews), or add agents one by one below.");
+            quiet(ui, format!("Runs on: {SCRIPTED}"));
+            if main_button(ui, can, "Create starter crew", "Create starter crew") { c.act(starter_crew); }
+        }
+        for a in &v.agents {
+            let on = self.agent.as_ref() == Some(&a.id);
+            ui.horizontal_wrapped(|ui| {
+                portrait(ui, &sprites::avatar(&look(&a.avatar)));
+                ui.vertical(|ui| {
+                    ui.label(format!("{} · {} · {} · {}{}", a.name, a.profession, a.state, a.provider_label, a.lead_id.as_ref().map_or(String::new(), |l| format!(" · reports to {}", name(l)))));
+                    if button(ui, true, if on { "Selected" } else { "Select" }, &format!("{} {}", if on { "Selected" } else { "Select" }, a.name)) { self.agent = Some(a.id.clone()); self.look = None; self.draft.agent = a.id.clone(); }
+                });
+            });
+        }
+        if let Some(a) = v.agents.iter().find(|a| Some(&a.id) == self.agent.as_ref()) {
+            let now = self.look.get_or_insert_with(|| a.avatar.clone());
+            let mut reset = false;
+            card(ui, |ui| {
+                ui.strong(format!("Customize {}", a.name));
+                portrait(ui, &sprites::avatar(&look(now)));
+                for (part, choices) in PARTS { if let Some(x) = pick(ui, can, &format!("{} {part}", a.name), &options(choices.iter().map(|o| (*o, *o))), s(now, part)) { now[*part] = x.into(); } }
+                let mut depts = options([("", "No department")]);
+                depts.extend(v.departments.iter().cloned());
+                if let Some(x) = pick(ui, can, &format!("{} department", a.name), &depts, a.department_id.as_deref().unwrap_or("")) { c.act(|d| join_department(d, &a.id, &x)); }
+                ui.horizontal(|ui| {
+                    if main_button(ui, can, "Save look", &format!("Save look of {}", a.name)) { reset = c.act(|d| save_look(d, &a.id, now)); }
+                    if button(ui, can, "Reset", &format!("Reset look of {}", a.name)) { reset = true; }
+                });
+            });
+            if reset { self.look = None; }
+        }
+        egui::CollapsingHeader::new("Add an agent").default_open(v.agents.is_empty()).show(ui, |ui| {
+            line(ui, can, "New agent name", &mut self.name, 40, "");
+            if self.profession.is_empty() { self.profession = "Engineer".into(); }
+            if let Some(x) = pick(ui, can, "New agent profession", &options(PROFESSIONS.iter().map(|p| (p.0, format!("{} · {}", p.0, p.1)))), &self.profession) { self.profession = x; }
+            quiet(ui, format!("Runs on: {SCRIPTED}"));
+            if button(ui, can, "Add agent", "Add agent") {
+                let (name, profession) = (self.name.clone(), self.profession.clone());
+                let mut made = None;
+                if c.act(|d| { let a = add_agent(d, &name, &profession)?; made = Some(a.id); Ok(format!("{} joined the colony.", a.name)) }) { self.name.clear(); self.look = None; self.draft.agent = made.clone().unwrap_or_default(); self.agent = made; }
+            }
+        });
+
+        heading(ui, "Departments");
+        if v.departments.is_empty() { quiet(ui, "No departments yet. Name one, then pick it for an agent under Select."); }
+        for (id, dept) in &v.departments {
+            let members: Vec<&str> = v.agents.iter().filter(|a| a.department_id.as_ref() == Some(id)).map(|a| a.name.as_str()).collect();
+            ui.horizontal_wrapped(|ui| {
+                ui.label(format!("{dept} · {}", if members.is_empty() { "no agents yet".into() } else { members.join(", ") }));
+                if button(ui, can, "Remove", &format!("Remove {dept}")) { c.act(|d| remove_department(d, id)); }
+            });
+        }
+        line(ui, can, "New department name", &mut self.department, 40, "");
+        if button(ui, can, "Create department", "Create department") { let x = self.department.clone(); if c.act(|d| create_department(d, &x)) { self.department.clear(); } }
+
+        heading(ui, "Give a task");
+        if v.projects.is_empty() { ui.label("A project is a folder inside this world where agents work. Name one to begin."); }
+        line(ui, can, "New project name", &mut self.project, 60, "");
+        if button(ui, can, "Create project", "Create project") {
+            let x = self.project.clone();
+            let mut made = String::new();
+            if c.act(|d| { let p = create_project(d, &x)?; made = p.id; Ok(format!("Project {} created.", p.name)) }) { self.project.clear(); self.draft.project = made; }
+        }
+        if !v.projects.is_empty() && !v.agents.is_empty() {
+            let t = &mut self.draft;
+            if !v.projects.iter().any(|p| p.id == t.project) { t.project = v.projects[0].id.clone(); }
+            if !v.agents.iter().any(|a| a.id == t.agent) { t.agent = v.agents[0].id.clone(); }
+            if t.priority.is_empty() { t.priority = "normal".into(); }
+            if let Some(x) = pick(ui, can, "Task project", &options(v.projects.iter().map(|p| (&p.id, &p.name))), &t.project) { t.project = x; }
+            if let Some(x) = pick(ui, can, "Task agent", &options(v.agents.iter().map(|a| (&a.id, format!("{} · {}{}", a.name, a.profession, if a.scripted { " · scripted (not AI)" } else { "" })))), &t.agent) { t.agent = x; }
+            line(ui, can, "Task title", &mut t.title, 80, "Short title");
+            if let Some(x) = pick(ui, can, "Task priority", &options(PRIORITY), &t.priority) { t.priority = x; }
+            paragraph(ui, can, "Task goal", &mut t.goal, 4000, "What should the agent do? It reports back when done.", 3);
+            if v.agents.iter().any(|a| a.id == t.agent && a.scripted) { quiet(ui, "This agent runs the scripted demo (not AI): it does the same fixed steps whatever the goal says."); }
+            if main_button(ui, can && !t.title.trim().is_empty() && !t.goal.trim().is_empty(), "Queue task", "Queue task") {
+                let mut made = None;
+                let who = name(&t.agent).to_owned();
+                if c.act(|d| { let x = queue_task(d, t)?; made = Some(x.id); Ok(format!("Task queued for {who}{}.", if t.priority == "normal" { String::new() } else { format!(" at {} priority", t.priority) })) }) { self.task = made; (t.title, t.goal, t.priority) = (String::new(), String::new(), "normal".into()); }
+            }
+        }
+
+        if v.tasks > 0 {
+            heading(ui, "Task board");
+            let mut projects = options([("", "All projects")]);
+            projects.extend(v.projects.iter().map(|p| (p.id.clone(), p.name.clone())));
+            if let Some(x) = pick(ui, true, "Board project", &projects, &self.board.0) { self.board.0 = x; stale = true; }
+            let mut depts = options([("", "All departments")]);
+            depts.extend(v.departments.iter().cloned());
+            if let Some(x) = pick(ui, true, "Board department", &depts, &self.board.1) { self.board.1 = x; stale = true; }
+            for ((_, tasks), label) in v.board.iter().zip(COLUMNS) {
+                ui.strong(format!("{label} ({})", tasks.len()));
+                for t in tasks.iter().take(12) {
+                    let (u, called) = (&t.usage, v.heard.get(&t.id).map_or("task", String::as_str));
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(format!("{} · {} · {}{} · {} · {} in / {} out{}", t.title, name(&t.agent_id), t.status, if v.scripted_tasks.get(&t.id) == Some(&true) { " · scripted (not AI)" } else { "" }, plural(u.steps, "step", "steps"), u.tokens_in, u.tokens_out, if u.estimated { " (estimated)" } else { "" }));
+                        let now = PRIORITY.get(t.priority).map_or(("normal", "Normal"), |p| *p);
+                        if t.status == "queued" { if let Some(x) = pick(ui, can, &format!("Priority for {called}"), &options(PRIORITY), now.0) { c.act(|d| set_priority(d, &t.id, &x)); } } else { quiet(ui, format!("{} priority", now.1)); }
+                        let on = self.task.as_ref() == Some(&t.id);
+                        if button(ui, true, if on { "Open" } else { "View" }, &format!("{} {called}", if on { "Open" } else { "View" })) { self.task = Some(t.id.clone()); stale = true; }
+                        if !t.ended() && button(ui, can, "Cancel", &format!("Cancel {called}")) { c.act(|d| cancel(d, &t.id)); }
+                    });
+                }
+                if tasks.len() > 12 { quiet(ui, format!("and {} more", tasks.len() - 12)); }
+            }
+            let row = |who: String, e: &Value| { let star = if e["estimated"] == true { "*" } else { "" }; vec![who, n(e, "tasks").to_string(), n(e, "done").to_string(), n(e, "failed").to_string(), n(e, "open").to_string(), format!("{}{star}", n(e, "tokensIn")), format!("{}{star}", n(e, "tokensOut")), format!("{} s", e["modelSeconds"])] };
+            let mut rows: Vec<Vec<String>> = v.usage["agents"].as_object().into_iter().flatten().map(|(id, e)| row(name(id).to_owned(), e)).collect();
+            rows.extend(v.usage["departments"].as_object().into_iter().flatten().map(|(id, e)| row(if id == "none" { "No department".into() } else { format!("Department {}", v.departments.iter().find(|x| x.0 == *id).map_or("removed", |x| x.1.as_str())) }, e)));
+            heading(ui, "Usage (current department membership)");
+            table(ui, "usage", &["Who", "Tasks", "Done", "Stopped", "Open", "Tokens in", "Tokens out", "Model time"], &rows);
+            quiet(ui, "Numbers are what model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.");
+        }
+        if let Some(x) = &v.open {
+            let t = &x.task;
+            heading(ui, &format!("{} · {}{}", t.title, t.status, if x.scripted { " · scripted (not AI)" } else { "" }));
+            card(ui, |ui| {
+                if let Some(r) = &t.result { ui.label(format!("Report: {r}")); } else if let Some(e) = &t.error { ui.label(format!("Stopped: {e}")); } else { quiet(ui, format!("Budget: {} steps, {} tokens.", t.budget.max_steps, t.budget.max_tokens)); }
+                for m in &x.messages {
+                    ui.strong(match s(m, "role") { "user" => "Goal", "assistant" => name(&t.agent_id), _ => "Tool result" });
+                    let text = s(m, "content");
+                    let cut = liminal_base::js::head(text, 4000);
+                    let asks: Vec<&str> = list(m, "toolCalls").iter().map(|c| s(c, "name")).collect();
+                    ui.label(format!("{cut}{}{}", if cut.len() < text.len() { "\n[…]" } else { "" }, if asks.is_empty() { String::new() } else { format!(" [asks: {}]", asks.join(", ")) }));
+                }
+                if x.calls.is_empty() { quiet(ui, "No tool calls yet."); } else { ui.strong("Tool calls"); exact(ui, &x.calls.iter().map(|k| format!("{}. {} ({}) · {}", k.seq, k.tool, k.risk, k.state)).collect::<Vec<_>>().join("\n")); }
+                if x.given.is_empty() { quiet(ui, "Given nothing from memory."); } else { exact(ui, &format!("Given from memory ({})\n{}", x.given.len(), x.given.join("\n"))); }
+                ui.strong("What was recorded");
+                for e in &x.events { quiet(ui, format!("{} · {}", time(&c.desk.clock, e.at), event_text(e, v))); }
+            });
+        }
+        if !v.events.is_empty() {
+            heading(ui, "Recent activity");
+            for e in &v.events { quiet(ui, format!("{} · {}", time(&c.desk.clock, e.at), event_text(e, v))); }
+        }
+        if stale || self.task != open { self.kept.forget(); }
+    }
+}

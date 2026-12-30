@@ -6,7 +6,7 @@ pub fn run(args:&[String])->Result<(),String>{
     let a:Vec<&str>=args.iter().map(String::as_str).collect();
     match a.as_slice() {
         ["--help"] | ["help"] => {
-            println!("LIMINAL OS (native edition, migration preview)\n                (no command) — open the app\n                directory [query] — search existing application names (read-only)\n                districts — list the twelve existing districts\n                district <chunk-x> <chunk-z> [seed] — inspect a generated district\n                station <grid-x> <grid-z> [seed] — inspect a generated subway station\n                trip <from-x> <from-z> <to-x> <to-z> — plan a subway ride");
+            println!("LIMINAL OS (native edition, migration preview)\n                (no command) — open the app in its own profile\n                --panel <id>, --world <id>, --view 2d|3d|walk, --at <x,y> — what the window shows first\n                --profile <folder> — look at a copy of a saved profile\n                --shot <file.png> — save a picture of the window and close it\n                directory [query] — search existing application names (read-only)\n                districts — list the twelve existing districts\n                district <chunk-x> <chunk-z> [seed] — inspect a generated district\n                station <grid-x> <grid-z> [seed] — inspect a generated subway station\n                trip <from-x> <from-z> <to-x> <to-z> — plan a subway ride");
         }
         ["directory"] | ["directory", _] => {
             for (id,code,label) in find_panels(a.get(1).copied().unwrap_or("")) {println!("{id}\t{code}\t{label}");}

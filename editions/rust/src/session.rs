@@ -1,0 +1,464 @@
+//! The profile a window works in: the native edition's own, or a private copy that is only looked at.
+//! Every store of the open world is held here, and the agents of an own world run on a thread beside
+//! it. The desktop edition's own folder is never opened from here, whatever path or link leads to it.
+use liminal_base::{fail, files, ids, js, json, Clock, Fail, Res, Value};
+use liminal_core::colony::Colony;
+use liminal_core::layout::LayoutStore;
+use liminal_core::mall::Mall;
+use liminal_core::multiverse::{Multiverse, DEFAULT};
+use liminal_core::reading::{self, Reading};
+use liminal_core::staff::StaffDesk;
+use liminal_harness::events::About;
+use liminal_harness::providers::Stop;
+use liminal_harness::{Harness, How, Runner};
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Component, Path, PathBuf};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+pub const LOOK_ONLY: &str = "This is a copy to look at, so nothing in it can be changed. Bring this copy in, or go back to your own profile, to work.";
+const DESKTOP: &str = "liminal-os-closing-shift-2d";
+const MARK: &str = "native-edition.json";
+const NOT_OURS: &str = "That folder belongs to the desktop edition, which keeps its own profile. The native edition never opens or writes it as its own. Open a copy of it to look at instead.";
+const BROUGHT: &str = "This was open when the copy was brought in. It was not carried on: queue it again to start it here.";
+/// What one world keeps in its folder.
+const STORES: [&str; 6] = ["mall.db", "staff.db", "housing.db", "colony.db", "ecosystem.sqlite", "harness/harness.db"];
+
+// Where the profile is
+
+/// The folder this edition owns, and the folders of the desktop edition it must stay away from.
+pub struct Place { pub root: PathBuf, desktop: Vec<PathBuf> }
+impl Place {
+    pub fn usual() -> Res<Self> { Self::from(|k| std::env::var_os(k)) }
+    fn from(env: impl Fn(&str) -> Option<OsString>) -> Res<Self> {
+        let set = |k: &str| env(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+        let base = if cfg!(windows) { set("APPDATA") } else if cfg!(target_os = "macos") { set("HOME").map(|h| h.join("Library/Application Support")) } else { set("XDG_CONFIG_HOME").or_else(|| set("HOME").map(|h| h.join(".config"))) };
+        let desktop = base.iter().map(|b| b.join(DESKTOP)).chain(set("LIMINAL_2D_PROFILE")).collect();
+        let Some(root) = set("LIMINAL_NATIVE_PROFILE").or_else(|| base.map(|b| b.join("liminal-os-native").join("closing-shift"))) else { fail!("This computer names no folder for app data, so set LIMINAL_NATIVE_PROFILE to a folder of your own.") };
+        Ok(Self { root, desktop })
+    }
+    pub fn at(root: PathBuf) -> Self { Self { root, desktop: Self::usual().map(|p| p.desktop).unwrap_or_default() } }
+    /// The real folder behind the path, or why it is not one this edition may own.
+    fn checked(&self) -> Res<PathBuf> {
+        let at = resolve(&self.root)?;
+        let named = |p: &Path| p.components().any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case(DESKTOP));
+        for d in &self.desktop {
+            // Neither inside it nor around it: a folder around it would be moved when a copy is brought in.
+            if resolve(d).is_ok_and(|d| at.starts_with(&d) || d.starts_with(&at)) { fail!("{NOT_OURS}"); }
+        }
+        if named(&at) || named(&self.root) { fail!("{NOT_OURS}"); }
+        Ok(at)
+    }
+}
+/// Follows every link of the part that exists. The rest may only name plain folders below it.
+fn resolve(p: &Path) -> Res<PathBuf> {
+    let p = std::path::absolute(p)?;
+    let (mut at, mut rest) = (p.as_path(), Vec::new());
+    loop {
+        match fs::symlink_metadata(at) {
+            Ok(_) => { let mut out = files::real(at).map_err(|_| Fail::new("That path is a link that leads nowhere, so it was not used."))?; out.extend(rest.iter().rev()); return Ok(out); }
+            Err(e) if files::missing(&e) => {}
+            Err(e) => return Err(e.into()),
+        }
+        match at.components().next_back() { Some(Component::Normal(n)) => rest.push(n.to_owned()), _ => fail!("Give the profile folder as a plain path.") }
+        at = at.parent().ok_or_else(|| Fail::new("There is no such place on this computer."))?;
+    }
+}
+fn beside(root: &Path, end: &str) -> PathBuf { let mut n = root.file_name().unwrap_or_default().to_owned(); n.push(end); root.with_file_name(n) }
+
+/// Held while a window owns the profile. The operating system drops it when its owner ends, however
+/// it ends, so a lock file left by a crash never keeps anyone out.
+struct Lock { _file: fs::File }
+impl Lock {
+    fn take(root: &Path) -> Res<Self> {
+        let at = beside(root, ".lock");
+        if let Some(dir) = at.parent() { fs::create_dir_all(dir)?; }
+        if fs::symlink_metadata(&at).is_ok_and(|m| !m.is_file() || files::links(&m) != 1) { fail!("The lock file of this profile is a link, so the profile was not opened."); }
+        let file = fs::OpenOptions::new().create(true).truncate(false).write(true).open(&at)?;
+        match file.try_lock() {
+            Ok(()) => Ok(Self { _file: file }),
+            Err(fs::TryLockError::WouldBlock) => fail!("Another LIMINAL OS native window has this profile open. Close it first; only one window may work in it at a time."),
+            Err(fs::TryLockError::Error(e)) => Err(e.into()),
+        }
+    }
+}
+/// Refuses a store that is a link or shared with another folder: writing it would write elsewhere.
+fn own_files(folder: &Path) -> Res<()> {
+    for dir in ["harness", ".multiverse"] { if fs::symlink_metadata(folder.join(dir)).is_ok_and(|m| !m.is_dir()) { fail!("{} is a link or not a folder, so this profile was not opened.", folder.join(dir).display()); } }
+    for (store, part) in STORES.iter().flat_map(|s| ["", "-wal", "-shm"].map(|p| (s, p))) {
+        let file = folder.join(format!("{store}{part}"));
+        if fs::symlink_metadata(&file).is_ok_and(|m| !m.is_file() || files::links(&m) != 1) { fail!("{} is a link to another file, so this profile was not opened.", file.display()); }
+    }
+    Ok(())
+}
+/// Makes the folder on a first run. A folder that holds anything this edition did not make is left alone.
+fn prepare(root: &Path) -> Res<()> {
+    let old = beside(root, ".before");
+    if !root.exists() && old.join(MARK).is_file() { fs::rename(&old, root)?; } // a move cut short: the earlier folder is whole
+    if root.exists() && !root.is_dir() { fail!("{} is a file, not a folder.", root.display()); }
+    if !root.exists() { if let Some(p) = root.parent() { fs::create_dir_all(p)?; } files::make_private_dir(root)?; }
+    let mark = root.join(MARK);
+    if fs::symlink_metadata(&mark).is_ok_and(|m| m.is_file()) { return Ok(()); }
+    if fs::read_dir(root)?.next().is_some() { fail!("{} already holds files that the native edition did not make, so it was left alone. Choose an empty folder, or open a copy of it to look at.", root.display()); }
+    files::create_new(&mark, "{\"edition\":\"native\",\"version\":1}\n")
+}
+
+// The agents' thread
+
+enum Word { Wake, Stop, Resume, End }
+/// What the thread that runs the agents last said about itself.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Working { pub active: bool, pub owner: Option<i64>, pub problem: Option<String> }
+struct Engine { tell: Sender<Word>, stop: Stop, seen: Arc<Mutex<Working>>, thread: Option<std::thread::JoinHandle<()>> }
+impl Engine {
+    fn start(folder: PathBuf, clock: Clock, paused: bool) -> Res<Self> {
+        let (tell, hear) = mpsc::channel();
+        let (up, ready) = mpsc::channel();
+        let seen = Arc::new(Mutex::new(Working::default()));
+        let told = seen.clone();
+        let thread = std::thread::Builder::new().name("agents".into()).spawn(move || {
+            let h = match Harness::open(&folder, clock, How { expire: true, attach: true }) { Ok(h) => h, Err(e) => { let _ = up.send(Err(e)); return; } };
+            let runner = Runner::new(&h);
+            let _ = up.send(Ok(runner.stopper()));
+            let (mut paused, mut trouble) = (paused, None);
+            loop {
+                match runner.start() {
+                    // Paused or not, what a crash left half done is put in order first.
+                    Ok(true) if paused => { if let Err(e) = h.settle() { trouble = Some(e.0); } }
+                    Ok(true) => { trouble = None; let _ = runner.run_ready(); }
+                    Ok(false) => {}
+                    Err(e) => trouble = Some(e.0),
+                }
+                let s = runner.status();
+                if let Ok(mut t) = told.lock() { *t = Working { active: s.active, owner: s.owner, problem: s.problem.or(trouble.clone()) }; }
+                match hear.recv_timeout(Duration::from_millis(400)) {
+                    Ok(Word::Wake) | Err(RecvTimeoutError::Timeout) => {}
+                    Ok(Word::Stop) => { paused = true; trouble = runner.stop_all().err().map(|e| e.0); }
+                    Ok(Word::Resume) => { paused = false; trouble = runner.resume().err().map(|e| e.0); }
+                    Ok(Word::End) | Err(RecvTimeoutError::Disconnected) => break,
+                }
+            }
+            runner.close();
+        })?;
+        let stop = ready.recv().map_err(|_| Fail::new("The agents could not be started."))??;
+        Ok(Self { tell, stop, seen, thread: Some(thread) })
+    }
+}
+impl Drop for Engine {
+    fn drop(&mut self) {
+        self.stop.stop();
+        let _ = self.tell.send(Word::End);
+        if let Some(t) = self.thread.take() { let _ = t.join(); }
+    }
+}
+
+// The desk
+
+/// A folder that goes when its desk does, after every store in it is closed.
+struct Gone(PathBuf);
+impl Drop for Gone { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+
+/// The stores of the world that is open.
+pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: LayoutStore, pub staff: StaffDesk, pub colony: Colony, pub harness: Harness }
+impl Stores {
+    fn open(id: &str, folder: PathBuf, clock: &Clock) -> Res<Self> {
+        own_files(&folder)?;
+        Ok(Self { id: id.into(), layout: LayoutStore::open(&folder)?, staff: StaffDesk::open(&folder, clock.clone())?, colony: Colony::open(&folder, clock.clone())?,
+            harness: Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?, folder })
+    }
+}
+pub struct Desk {
+    // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
+    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool,
+    /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
+    _lock: Option<Lock>, throwaway: Option<Gone>,
+}
+impl Desk {
+    /// This edition's own profile, made on the first run.
+    pub fn open(place: &Place, clock: Clock) -> Res<Self> {
+        let root = place.checked()?;
+        let lock = Lock::take(&root)?;
+        prepare(&root)?;
+        own_files(&root)?;
+        Self::with(root, clock, false, Some(lock))
+    }
+    /// A fresh profile that is removed again, for a picture or a test.
+    pub fn throwaway(clock: Clock) -> Res<Self> {
+        let at = std::env::temp_dir().join(format!("liminal-native-{}", ids::uuid()));
+        let mut d = Self::open(&Place::at(at.join("closing-shift")), clock)?;
+        d.throwaway = Some(Gone(at));
+        Ok(d)
+    }
+    /// The tools of a private copy: everything can be read and nothing changed.
+    pub fn looking(copy: &Path, clock: Clock) -> Res<Self> { Self::with(files::real(copy)?, clock, true, None) }
+    fn with(root: PathBuf, clock: Clock, look: bool, lock: Option<Lock>) -> Res<Self> {
+        let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| e.error)?;
+        let id = worlds.active_id().to_owned();
+        let stores = Stores::open(&id, worlds.folder(&id), &clock)?;
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, project: None, stamp: 1, events: 0, _lock: lock, throwaway: None };
+        d.settle_in()?;
+        Ok(d)
+    }
+    fn settle_in(&mut self) -> Res<()> {
+        self.project = self.mall()?.projects()?.first().and_then(|p| p["id"].as_str()).map(str::to_owned);
+        self.events = 0;
+        if !self.look { let paused = self.paused()?; self.engine = Some(Engine::start(self.stores.folder.join("harness"), self.clock.clone(), paused)?); }
+        self.touched();
+        Ok(())
+    }
+    pub fn stores(&self) -> &Stores { &self.stores }
+    pub fn harness(&self) -> &Harness { &self.stores.harness }
+    pub fn mall(&mut self) -> Res<&Mall> { let id = self.stores.id.clone(); self.worlds.get(&id) }
+    /// The mall and the other stores together, for a store that reads the mall.
+    pub fn both(&mut self) -> Res<(&Mall, &Stores)> { Ok((self.worlds.get(&self.stores.id)?, &self.stores)) }
+    pub fn worlds(&self) -> &Multiverse { &self.worlds }
+    pub fn world(&self) -> &str { &self.stores.id }
+    pub fn paused(&mut self) -> Res<bool> { self.mall()?.is_paused() }
+    pub fn working(&self) -> Option<Working> { self.engine.as_ref().and_then(|e| e.seen.lock().ok().map(|s| s.clone())) }
+    /// Every change goes through here first: a copy that is looked at refuses all of them.
+    pub fn may(&self) -> Res<()> { if self.look { fail!("{LOOK_ONLY}") } Ok(()) }
+    pub fn touched(&mut self) { self.stamp += 1; if let Some(e) = &self.engine { let _ = e.tell.send(Word::Wake); } }
+    /// Whether an agent has something to do now.
+    pub fn busy(&self) -> bool { self.stores.harness.db().int("SELECT EXISTS(SELECT 1 FROM tasks WHERE status IN ('queued','running')) n", &[]).unwrap_or(0) == 1 }
+    /// Looks whether the agents recorded anything since the last look.
+    pub fn pulse(&mut self) -> bool {
+        let Ok(now) = self.stores.harness.db().int("SELECT COALESCE(MAX(id),0) n FROM events", &[]) else { return false };
+        let new = now != self.events;
+        if new { self.events = now; self.stamp += 1; }
+        new
+    }
+    pub fn reading(&self) -> Res<Reading> { reading::read(&self.root, Some(&self.stores.id), self.project.as_deref()) }
+
+    /// Stops or resumes everything in this world: checks, night work and agents.
+    pub fn pause(&mut self, paused: bool) -> Res<()> {
+        self.may()?;
+        if let (true, Some(e)) = (paused, &self.engine) { e.stop.stop(); }
+        self.mall()?.pause(paused)?;
+        if let Some(e) = &self.engine { let _ = e.tell.send(if paused { Word::Stop } else { Word::Resume }); }
+        self.touched();
+        Ok(())
+    }
+    /// Shows another world. In an own profile it is remembered as the open one.
+    pub fn enter(&mut self, id: &str) -> Res<()> {
+        self.worlds.get(id)?;
+        if self.stores.id == id { return Ok(()); }
+        // The new world is opened whole before the old one is left.
+        let next = Stores::open(id, self.worlds.folder(id), &self.clock)?;
+        if !self.look { self.worlds.switch(id)?; }
+        self.engine = None;
+        self.stores = next;
+        self.settle_in()
+    }
+    pub fn create_world(&mut self, label: &str) -> Res<String> {
+        self.may()?;
+        let w = self.worlds.create(label)?;
+        self.touched();
+        Ok(w["label"].as_str().unwrap_or(label).to_owned())
+    }
+    pub fn archive_world(&mut self, id: &str) -> Res<()> {
+        self.may()?;
+        if self.stores.id == id && id != DEFAULT { self.enter(DEFAULT)?; } // its stores are closed before it is put away
+        self.worlds.archive(id)?;
+        self.touched();
+        Ok(())
+    }
+    pub fn restore_world(&mut self, id: &str) -> Res<()> { self.may()?; self.worlds.restore(id)?; self.touched(); Ok(()) }
+    pub fn stop_all_worlds(&mut self) -> Res<()> {
+        self.may()?;
+        if !self.paused()? { self.pause(true)?; }
+        self.worlds.stop_all()?;
+        self.touched();
+        Ok(())
+    }
+}
+// Bringing a copy in
+
+/// How many rows each table of a new world has. The records of what happened are left out: stopping
+/// and resuming an empty world leaves it empty.
+fn rows_of(folder: &Path) -> Res<Value> {
+    let mut out = json!({});
+    for store in STORES {
+        if !folder.join(store).is_file() { continue; }
+        let db = liminal_base::Db::open(&folder.join(store))?;
+        for t in db.all("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'", &[])? {
+            let name = t["name"].as_str().unwrap_or("").to_owned();
+            let quiet = matches!(name.as_str(), "events" | "audit" | "runtime");
+            let n = if quiet { 0 } else { db.int(&format!("SELECT COUNT(*) n FROM \"{}\"", name.replace('"', "\"\"")), &[])? };
+            if n > 0 { out[format!("{store}/{name}")] = n.into(); }
+        }
+    }
+    if folder.join("housing.db").is_file() { out["layout"] = LayoutStore::open(folder)?.current()?.json(); }
+    Ok(out)
+}
+fn untouched(root: &Path, clock: &Clock) -> Res<bool> {
+    let all = Multiverse::open(root, clock.clone()).map_err(|e| e.error)?;
+    if all.worlds().len() > 1 { return Ok(false); }
+    drop(all);
+    let fresh = Desk::throwaway(clock.clone())?;
+    let (ours, new) = (rows_of(root)?, rows_of(&fresh.root)?);
+    // A profile that was made and closed again at once may lack a store; it can never hold more.
+    Ok(ours.as_object().into_iter().flatten().all(|(k, v)| new.get(k) == Some(v)))
+}
+/// Takes a private copy into this edition's own folder. Only an untouched folder is replaced.
+pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
+    let root = place.checked()?;
+    let lock = Lock::take(&root)?;
+    prepare(&root)?;
+    own_files(&root)?;
+    if !untouched(&root, clock)? { fail!("Your native profile already holds work of its own, so this copy was not brought in. Nothing was changed."); }
+    let (next, old) = (beside(&root, ".incoming"), beside(&root, ".before"));
+    for left in [&next, &old] { if fs::symlink_metadata(left).is_ok() { if !left.join(MARK).is_file() { fail!("{} is in the way and was not made by this edition. Move it, then try again.", left.display()); } fs::remove_dir_all(left)?; } }
+    files::make_private_dir(&next)?;
+    files::create_new(&next.join(MARK), "{\"edition\":\"native\",\"version\":1}\n")?;
+    let filled = || -> Res<()> {
+        let taken = next.join("profile");
+        reading::copy(copy, &taken)?;
+        let mut worlds = vec![taken.clone()];
+        if taken.join(".multiverse").is_dir() { for e in fs::read_dir(taken.join(".multiverse"))? { let e = e?; if e.file_type()?.is_dir() { worlds.push(e.path()); } } }
+        for w in &worlds { ungrant(w, clock)?; }
+        for e in fs::read_dir(&taken)? { let e = e?; fs::rename(e.path(), next.join(e.file_name()))?; }
+        fs::remove_dir(&taken)?;
+        if root.join("display.json").is_file() { fs::copy(root.join("display.json"), next.join("display.json"))?; } // comfort choices are this window's own
+        Multiverse::open(&next, clock.clone()).map_err(|e| e.error)?;
+        Ok(())
+    };
+    if let Err(e) = filled() { let _ = fs::remove_dir_all(&next); return Err(e); }
+    fs::rename(&root, &old)?;
+    if let Err(e) = fs::rename(&next, &root) { fs::rename(&old, &root)?; let _ = fs::remove_dir_all(&next); return Err(e.into()); }
+    let _ = fs::remove_dir_all(&old);
+    Desk::with(root, clock.clone(), false, Some(lock))
+}
+/// Nothing that was allowed, running or waiting in the other edition is allowed, running or waiting here.
+fn ungrant(folder: &Path, clock: &Clock) -> Res<()> {
+    if folder.join("mall.db").is_file() {
+        let m = Mall::open(folder, clock.clone())?;
+        m.pause(true)?;
+        for j in m.db().all("SELECT id FROM night_jobs WHERE status='queued'", &[])? { m.cancel_job(js::safe_int(&j["id"]).unwrap_or(0))?; }
+    }
+    if !folder.join("harness/harness.db").is_file() { return Ok(()); }
+    let h = Harness::open(&folder.join("harness"), clock.clone(), How { expire: false, attach: true })?;
+    let (db, now) = (h.db(), Value::from(h.now()));
+    h.events.transaction(|| {
+        for a in db.all("SELECT a.id, a.task_id, t.agent_id FROM approvals a JOIN tasks t ON t.id=a.task_id WHERE a.status IN ('pending','approved')", &[])? {
+            db.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", &[now.clone(), a["id"].clone()])?;
+            h.events.append("approval.decided", json!({ "approvalId": a["id"], "decision": "void" }), About { agent: a["agent_id"].as_str(), task: a["task_id"].as_str() })?;
+        }
+        db.run("UPDATE tool_calls SET state='error', output=?, updated_at=? WHERE state IN ('planned','pending','approved','denied','waiting','running')", &[BROUGHT.into(), now.clone()])?;
+        for t in db.all("SELECT id, agent_id FROM tasks WHERE status IN ('queued','running','approval','waiting')", &[])? {
+            db.run("UPDATE tasks SET status='cancelled', error=?, finished_at=?, updated_at=? WHERE id=?", &[BROUGHT.into(), now.clone(), now.clone(), t["id"].clone()])?;
+            h.events.append("task.state", json!({ "status": "cancelled", "reason": BROUGHT }), About { agent: t["agent_id"].as_str(), task: t["id"].as_str() })?;
+        }
+        for a in db.all("SELECT id FROM agents WHERE fired_at IS NULL AND state NOT IN ('idle','completed','failed','offline')", &[])? {
+            db.run("UPDATE agents SET state='idle', updated_at=? WHERE id=?", &[now.clone(), a["id"].clone()])?;
+            h.events.append("agent.state", json!({ "state": "idle", "reason": "Brought in from a copy." }), About { agent: a["id"].as_str(), task: None })?;
+        }
+        // Access given to programs, machines, plugins and timers is given again here, or not at all.
+        for sql in ["UPDATE workflow_steps SET status='cancelled' WHERE status IN ('pending','running','waiting')", "UPDATE workflow_runs SET status='cancelled' WHERE status IN ('running','waiting')", "UPDATE workflows SET enabled=0", "DELETE FROM workflow_watch",
+            "UPDATE plans SET status='stopped' WHERE status='active'", "UPDATE mcp_grants SET status='revoked', secret_hash=NULL WHERE status='active'", "UPDATE mcp_requests SET status='void' WHERE status IN ('pending','approved')",
+            "UPDATE workers SET status='revoked' WHERE status='active'", "UPDATE worker_jobs SET status='abandoned' WHERE status IN ('queued','leased')", "UPDATE plugins SET enabled=0"] { db.run(sql, &[])?; }
+        Ok(())
+    })?;
+    // The copy holds records, not the files agents wrote; their folders start empty.
+    for p in h.projects()? { fs::create_dir_all(&p.workspace)?; }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Room(PathBuf);
+    impl Room { fn new() -> Self { let at = std::env::temp_dir().join(format!("liminal-place-{}", ids::uuid())); fs::create_dir_all(&at).unwrap(); Self(files::real(&at).unwrap()) } }
+    impl Drop for Room { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
+    fn refused(root: &Path, desktop: &[&Path]) -> String { Desk::open(&Place { root: root.into(), desktop: desktop.iter().map(|p| p.to_path_buf()).collect() }, Clock::system()).err().expect("refused").0 }
+
+    #[test]
+    fn the_folder_comes_from_the_computer_or_from_the_owner() {
+        let of = |pairs: &'static [(&str, &str)]| Place::from(move |k| pairs.iter().find(|p| p.0 == k).map(|p| p.1.into())).map(|p| p.root);
+        if cfg!(all(unix, not(target_os = "macos"))) {
+            assert_eq!(of(&[("HOME", "/home/a")]).unwrap(), Path::new("/home/a/.config/liminal-os-native/closing-shift"));
+            assert_eq!(of(&[("HOME", "/home/a"), ("XDG_CONFIG_HOME", "/x")]).unwrap(), Path::new("/x/liminal-os-native/closing-shift"));
+        }
+        assert_eq!(of(&[("HOME", "/home/a"), ("APPDATA", "/r"), ("LIMINAL_NATIVE_PROFILE", "/mine")]).unwrap(), Path::new("/mine"));
+        assert!(of(&[]).is_err());
+    }
+    #[test]
+    fn a_first_run_makes_a_profile_and_the_next_one_finds_it() {
+        let r = Room::new();
+        let p = Place::at(r.0.join("a/closing-shift"));
+        let mut d = Desk::open(&p, Clock::system()).unwrap();
+        d.create_world("Kept").unwrap();
+        drop(d);
+        let d = Desk::open(&p, Clock::system()).unwrap();
+        assert_eq!(d.worlds().worlds().iter().map(|w| w.label.as_str()).collect::<Vec<_>>(), ["Closing Shift", "Kept"]);
+    }
+    #[test]
+    fn the_desktop_editions_folder_is_refused_by_name_by_link_and_around_it() {
+        let r = Room::new();
+        let theirs = r.0.join(DESKTOP).join("closing-shift");
+        fs::create_dir_all(&theirs).unwrap();
+        let other = r.0.join("elsewhere");
+        fs::create_dir_all(&other).unwrap();
+        for root in [&theirs, &theirs.join("deeper/still"), &r.0.join(DESKTOP)] { assert_eq!(refused(root, &[]), NOT_OURS, "{}", root.display()); }
+        assert_eq!(refused(&r.0.join("no-such/..").join(DESKTOP), &[]), "Give the profile folder as a plain path.");
+        for root in [&other, &other.join("inside"), &r.0] { assert_eq!(refused(root, &[&other]), NOT_OURS, "{}", root.display()); }
+        #[cfg(unix)]
+        {
+            let link = r.0.join("mine");
+            std::os::unix::fs::symlink(&theirs, &link).unwrap();
+            assert_eq!(refused(&link, &[]), NOT_OURS);
+            assert_eq!(refused(&link.join("new"), &[]), NOT_OURS);
+            let lost = r.0.join("lost");
+            std::os::unix::fs::symlink(r.0.join("nowhere"), &lost).unwrap();
+            assert_eq!(refused(&lost, &[]), "That path is a link that leads nowhere, so it was not used.");
+        }
+        assert!(fs::read_dir(&theirs).unwrap().next().is_none() && fs::read_dir(&other).unwrap().next().is_none(), "a refusal writes nothing there");
+    }
+    #[test]
+    fn a_folder_with_files_of_others_is_left_alone() {
+        let r = Room::new();
+        let at = r.0.join("p");
+        fs::create_dir_all(&at).unwrap();
+        fs::write(at.join("mall.db"), "theirs").unwrap();
+        assert!(refused(&at, &[]).contains("already holds files that the native edition did not make"));
+        assert_eq!((fs::read_dir(&at).unwrap().count(), fs::read_to_string(at.join("mall.db")).unwrap().as_str()), (1, "theirs"));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn a_store_that_leads_into_another_folder_is_never_written() {
+        let r = Room::new();
+        let p = Place::at(r.0.join("p"));
+        drop(Desk::open(&p, Clock::system()).unwrap());
+        let theirs = r.0.join("staff.db");
+        fs::write(&theirs, "theirs").unwrap();
+        for hard in [true, false] {
+            let _ = fs::remove_file(p.root.join("staff.db"));
+            if hard { fs::hard_link(&theirs, p.root.join("staff.db")).unwrap(); } else { std::os::unix::fs::symlink(&theirs, p.root.join("staff.db")).unwrap(); }
+            assert!(refused(&p.root, &[]).contains("is a link to another file"));
+        }
+        assert_eq!(fs::read_to_string(&theirs).unwrap(), "theirs");
+    }
+    #[test]
+    fn one_window_at_a_time_and_a_lock_left_by_a_crash_keeps_no_one_out() {
+        let r = Room::new();
+        let p = Place::at(r.0.join("p"));
+        fs::write(r.0.join("p.lock"), "left by a crash").unwrap();
+        let first = Desk::open(&p, Clock::system()).unwrap();
+        assert_eq!(refused(&p.root, &[]), "Another LIMINAL OS native window has this profile open. Close it first; only one window may work in it at a time.");
+        drop(first);
+        assert!(r.0.join("p.lock").is_file());
+        drop(Desk::open(&p, Clock::system()).unwrap());
+    }
+    #[test]
+    fn a_move_cut_short_leaves_the_earlier_profile() {
+        let r = Room::new();
+        let p = Place::at(r.0.join("p"));
+        let mut d = Desk::open(&p, Clock::system()).unwrap();
+        d.create_world("Kept").unwrap();
+        drop(d);
+        fs::rename(&p.root, r.0.join("p.before")).unwrap();
+        assert_eq!(Desk::open(&p, Clock::system()).unwrap().worlds().worlds().len(), 2);
+    }
+}

@@ -3,7 +3,9 @@
 mod app;
 mod cli;
 mod gpu;
+mod panels;
 mod profile;
+mod session;
 mod stage;
 mod view3d;
 use app::{App, Start, View};
@@ -17,6 +19,7 @@ fn window(args: &[String]) -> Result<Option<Start>, String> {
         let v = a.next().ok_or_else(|| format!("{flag} needs a value. Run --help."))?;
         match flag.as_str() {
             "--profile" => s.profile = Some(v.into()),
+            "--panel" => s.panel = Some(panels::known(v).map(|_| v.clone()).ok_or("--panel is the id of a tool. The directory command lists them.")?),
             "--world" => s.world = Some(v.clone()),
             "--shot" => s.shot = Some(v.into()),
             "--view" => s.view = Some(match v.as_str() { "2d" => View::Flat, "3d" => View::Solid, "walk" => View::Walk, _ => return Err("--view is 2d, 3d or walk.".into()) }),
