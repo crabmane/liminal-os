@@ -2,7 +2,7 @@
 //! this world's harness has recorded. The harness database is only read. What the record cannot answer
 //! stays unknown, and a scripted demo never counts as finished work.
 use crate::{activity_heatmap::Heatmap, black_box::BlackBox, focus_cave::FocusCave, mall_hours::MallHours, quest_board::QuestBoard};
-use liminal_base::{js, json, Db, Fail, Map, Res, Value};
+use liminal_base::{js, json, Db, Map, Res, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 
 const DAY: i64 = 86_400_000;
@@ -29,7 +29,7 @@ const SCRIPTED: &str = "SELECT task_id FROM events WHERE type='task.created' AND
 
 fn names(h: &Db) -> Res<HashMap<String, String>> { Ok(h.all("SELECT id,name FROM agents", &[])?.into_iter().map(|r| (text(&r["id"]).to_owned(), text(&r["name"]).to_owned())).collect()) }
 fn text(v: &Value) -> &str { v.as_str().unwrap_or("") }
-fn data(v: &Value) -> Res<Value> { js::parse(text(v)).ok_or_else(|| Fail(js::json_error(text(v)).unwrap_or_default())) }
+fn data(v: &Value) -> Res<Value> { js::read(text(v)) }
 
 /// One recorded event as the quest board reads it, or None when no quest could be about it.
 fn quest_event(row: &Row, names: &HashMap<String, String>, scripted: &HashSet<String>) -> Res<Option<Value>> {

@@ -69,7 +69,7 @@ fn demos() -> [Value; 2] {
             "assets": [handoff, {"path": "checklist.md", "text": "# Review\n\n- Inspect the linked receipt.\n- Keep publication manual."}]})]
 }
 fn text(v: &Value) -> &str { v.as_str().unwrap_or("") }
-fn saved(v: &Value) -> Res<Value> { js::parse(text(v)).ok_or_else(|| Fail(js::json_error(text(v)).unwrap_or_default())) }
+fn saved(v: &Value) -> Res<Value> { js::read(text(v)) }
 
 pub struct Ecosystem { db: Db, clock: Clock }
 impl Ecosystem {

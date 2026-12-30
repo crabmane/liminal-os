@@ -1,0 +1,3218 @@
+{
+ "source": "scripts/rust-cases/world-share.mjs",
+ "cases": [
+  {
+   "name": "a summary goes from one world to a project of another",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing A"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Wing A",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing B"
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Wing B",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "v.id"
+      },
+      "claim",
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": []
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": 1,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "Confirm both the source world and the destination project."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": false,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "Confirm both the source world and the destination project."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "Confirm both the source world and the destination project."
+    },
+    {
+     "op": "commit",
+     "error": "Confirm both the source world and the destination project."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": [
+      {
+       "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+       "summary": {
+        "version": 1,
+        "sourceWorldId": "default",
+        "sourceReceiptId": 1,
+        "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+        "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+        "status": "review",
+        "checkedAt": 1767000000000,
+        "before": {
+         "checked": 1,
+         "broken": 1
+        },
+        "after": {
+         "checked": 1,
+         "broken": 0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "x.id"
+      }
+     ],
+     "want": []
+    },
+    {
+     "op": "list",
+     "args": [
+      "default",
+      {
+       "$": "d.id"
+      }
+     ],
+     "want": []
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "summary"
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000005",
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000004",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db"
+     ],
+     "want": {
+      "summaries": {
+       "sql": "CREATE TABLE summaries (\n      fingerprint TEXT PRIMARY KEY, project TEXT NOT NULL, source_world TEXT NOT NULL, source_receipt INTEGER NOT NULL,\n      summary TEXT NOT NULL, UNIQUE(project,source_world,source_receipt)\n    )",
+       "rows": [
+        {
+         "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+         "project": "00000000-0000-4000-8000-000000000004",
+         "source_world": "default",
+         "source_receipt": 1,
+         "summary": "{\"version\":1,\"sourceWorldId\":\"default\",\"sourceReceiptId\":1,\"destinationWorldId\":\"00000000-0000-4000-8000-000000000002\",\"destinationProjectId\":\"00000000-0000-4000-8000-000000000004\",\"status\":\"review\",\"checkedAt\":1767000000000,\"before\":{\"checked\":1,\"broken\":1},\"after\":{\"checked\":1,\"broken\":0}}"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": [
+      {
+       "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+       "summary": {
+        "version": 1,
+        "sourceWorldId": "default",
+        "sourceReceiptId": 1,
+        "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+        "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+        "status": "review",
+        "checkedAt": 1767000000000,
+        "before": {
+         "checked": 1,
+         "broken": 1
+        },
+        "after": {
+         "checked": 1,
+         "broken": 0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "scopes that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing A"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Wing A",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing B"
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Wing B",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "v.id"
+      },
+      "claim",
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "x.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "Receipt summary or destination changed. Preview it again."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "v.id"
+       },
+       "projectId": {
+        "$": "q.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "Receipt summary or destination changed. Preview it again."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true
+      }
+     ],
+     "error": "Preview the exact receipt summary first."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": "x"
+      }
+     ],
+     "error": "Preview the exact receipt summary first."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+     ],
+     "error": "Preview the exact receipt summary first."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+     ],
+     "error": "Receipt summary or destination changed. Preview it again."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 2,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Receipt not found."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 0,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1.5,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": "1",
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": "default",
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "../x",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": 5,
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "00000000-0000-4000-8000-0000000000aa",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Unknown world."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": "00000000-0000-4000-8000-0000000000aa",
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Unknown world."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": "default"
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": "00000000-0000-4000-8000-0000000000aa"
+      }
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "q.id"
+       }
+      }
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": null
+      }
+     ],
+     "error": "Choose distinct worlds and a specific receipt and destination project."
+    },
+    {
+     "op": "list",
+     "args": [
+      "00000000-0000-4000-8000-0000000000aa",
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Unknown world."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "00000000-0000-4000-8000-0000000000aa"
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "archive",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "Wing A",
+        "legacy": false,
+        "archived": true
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "label": "Wing B",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "Restore this archived world before opening it."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Restore this archived world before opening it."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Restore this archived world before opening it."
+    }
+   ]
+  },
+  {
+   "name": "receipts of other kinds",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing A"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Wing A",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing B"
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Wing B",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "v.id"
+      },
+      "claim",
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      false
+     ],
+     "error": "Review and approve the read-only scope first."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 2,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Receipt not found."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "UPDATE receipts SET status='done' WHERE id=2"
+     ],
+     "error": "no such column: status"
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 2,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Receipt not found."
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "three"
+     ],
+     "save": "c",
+     "error": "Choose a supported sample."
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "c.id"
+      },
+      true
+     ],
+     "error": "Invalid project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 3,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "error": "Receipt not found."
+    }
+   ]
+  },
+  {
+   "name": "an existing summary is never replaced",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing A"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Wing A",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing B"
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Wing B",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "v.id"
+      },
+      "claim",
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "UPDATE summaries SET summary='{}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "An immutable summary already exists for this receipt and project."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "UPDATE summaries SET fingerprint='x'"
+     ],
+     "want": null
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "An immutable summary already exists for this receipt and project."
+    }
+   ]
+  },
+  {
+   "name": "at most five hundred",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing A"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Wing A",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing B"
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Wing B",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "v.id"
+      },
+      "claim",
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i+1 FROM n WHERE i<500) INSERT INTO summaries SELECT 'f'||i,'p','w',i,'{}' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 2,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "t",
+     "want": {
+      "fingerprint": "74c540f7230751bdd98abb7d58672b6d931a4cf64b3bf4699f6ee6b3cdd07c44",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 2,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 2,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "t.fingerprint"
+       }
+      }
+     ],
+     "error": "This world has 500 imported summaries."
+    }
+   ]
+  },
+  {
+   "name": "damaged summaries",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing A"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Wing A",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing B"
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Wing B",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "v.id"
+      },
+      "claim",
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.version',2)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.version','1')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.checkedAt',-1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.checkedAt',1.5)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.status','done')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.sourceReceiptId',0)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.sourceWorldId','x')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.destinationWorldId','default')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.destinationProjectId','x')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.more',1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_remove(summary,'$.before')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.before',json('null'))"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its fingerprint."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.after',5)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid stored summary counts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.after.broken',2)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid stored summary counts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.after.checked',-1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid stored summary counts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.after.checked',4096)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid stored summary counts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.after.more',1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid stored summary counts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=json_set(summary,'$.after.broken','0')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid stored summary counts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary='null'"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary='[]'"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary='5'"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "A stored summary did not match its allowed scope or schema."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary='{'"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=''"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "CREATE TABLE kept AS SELECT * FROM summaries; UPDATE summaries SET summary=summary"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": [
+      {
+       "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+       "summary": {
+        "version": 1,
+        "sourceWorldId": "default",
+        "sourceReceiptId": 1,
+        "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+        "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+        "status": "review",
+        "checkedAt": 1767000000000,
+        "before": {
+         "checked": 1,
+         "broken": 1
+        },
+        "after": {
+         "checked": 1,
+         "broken": 0
+        }
+       }
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "DELETE FROM summaries; INSERT INTO summaries SELECT * FROM kept; DROP TABLE kept"
+     ],
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "storage that was replaced",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "run",
+      {
+       "$": "d.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing A"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Wing A",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Wing B"
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Wing B",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "v.id"
+      },
+      "claim",
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "fingerprint": "31cb09787901e27c263fec028ef98c8bdc067f5f5f899b52a8f53470390d6f46",
+      "summary": {
+       "version": 1,
+       "sourceWorldId": "default",
+       "sourceReceiptId": 1,
+       "destinationWorldId": "00000000-0000-4000-8000-000000000002",
+       "destinationProjectId": "00000000-0000-4000-8000-000000000004",
+       "status": "review",
+       "checkedAt": 1767000000000,
+       "before": {
+        "checked": 1,
+        "broken": 1
+       },
+       "after": {
+        "checked": 1,
+        "broken": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db",
+      "this is no database, only text that is long enough to be looked at"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "file is not a database"
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "file is not a database"
+    },
+    {
+     "op": "@remove",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000002/world-shares.db/x",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "World-share storage was redirected."
+    },
+    {
+     "op": "commit",
+     "args": [
+      {
+       "sourceWorldId": "default",
+       "receiptId": 1,
+       "destinationId": {
+        "$": "w.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "sourceApproved": true,
+       "destinationApproved": true,
+       "fingerprint": {
+        "$": "s.fingerprint"
+       }
+      }
+     ],
+     "error": "World-share storage was redirected."
+    }
+   ]
+  }
+ ]
+}

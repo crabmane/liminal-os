@@ -1,0 +1,2929 @@
+{
+ "source": "scripts/rust-cases/record-seal.mjs",
+ "cases": [
+  {
+   "name": "an empty record",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": null
+     }
+    },
+    {
+     "op": "begin",
+     "args": [
+      1767000000000,
+      7
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 1767000000000,
+      "begunWith": 7,
+      "points": [],
+      "head": null,
+      "sealedAt": null,
+      "breaks": []
+     }
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 7,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "a record that grows",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [],
+       "head": [
+        1,
+        "b3f1a2862ad388adf900c3c7ac5760257e76f508d921faa470661ca4b61fadcf"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "1.b3f1a2862ad388adf900c3c7ac5760257e76f508d921faa470661ca4b61fadcf"
+    },
+    {
+     "op": "record",
+     "args": [
+      2,
+      99
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [],
+       "head": [
+        99,
+        "83d7bf14ed8bb17fd7ed2302501cc9e4e4f67e76a96ce85b9bba9dbc635fe408"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "99.83d7bf14ed8bb17fd7ed2302501cc9e4e4f67e76a96ce85b9bba9dbc635fe408"
+    },
+    {
+     "op": "record",
+     "args": [
+      100,
+      101
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ]
+       ],
+       "head": [
+        101,
+        "2dedf8d232eb7a90e21c85089dc92eebad4499701dac5826f61e8292c84fb107"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "101.2dedf8d232eb7a90e21c85089dc92eebad4499701dac5826f61e8292c84fb107"
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": null
+     }
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ]
+       ],
+       "head": [
+        101,
+        "2dedf8d232eb7a90e21c85089dc92eebad4499701dac5826f61e8292c84fb107"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "101.2dedf8d232eb7a90e21c85089dc92eebad4499701dac5826f61e8292c84fb107"
+    },
+    {
+     "op": "record",
+     "args": [
+      102,
+      1230
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 2,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ],
+        [
+         500,
+         "04207c220ad24c72efd0ec91a479afab767a07e39705249ecff5dd2ba168c01b"
+        ],
+        [
+         600,
+         "3c44faf483af2ffa3b73e21f670f49cd5f74ae20c75a935e913b6b71857d534b"
+        ],
+        [
+         700,
+         "48320d886bcbb76820d895da89cb863aa9e95403c99e00f4bfe4924e5b4838dd"
+        ],
+        [
+         800,
+         "df3b3cf6a3978aea847e642739a0638584d8737d07ae97e49493a55203fdf391"
+        ],
+        [
+         900,
+         "ff29a83253c31dfef88576fa24dc044933e2367d34fe16e59deefcfd4a2719e3"
+        ],
+        [
+         1000,
+         "d4fc149b3e4dfbfb5f91793a4b3437bc615f1abc45e25e12c25fd1db607fbf15"
+        ],
+        [
+         1100,
+         "ca200b9b6835ae568403d630ab88857cf30acb322e498f8993a5ce16af05cc55"
+        ],
+        [
+         1200,
+         "0865aefca936398b0ac7abb19ef29571cbe34e705ba0a972ff80263d65c54e89"
+        ]
+       ],
+       "head": [
+        1230,
+        "5ab0c830fb9d029d53ff9be07f95c707a0d42e8a712a6d527fe5fa11d67549a9"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "1230.5ab0c830fb9d029d53ff9be07f95c707a0d42e8a712a6d527fe5fa11d67549a9"
+    },
+    {
+     "op": "code",
+     "save": "code",
+     "want": "1230.5ab0c830fb9d029d53ff9be07f95c707a0d42e8a712a6d527fe5fa11d67549a9"
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 2,
+      "value": null
+     }
+    },
+    {
+     "op": "matches",
+     "args": [
+      {
+       "$": "code"
+      }
+     ],
+     "want": {
+      "pauses": 2,
+      "value": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      1231,
+      1233
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ],
+        [
+         500,
+         "04207c220ad24c72efd0ec91a479afab767a07e39705249ecff5dd2ba168c01b"
+        ],
+        [
+         600,
+         "3c44faf483af2ffa3b73e21f670f49cd5f74ae20c75a935e913b6b71857d534b"
+        ],
+        [
+         700,
+         "48320d886bcbb76820d895da89cb863aa9e95403c99e00f4bfe4924e5b4838dd"
+        ],
+        [
+         800,
+         "df3b3cf6a3978aea847e642739a0638584d8737d07ae97e49493a55203fdf391"
+        ],
+        [
+         900,
+         "ff29a83253c31dfef88576fa24dc044933e2367d34fe16e59deefcfd4a2719e3"
+        ],
+        [
+         1000,
+         "d4fc149b3e4dfbfb5f91793a4b3437bc615f1abc45e25e12c25fd1db607fbf15"
+        ],
+        [
+         1100,
+         "ca200b9b6835ae568403d630ab88857cf30acb322e498f8993a5ce16af05cc55"
+        ],
+        [
+         1200,
+         "0865aefca936398b0ac7abb19ef29571cbe34e705ba0a972ff80263d65c54e89"
+        ]
+       ],
+       "head": [
+        1233,
+        "2f5c89f7c8cbc3eec0efef121243c8faffd5f3d5c8b122454cebaf66c1b9af11"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "1233.2f5c89f7c8cbc3eec0efef121243c8faffd5f3d5c8b122454cebaf66c1b9af11"
+    },
+    {
+     "op": "matches",
+     "args": [
+      {
+       "$": "code"
+      }
+     ],
+     "want": {
+      "pauses": 2,
+      "value": true
+     }
+    },
+    {
+     "op": "matches",
+     "args": [
+      "999999.0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "want": {
+      "pauses": 2,
+      "value": false
+     }
+    },
+    {
+     "op": "matches",
+     "args": [
+      "5.0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "want": {
+      "pauses": 0,
+      "value": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "pauses fall between whole pages",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      500
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 1,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ],
+        [
+         500,
+         "04207c220ad24c72efd0ec91a479afab767a07e39705249ecff5dd2ba168c01b"
+        ]
+       ],
+       "head": [
+        500,
+        "04207c220ad24c72efd0ec91a479afab767a07e39705249ecff5dd2ba168c01b"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "500.04207c220ad24c72efd0ec91a479afab767a07e39705249ecff5dd2ba168c01b"
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 1,
+      "value": null
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      501,
+      1000
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 1,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ],
+        [
+         500,
+         "04207c220ad24c72efd0ec91a479afab767a07e39705249ecff5dd2ba168c01b"
+        ],
+        [
+         600,
+         "3c44faf483af2ffa3b73e21f670f49cd5f74ae20c75a935e913b6b71857d534b"
+        ],
+        [
+         700,
+         "48320d886bcbb76820d895da89cb863aa9e95403c99e00f4bfe4924e5b4838dd"
+        ],
+        [
+         800,
+         "df3b3cf6a3978aea847e642739a0638584d8737d07ae97e49493a55203fdf391"
+        ],
+        [
+         900,
+         "ff29a83253c31dfef88576fa24dc044933e2367d34fe16e59deefcfd4a2719e3"
+        ],
+        [
+         1000,
+         "d4fc149b3e4dfbfb5f91793a4b3437bc615f1abc45e25e12c25fd1db607fbf15"
+        ]
+       ],
+       "head": [
+        1000,
+        "d4fc149b3e4dfbfb5f91793a4b3437bc615f1abc45e25e12c25fd1db607fbf15"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "1000.d4fc149b3e4dfbfb5f91793a4b3437bc615f1abc45e25e12c25fd1db607fbf15"
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 2,
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "a changed word",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "UPDATE events SET data=replace(data,'text','test') WHERE id=250"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 200,
+       "upTo": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a changed time",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "UPDATE events SET at=at+1 WHERE id=250"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 200,
+       "upTo": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a removed event",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "DELETE FROM events WHERE id=250"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 200,
+       "upTo": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a sealed point removed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "DELETE FROM events WHERE id=300"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 200,
+       "upTo": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "another kind",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "UPDATE events SET type='check.edited' WHERE id=250"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 200,
+       "upTo": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "another agent",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "UPDATE events SET agent_id=NULL WHERE id=250"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 200,
+       "upTo": 300
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "the newest removed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "DELETE FROM events WHERE id>420"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 400,
+       "upTo": 450
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "the last one changed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "UPDATE events SET data='{}' WHERE id=450"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 400,
+       "upTo": 450
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "everything removed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "DELETE FROM events"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 0,
+       "upTo": 100
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "one below the first",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "INSERT INTO events VALUES(-5,1,'check.run',NULL,NULL,'{}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 0,
+       "upTo": 100
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "newer ones added",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      450
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         100,
+         "e88e7c886bfc974e435450b28f8a281b6e2f677fa930803edf8578638c8b83f9"
+        ],
+        [
+         200,
+         "81f0b1481932b58b205815bc17daa5eaf7776729e0ce264182b2515d813b9ec4"
+        ],
+        [
+         300,
+         "7fb1d512d9feda7895ee8e304f46af48a753f74c5f79962e3d0dcb341dcf8f14"
+        ],
+        [
+         400,
+         "9e3956c6c0d0de574550f698f3feafe7406b17c75702e93395a588e2569e2271"
+        ]
+       ],
+       "head": [
+        450,
+        "8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "450.8538dff3662b89249e88a0bb2463670fb34182703678accbfb631adeb3f2c32c"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "INSERT INTO events VALUES(451,1,'check.run',NULL,NULL,'{}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "gaps in the numbers",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      -3,
+      0
+     ],
+     "want": null
+    },
+    {
+     "op": "record",
+     "args": [
+      40,
+      40
+     ],
+     "want": null
+    },
+    {
+     "op": "record",
+     "args": [
+      139,
+      141
+     ],
+     "want": null
+    },
+    {
+     "op": "record",
+     "args": [
+      900,
+      903
+     ],
+     "want": null
+    },
+    {
+     "op": "extend",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "pauses": 0,
+      "value": {
+       "version": 1,
+       "begunAt": 1767000000000,
+       "begunWith": 0,
+       "points": [
+        [
+         139,
+         "6941240bccf29543bec19a3fdeaa8b4702ccca71f3f5972eb1e843dc9f04b528"
+        ],
+        [
+         900,
+         "f372d881ae04858c71a15d5ac4cdca5e130b9faeb0dc5a1d2dead06cc721a0f6"
+        ]
+       ],
+       "head": [
+        903,
+        "50ee20cd70cd8aeb537c0ecad41d1f9224756827ef0985a148fb80ad4861e244"
+       ],
+       "sealedAt": 1767000000000,
+       "breaks": []
+      }
+     }
+    },
+    {
+     "op": "code",
+     "want": "903.50ee20cd70cd8aeb537c0ecad41d1f9224756827ef0985a148fb80ad4861e244"
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "INSERT INTO events VALUES(50,1,'x',NULL,NULL,'')"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 0,
+       "upTo": 139
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "record.db",
+      "DELETE FROM events WHERE id=50"
+     ],
+     "want": null
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "a seal that disagrees with its record",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      1,
+      5
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         2,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+       ],
+       "head": [
+        5,
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 5,
+      "begunWith": 3,
+      "points": [
+       [
+        2,
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       ]
+      ],
+      "head": [
+       5,
+       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "sealedAt": 9,
+      "breaks": []
+     }
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 0,
+       "upTo": 2
+      }
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": [
+        9,
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 5,
+      "begunWith": 3,
+      "points": [],
+      "head": [
+       9,
+       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "sealedAt": 9,
+      "breaks": []
+     }
+    },
+    {
+     "op": "verify",
+     "want": {
+      "pauses": 0,
+      "value": {
+       "after": 0,
+       "upTo": 9
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "breaks that are kept",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "begin",
+     "args": [
+      1767000000000,
+      3,
+      [
+       {
+        "foundAt": 0,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 1,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 2,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 3,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 4,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 5,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 6,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 7,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 8,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 9,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 10,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 11,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 12,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 13,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 14,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 15,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 16,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 17,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 18,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 19,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 20,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 21,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 22,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 23,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 24,
+        "after": null,
+        "upTo": null
+       }
+      ]
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 1767000000000,
+      "begunWith": 3,
+      "points": [],
+      "head": null,
+      "sealedAt": null,
+      "breaks": [
+       {
+        "foundAt": 5,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 6,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 7,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 8,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 9,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 10,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 11,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 12,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 13,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 14,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 15,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 16,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 17,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 18,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 19,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 20,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 21,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 22,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 23,
+        "after": null,
+        "upTo": null
+       },
+       {
+        "foundAt": 24,
+        "after": null,
+        "upTo": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "begin",
+     "args": [
+      1767000000000,
+      3,
+      [
+       {
+        "foundAt": 1,
+        "after": 0,
+        "upTo": 100,
+        "note": "kept"
+       }
+      ]
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 1767000000000,
+      "begunWith": 3,
+      "points": [],
+      "head": null,
+      "sealedAt": null,
+      "breaks": [
+       {
+        "foundAt": 1,
+        "after": 0,
+        "upTo": 100,
+        "note": "kept"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "seal files",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 5,
+      "begunWith": 3,
+      "points": [],
+      "head": null,
+      "sealedAt": null,
+      "breaks": []
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [],
+       "more": 1
+      }
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 5,
+      "begunWith": 3,
+      "points": [],
+      "head": null,
+      "sealedAt": null,
+      "breaks": []
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         1,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+         2,
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+       ],
+       "head": [
+        2,
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 5,
+      "begunWith": 3,
+      "points": [
+       [
+        1,
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       ],
+       [
+        2,
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+       ]
+      ],
+      "head": [
+       2,
+       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "sealedAt": 9,
+      "breaks": []
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         1,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+       ],
+       "head": [
+        2,
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+       ],
+       "sealedAt": 9,
+       "breaks": [
+        {
+         "foundAt": 1,
+         "after": 0,
+         "upTo": 0
+        },
+        {
+         "foundAt": 1,
+         "after": null,
+         "upTo": null
+        }
+       ]
+      }
+     ],
+     "want": {
+      "version": 1,
+      "begunAt": 5,
+      "begunWith": 3,
+      "points": [
+       [
+        1,
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       ]
+      ],
+      "head": [
+       2,
+       "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "sealedAt": 9,
+      "breaks": [
+       {
+        "foundAt": 1,
+        "after": 0,
+        "upTo": 0
+       },
+       {
+        "foundAt": 1,
+        "after": null,
+        "upTo": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      null
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      []
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      5
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {}
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 2,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": "1",
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": -1,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": null,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 1.5,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": null,
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         1,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+       ],
+       "head": null,
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": 5,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": [
+        1,
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+       ],
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": {}
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         2,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+         1,
+         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         2,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        [
+         2,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         4,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         3,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         1,
+         "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         1,
+         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         1
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [
+        [
+         1,
+         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+         1
+        ]
+       ],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": [
+        -3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": [
+        3,
+        5
+       ],
+       "sealedAt": 9,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": null,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": [
+        3,
+        "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+       ],
+       "sealedAt": 1.5,
+       "breaks": []
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        null
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        5
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {}
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {
+         "foundAt": "now"
+        }
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {
+         "foundAt": 1
+        }
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {
+         "foundAt": 1,
+         "after": null
+        }
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {
+         "foundAt": 1,
+         "after": null,
+         "upTo": 5
+        }
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {
+         "foundAt": 1,
+         "after": 5,
+         "upTo": null
+        }
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {
+         "foundAt": 1,
+         "after": 5
+        }
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    },
+    {
+     "op": "read",
+     "args": [
+      {
+       "version": 1,
+       "begunAt": 5,
+       "begunWith": 3,
+       "points": [],
+       "head": null,
+       "sealedAt": null,
+       "breaks": [
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        },
+        {
+         "foundAt": 1,
+         "after": 1,
+         "upTo": 2
+        }
+       ]
+      }
+     ],
+     "error": "The seal file is damaged."
+    }
+   ]
+  },
+  {
+   "name": "codes",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "parse",
+     "args": [
+      ""
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "hello"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "12"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "x.0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "12.000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "12.00000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      ".0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "-1.0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1234567890123456.0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "12.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "012.0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "want": [
+      12,
+      "0000000000000000000000000000000000000000000000000000000000000000"
+     ]
+    },
+    {
+     "op": "parse",
+     "args": [
+      " 1 2\n. ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\t"
+     ],
+     "want": [
+      12,
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+     ]
+    },
+    {
+     "op": "parse",
+     "args": [
+      "123456789012345.9999999999999999999999999999999999999999999999999999999999999999"
+     ],
+     "want": [
+      123456789012345,
+      "9999999999999999999999999999999999999999999999999999999999999999"
+     ]
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1.0000000000000000000000000000000000000000000000000000000000000000.1"
+     ],
+     "error": "That is not a seal code. It is an event number, a dot and 64 letters and digits."
+    }
+   ]
+  }
+ ]
+}

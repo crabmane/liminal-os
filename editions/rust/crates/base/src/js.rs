@@ -306,6 +306,8 @@ impl Scan<'_> {
     }
 }
 const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+/// `JSON.parse`, with its refusal.
+pub fn read(text: &str) -> crate::Res<Value> { parse(text).ok_or_else(|| crate::Fail(json_error(text).unwrap_or_default())) }
 /// `buffer.toString('base64')`.
 pub fn to_base64(bytes: &[u8]) -> String {
     bytes.chunks(3).flat_map(|c| {

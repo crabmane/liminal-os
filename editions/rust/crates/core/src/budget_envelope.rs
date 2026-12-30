@@ -14,8 +14,8 @@ fn words(v: Option<&Value>) -> Option<&str> { v.and_then(Value::as_str).filter(|
 fn label(v: &Value, place: &str) -> Res<String> { words(v.get("label")).map(str::to_owned).ok_or_else(|| Fail(format!("{place}: label must be a non-empty string"))) }
 const CLOCK: &str = "now must be a function, ms epoch, Date, or ISO string";
 /// A moment is milliseconds, text, or nothing.
-fn check_clock(v: &Value) -> Res<()> { if matches!(v, Value::Null | Value::Number(_) | Value::String(_)) { Ok(()) } else { fail!("{CLOCK}") } }
-fn moment(v: &Value) -> Res<Option<String>> {
+pub(crate) fn check_clock(v: &Value) -> Res<()> { if matches!(v, Value::Null | Value::Number(_) | Value::String(_)) { Ok(()) } else { fail!("{CLOCK}") } }
+pub(crate) fn moment(v: &Value) -> Res<Option<String>> {
     match v {
         Value::Null => Ok(None),
         Value::Number(n) => match n.as_f64().filter(|f| f.abs() <= 8.64e15) { Some(ms) => Ok(Some(clock::iso(ms.trunc() as i64))), None => fail!("Invalid time value") },

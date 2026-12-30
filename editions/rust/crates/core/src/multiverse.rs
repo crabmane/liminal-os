@@ -27,7 +27,7 @@ fn world_id(id: &str) -> bool {
     b.len() == 36 && b.iter().enumerate().all(|(i, c)| match i {
         8 | 13 | 18 | 23 => *c == b'-', 14 => *c == b'4', 19 => b"89ab".contains(c), _ => c.is_ascii_digit() || (b'a'..=b'f').contains(c) })
 }
-fn valid_id(id: &str) -> bool { id == DEFAULT || world_id(id) }
+pub(crate) fn valid_id(id: &str) -> bool { id == DEFAULT || world_id(id) }
 /// Control and format characters (`\p{Cc}\p{Cf}`), which never show in a name.
 pub fn hidden(c: char) -> bool {
     c.is_control() || matches!(c as u32, 0xad | 0x600..=0x605 | 0x61c | 0x6dd | 0x70f | 0x890..=0x891 | 0x8e2 | 0x180e | 0x200b..=0x200f | 0x202a..=0x202e

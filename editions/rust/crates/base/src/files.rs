@@ -31,6 +31,13 @@ pub fn create_new(file: &Path, text: &str) -> Res<()> {
     fs::OpenOptions::new().write(true).create_new(true).open(file)?.write_all(text.as_bytes())?;
     Ok(())
 }
+/// Creates an empty file that only its owner can read, and that must not exist yet.
+pub fn create_private(file: &Path) -> Res<()> {
+    let mut how = fs::OpenOptions::new();
+    #[cfg(unix)] std::os::unix::fs::OpenOptionsExt::mode(&mut how, 0o600);
+    how.write(true).create_new(true).open(file)?;
+    Ok(())
+}
 #[cfg(unix)]
 pub fn make_private_dir(dir: &Path) -> std::io::Result<()> { use std::os::unix::fs::DirBuilderExt; fs::DirBuilder::new().mode(0o700).create(dir) }
 #[cfg(not(unix))]

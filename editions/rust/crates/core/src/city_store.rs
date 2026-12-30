@@ -47,7 +47,6 @@ fn stood(f: &Furniture) -> Piece { Piece { part: f.part, x: f.x, z: f.z, rot: f.
 /// The block in the id of a generated building.
 fn block_in(id: &str) -> Option<(i64, i64)> { let mut p = id.strip_prefix("g_")?.split('_').map(|n| n.parse().ok()); Some((p.next()??, p.next()??)) }
 fn within(x: i64, z: i64, b: &Building) -> bool { x > b.x && x < b.x + b.w && z > b.z && z < b.z + b.d }
-fn unread(text: &str) -> Res<Value> { js::parse(text).ok_or_else(|| Fail(js::json_error(text).unwrap_or_default())) }
 /// Whether a refusal says that the saved city is damaged, so that City Hall offers its reset.
 pub fn is_damaged(e: &Fail) -> bool { e.0.starts_with("This world's saved city could not be read") }
 
@@ -73,7 +72,7 @@ impl<'a> CityStore<'a> {
         let row = self.db.get("SELECT seed,edits,revision FROM city_state WHERE singleton=1", &[])?;
         let read = || -> Res<Saved> {
             let Some(r) = row else { fail!("its record is missing") };
-            Ok(Saved { seed: ok(city::valid_seed(r.get("seed")))?, edits: ok(city::valid_edits(Some(&unread(r["edits"].as_str().unwrap_or(""))?)))?, revision: r["revision"].as_i64().unwrap_or(0) })
+            Ok(Saved { seed: ok(city::valid_seed(r.get("seed")))?, edits: ok(city::valid_edits(Some(&js::read(r["edits"].as_str().unwrap_or(""))?)))?, revision: r["revision"].as_i64().unwrap_or(0) })
         };
         read().map_err(|e| {
             let why: String = e.0.encode_utf16().take(120).map(|c| if (0x20..=0x7e).contains(&c) { c as u8 as char } else { '?' }).collect();
@@ -96,7 +95,7 @@ impl<'a> CityStore<'a> {
     }
     pub fn log(&self, limit: i64) -> Res<Vec<Row>> {
         let mut rows = self.db.all("SELECT at,op,target,detail FROM city_log ORDER BY id DESC LIMIT ?", &[limit.clamp(1, LOG_KEEP).into()])?;
-        for r in &mut rows { if let Some(text) = r["detail"].as_str().map(str::to_owned) { r["detail"] = unread(&text)?; } }
+        for r in &mut rows { if let Some(text) = r["detail"].as_str().map(str::to_owned) { r["detail"] = js::read(&text)?; } }
         Ok(rows)
     }
     /// `work` gets the seed and the edits and answers what they become. Nothing is saved for no change.
@@ -265,7 +264,7 @@ impl<'a> CityStore<'a> {
     pub fn models(&self) -> Res<Vec<Row>> {
         let placed = self.read()?.edits.models;
         self.db.all("SELECT id,name,bytes,triangles,size,added_at FROM city_assets ORDER BY added_at,id", &[])?.into_iter().map(|mut r| {
-            r["size"] = unread(r["size"].as_str().unwrap_or(""))?;
+            r["size"] = js::read(r["size"].as_str().unwrap_or(""))?;
             let at = r.shift_remove("added_at").unwrap_or_default();
             r.insert("addedAt".into(), at);
             let used = placed.iter().filter(|m| r["id"] == m.asset).count();
@@ -479,7 +478,7 @@ impl<'a> CityStore<'a> {
     pub fn undo(&self) -> Res<Value> {
         self.db.transaction(|| {
             let Some(last) = self.db.get("SELECT id,seed,edits FROM city_history WHERE damaged=0 ORDER BY id DESC LIMIT 1", &[])? else { return self.state() };
-            ok(city::valid_edits(Some(&unread(last["edits"].as_str().unwrap_or(""))?)))?;
+            ok(city::valid_edits(Some(&js::read(last["edits"].as_str().unwrap_or(""))?)))?;
             self.db.run("UPDATE city_state SET seed=?, edits=?, revision=revision+1 WHERE singleton=1", &[ok(city::valid_seed(last.get("seed")))?.into(), last["edits"].clone()])?;
             self.db.run("DELETE FROM city_history WHERE id=?", &[last["id"].clone()])?;
             self.note("undo", Value::Null, &Value::Null)?;

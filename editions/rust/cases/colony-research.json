@@ -1,0 +1,1353 @@
+{
+ "source": "scripts/rust-cases/colony-research.mjs",
+ "cases": [
+  {
+   "name": "nothing run yet",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "overview",
+     "want": [
+      {
+       "title": "Memory retrieval",
+       "artifact": "Archive search preset",
+       "id": "memory",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Automation recovery",
+       "artifact": "Review-gated workflow recipe",
+       "id": "automation",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Transit layout",
+       "artifact": "Botanical ⇄ Hypernet walking shortcut (simulation)",
+       "id": "transit",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Crew review",
+       "artifact": "Reviewer pairing checklist",
+       "id": "crew",
+       "report": null,
+       "kept": null
+      }
+     ]
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_research": {
+       "sql": "CREATE TABLE colony_research (\n      program TEXT PRIMARY KEY, report TEXT, kept TEXT, version INTEGER NOT NULL CHECK (version=1))",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "the memory program",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "memory",
+       "action": "run"
+      }
+     ],
+     "want": [
+      {
+       "title": "Memory retrieval",
+       "artifact": "Archive search preset",
+       "id": "memory",
+       "report": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "version": 1,
+        "baseline": "Top result",
+        "variant": "Top three results",
+        "baselinePassed": 10,
+        "variantPassed": 10,
+        "cases": [
+         {
+          "label": "brass directory",
+          "source": "brass directory maps mall fountain",
+          "expected": "directory",
+          "baseline": [
+           "directory"
+          ],
+          "variant": [
+           "directory",
+           "manual"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "violet orchid",
+          "source": "violet orchid garden lamp",
+          "expected": "plant",
+          "baseline": [
+           "plant"
+          ],
+          "variant": [
+           "plant"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "freight elevator",
+          "source": "freight elevator safety schedule",
+          "expected": "elevator",
+          "baseline": [
+           "elevator"
+          ],
+          "variant": [
+           "elevator",
+           "manual"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "garden fountain",
+          "source": "garden fountain afterhours switch",
+          "expected": "marker",
+          "baseline": [
+           "marker"
+          ],
+          "variant": [
+           "marker",
+           "plant",
+           "directory"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "midnight cinema",
+          "source": "midnight cinema poster train",
+          "expected": "poster",
+          "baseline": [
+           "poster"
+          ],
+          "variant": [
+           "poster"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "brass lock",
+          "source": "elevator brass lock inspection",
+          "expected": "manual",
+          "baseline": [
+           "manual"
+          ],
+          "variant": [
+           "manual",
+           "directory"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "planetarium skylight",
+          "source": "planetarium skylight shutter wiring",
+          "expected": "dome",
+          "baseline": [
+           "dome"
+          ],
+          "variant": [
+           "dome"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "punched ticket",
+          "source": "transit punched ticket silver",
+          "expected": "tickets",
+          "baseline": [
+           "tickets"
+          ],
+          "variant": [
+           "tickets"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "glass shuttle",
+          "source": "glass shuttle transfer hours",
+          "expected": "transfer",
+          "baseline": [
+           "transfer"
+          ],
+          "variant": [
+           "transfer"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         },
+         {
+          "label": "service bridge",
+          "source": "service bridge west platform",
+          "expected": "bridge",
+          "baseline": [
+           "bridge"
+          ],
+          "variant": [
+           "bridge"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": 0,
+          "variantMs": 0
+         }
+        ]
+       },
+       "kept": null
+      },
+      {
+       "title": "Automation recovery",
+       "artifact": "Review-gated workflow recipe",
+       "id": "automation",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Transit layout",
+       "artifact": "Botanical ⇄ Hypernet walking shortcut (simulation)",
+       "id": "transit",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Crew review",
+       "artifact": "Reviewer pairing checklist",
+       "id": "crew",
+       "report": null,
+       "kept": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the automation program",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "automation",
+       "action": "run"
+      }
+     ],
+     "want": [
+      {
+       "title": "Memory retrieval",
+       "artifact": "Archive search preset",
+       "id": "memory",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Automation recovery",
+       "artifact": "Review-gated workflow recipe",
+       "id": "automation",
+       "report": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "version": 1,
+        "baseline": "Naive retry",
+        "variant": "Reviewed + idempotent retry",
+        "baselinePassed": 5,
+        "variantPassed": 7,
+        "cases": [
+         {
+          "label": "Valid input",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "Complete"
+          ],
+          "variant": [
+           "Complete"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Missing input",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "Invalid input: no effect"
+          ],
+          "variant": [
+           "Invalid input: no effect"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Unapproved input",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "Complete"
+          ],
+          "variant": [
+           "Held for review"
+          ],
+          "baselineOk": false,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Interrupted after simulated effect",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "Interrupted after effect"
+          ],
+          "variant": [
+           "Interrupted after effect"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Retry same fixture",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "Complete"
+          ],
+          "variant": [
+           "Complete"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Duplicate approval",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "Complete"
+          ],
+          "variant": [
+           "Complete"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Unique effects",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "5 writes total; expected 2"
+          ],
+          "variant": [
+           "2 writes total; expected 2"
+          ],
+          "baselineOk": false,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         }
+        ]
+       },
+       "kept": null
+      },
+      {
+       "title": "Transit layout",
+       "artifact": "Botanical ⇄ Hypernet walking shortcut (simulation)",
+       "id": "transit",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Crew review",
+       "artifact": "Reviewer pairing checklist",
+       "id": "crew",
+       "report": null,
+       "kept": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the transit program",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "transit",
+       "action": "run"
+      }
+     ],
+     "want": [
+      {
+       "title": "Memory retrieval",
+       "artifact": "Archive search preset",
+       "id": "memory",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Automation recovery",
+       "artifact": "Review-gated workflow recipe",
+       "id": "automation",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Transit layout",
+       "artifact": "Botanical ⇄ Hypernet walking shortcut (simulation)",
+       "id": "transit",
+       "report": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "version": 1,
+        "baseline": "Original concourse",
+        "variant": "Garden shortcut",
+        "baselinePassed": 7,
+        "variantPassed": 7,
+        "cases": [
+         {
+          "label": "residential to hypernet",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "residential → nexus → hypernet",
+           "10 tiles"
+          ],
+          "variant": [
+           "residential → botanical → hypernet",
+           "7 tiles"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "botanical to hypernet",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "botanical → nexus → hypernet",
+           "11 tiles"
+          ],
+          "variant": [
+           "botanical → hypernet",
+           "3 tiles"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "botanical to hypernet",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "botanical → nexus → hypernet",
+           "11 tiles"
+          ],
+          "variant": [
+           "botanical → hypernet",
+           "3 tiles"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "hypernet to residential",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "hypernet → nexus → residential",
+           "10 tiles"
+          ],
+          "variant": [
+           "hypernet → botanical → residential",
+           "7 tiles"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "botanical to nexus",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "botanical → nexus",
+           "6 tiles"
+          ],
+          "variant": [
+           "botanical → nexus",
+           "6 tiles"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "hypernet to botanical",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "hypernet → nexus → botanical",
+           "11 tiles"
+          ],
+          "variant": [
+           "hypernet → botanical",
+           "3 tiles"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Shift totals",
+          "source": null,
+          "expected": null,
+          "baseline": [
+           "59 walking tiles",
+           "Peak intermediate footfall: 5"
+          ],
+          "variant": [
+           "29 walking tiles",
+           "Peak intermediate footfall: 2"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         }
+        ]
+       },
+       "kept": null
+      },
+      {
+       "title": "Crew review",
+       "artifact": "Reviewer pairing checklist",
+       "id": "crew",
+       "report": null,
+       "kept": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the crew program",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "crew",
+       "action": "run"
+      }
+     ],
+     "want": [
+      {
+       "title": "Memory retrieval",
+       "artifact": "Archive search preset",
+       "id": "memory",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Automation recovery",
+       "artifact": "Review-gated workflow recipe",
+       "id": "automation",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Transit layout",
+       "artifact": "Botanical ⇄ Hypernet walking shortcut (simulation)",
+       "id": "transit",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Crew review",
+       "artifact": "Reviewer pairing checklist",
+       "id": "crew",
+       "report": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "version": 1,
+        "baseline": "One reviewer: links",
+        "variant": "Pair: links + structure + ownership",
+        "baselinePassed": 2,
+        "variantPassed": 5,
+        "cases": [
+         {
+          "label": "link",
+          "source": "README contains a link to a removed guide",
+          "expected": "links",
+          "baseline": [
+           "links"
+          ],
+          "variant": [
+           "links"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "heading",
+          "source": "The guide skips an outline level",
+          "expected": "structure",
+          "baseline": [],
+          "variant": [
+           "structure"
+          ],
+          "baselineOk": false,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "owner",
+          "source": "A change has no designated reviewer",
+          "expected": "ownership",
+          "baseline": [],
+          "variant": [
+           "ownership"
+          ],
+          "baselineOk": false,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "stale",
+          "source": "A cross-reference points to a renamed file",
+          "expected": "links",
+          "baseline": [
+           "links"
+          ],
+          "variant": [
+           "links"
+          ],
+          "baselineOk": true,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "toc",
+          "source": "The index and outline disagree",
+          "expected": "structure",
+          "baseline": [],
+          "variant": [
+           "structure"
+          ],
+          "baselineOk": false,
+          "variantOk": true,
+          "baselineMs": null,
+          "variantMs": null
+         },
+         {
+          "label": "Review effort (scripted)",
+          "baseline": [
+           "5 criterion checks",
+           "3 issues missed"
+          ],
+          "variant": [
+           "15 criterion checks across two roles",
+           "0 issues missed"
+          ]
+         }
+        ]
+       },
+       "kept": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a result is adopted, discarded and taken back",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "run"
+     ],
+     "save": "a",
+     "want": [
+      [
+       "memory",
+       null,
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       "00000000-0000-4000-8000-000000000001",
+       null
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "run"
+     ],
+     "save": "b",
+     "want": [
+      [
+       "memory",
+       null,
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       "00000000-0000-4000-8000-000000000002",
+       null
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "adopt",
+      {
+       "$": "a.3.1"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "adopt",
+      {
+       "$": "b.3.1"
+      }
+     ],
+     "want": [
+      [
+       "memory",
+       null,
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000002"
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "discard",
+      {
+       "$": "a.3.1"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "discard",
+      {
+       "$": "b.3.1"
+      }
+     ],
+     "want": [
+      [
+       "memory",
+       null,
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       null,
+       "00000000-0000-4000-8000-000000000002"
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "discard",
+      {
+       "$": "b.3.1"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "adopt",
+      {
+       "$": "b.3.1"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "rollback",
+      {
+       "$": "a.3.1"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "rollback",
+      {
+       "$": "b.3.1"
+      }
+     ],
+     "want": [
+      [
+       "memory",
+       null,
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "rollback",
+      {
+       "$": "b.3.1"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "of",
+     "args": [
+      "memory",
+      "run"
+     ],
+     "save": "m",
+     "want": [
+      [
+       "memory",
+       "00000000-0000-4000-8000-000000000003",
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "memory",
+      "adopt",
+      {
+       "$": "m.0.1"
+      }
+     ],
+     "want": [
+      [
+       "memory",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000003"
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "memory",
+      "run"
+     ],
+     "want": [
+      [
+       "memory",
+       "00000000-0000-4000-8000-000000000004",
+       "00000000-0000-4000-8000-000000000003"
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_research": {
+       "sql": "CREATE TABLE colony_research (\n      program TEXT PRIMARY KEY, report TEXT, kept TEXT, version INTEGER NOT NULL CHECK (version=1))",
+       "rows": [
+        {
+         "program": "crew",
+         "report": null,
+         "kept": null,
+         "version": 1
+        },
+        {
+         "program": "memory",
+         "report": "{\"id\":\"00000000-0000-4000-8000-000000000004\",\"version\":1,\"baseline\":\"Top result\",\"variant\":\"Top three results\",\"baselinePassed\":10,\"variantPassed\":10,\"cases\":[{\"label\":\"brass directory\",\"source\":\"brass directory maps mall fountain\",\"expected\":\"directory\",\"baseline\":[\"directory\"],\"variant\":[\"directory\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"violet orchid\",\"source\":\"violet orchid garden lamp\",\"expected\":\"plant\",\"baseline\":[\"plant\"],\"variant\":[\"plant\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"freight elevator\",\"source\":\"freight elevator safety schedule\",\"expected\":\"elevator\",\"baseline\":[\"elevator\"],\"variant\":[\"elevator\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"garden fountain\",\"source\":\"garden fountain afterhours switch\",\"expected\":\"marker\",\"baseline\":[\"marker\"],\"variant\":[\"marker\",\"plant\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"midnight cinema\",\"source\":\"midnight cinema poster train\",\"expected\":\"poster\",\"baseline\":[\"poster\"],\"variant\":[\"poster\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"brass lock\",\"source\":\"elevator brass lock inspection\",\"expected\":\"manual\",\"baseline\":[\"manual\"],\"variant\":[\"manual\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"planetarium skylight\",\"source\":\"planetarium skylight shutter wiring\",\"expected\":\"dome\",\"baseline\":[\"dome\"],\"variant\":[\"dome\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"punched ticket\",\"source\":\"transit punched ticket silver\",\"expected\":\"tickets\",\"baseline\":[\"tickets\"],\"variant\":[\"tickets\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"glass shuttle\",\"source\":\"glass shuttle transfer hours\",\"expected\":\"transfer\",\"baseline\":[\"transfer\"],\"variant\":[\"transfer\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"service bridge\",\"source\":\"service bridge west platform\",\"expected\":\"bridge\",\"baseline\":[\"bridge\"],\"variant\":[\"bridge\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0}]}",
+         "kept": "{\"id\":\"00000000-0000-4000-8000-000000000003\",\"version\":1,\"baseline\":\"Top result\",\"variant\":\"Top three results\",\"baselinePassed\":10,\"variantPassed\":10,\"cases\":[{\"label\":\"brass directory\",\"source\":\"brass directory maps mall fountain\",\"expected\":\"directory\",\"baseline\":[\"directory\"],\"variant\":[\"directory\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"violet orchid\",\"source\":\"violet orchid garden lamp\",\"expected\":\"plant\",\"baseline\":[\"plant\"],\"variant\":[\"plant\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"freight elevator\",\"source\":\"freight elevator safety schedule\",\"expected\":\"elevator\",\"baseline\":[\"elevator\"],\"variant\":[\"elevator\",\"manual\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"garden fountain\",\"source\":\"garden fountain afterhours switch\",\"expected\":\"marker\",\"baseline\":[\"marker\"],\"variant\":[\"marker\",\"plant\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"midnight cinema\",\"source\":\"midnight cinema poster train\",\"expected\":\"poster\",\"baseline\":[\"poster\"],\"variant\":[\"poster\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"brass lock\",\"source\":\"elevator brass lock inspection\",\"expected\":\"manual\",\"baseline\":[\"manual\"],\"variant\":[\"manual\",\"directory\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"planetarium skylight\",\"source\":\"planetarium skylight shutter wiring\",\"expected\":\"dome\",\"baseline\":[\"dome\"],\"variant\":[\"dome\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"punched ticket\",\"source\":\"transit punched ticket silver\",\"expected\":\"tickets\",\"baseline\":[\"tickets\"],\"variant\":[\"tickets\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"glass shuttle\",\"source\":\"glass shuttle transfer hours\",\"expected\":\"transfer\",\"baseline\":[\"transfer\"],\"variant\":[\"transfer\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0},{\"label\":\"service bridge\",\"source\":\"service bridge west platform\",\"expected\":\"bridge\",\"baseline\":[\"bridge\"],\"variant\":[\"bridge\"],\"baselineOk\":true,\"variantOk\":true,\"baselineMs\":0,\"variantMs\":0}]}",
+         "version": 1
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "steps that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "change",
+     "args": [
+      {}
+     ],
+     "error": "Choose a research program."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": 5
+      }
+     ],
+     "error": "Choose a research program."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "nope",
+       "action": "run"
+      }
+     ],
+     "error": "Choose a research program."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "constructor",
+       "action": "run"
+      }
+     ],
+     "error": "Choose a research program."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "crew"
+      }
+     ],
+     "error": "Choose a research action."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "crew",
+       "action": "delete"
+      }
+     ],
+     "error": "Choose a research action."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "crew",
+       "action": 5
+      }
+     ],
+     "error": "Choose a research action."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "crew",
+       "action": "adopt"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "crew",
+       "action": "adopt",
+       "reportId": null
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "change",
+     "error": "Choose a research program."
+    },
+    {
+     "op": "of",
+     "args": [
+      "transit",
+      "run"
+     ],
+     "want": [
+      [
+       "memory",
+       null,
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       "00000000-0000-4000-8000-000000000001",
+       null
+      ],
+      [
+       "crew",
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "transit",
+       "action": "adopt",
+       "reportId": "x"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "transit",
+       "action": "rollback",
+       "reportId": "x"
+      }
+     ],
+     "error": "The research result changed. Open the current result first."
+    }
+   ]
+  },
+  {
+   "name": "damaged results",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "INSERT INTO colony_research VALUES('crew','','null',1),('transit','5','{\"id\":\"k\"}',1),('extra','{',NULL,1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "overview",
+     "want": [
+      {
+       "title": "Memory retrieval",
+       "artifact": "Archive search preset",
+       "id": "memory",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Automation recovery",
+       "artifact": "Review-gated workflow recipe",
+       "id": "automation",
+       "report": null,
+       "kept": null
+      },
+      {
+       "title": "Transit layout",
+       "artifact": "Botanical ⇄ Hypernet walking shortcut (simulation)",
+       "id": "transit",
+       "report": 5,
+       "kept": {
+        "id": "k"
+       }
+      },
+      {
+       "title": "Crew review",
+       "artifact": "Reviewer pairing checklist",
+       "id": "crew",
+       "report": null,
+       "kept": null
+      }
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "adopt",
+      null
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "of",
+     "args": [
+      "crew",
+      "rollback",
+      null
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "of",
+     "args": [
+      "transit",
+      "adopt"
+     ],
+     "want": [
+      [
+       "memory",
+       null,
+       null
+      ],
+      [
+       "automation",
+       null,
+       null
+      ],
+      [
+       "transit",
+       null,
+       null
+      ],
+      [
+       "crew",
+       null,
+       null
+      ]
+     ]
+    },
+    {
+     "op": "of",
+     "args": [
+      "transit",
+      "rollback",
+      "k"
+     ],
+     "error": "The research result changed. Open the current result first."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE colony_research SET report='{' WHERE program='crew'"
+     ],
+     "want": null
+    },
+    {
+     "op": "overview",
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "id": "memory",
+       "action": "run"
+      }
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    }
+   ]
+  }
+ ]
+}
