@@ -155,6 +155,28 @@ Evidence (Linux): `test/harness-personnel.test.js` (6 tests; the model is a stan
 handed to the real runner, a fixture and not inference) and `test/personnel-ui.test.mjs`.
 Checks before schema 12 carry no task link, so they are not counted; nothing is back-filled.
 
+### 2f · Reviewable hiring role presets (source, 2026-12-29)
+
+HR's hiring application now offers nine business-role presets (developer, researcher, marketing,
+designer, sales representative, accountant, project manager, security analyst and executive
+assistant). Each fills two editable, visible fields using the existing profession and descriptive
+professional-class catalogues. These are hiring recommendations rather than new professional
+capabilities; the owner chooses the lead and employee name, can edit the mapped profession or
+class, and presses Hire explicitly. Presets do not change the selected lead, model, permission,
+budget or autonomy configuration, and launch no task. Roles lacking a supported profession or
+class are omitted rather than silently remapped. The role template itself is not a saved new
+profession or custom template system.
+
+The existing HR transaction persists a selected class atomically with hiring through its existing
+class assignment validator. Legacy calls omitting the optional class remain valid. No new schema,
+IPC operation, task execution, provider selection or permission grant was introduced.
+
+Source verification: actual local desktop-action callback test in `test/hr-hiring-presets.test.mjs`
+and regression/rollback tests in `test/harness-hr.test.js` (eight focused tests), plus CORE rehearsal.
+The mounted HR map test was extended but the locked linkedom dependency is not present in the
+offline local checkout; hosted and native window validation remain pending. Role-specific
+capabilities, editable saved custom templates and evaluation sets are not implemented.
+
 ### 2b · Autonomy levels and suspension (done at source level, 2026-12-28)
 
 Harness schema 13 adds `agents.autonomy` (0 to 5, default 5) and `agents.suspended_at`.
@@ -293,6 +315,29 @@ After both rounds and a merge of main (`48ba120`, which added the Station Board 
 button): `npm run check` passed, 752 tests, 751 passed, 1 skipped by design, rehearsal passed;
 `xvfb-run -a npm run accept:ui` passed 87 of 87 in the real window on Linux.
 
+### 2e · Review feedback linked to recorded work (source and component-callback tests, 2026-12-29)
+
+The HR personnel file now offers the employee's latest 50 finished tasks as an optional review
+target. The chooser uses the actual task id, including when two projects use the same title.
+It does not include work from another employee, queued work, goals, messages or results.
+A review may still be general; the existing owner-only review action validates that a linked
+task belongs to its employee. The file identifies linked feedback by task title, id and
+current status, even after that task falls out of the chooser. It shows the last five reviews
+as before, with an expandable history for the rest of its bounded 200 reviews. Former
+employees have readable history but still no edit controls. No new permission, experience
+rule, model call, task dispatch, data store, or schema change is involved.
+
+Evidence: `test/harness-personnel.test.js` verifies bounded employee-specific choices,
+cross-employee rejection and restart persistence for a review linked to an older task;
+`test/personnel-reviews-ui.test.mjs` exercises the actual component callbacks over real
+desktop harness actions, verifies the selected id and history access, and verifies that
+the review does not change task state. All 8 focused tests and the CORE rehearsal passed.
+The mounted `test/personnel-ui.test.mjs` includes the real HTML chooser path, but the
+offline source environment lacks the locked linkedom dependency; that test and native
+Windows/macOS acceptance remain outstanding. No model fine-tuning or live inference
+is claimed. Broader Phase 2 acceptance remains partial.
+
+
 ## Phase 3 — knowledge, memory, retrieval
 
 ### 3a · Knowledge Library (done, 2026-12-28)
@@ -380,8 +425,8 @@ upgrade fixture. `npm run check`: 768 tests, 767 passed, 1 skipped by design. `x
 accept:ui`: 89 of 89, with a step that saves and removes a retention rule in the real window and
 checks that nothing was deleted. Picture: [evidence/memory-bank.png](evidence/memory-bank.png).
 
-Not built yet: optional local semantic search (search is keyword search, SQLite FTS5, as before),
-and encrypted backups, which belong to phase 9.
+Not built yet: optional local semantic search (search is keyword search, SQLite FTS5, as before).
+Encrypted backups came with Project Infinity phase 2: [Backups and the Time Machine](../infinity/BACKUPS.md).
 
 ## Phase 4 — orchestration, scheduling, approvals
 
@@ -1456,6 +1501,10 @@ model writes, and it does not drive the window. Both are still owed before this 
 It also showed one limit of what is in main: a world backup does not carry workspace files (by
 design of `src/core/backup.js`), so after a restore the record says what was written but the
 file itself is not there. That is written under Known limits, not changed here.
+
+### Hiring preset mounted selection follow-up (2026-12-29)
+
+PR 283's first exact head `606dd615` failed the HR UI test on all five hosted platforms at the research preset preview, before native acceptance. The mounted select fixture did not retain the chosen option when the loop toggled every option's selected property. The corrected selector clears the older selected attributes first, then selects the one named option last; the mounted test explicitly asserts the selected template before exercising the resulting preview and real hire. The focused real-harness/component tests passed, with the prior City and command-preview regressions (13/13), and CORE rehearsal passed. The locked DOM dependency is unavailable locally; the installed Chromium launcher also has no browser binary here. Hosted mounted and native validation are still required.
 
 ## Acceptance (owner's list)
 

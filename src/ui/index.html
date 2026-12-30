@@ -32,13 +32,14 @@
     <span id="finder-count" role="status"></span>
     <button id="finder-close" type="button">Close</button>
   </div>
-  <input id="finder-query" role="combobox" aria-label="Find an app, district or crew member" autofocus
+  <input id="finder-query" role="combobox" aria-label="Find an app, district or crew member, or calculate" autofocus
     placeholder="Search the station…" maxlength="100" autocomplete="off" spellcheck="false"
     aria-expanded="true" aria-autocomplete="list" aria-controls="finder-results" aria-describedby="finder-help">
-  <p id="finder-help">&gt; Apps　 # Districts　 @ Crew　 ↑ ↓ Select　 Enter Open　 Esc Close</p>
+  <p id="finder-help">&gt; Apps　 # Districts　 @ Crew　 ↑ ↓ Select　 Enter Open　 Esc Close　 Type = 2+3*4 or = 2.5 km to mi to calculate locally; no result is saved. Units include km, mi, kg, lb, C, F, MB and MiB (case-sensitive). Type open treasury, open planning room, open approval office or open memory archive for a local preview; Tab to Confirm open panel.</p>
   <ul id="finder-results" role="listbox" aria-label="Station matches"></ul>
   <p id="finder-preview" aria-live="polite"></p>
   <div class="finder-actions">
+    <button id="finder-action" type="button" hidden></button>
     <button id="finder-route" type="button" hidden>Show boarding card</button>
     <button id="finder-clear" type="button" hidden>Clear recent stops</button>
   </div>
@@ -52,6 +53,7 @@
   <button id="finder-open" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" title="Station Finder (Ctrl or Command + K)">Find</button>
   <button id="stop" class="stop">Stop new jobs</button>
 </header>
+<p id="safe-bar" class="safe-bar" role="status" hidden></p>
 <main class="station">
   <section id="home-layer" class="home-layer" hidden></section>
   <section class="world" aria-labelledby="world-title">

@@ -747,6 +747,8 @@
   "lab": "the Engineering Lab",
   "maintenance": "Maintenance",
   "updates": "the System Update Center",
+  "timemachine": "the Time Machine",
+  "security": "the Security Center",
   "chat": "Crew chat",
   "server": "the Server Room",
   "relay": "the Relay Tower",
@@ -5421,11 +5423,11 @@
    "style": "warehouse",
    "floors": 3,
    "opens": {
-    "panel": "maintenance"
+    "panel": "timemachine"
    },
-   "about": "Export a verified backup of this world.",
+   "about": "This app’s backups of this world: make, check and bring back.",
    "binds": null,
-   "live": "memory",
+   "live": "backups",
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -5533,9 +5535,9 @@
    "style": "brutalist",
    "floors": 8,
    "opens": {
-    "panel": "approvals"
+    "panel": "security"
    },
-   "about": "Approvals waiting for you and the calls already decided.",
+   "about": "Alerts, who may do what, connections and secret scans.",
    "binds": null,
    "live": "approvals",
    "fiction": false,
@@ -5575,11 +5577,11 @@
    "style": "lab",
    "floors": 3,
    "opens": {
-    "panel": "staff"
+    "panel": "maintenance"
    },
-   "about": "Local tool discovery and counts from imported transcripts.",
+   "about": "Health checks of this world and this computer, and the repairs on offer.",
    "binds": null,
-   "live": "lab",
+   "live": null,
    "fiction": false,
    "scenery": false,
    "vacant": false
@@ -6614,7 +6616,9 @@
      "name": null,
      "style": null,
      "floors": null,
-     "opens": null
+     "opens": {
+      "panel": "updates"
+     }
     },
     {
      "slug": "gpu-room",
@@ -6640,9 +6644,7 @@
      "name": null,
      "style": null,
      "floors": null,
-     "opens": {
-      "panel": "updates"
-     }
+     "opens": null
     },
     {
      "slug": "cybersecurity-hq",

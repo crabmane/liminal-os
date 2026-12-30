@@ -156,12 +156,45 @@ func _test() -> void:
 				return
 			digests += 1
 	print("CITY ROOMS OK rooms=", contract.rooms.size(), " numbers=", digests)
+	# The same room edits and expected outcomes used in test/city-editions.test.mjs.
+	var furniture: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(args[0]).get_base_dir().path_join("furniture.json")))
+	if typeof(furniture) != TYPE_DICTIONARY or not _same(furniture.cases[0].edit, read.edits.rooms[furniture.id]):
+		_fail(81, "The room fixtures do not include the exported layout.")
+		return
+	var office := {}
+	for b: Dictionary in gen.block_of(String(read.seed), 1, -1, read.edits).buildings:
+		if b.id == furniture.id: office = b
+	if office.is_empty():
+		_fail(81, "The furnished building is absent.")
+		return
+	var original := gen.interior(office)
+	var room_refusals := 0
+	for example: Dictionary in furniture.cases:
+		var source: Dictionary = layouts.layout.duplicate(true)
+		source.edits.rooms[furniture.id] = example.edit
+		var parsed := gen.read_layout(JSON.stringify(source))
+		if parsed.has("error"):
+			_fail(82, "Valid room data refused for %s" % example.name)
+			return
+		var result := gen.room_for(office, parsed.edits)
+		if not _same(parsed.edits.rooms[furniture.id], example.edit):
+			_fail(83, "An imported edit was changed.")
+			return
+		if example.has("refusal"):
+			room_refusals += 1
+			if not result.has("error") or not _same(result.room, original):
+				_fail(84, "Unsafe room did not fall back intact for %s" % example.name)
+				return
+		elif result.has("error") or Gen.room_digest(result.room) != int(example.digest):
+			_fail(85, "Furniture differs for %s (%s): %d" % [example.name, result.get("error", "accepted"), Gen.room_digest(result.room)])
+			return
+	print("CITY FURNITURE OK cases=", furniture.cases.size(), " refused=", room_refusals)
 	if args.has("contract-only"):
 		quit(0)
 		return
-	await _walk(layouts)
+	await _walk(layouts, furniture, original)
 
-func _walk(layouts: Dictionary) -> void:
+func _walk(layouts: Dictionary, furniture: Dictionary, original: Dictionary) -> void:
 	var City = load("res://city.gd")
 	var city: Node3D = City.new()
 	var left := [false]
@@ -381,7 +414,28 @@ func _walk(layouts: Dictionary) -> void:
 	if city.load_layout_text(String(layouts.refused[1].text)) == "" or city.find_building("u_00000000-0000-4000-8000-0000000000a1").is_empty():
 		_fail(33, "A refused layout must leave the loaded one in place.")
 		return
+	var furnished: Dictionary = city.find_building(furniture.id)
+	if not city.enter_room(furnished) or city._room_nodes.is_empty() or not city.notice_label.text.contains("Furniture from the loaded layout"):
+		_fail(86, "The city did not open the furnished office.")
+		return
+	if not city.blocked(4, 15) or not city.blocked(8.5, 14.5) or city.blocked(6, 5.8) or city.blocked(city.walker.x, city.walker.z):
+		_fail(87, "The new sofa, pot, cleared desk or doorway has the wrong collision.")
+		return
+	city.leave_room()
+	if not city.enter_room(furnished) or Gen.room_digest(city.inside.room) != int(furniture.cases[0].digest):
+		_fail(88, "Revisiting a furnished room changed the furniture.")
+		return
+	city.leave_room()
+	var unsafe: Dictionary = layouts.layout.duplicate(true)
+	unsafe.edits.rooms[furniture.id] = {"added": [{"id":"f_0000000b", "part":"sofa", "x":9, "z":15.5}]}
+	if city.load_layout_text(JSON.stringify(unsafe)) != "" or not city.enter_room(city.find_building(furniture.id)) or not _same(city.inside.room, original) or not city.notice_label.text.contains("blocks the entrance"):
+		_fail(89, "An obstructed entrance must give the original room and a reason.")
+		return
 	city.clear_layout()
+	if not city.inside.is_empty() or not city.enter_room(city.find_building(furniture.id)) or not _same(city.inside.room, original) or not city.blocked(6, 5.8) or city.blocked(4, 15):
+		_fail(90, "Clearing the layout must remove its furniture and restore the desk.")
+		return
+	city.leave_room()
 	if city.find_building("central.notification-center").is_empty() or not city.find_building("u_00000000-0000-4000-8000-0000000000a1").is_empty():
 		_fail(34, "The generated city did not come back.")
 		return

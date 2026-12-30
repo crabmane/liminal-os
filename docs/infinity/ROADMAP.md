@@ -6,9 +6,10 @@ Made on 2026-12-29 from an audit of main at `a901ecf`: 310 features of the direc
 
 | Phase | State |
 | --- | --- |
-| 1. Audit, consolidation and critical fixes | In review |
-| 2. Security, reliability, backups and performance | Next |
-| 3 to 8 | Planned below |
+| 1. Audit, consolidation and critical fixes | Done, pull request 276 |
+| 2. Security, reliability, backups and performance | In review |
+| 3. One box for everything, local AI, and a memory that understands | Built, being checked |
+| 4 to 8 | Planned below |
 
 ## What the audit found
 
@@ -32,7 +33,8 @@ Made on 2026-12-29 from an audit of main at `a901ecf`: 310 features of the direc
 | The city's GPU room and inference facility showed processor load | `src/core/city/live.mjs` |
 | The approval text hid the rest of a long file | fixed in pull request 273, not this one |
 | "Delete for good" leaves the title in the event log and bytes in the file | open, phase 3 |
-| A world larger than 64 MB can never be backed up | open, phase 2 |
+| A world larger than 64 MB can never be backed up | fixed in phase 2 |
+| Opening the Workflow Graph or the Stockroom saved a recipe again and again, and their buttons did nothing (found in phase 2) | `src/ui/graph-panel.mjs`, `src/ui/workflow-panel.mjs`, fixed in phase 2 |
 
 **Two of one thing.** These stay, because each holds people's data, but nothing new is added to the older one: three workflow engines (the Automation Plant is the one that grows), two worker links (Relay Tower), two schedulers (automation), two agent lists (harness agents), two colour theme systems, and three stores for furniture.
 
@@ -54,9 +56,15 @@ Priority is value to a person, then safety, then effort. A phase is one pull req
 | **Checks in a sandbox** on Linux where bubblewrap works | A check cannot read the home folder or reach the network; without the sandbox the page says so |
 | **Profiles** from ultra low power to headless server, one choice for the whole app | Each profile changes named settings and is measured by `npm run bench:city` |
 
+**Left open by phase 2,** each small and none of them hiding a danger: a list of versions for one file, a backup of the app's own comfort choices, an upload to a server of the owner, a sandbox on Windows and macOS, the bill of materials inside each release package, a health warning outside the Maintenance page, a report that can be read before it is saved, and a cap on the city's frame rate.
+
 ### Phase 3. One box for everything, and a memory that understands
 
 Commands with a preview before anything changes; calculator and units; clipboard history (off until chosen); file search in chosen folders; own commands and keys; installed programs from a list the app builds; one search over tasks, reports, events and documents. For models: what this computer can do, which model fits, saved speed results, one queue per model server, routing by rules the owner sets. For memory: search by meaning with a local embedding model, a graph of what is linked to what, near duplicates, and deletion that leaves nothing behind.
+
+**Phase 3 calculator slice (2026-12-29).** In the existing Station Finder use `= 2+3*4` or `= 2.5 km to mi`. The bounded arithmetic parser is reused from the reviewed staging calculator (5ba5931), with compatible unit conversion added. Results are inert local preview text, not destinations, instructions, task requests or saved history. Search and navigation still work outside the explicit prefix. Editing, closing or changing worlds clears the result. Supported units are case-sensitive: mm, cm, m, km, in, ft, yd, mi; mg, g, kg, oz, lb; C, F, K; B, kB, MB, GB, TB, KiB, MiB, GiB, TiB. Ordinary binary floating-point arithmetic is not exact financial math; converted display uses 15 significant digits. The parser accepts at most 256 code units and 32 nested unary signs/parentheses; the Finder retains its existing shorter 100-character field limit. Six focused source tests pass (including the production Finder mounted with a local test DOM adapter), as does CORE rehearsal. Native window, screen-reader and package validation remain outstanding; no other Phase 3 criterion is claimed.
+
+**Phase 3 fixed command-preview slice (2026-12-29).** Type `open treasury`, `open planning room`, `open approval office` or `open memory archive` in Station Finder. The exact, local allowlist displays a preview; only the explicit Confirm open panel button navigates to the existing catalogued panel. Enter in the query field does not confirm. Changed queries and stale worlds refuse the prior confirmation; closing or a world switch clears it. Unsupported commands do not run. No state-changing actions, arbitrary targets, model, shell or network; ordinary search and calculator remain independent. This is a partial command milestone, not general natural-language understanding or pause-dispatch functionality. Source tests cover the actual Finder controller through a local DOM adapter; the full mounted app test remains to be validated in hosted CI.
 
 ### Phase 4. Work that shows, and the machines behind it
 

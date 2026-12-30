@@ -4,6 +4,12 @@ The owner's ask (2026-12-15): follow [the spec](dream-colony/MASTER_PROMPT.md) a
 
 **Resume point:** the first milestone below whose status is not "verified". Decisions are in [ARCHITECTURE.md](dream-colony/ARCHITECTURE.md), threats in [THREAT_MODEL.md](dream-colony/THREAT_MODEL.md), commands in [DEVELOPING.md](DEVELOPING.md).
 
+## Windows WAL-conversion fixture · 2026-12-29
+
+Main `8f82be1` (OLED merge) passed Linux x64/ARM64, macOS Intel, Direct3D WARP and actual Metal rendering; Apple Silicon acceptance was cancelled before starting. Windows job `162621848403` stopped in the unit suite: the test holder's own `COMMIT` (not the app's open call) raised SQLITE_BUSY. A local two-process SQLite probe reproduced that default-zero-timeout COMMIT failure under a shared reader; the same COMMIT succeeded with the application's five-second busy timeout after the reader released its lock.
+
+The fixture now waits for the child's actual WAL-conversion boundary after its integrity read, proves the child is still waiting while the writer holds the lock, commits with a bounded busy timeout, and retains the required successful open and WAL header assertion. No production SQLite settings, migration, acceptance threshold or release gate changed. Locally all 14 foundation tests passed, the specific WAL fixture passed 10 further consecutive runs, and CORE rehearsal passed. Windows hosted verification remains required.
+
 ## OLED mode · Electron desktop
 
 Open **Comfort and display → OLED mode**. Select 1, 3 or 5 minutes to darken fixed panels, dim the window after 30 idle seconds and go black at the selected time. **Preview black screen** tests the cover. Move the pointer, tap or press a key to return. The first gesture on black only wakes the desk. **Off** is the default and restores the separate Palm Court timer. Preferences are local to this installation.
@@ -26,11 +32,13 @@ Main `b6aa4a40` (version 0.50.0) includes Your Room, its first-person view, new 
 
 ## System Update Center · pending hosted acceptance
 
-The Electron desktop, Midnight District, Maintenance and the Infinite City's System Diagnostics Laboratory open the [manual checker](SYSTEM_UPDATE.md). Staff Tower remains available for tool and transcript diagnostics. The two Godot previews have an explicit metadata check and cancellation. The release collector checks the 2D version against the release tag. No automatic installation or polling.
+The Electron desktop, Midnight District, Maintenance and the Infinite City's Network Operations Center open the [manual checker](SYSTEM_UPDATE.md). Staff Tower remains available for tool and transcript diagnostics. The two Godot previews have an explicit metadata check and cancellation. The release collector checks the 2D version against the release tag. No automatic installation or polling.
 
 The integration of main `36d4ca3` and OLED `c195e9f` passed 77 focused Node tests, the offline rehearsal, the full npm audit and the city contract and kit checks on Linux x64. Godot 4.8 headless passed the 224 Update Center checks in 2D and 26 in 3D, the 3D city checks, and two launches of the exported Linux 3D build. The Mac keyboard test suite passed 117 source tests. A native Mac run still has to confirm the folder title in the chooser. The test reads the same screen again in a smaller region only when the first title search was empty. A partial key sequence requires a confirmed unsent suffix and an open chooser. The workspace denied local Unix sockets, so hosted Discord and graphical checks remain required. No release was published.
 
 The v0.50.0 integration uses the shared panel list for the desktop, pins and Station Finder. It keeps the Studio refusal redraw, Scout world checks and proposal wake-up. Linux x64 passed 156 targeted desktop tests, the offline rehearsal, the dependency audit and 139 source tests of the Mac journeys. Godot 4.8 passed 224 update checks in 2D and 26 in 3D, 138 comfort checks, the Work and Busy keyboard runs (209 and 287 presses) and two headless Linux 3D launches. Larger lead and task controls follow two failed Mac screen readings. Native Mac acceptance is still pending.
+
+On main `a6fabb5b` with the Update Center, the Security Center logs each confirmed check, including blocked redirects. A recovery report preserves fixed count labels even when one includes the computer name or login. Other keys and values still pass through the privacy filter. On Linux x64, 48 targeted tests, offline rehearsal and repeatable packaging passed. The full Node run had 2,087 passes, six skips and 19 Discord socket failures (the host forbids binding the test Unix sockets). Godot 4.8 passed 224 checks in 2D, 138 comfort layout checks, 26 update checks in 3D and both exported Linux 3D launches. Hosted tests remain necessary.
 
 ## Project Photoreality · first environment and desktop
 
@@ -47,6 +55,14 @@ Manual Pi reports include sampled resident memory and interval CPU use for the v
 The launcher can summarize one completed report or compare two offline from Linux. It displays missing readings explicitly and withholds differences for incompatible runs. Python tests cover earlier reports, matching intervals, failed launches, malformed files and the no-launch path.
 
 Low power defers periodic colony reads and clock painting while the window is hidden or Palm Court covers it. On return, one refresh catches up on missed polls. Harness event delivery and approval wake-up remain independent. Still train rides schedule the next stop instead of drawing an unmoving car every 40 ms. Renderer tests cover recovery, delayed stops and cancellation. Linux packaged acceptance checks the clock and keyboard focus across Palm Court.
+
+## City Hall layouts in Godot 3D
+
+Export a layout from City Hall in Electron, load it in Godot 3D and press **R** at the door.
+The room remembers the layout’s added and removed pieces for this visit. If a piece would
+block the entrance or a route, the room opens with its original contents and an explanation.
+Editing stays in Electron. [M22 and its tests](city/IMPLEMENTATION_ROADMAP.md) cover the
+read-only import and two headless launches of the Linux x64 package.
 
 ## Station Finder · Electron
 

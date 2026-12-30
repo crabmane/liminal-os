@@ -13,7 +13,7 @@ export async function workflowPanel({call,act,say,node,button,row,text,box,proje
   for(const r of data.recipes)versions.append(node('option',r.name+' · v'+r.version,{value:r.id,selected:r.id===saved.id}));
   versions.addEventListener('change',()=>{saved.id=Number(versions.value);saved.preview=null;});
   if(data.recipes.length)items.append(versions);
-  const submit=(revision)=>act(async()=>{
+  const submit=(revision)=>()=>act(async()=>{
     const r=await call('workflowSave',{name:name.value,criterion:criterion.value,previous:revision?saved.id:null});
     saved.id=r.id;saved.preview=null;say('Workflow version saved.');
   });

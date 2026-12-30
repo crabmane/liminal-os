@@ -61,12 +61,12 @@ Without graphics, the same harness runs from a source checkout: `npm run harness
 
 ## 5. Back up and restore
 
-**Maintenance → back up** writes a new, checksum-listed backup folder of the current world, including its agents, tasks, memories and workflows. Files in project workspaces are not included; keep those in their own Git repository or copy them yourself.
+**Maintenance → Open Time Machine** makes a backup of the current world in one file: agents, tasks, memories, workflows and the files in project workspaces, sealed with a passphrase if you want. Git history is not in it. What is in a backup, when one is made and how to bring back a single file: [Backups and the Time Machine](infinity/BACKUPS.md).
 
 Restore always goes into a new profile folder and never touches the world it came from:
 
 ```sh
-node scripts/restore-backup.js <backup-folder> <new-profile-folder>
+node scripts/restore-backup.js <backup file or older backup folder> <new-profile-folder>
 ```
 
 A backup is treated as untrusted: one with a changed database layout is refused, and a restored colony starts with nothing armed (unfinished tasks cancelled, approvals void, remote models switched to local only, plugins, checks and worker links removed). Turn back on what you still want.

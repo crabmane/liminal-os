@@ -81,7 +81,7 @@ Persistent memory made physical: the library, storage banks, vaults and archives
 | Memory Storage Bank | `memory.memory-bank` | the Memory Archive (`memory`) |
 | Skylight Galleries Gate | `memory.skylight-gate` | an expansion wing (`expansion`, N) |
 | Document Vault | `memory.document-vault` | the Memory Archive (`memory`) |
-| Archive Warehouse | `memory.archive-warehouse` | Maintenance (`maintenance`) |
+| Archive Warehouse | `memory.archive-warehouse` | the Time Machine (`timemachine`) |
 | Conversation Archive | `memory.conversation-archive` | Crew chat (`chat`) |
 | Infinite Library | `memory.infinite-library` | the Memory Archive (`memory`) |
 | Knowledge Graph Room | `memory.knowledge-graph-room` | the Knowledge Library (`library`) |
@@ -94,10 +94,10 @@ Data centers, the network operations center, inference, security and development
 | --- | --- | --- |
 | Data Center | `technology.data-center` | the Server Room (`server`) |
 | GPU Monitoring Room | `technology.gpu-room` | the Server Room (`server`) |
-| System Diagnostics Laboratory | `technology.diagnostics-lab` | the System Update Center (`updates`) |
+| System Diagnostics Laboratory | `technology.diagnostics-lab` | Maintenance (`maintenance`) |
 | Local Inference Facility | `technology.inference-facility` | the Server Room (`server`) |
-| Cybersecurity Headquarters | `technology.cybersecurity-hq` | the Approval Office (`approvals`) |
-| Network Operations Center | `technology.network-operations` | the Relay Tower (`relay`) |
+| Cybersecurity Headquarters | `technology.cybersecurity-hq` | the Security Center (`security`) |
+| Network Operations Center | `technology.network-operations` | the System Update Center (`updates`) |
 | Software Development Studio | `technology.dev-studio` | the Engineering Lab (`lab`) |
 | Communications Center | `technology.communications-center` | the Communications Center (`comms`) |
 

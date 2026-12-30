@@ -9,7 +9,7 @@ This file is an index. Each roadmap keeps its own plan, acceptance checks and ve
 | Living Hypernet | [docs/multiverse/LIVING_HYPERNET.md](docs/multiverse/LIVING_HYPERNET.md) | The civilization expansion: phases 0 to 10 and 18 gates. |
 | Godot 3D | [docs/multiverse/GODOT_3D_ROADMAP.md](docs/multiverse/GODOT_3D_ROADMAP.md) | Release gates of the 3D edition. |
 | Dream Colony | [docs/DREAM_COLONY.md](docs/DREAM_COLONY.md) | The AI harness and the colony. |
-| The Infinite City | [docs/city/IMPLEMENTATION_ROADMAP.md](docs/city/IMPLEMENTATION_ROADMAP.md) | The 3D city: milestones M0 to M12. |
+| The Infinite City | [docs/city/IMPLEMENTATION_ROADMAP.md](docs/city/IMPLEMENTATION_ROADMAP.md) | The 3D city through M22, including shared room layouts. |
 | Project Infinity | [docs/infinity/ROADMAP.md](docs/infinity/ROADMAP.md) | The directive of 2026-12-29: 21 areas in eight phases, with [progress by feature](docs/infinity/PROGRESS.md). |
 | Master roadmap | [docs/master-roadmap/README.md](docs/master-roadmap/README.md) | Proposed improvements and briefs. |
 

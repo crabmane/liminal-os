@@ -2,23 +2,30 @@
 // Linux: xvfb-run -a npm run bench:city       Windows, macOS: npm run bench:city
 // Options: --package <folder of a packaged build>   --seconds <per measurement, default 5>
 //          --out <file.json>   --gpu (do not ask Chromium for its software renderer)
+//          --profile <id>      apply a performance profile first and measure only its city graphics
 // It reports what this machine did, with the machine and the renderer named. It sets no target,
 // fails on no number, and says nothing about another machine. A run on a machine without a
 // graphics card measures Chromium's software renderer, which is far slower than any real one.
 // The run keeps to two scratch folders that it removes at the end.
 const { _electron } = require('playwright-core');
 const { completeFirstArrival } = require('./accept-arrival');
+const { applyProfile, settledPreset } = require('./bench-profile');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { once } = require('node:events');
 const APP = path.resolve(__dirname, '..');
 const MAC = process.platform === 'darwin';
 
 const argv = process.argv.slice(2);
-const opt = { seconds: 5, out: '', package: '', gpu: false };
+const opt = { seconds: 5, out: '', package: '', gpu: false, profile: '' };
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--gpu') opt.gpu = true;
-  else if (['--seconds', '--out', '--package'].includes(argv[i]) && argv[i + 1]) { opt[argv[i].slice(2)] = argv[i + 1]; i++; }
-  else { console.error('Usage: node scripts/bench-city.js [--package <folder>] [--seconds <n>] [--out <file.json>] [--gpu]'); process.exit(1); }
+  else if (['--seconds', '--out', '--package', '--profile'].includes(argv[i]) && argv[i + 1]) { opt[argv[i].slice(2)] = argv[i + 1]; i++; }
+  else { console.error('Usage: node scripts/bench-city.js [--package <folder>] [--seconds <n>] [--out <file.json>] [--gpu] [--profile <id>]'); process.exit(1); }
+}
+const PROFILE = opt.profile ? require('../src/core/profiles').PROFILES.find((p) => p.id === opt.profile && p.display) : null;
+if (opt.profile && !PROFILE) {
+  console.error(`--profile takes one of: ${require('../src/core/profiles').PROFILES.filter((p) => p.display).map((p) => p.id).join(', ')}.`);
+  process.exit(1);
 }
 const SECONDS = Math.min(60, Math.max(2, Number(opt.seconds) || 5));
 const EXE_NAME = process.platform === 'win32' ? 'electron.exe' : MAC ? 'Contents/MacOS/Electron' : 'electron';
@@ -82,6 +89,12 @@ const city = (p) => p.evaluate(() => {
     report.app = { version: built.version, electron: built.electron, chrome: built.chrome, packaged: !!PACKAGE };
     report.date = new Date().toISOString().slice(0, 10);
 
+    // A profile is applied through the app's own action, before the city opens.
+    if (PROFILE) {
+      const inEffect = await applyProfile(p, PROFILE);
+      report.profile = { id: PROFILE.id, display: PROFILE.display, inEffect, city: PROFILE.city, tasks: PROFILE.tasks };
+    }
+
     // The same air for every measurement: a clear noon in summer, so rain and the hour do not move
     // the numbers. Saved in the scratch profile before the city opens, through the app's own call.
     report.air = await p.evaluate(async () => {
@@ -93,10 +106,14 @@ const city = (p) => p.evaluate(() => {
     await p.waitForFunction(() => document.getElementById('city-layer').dataset.district, null, { timeout: 20000 });
     report.openMs = Date.now() - pressed; // from the press on "City" to the first district being shown
     report.window = await p.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio }));
-    const presets = gl.webgl2 ? ['lite', 'ps1', 'ps2', 'modern', 'cine', 'flat'] : ['flat'];
+    let presets = gl.webgl2 ? ['lite', 'ps1', 'ps2', 'modern', 'cine', 'flat'] : ['flat'];
+    // With a profile, only its own look: "auto" is measured as what the city settled on.
+    const auto = !!PROFILE && gl.webgl2 && PROFILE.city.preset === 'auto';
+    if (PROFILE) presets = [!gl.webgl2 ? 'flat' : auto ? await settledPreset(p) : PROFILE.city.preset];
+    if (presets[0] === null) { report.cases.push({ preset: 'auto', skipped: 'not ready after 240 seconds' }); presets = []; }
     for (const preset of presets) {
-      const chosen = Date.now();
-      await p.locator('.city-bar select[aria-label="City graphics"]').selectOption(preset);
+      const chosen = PROFILE ? pressed : Date.now(); // a profile's look was asked for when the city opened
+      if (!PROFILE) await p.locator('.city-bar select[aria-label="City graphics"]').selectOption(preset);
       await p.waitForFunction((want) => document.getElementById('city-layer').dataset.preset === want, preset, { timeout: preset === 'cine' ? 240000 : 10000 }).catch(() => {});
       // Cinematic is made first (its programs and surfaces), and finds the detail this machine can carry.
       let madeMs = null;
@@ -133,7 +150,7 @@ const city = (p) => p.evaluate(() => {
       const m = /(\d+)×(\d+) · (\d+) blocks/.exec(seen.stats);
       const heapMb = await p.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null));
       report.cases.push({
-        preset, ...(preset === 'cine' ? { madeMs, detail: (await city(p)).detail } : {}), picture: m && !flat ? `${m[1]}×${m[2]}` : null, solids: flat ? null : seen.solids, solidsLoaded: all?.solids ?? null,
+        preset, ...(auto ? { auto } : {}), ...(preset === 'cine' ? { madeMs, detail: (await city(p)).detail } : {}), picture: m && !flat ? `${m[1]}×${m[2]}` : null, solids: flat ? null : seen.solids, solidsLoaded: all?.solids ?? null,
         blocksInView: flat ? null : seen.blocksInView, blocksDrawnFrom: flat ? null : seen.blocks, blocks: m ? Number(m[3]) : null, pageHeapMb: heapMb,
         standing: still, walking, everyBlockDrawn: flat ? null : { standing: stillWhole, walking: walkingWhole },
       });
@@ -151,11 +168,12 @@ const city = (p) => p.evaluate(() => {
   console.log(`${report.date} · ${m.platform} ${m.arch} · ${m.cpu} (${m.cores} cores, ${m.memoryGb} GB) · ${m.renderer}${m.software ? ' · SOFTWARE RENDERING' : ''}`);
   console.log(`app ${report.app.version}${report.app.packaged ? ' (packaged)' : ''} · Electron ${report.app.electron} · window ${report.window.width}×${report.window.height} · city opened in ${report.openMs} ms · app memory ${report.memory?.totalMb ?? '-'} MB in ${report.memory?.processes.length ?? '-'} processes`);
   const f = (v, n) => String(v ?? '-').padStart(n);
+  if (report.profile) console.log(`profile ${report.profile.id}: ${JSON.stringify({ display: report.profile.display, inEffect: report.profile.inEffect, city: report.profile.city, tasks: report.profile.tasks })}`);
   console.log('preset   picture     solids  blocks | standing fps  median  p95   | walking fps  median  p95   worst');
   for (const c of report.cases) {
     if (c.skipped) { console.log(`${c.preset.padEnd(8)} ${c.skipped}`); continue; }
     const a = c.standing, b = c.walking;
-    console.log(`${c.preset.padEnd(8)} ${String(c.picture ?? '2D map').padEnd(11)} ${f(c.solids, 6)}  ${f(c.blocks, 6)} | ${f(a.fps, 12)}  ${f(a.medianMs, 6)}  ${f(a.p95Ms, 5)} | ${f(b.fps, 11)}  ${f(b.medianMs, 6)}  ${f(b.p95Ms, 5)}  ${f(b.worstMs, 5)}`);
+    console.log(`${(c.auto ? 'auto -> ' + c.preset : c.preset).padEnd(8)} ${String(c.picture ?? '2D map').padEnd(11)} ${f(c.solids, 6)}  ${f(c.blocks, 6)} | ${f(a.fps, 12)}  ${f(a.medianMs, 6)}  ${f(a.p95Ms, 5)} | ${f(b.fps, 11)}  ${f(b.medianMs, 6)}  ${f(b.p95Ms, 5)}  ${f(b.worstMs, 5)}`);
   }
   const cine = report.cases.find((c) => c.preset === 'cine' && !c.skipped);
   if (cine) console.log(`Cinematic was made in ${cine.madeMs} ms and settled at "${cine.detail}" detail on this machine.`);

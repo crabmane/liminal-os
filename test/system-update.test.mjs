@@ -28,9 +28,11 @@ test('the city opens the offline Update Center and preserves access to Staff Tow
   const city = await import('../src/core/city/index.mjs');
   const named = city.directory(city.DEFAULT_SEED);
   const target = id => city.opensOf(named.find(b => b.id === id)).panel;
-  assert.equal(target('technology.diagnostics-lab'), 'updates');
+  assert.equal(target('technology.network-operations'), 'updates');
+  assert.equal(target('technology.diagnostics-lab'), 'maintenance');
+  assert.equal(target('transit.relay-tower'), 'relay');
   assert.equal(target('agent.staff-tower'), 'staff');
-  assert.equal(city.TYPES.diagnostics_lab.opens.panel, 'staff', 'other labs keep their default');
+  assert.equal(city.TYPES.network_operations.opens.panel, 'relay', 'other network centers keep their default');
 });
 
 test('latest release view selects exact official versioned Electron artifacts only on all supported targets',()=>{
@@ -111,6 +113,31 @@ function transport({statusCode=200,headers={},chunks=[],stall=false,abort=false}
   }
   return {request,calls,states};
 }
+test('only an actual release request leaves a single privacy-safe network entry, even on refusal or timeout',async t=>{
+  const netLog=require('../src/core/net-log');
+  const events=[];
+  netLog.to(e=>events.push(e));
+  t.after(()=>netLog.to(null));
+  const center=createUpdateCenter({currentVersion:current,platform:'linux',arch:'x64',confirmRelease:async()=>false});
+  assert.deepEqual(await center.check(true),{status:"cancelled"});
+  assert.equal(events.length,0);
+  const send=opts=>readOfficialRelease({request:transport(opts).request,timeoutMs:30});
+  await send({chunks:[JSON.stringify(release())]});
+  await send({statusCode:404});
+  await assert.rejects(send({statusCode:302}));
+  await assert.rejects(send({statusCode:403}));
+  await assert.rejects(send({stall:true}));
+  assert.deepEqual(events.map(e=>[e.result,e.code]),[
+    ['ok',null],['ok','HTTP_404'],['blocked','HTTP_302'],['refused','HTTP_403'],['failed','ERROR'],
+  ]);
+  for(const e of events){
+    assert.equal(netLog.target(e.to),'api.github.com:443');
+    assert.equal(e.by,'update-center');
+    assert.equal(e.why,'update-check');
+  }
+  assert.doesNotMatch(JSON.stringify(events),/malicious|release|repos|tag_name|liminal-os|https:/i);
+});
+
 test('fixed HTTPS metadata request refuses redirects, enforces size and wall-clock limits, and distinguishes malformed JSON from no release',async()=>{
   const good=transport({chunks:[JSON.stringify(release())]});
   const raw=await readOfficialRelease({request:good.request});
@@ -257,6 +284,8 @@ test('actual Electron renderer route opens the Update Center without network, ch
     call:async(name,...args)=>{
       if(name==='summary')return {worldId:'w',worldLabel:'Local',projects:[],receipts:[],jobs:[],events:[],paused:true};
       if(name==='displayGet')return {prefs:display.normalize()};
+      if(name==='healthState')return {last:null,history:[]};
+      if(name==='tmState')return {worldId:'w',world:'Local',list:[],history:[],settings:{every:'off',limitGB:2}};
       if(name==='updateInfo')return service.info();
       if(name==='updateCheck')return service.check(...args);
       if(name==='updateVerify')return service.verify(...args);
@@ -284,8 +313,13 @@ test('actual Electron renderer route opens the Update Center without network, ch
   assert.equal(picks,1);assert.equal(calls,1);
   assert.match(panel.textContent,/not a publisher signature/);
   assert.deepEqual(fs.readFileSync(chosen),bytes);
-  btn('Open Maintenance for world backup').click();
-  assert.match(panel.textContent,/Export verified world backup/);
+  assert.ok(btn('Open Relay Tower for worker links'));
+  btn('Open Maintenance').click();
+  await until(()=>btn('System Update Center') && btn('Open Time Machine'),'maintenance includes both routes');
+  btn('System Update Center').click();
+  await until(()=>btn('Open Time Machine') && panel.querySelector('.update-center'),'maintenance returns to update center');
+  btn('Open Time Machine').click();
+  await until(()=>btn('Back up now'),'open the real backup panel without starting a backup');
   document.getElementById('desktop-open').click();
   const launch=await until(()=>panel.querySelector('[data-launch-app="updates"]'),'desktop app route');
   launch.click();await until(()=>panel.querySelector('.update-center'),'desktop opens actual Update Center');

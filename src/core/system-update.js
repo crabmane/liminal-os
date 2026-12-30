@@ -4,6 +4,7 @@
 // on startup, and nothing downloads, extracts, executes, writes or restarts an app.
 // GitHub REST: https://docs.github.com/en/rest/releases/releases#get-the-latest-release
 const https = require('node:https');
+const netLog = require('./net-log');
 const fs = require('node:fs');
 const path = require('node:path');
 const {createHash, randomUUID} = require('node:crypto');
@@ -37,9 +38,15 @@ function archiveName(v,platform,arch){
 function readOfficialRelease({request=https.request,timeoutMs=CHECK_TIMEOUT,maxBytes=METADATA_MAX}={}){
   return new Promise((resolve,reject)=>{
     let req,res,done=false,received=0;
-    const chunks=[];
+    const chunks=[], started=Date.now();
     const finish=(err,value)=>{
       if(done)return;done=true;clearTimeout(timer);
+      const status=res?.statusCode;
+      const result=!err?'ok':err.updateStatus==='redirect-refused'?'blocked':
+        status===401||status===403?'refused':'failed';
+      netLog.record({to:{host:'api.github.com',port:443},why:'update-check',by:'update-center',
+        result,code:status&&status!==200?'HTTP_'+status:err?'ERROR':null,
+        ms:Date.now()-started,bytesIn:received});
       if(err){res?.destroy();req?.destroy();reject(err);}
       else resolve(value);
     };

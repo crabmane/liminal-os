@@ -242,10 +242,9 @@ func load_layout_text(text: String) -> String:
 	var skipped := []
 	if int(read.skipped.models) > 0: skipped.append("%d imported models" % int(read.skipped.models))
 	if int(read.skipped.posts) > 0: skipped.append("%d agent workplaces" % int(read.skipped.posts))
-	if int(read.skipped.rooms) > 0: skipped.append("%d furnished rooms" % int(read.skipped.rooms))
 	if int(read.skipped.homes) > 0: skipped.append("%d agent homes" % int(read.skipped.homes))
 	if int(read.skipped.wear) > 0: skipped.append("%d agent outfits" % int(read.skipped.wear))
-	layout_label.text = "Layout: %s · %d placed, %d changed, %d removed · theme %s%s" % [layout_name, edits.buildings.size(), edits.overrides.size(), edits.removed.size(),
+	layout_label.text = "Layout: %s · %d placed, %d changed, %d removed · %d room edits · theme %s%s" % [layout_name, edits.buildings.size(), edits.overrides.size(), edits.removed.size(), edits.rooms.size(),
 		String(gen.data.themes[edits.theme].name), "" if skipped.is_empty() else " · not shown in this edition: " + ", ".join(skipped)]
 	clear_button.show()
 	_reload()
@@ -452,11 +451,11 @@ func ride_to(st: Dictionary) -> bool:
 
 # ---- inside a building -----------------------------------------------------------------------------
 
-## R at a door: into the room the building has. The room is generated from the building alone and is
-## the Electron edition's room part for part; rooms an owner furnished there are not shown here.
+## R at a door. Rendering and walking use the very same list of pieces.
 func enter_room(b: Dictionary) -> bool:
 	if not inside.is_empty() or b.is_empty(): return false
-	var room := gen.interior(b)
+	var result: Dictionary = gen.room_for(b, edits)
+	var room: Dictionary = result.room
 	if room.is_empty():
 		notice_label.text = "%s has no inside." % String(b.name)
 		return false
@@ -469,7 +468,10 @@ func enter_room(b: Dictionary) -> bool:
 	travel_panel.hide()
 	for part in _parts: part.visible = false
 	_draw_room(room)
-	notice_label.text = "%s · %s. Rooms are generated; furniture an owner placed in the Electron edition is not shown here." % [String(b.name), String(room.name)]
+	var furniture := "Generated room."
+	if result.has("error"): furniture = "%s Showing the generated room." % result.error
+	elif edits.get("rooms", {}).has(b.id): furniture = "Furniture from the loaded layout."
+	notice_label.text = "%s · %s. %s" % [String(b.name), String(room.name), furniture]
 	_light()
 	refresh_hud()
 	_place_camera()

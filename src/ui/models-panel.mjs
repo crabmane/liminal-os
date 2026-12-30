@@ -19,7 +19,7 @@ export async function modelsPanel(ctx){
   const tick=caption=>node('input',null,{type:'checkbox','aria-label':caption});
   const when=at=>new Date(at).toISOString().slice(0,16).replace('T',' ')+' UTC';
   const state=p=>p.problem?'This build refuses the setting: '+p.problem:!p.health?'Not checked yet.':(p.health.ok===true?'Reachable':p.health.ok===false?'Not reachable':'Not asked')+' · '+p.health.message+' · checked '+when(p.health.at)+(p.health.ok!==null?' · '+p.health.ms+' ms':'');
-  const named=nameAll(lab.routes,{id:r=>r.agentId,label:r=>r.name,made:()=>0});
+  const named=nameAll(lab.routes,{id:r=>r.agentId,label:r=>r.name});
 
   out.append(text('An agent uses the one model you chose for it. You may add up to three more for it to fall back to, in order, when the one before cannot be reached. Nothing is routed to a model you did not put on its list.'),
     text('A check asks a provider which models it has: no prompt and no task text is sent. Keys are read only from environment variables. A subscription to a chat app is not assumed to give this app access to its models.',true));

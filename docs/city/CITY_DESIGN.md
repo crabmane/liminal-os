@@ -246,9 +246,8 @@ at: traffic keeps to the generated streets.
 Not built: the generated roads stay on the grid (a street can be closed to traffic, not moved or
 added, and laid pieces carry no traffic); the
 first twelve districts cannot be redrawn; furniture is placed from where you stand, not dragged;
-a room's walls, floor and size are its building's. The Godot edition reads a layout file,
-furnished rooms included, and shows every room as generated, without the owner's furniture
-(see Editions).
+a room's walls, floor and size are its building's. In Godot 3D, load the city layout to walk
+through furnished rooms. Edit or save the furniture in Electron.
 
 ## Past the first plan
 
@@ -356,8 +355,14 @@ plan. Cars pass on both beams as scenery, a pure function of the seed and the cl
 traffic under them. The line is not part of a block: it is drawn by the view, on the street
 layer, from the seed alone, so the saved city and the other edition's tables did not change.
 
-Not built: more than one monorail line, and the monorail in the route planner (the card's route
-line knows feet and the subway); buses on west-east streets; traffic that stops, turns, parks or
+The building card's route line now compares walking, subway and a directly selectable monorail
+ride. It chooses the nearest actual lift at either end; walk legs use grid distance, the ride
+uses the existing scenery speed (13 m/s) plus a 1.5-minute modeled wait, and the whole journey
+is an estimate, not a timetable or the shortened ride animation. Walking wins ties, then
+subway. If a destination lift is not in the boarding menu's direct range, no direct monorail
+route is offered. Direct bus routes also compare the existing generated north-south stops: three nearby columns and five rows at either end, at most 12 blocks directly rideable, omitting pedestrian-only road segments. The estimate uses an 8 m/s modeled bus speed plus the same 1.5-minute wait. Existing modes win rounded ties before bus. These are bounded suggestions, not a timetable or a transfer planner.
+
+Not built: more than one monorail line; buses on west-east streets; traffic that stops, turns, parks or
 queues; timetables; other riders. A bus ride shows the street, not the inside of a bus, a
 monorail ride shows the street from the beam, and stairs are still doors.
 
@@ -408,8 +413,8 @@ are checked in or that the owner hands over, and nothing else.
   streets, outer district names and zoning, street parts and the theme's wall tint, through
   `block_of`, the GDScript twin of `blockOf`. The fixture holds one sample layout, the twelve
   blocks it must produce and thirty-four files that must be refused; both editions are tested
-  against it. Imported models, agents' workplaces, homes and outfits, and furnished rooms are
-  counted and named as "not shown in this edition".
+  against it. Imported models and agents’ workplaces, homes and outfits are counted separately
+  from room edits. The layout label names the parts this edition cannot show.
   "Back to the generated city" drops the layout. Nothing is saved: the Godot edition keeps no city
   state, so there is nothing to carry back, and it has no building tools.
 - **Task counts, if the owner reads them.** The 3D Archive already has an optional report panel:
@@ -432,8 +437,14 @@ are checked in or that the owner hands over, and nothing else.
   Arcade's cabinet says where the game is played, and the way out leads back to the door. A room
   is one number in the fixture (`roomDigest`: every part, point and seat by its place in whole
   centimetres), so every room of the first plan is compared, not a sample.
-- **What the Godot city does not have.** Furniture an owner placed (rooms are shown as
-  generated), the service level, roofs, passages and the depths, platforms, trains and buses,
+- **Furnished rooms (M22).** On entry, `city_furniture.gd` applies the room edit to a fresh
+  interior. Removing a desk removes the device that stood on it. Doors and assigned seats stay.
+  A placement must fit the floor, leave the entrance clear and preserve every previously available
+  route to a door, terminal or seat. A failed check leaves the whole generated room intact and
+  explains why. Drawing and collision use the same parts. Both editions exercise the same edits
+  in `test/fixtures/city/furniture.json` across all 18 furniture types.
+- **What the Godot city does not have.** Furniture editing, the service level, roofs,
+  passages and the depths, platforms, trains and buses,
   the monorail, people, the hour or weather as a choice, sound, imported models, the game, City
   Hall's tools. A door or a terminal shows what the building opens in the Electron edition and
   runs nothing.

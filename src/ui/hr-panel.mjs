@@ -5,6 +5,7 @@ import { avatarSprite } from './sprites.mjs';
 import { openCommand } from './command-panel.mjs';
 import { classControls } from './professional-class.mjs';
 import { personnelFile } from './personnel-file.mjs';
+import { hiringApplication } from './hr-hiring.mjs';
 
 export async function hrPanel(ctx) {
   const {call,act,say,open,node,button,row,text,box}=ctx;
@@ -26,35 +27,12 @@ export async function hrPanel(ctx) {
   const use=await call('harnessUsage');
   const registry=await call('harnessClasses');
   const book=await call('harnessPersonnel');
-  const select=(caption,items)=>{
-    const s=node('select',null,{'aria-label':caption});
-    for(const [value,label] of items)s.append(node('option',label,{value}));
-    return s;
-  };
-  const field=(name,el)=>{
-    const label=node('label');
-    label.append(node('span',name),el);
-    return label;
-  };
-  const lead=select('Lead agent',leads.map(a=>[a.id,a.name+' · '+a.providerLabel]));
-  const roles=Object.entries(state.professions);
-  const job=select('Sub-agent profession',roles.map(([key,focus])=>[key,key+' · '+focus]));
-  const name=node('input',null,{type:'text',maxlength:40,'aria-label':'Sub-agent name',placeholder:'e.g. Ren'});
-  const hire=button('Hire sub-agent',()=>act(async()=>{
-    const a=await call('harnessHire',{name:name.value.trim(),profession:job.value||roles[0][0],leadId:lead.value||leads[0].id});
-    say(a.name+' hired. They are available in Command Mode.');
-  }),true,true);
-  name.addEventListener('input',()=>{hire.disabled=!name.value.trim();});
-  const application=node('details',null,{class:'hr-application'});
-  application.open=!staff.length;
-  application.append(node('summary','Hire a sub-agent'),box(field('Reports to',lead),
-    field('Name',name),field('Specialty',job),
-    text('Uses the lead’s model. No private memories, approvals or department access transfer. Hiring starts no work.',true),row(hire)));
-  out.append(application);
+  out.append(hiringApplication(ctx,state,registry,leads,!staff.length,use));
   out.append(node('h3','Lead professional classes'));
   for(const a of leads)out.append(box(node('strong',a.name+' · '+a.profession),classControls(ctx,registry,a,true),personnelFile(ctx,book,a,true)));
   const actionsFor=(a,card)=>{
     const manage=button('Assign task',()=>{openCommand(a.id);open('command');});
+    manage.setAttribute('aria-label','Assign task to '+a.name);
     const actions=row(manage);
     const fire=button('Fire '+a.name,async()=>{
       fire.disabled=true;

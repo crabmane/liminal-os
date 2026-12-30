@@ -72,9 +72,11 @@ export async function updatePanel({call,open,node,button,text,row,box}){
     text('No background requests, credentials, automatic downloads, extraction, installation or restarts. Click Check and confirm in the system dialog to send a public request to GitHub; it may expose your network address in the ordinary way.',true)),
     text('Official releases page (copy into your browser):',true),lines('Official releases URL',info.officialReleases),
     row(check),status,detail,
-    node('h3','Before manually upgrading'),text('Use Maintenance to back up each world. Save the separate project workspaces and a private copy of the old profile while the app and workers are closed. Keep the old app and backup. Unpack a verified package beside the old version, do not overwrite it.'),
+    node('h3','Before manually upgrading'),text('Back up each world in Time Machine. Review the list of skipped files and copy any you need separately. Keep a private copy of the old profile while the app and workers are closed. Keep the old app and backup. Unpack a verified package beside the old version, do not overwrite it.'),
     text('Try the new app with a disposable profile first. A newer version can migrate your profile; do not open migrated data with the old app. Normal platform security must stay enabled. Unsigned previews and matching checksums are not proof of authenticity.',true),
-    row(button('Open Maintenance for world backup',()=>open('maintenance')),
+    row(button('Open Time Machine',()=>open('timemachine')),
+      button('Open Maintenance',()=>open('maintenance')),
+      button('Open Relay Tower for worker links',()=>open('relay')),
       button('Open Staff Tower for tool and transcript diagnostics',()=>open('staff'))));
   return out;
 }

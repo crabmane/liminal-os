@@ -362,6 +362,7 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   app = await launch(); p = await app.firstWindow();
   p.on('pageerror', (e) => errors.push(e.message));
   await p.locator('#city-open').waitFor({ timeout: 20000 });
+  await p.waitForFunction(() => document.getElementById('mall-map')?.dataset.mode, null, { timeout: 30000 });
   await p.waitForTimeout(1500);
   await p.locator('#city-open').click();
   await p.waitForFunction(() => document.getElementById('city-layer').dataset.district, null, { timeout: 15000 });
@@ -700,6 +701,8 @@ const call = (p, name, ...args) => p.evaluate(async ([n, a]) => {
   const late = [];
   p.on('pageerror', (e) => late.push(e.message));
   await p.locator('#city-open').waitFor({ timeout: 30000 });
+  // The button stands in the page before the program behind it is loaded; a press then is lost.
+  await p.waitForFunction(() => document.getElementById('mall-map')?.dataset.mode, null, { timeout: 30000 });
   await p.locator('#city-open').click();
   const alert = p.locator('#city-layer .city-trouble[role="alert"]');
   await alert.waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});

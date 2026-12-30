@@ -285,7 +285,8 @@ test('choices made in City Hall before the city was ever opened are kept, not ta
   // Nothing has been tried yet: no renderer exists, and that says nothing about this device.
   ui.view.setPreset('ps1');
   ui.view.setMode('third');
-  await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0)); // the saved choices are read first, once
+  assert.deepEqual([ui.view.prefs().preset, ui.view.prefs().mode], ['ps1', 'third'], 'neither change undid the other');
   assert.deepEqual(ui.saved, [{ preset: 'ps1' }, { mode: 'third' }]);
   assert.ok(ui.said.includes('City graphics: Retro PS1.') && ui.said.includes('Camera: Third person.'), ui.said.join(' | '));
   assert.ok(!ui.said.some((m) => /no WebGL2/.test(m)), 'no claim about the device before it was tried');

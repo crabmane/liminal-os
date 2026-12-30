@@ -80,7 +80,31 @@ test('the port names every kind of room and of weather the contract has, and its
   for (const table of ['data.air.odds', 'data.air.kinds', 'data.air.words', 'data.outerNames', 'data.roomByType', 'data.roomByStyle', 'data.roomReach']) assert.ok(gen.includes(table), table);
   assert.doesNotMatch(gen, /\[35, 30, 25, 10, 0\]/, 'the odds are not copied into the port');
   // The scene says the weather is generated, shows no platform it does not have, and runs nothing from a room.
-  assert.match(scene, /this edition has no platforms/); assert.match(scene, /runs nothing here/); assert.match(scene, /furniture an owner placed in the Electron edition is not shown here/);
+  assert.match(scene, /this edition has no platforms/); assert.match(scene, /runs nothing here/); assert.match(scene, /Furniture from the loaded layout/);
   assert.doesNotMatch(scene, /HTTPRequest|OS\.execute|OS\.shell_open|FileAccess\.open\([^)]*WRITE/, 'the city scene fetches, runs and writes nothing');
-  for (const line of ['CITY AIR OK', 'CITY STATIONS OK', 'CITY ROOMS OK', 'CITY INSIDE OK']) { assert.ok(smoke.includes(line), line); assert.ok(read('editions/godot-3d/smoke-linux.sh').includes(line), 'the Linux smoke requires ' + line); }
+  for (const line of ['CITY AIR OK', 'CITY STATIONS OK', 'CITY ROOMS OK', 'CITY FURNITURE OK', 'CITY INSIDE OK']) { assert.ok(smoke.includes(line), line); assert.ok(read('editions/godot-3d/smoke-linux.sh').includes(line), 'the Linux smoke requires ' + line); }
+});
+
+test('Godot imports the same room edits the Electron floor and route checks accept', () => {
+  const { id, cases } = JSON.parse(read('test/fixtures/city/furniture.json'));
+  const { seed, edits } = fixture.layouts.layout;
+  assert.deepEqual(cases[0].edit, edits.rooms[id]);
+  const plain = city.interior(city.buildingById(seed, edits, id));
+  const seen = new Set();
+  for (const example of cases) {
+    const edit = city.validRoomEdit(example.edit);
+    const room = city.furnish(plain, edit);
+    const validate = () => {
+      for (const p of room.parts) if (p.own) city.checkPiece(room, p, room.parts.filter(other => p !== other));
+      city.checkFurnished(plain, room);
+    };
+    if (example.refusal) {
+      assert.throws(validate, { message: example.refusal }, example.name);
+    } else {
+      validate();
+      assert.equal(city.roomDigest(room), example.digest, example.name);
+      for (const p of edit.added) seen.add(p.part);
+    }
+  }
+  assert.deepEqual(seen, new Set(city.ROOM_PARTS));
 });

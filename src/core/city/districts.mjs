@@ -109,9 +109,9 @@ export const DISTRICTS = Object.freeze([
     [['single', 'quad', 'single'], ['quad', 'single', 'quad'], ['quad', 'quad', 'quad']], [
       L('data-center', 'data_center', [0, 0, 0]),
       L('inference-facility', 'inference_facility', [2, 0, 0]),
-      L('network-operations', 'network_operations', [1, 1, 0]),
+      L('network-operations', 'network_operations', [1, 1, 0], { opens: { panel: 'updates' } }),
       L('gpu-room', 'gpu_room', [1, 0, 0]),
-      L('diagnostics-lab', 'diagnostics_lab', [1, 0, 3], { opens: { panel: 'updates' } }),
+      L('diagnostics-lab', 'diagnostics_lab', [1, 0, 3]),
       L('cybersecurity-hq', 'cybersecurity_hq', [0, 1, 1]),
       L('dev-studio', 'dev_studio', [2, 1, 0]),
       L('communications-center', 'communications_center', [2, 1, 1]),

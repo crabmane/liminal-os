@@ -157,3 +157,22 @@ test('a saved workflow is parked, its current run is cancelled, and a manual res
   api.harnessRehire(a.id, h.agent(a.id).employmentVersion);
   assert.equal(h.automation.get(w.id).enabled, false);
 });
+
+test('a selected descriptive class is atomic with hiring, including failed class writes', t => {
+  const { api, h, lead } = fixture(t);
+  const before = h.events.list().length;
+  const run = h.run;
+  h.run = function(sql, ...args) {
+    if (sql.startsWith('UPDATE agents SET class_id=')) throw Error('class write failed');
+    return run.call(this, sql, ...args);
+  };
+  try {
+    assert.throws(() => api.harnessHire({leadId:lead.id,name:'Rollback',profession:'Engineer',classId:'software-engineer'}), /class write failed/);
+  } finally { h.run = run; }
+  assert.equal(h.agents().length, 1);
+  assert.equal(h.events.list().length, before);
+  assert.equal(h.tasks().length, 0);
+  const a = api.harnessHire({leadId:lead.id,name:'Rollback',profession:'Engineer',classId:'software-engineer'});
+  assert.equal(api.harnessClasses().members.find(m=>m.agentId===a.id).classId, 'software-engineer');
+  assert.equal(h.events.list().filter(e=>e.type==='hr.hired').length,1);
+});

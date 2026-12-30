@@ -6,7 +6,7 @@ const chat={staff:null,route:'ollama',models:[],model:'',claudeModel:'',draft:''
 
 export function chatWith(staffId){ if(typeof staffId==='string'&&staffId!==chat.staff){chat.staff=staffId;chat.draft='';} }
 
-export async function chatPanel({call,act,say,projectId,crew=[],paused=false,node,button,row,text,box}){
+export async function chatPanel({call,act,say,projectId,crew=[],paused=false,hold,node,button,row,text,box}){
   const out=node('div',null,{class:'crew-chat'});
   out.append(text('Talk with a crew member. Each reply comes from a real model that you approve for that one message. Local Ollama stays on this PC at 127.0.0.1. Claude Code runs your own Claude Code, which sends this conversation and the crew member’s name, role, faction, simulated mood and the title and state of their current work session to Anthropic under your sign-in. The crew member can only talk: no tools, files or sessions are reachable, nothing is replied for them if the model fails, and Stop All cancels a reply.',true));
   if(!projectId){out.append(text('Claim a storefront and hire crew in Staff Tower to meet them.'));return out;}
@@ -59,7 +59,7 @@ export async function chatPanel({call,act,say,projectId,crew=[],paused=false,nod
   }),true,!ready||!chat.draft.trim());
   field.addEventListener('input',()=>{chat.draft=field.value;send.disabled=!ready||!field.value.trim();});
   out.append(field,row(send));
-  if(paused)out.append(text('Dispatch is stopped. Resume dispatch to talk with the crew.'));
+  if(paused)out.append(text(hold?.words??''));
   else if(chat.route==='ollama'&&!chat.model)out.append(text('Find an installed local model first.'));
   return out;
 }

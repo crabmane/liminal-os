@@ -28,6 +28,7 @@
     "drill": "node scripts/recovery-drill.js",
     "bench": "node scripts/bench.js",
     "release:check": "node scripts/release-check.js",
+    "sbom": "node scripts/sbom.js",
     "release:audit": "node scripts/release-audit.js"
   },
   "devDependencies": {

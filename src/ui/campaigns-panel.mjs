@@ -52,7 +52,7 @@ export async function campaignsPanel(ctx){
 
   out.append(node('h3','Campaigns ('+desk.campaigns.length+')'));
   if(!desk.campaigns.length)out.append(text('None yet. Plan one below.',true));
-  const named=nameAll(desk.campaigns,{label:c=>c.name,made:c=>c.createdAt,reserved:['new campaign','new piece',...Object.values(FIXED)],forms:every(CAMPAIGN)});
+  const named=nameAll(desk.campaigns,{label:c=>c.name,reserved:['new campaign','new piece',...Object.values(FIXED)],forms:every(CAMPAIGN)});
   for(const c of desk.campaigns){
     const name=named.get(c.id), parts=[node('strong',c.name),
       text([RUN[c.run],c.projectName?'project '+c.projectName:'',c.startsOn||c.endsOn?'from '+(day(c.startsOn)||'no day')+' to '+(day(c.endsOn)||'no day'):'',
@@ -67,7 +67,7 @@ export async function campaignsPanel(ctx){
     // Pieces: each keeps a control name of its own, by title, in the order they were made, that
     // nothing else this page can show already carries: the fixed controls, every campaign's
     // "Open", and this campaign's own controls, with its removal at any number of pieces.
-    const pieces=nameAll(x.list,{label:p=>p.title,made:p=>p.createdAt,forms:every(PIECE),reserved:['new piece',...Object.values(FIXED),...desk.campaigns.map(k=>CAMPAIGN.open(named.get(k.id))),
+    const pieces=nameAll(x.list,{label:p=>p.title,forms:every(PIECE),reserved:['new piece',...Object.values(FIXED),...desk.campaigns.map(k=>CAMPAIGN.open(named.get(k.id))),
       ...every(CAMPAIGN)(name),...Array.from({length:Math.max(desk.limits.pieces,x.pieces)+1},(_,k)=>removeAll(name,k))]});
     parts.push(node('h4','Pieces ('+x.list.length+')'));
     if(!x.list.length)parts.push(text('None yet.',true));

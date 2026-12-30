@@ -7,6 +7,7 @@ The owner's directive of 2026-12-29: extend LIMINAL OS in 21 areas and eight pha
 | [ROADMAP.md](ROADMAP.md) | What is built next, in which order, and how each piece is judged. |
 | [PROGRESS.md](PROGRESS.md) | Every feature with its state, its share done and what remains. Made by a script. |
 | [MANIFEST.json](MANIFEST.json) | The same, for programs: acceptance criteria with weights and proofs, files, needs, pull requests, commits. |
+| [BACKUPS.md](BACKUPS.md) | What a backup holds, how to bring something back, and the file format. |
 | [INTEGRATIONS.md](INTEGRATIONS.md) | Each outside program or service that was looked at: use it, use it later, or do not, and why. |
 
 ## To carry on

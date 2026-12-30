@@ -34,6 +34,15 @@ test('Residential HR desk hires, assigns, confirms firing and rehires on the act
   document.querySelector('#district-strip [data-district="residential"]').click();
   btn('HR Department').click();
   await until(() => btn('Hire sub-agent'));
+  assert.match(panel.querySelector('[aria-label="Lead agent"]').textContent,/0 team open/);
+  assert.match(panel.querySelector('[data-hr-workload]').textContent,/Recorded open tasks: 0 for lead; 0 for 0 active direct report/);
+  const preset = panel.querySelector('[aria-label="Hiring role template"]');
+  for (const opt of preset.querySelectorAll('option[selected]')) opt.removeAttribute('selected');
+  preset.querySelector('option[value="researcher"]').setAttribute('selected','');
+  assert.equal(preset.value,'researcher');
+  preset.dispatchEvent(new window.Event('change'));
+  assert.match(panel.textContent, /Compare local research sources/);
+  assert.equal(api.harnessState().agents.length, 1);
   const name = panel.querySelector('[aria-label="Sub-agent name"]');
   name.value = 'Ren';
   name.dispatchEvent(new window.Event('input'));
@@ -41,6 +50,8 @@ test('Residential HR desk hires, assigns, confirms firing and rehires on the act
   await until(() => btn('Fire Ren'));
   const hire = api.harnessState().agents.find(a => a.name === 'Ren');
   assert.ok(pawn(hire.id));
+  assert.equal(hire.profession, 'Oracle');
+  assert.equal(api.harnessClasses().members.find(m=>m.agentId===hire.id).classId,'researcher');
   assert.match(panel.textContent, /scripted \(not AI\)/);
   btn('Assign task').click();
   await until(() => btn('Queue task'));

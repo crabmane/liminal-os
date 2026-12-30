@@ -3,6 +3,7 @@
 // employment record. Their identity survives dismissal and cannot be reused.
 const { isDeepStrictEqual } = require('node:util');
 const { TERMINAL } = require('./events');
+const { assignClass, CATALOG } = require('./classes');
 
 class HumanResources {
   constructor(harness) { this.h = harness; }
@@ -16,7 +17,9 @@ class HumanResources {
 
   hire(input, providerFor) {
     if (!input || typeof input !== 'object' || Array.isArray(input) || typeof input.leadId !== 'string'
-        || Object.keys(input).some(key => !['leadId', 'name', 'profession'].includes(key))) throw Error('Choose a lead, name and profession.');
+        || Object.keys(input).some(key => !['leadId', 'name', 'profession', 'classId'].includes(key))) throw Error('Choose a lead, name and profession.');
+    const classId = input.classId === undefined ? null : input.classId;
+    if (classId !== null && !CATALOG.some(c => c.id === classId)) throw Error('Choose a listed professional class.');
     const h = this.h;
     return h.events.transaction(() => {
       const lead = h.activeAgent(input.leadId);
@@ -26,6 +29,7 @@ class HumanResources {
       // copied memory, department access, tools, approvals or task on hire.
       const a = h.createAgent({ name: input.name, profession: input.profession, provider: providerFor(lead.provider) });
       h.run('UPDATE agents SET lead_id=?, employment_version=1 WHERE id=?', lead.id, a.id);
+      if (classId !== null) assignClass(h, { agentId: a.id, classId, expectedRevision: null });
       h.events.append('hr.hired', { name: a.name, leadId: lead.id, rehire: false }, { agentId: a.id });
       return h.agent(a.id);
     });

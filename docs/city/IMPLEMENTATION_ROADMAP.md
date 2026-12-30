@@ -86,6 +86,7 @@ a run in the real window, and its status is written here as it is verified.
 | M19 | Speed, again | Blocks outside the camera's view are not drawn; a new benchmark run says what that bought. | Verified here (Linux x64: software WebGL), no version change (nothing saved changed). `src/ui/city/cull.mjs`: a block is left out of a frame only when all eight corners of its box are beyond one edge of the view; `world.mjs` measures each block's box from its own solids and says where the block lies in the buffers; `gl.mjs` draws layer 0 as the runs of blocks in view, and whole for a room or when told to. `test/city-cull.test.mjs` (7 tests: every solid is inside its block's box; from 528 cameras of all five kinds no solid of a dropped block has a corner on the screen and no point of a dropped box is on it; what is drawn is every solid of the blocks in view exactly once; the renderer against a stand-in WebGL2; the view hands the blocks over and takes them away for a room). `accept:city` (72 checks) draws the same place as the city ships it and with every block, in the real window, from all five cameras, and compares the two pictures dot for dot: none of 336,000 differs; with a visible block dropped on purpose, 3,145 to 25,193 do. Fourteen changes to the code were each caught by a test or by that check. `scripts/bench-city.js` measures each 3D preset as it ships and with every block drawn: two runs here, 27 to 53 percent fewer solids drawn, 4 to 9 percent more frames a second in the two heavier presets, the two lighter already at the screen's 60 ([PERFORMANCE.md](PERFORMANCE.md)). Not done: occlusion (a block behind a building is still drawn); not measured on a graphics card. |
 | M20 | A picture worth walking in | Asked for by the owner on 29 December 2026 ("Upgrade the graphics to triple A standards"). A top look beside the light ones: sun shadows, sky, real surfaces, lamps that light, reflections, finer shapes; the same city underneath; no package and no image file; it never stops the city, fits itself to the machine, and a machine that cannot draw it keeps a lighter look. | Verified here (Linux x64: software WebGL), no version change (the view's settings file gained a number, `made`, and a file from before it is read as it was meant). `src/ui/city/cine/` (see [CITY_DESIGN.md](CITY_DESIGN.md)). `test/city-cine.test.mjs`, 22 tests: every shape made of whole triangles, solid ones facing out (leaves and grass are open sheets drawn from both sides); the same buildings, doors, signs and lit windows as the plain look, near and far, and nothing the city does not have; every room with its furniture and lamps inside; every lamp known to every part of the picture its light can reach; the sun by the hour; detail going down, up and not swinging; the wait, the refusal, the driver that gives up and the card that cannot keep up, each through the view. `accept:city` asks for it in the real window, sees it made while the city stays on the screen, reads a bright noon, a still view that stands still and a dark night with lights from the canvas, and goes back. A review of the code before it was merged found 24 faults (an edge smoothing that trembled, far ground darkened by nothing, lamps lost from the map at night, grass on the subway stairs, a session of low effects given the heaviest look, and others); all are fixed, and each that a test can hold has one. **Not seen on a graphics card**: here the processor draws it, at 3 to 4 frames a second at the lowest detail ([PERFORMANCE.md](PERFORMANCE.md)), so how it runs on a real card is not known. |
 | M21 | Folk who take notice | Asked for by the owner on 29 December 2026 ("Add in reactive npcs to make the city more likely"; read as "more lively"). The passers-by react: to the walker, the weather, the hour, one another, and to work the record says was finished; traffic gives way; every word is written in advance and an answer is marked scenery; one switch turns it off. | Verified here (Linux x64: software WebGL), no version change (the view's settings file gained one switch, `reactions`; a file without it is read as on). `src/core/city/folk.mjs`, `src/core/city/brakes.mjs`, `src/ui/city/folk.mjs` (see [CITY_DESIGN.md](CITY_DESIGN.md)). `test/city-folk.test.mjs`, 20 tests: who is out, on open ground and nobody real; a walker is given room and a runner is jumped from, never into a wall; ten minutes of a busy plaza with nobody in a wall or the road, twice the same; umbrellas; news clapped for once and nothing without news; every line whole; pigeons; reduced motion; cars that stop short, queue, honk and make up their time; in the window the prompt, the answer, the switch and that the app is asked for nothing; whoever stands is in nobody's way; late news is no news; a saved change moves nobody. Thirty-two of the rules were taken out one at a time and the tests failed each time. A review of the finished code by four readers, each checked by another, found 23 faults, all fixed here: the largest was that somebody spoken to answered and walked on. `accept:city` has four checks of it in the real window. Seen on the way and changed: what somebody at arm's length says stood above the picture's edge. Not done: folk indoors, on the 2D map or in the Godot edition; people crossing a street; a voice. |
+| M22 | Furnished rooms in Godot 3D | Load an Electron city layout and enter the building. Added and removed furniture changes both the view and the walk. A blocked route restores the complete generated room with a reason. Read-only. Linux x64 passed `node --test "test/city-*.test.mjs"` (237 tests), `node scripts/city-contract.js --check`, `node scripts/city-assets.js --check` and `bash editions/godot-3d/smoke-linux.sh "$(command -v godot)"` with Godot 4.8. The source run checked 29 shared cases including six refusals and a walk through the imported office. The Linux export started twice headless. Window and other platform checks remain open. |
 
 **Cannot be built here, and why.** Three.js and React (this repository ships no runtime package;
 `scripts/release-check.js` fails a build that would). Assets modelled by hand in Blender (there is
@@ -96,6 +97,46 @@ no atlas). Multiplayer itself (the brief asks
 for a design, which is in [SECURITY.md](SECURITY.md), and for it to stay off). **Needs the owner
 or a machine:** a scripted run on a Raspberry Pi, a machine with a graphics card, a real controller, a real screen
 reader, sound by ear, and a full independent security review.
+
+### M16 follow-up: the building card plans direct monorail trips (2026-12-29)
+
+Source implementation: the existing route planner compares grid-distance walking, subway
+and the nearest lift pair for a direct monorail ride. It shares the existing boarding range,
+so the plan never points to an unavailable direct stop. Lift names follow the owner’s saved
+district names. The estimate uses 13 m/s plus the existing 1.5-minute ride-wait assumption,
+not the compressed animation or a live timetable. The stop list is clamped at its existing
+±4000-column bounds (no null rows). No persisted data, app calls, contracts or geometry changed.
+
+Verification in the offline Linux source checkout: five pure route tests pass (both directions,
+walking/subway choice, named outer districts and unavailable direct rides, boundary stops and
+nearest-lift geometry, stable ties); CORE rehearsal, city-contract and city-kit checks passed. The existing
+mounted-city test now checks the actual building card text from the Agent lift; it could not run
+locally without the locked `linkedom` dependency. Native/window and hosted verification remain
+required. No new full acceptance gate is claimed.
+
+### M8 follow-up: direct bus planning (2026-12-29)
+
+Source implementation: the building card compares walking, subway, monorail and direct bus. The planner looks for nearby generated stops in three boarding columns and five rows at either end; the existing 12-block boarding range applies. Pedestrian-only street segments are refused. Grid walking estimates and an 8 m/s modeled ride plus 1.5-minute wait determine the suggestion; ties preserve previous preferences. No timetable, transfer planning, new service, write or state.
+
+Offline source validation: three bus route tests plus the five existing monorail planner tests passed. The new mounted building-card case awaits the locked DOM dependency and hosted validation. No acceptance gate is claimed.
+
+### M16 follow-up: one-change monorail directions (2026-12-29)
+
+The Electron building card compares an itinerary of two selectable monorail rides when
+the direct destination is outside the existing boarding menu. The bounded planner
+intersects the menu ranges, chooses a monotonic intermediate stop, and checks that the
+second destination is offered. The estimate includes both modeled waits, the ride distance,
+and walking to and from the actual lifts. A direction names the transfer stop and asks
+the traveler to board again; it does not board automatically or change saved state.
+Walking, subway, direct monorail and bus estimates still take precedence on ties.
+No live timetable, cross-mode transfers, or Godot parity is claimed.
+
+Source checks: 10/10 monorail and bus planner tests passed, including both directions,
+menu edges, actual saved stop names, unreachable legs and slower alternatives.
+CORE rehearsal, city contract regeneration and asset generation passed without
+generated changes. The mounted building-card regression selects each offered ride
+and verifies arrival at both lifts. Its execution and native package validation remain
+pending hosted tests; the local environment lacks the locked DOM dependency.
 
 ## Where the brief stands
 
@@ -121,7 +162,7 @@ in; "hosted" means this repository's GitHub Actions runners.
 **Asked for in the brief and not built.** By its section:
 
 - *Districts (4).* More than one game (there is one, Lamp Round, since M16); the monorail is one
-  line and is not in the route planner (M16); the Forgotten District's corridor that goes on and
+  line (M16), and the route planner handles one change between two selectable monorail rides in the Electron building card, but not longer multi-change itineraries or transfers between modes; the Forgotten District's corridor that goes on and
   its mall levels are rooms joined by doors (M16), not impossible geometry in one space. Travel
   between LIMINAL OS worlds goes through the World Directory's building, not by train.
 - *Population (5).* A schedule (an agent has no timetable: it is where its recorded state puts
@@ -150,7 +191,8 @@ in; "hosted" means this repository's GitHub Actions runners.
 - *Multiplayer (16).* Not built. The design it would have to follow is in [SECURITY.md](SECURITY.md).
 - *Godot edition.* Streets, buildings, doors, a loaded layout, task counts read by hand, and
   since M18 the season and generated weather, the station list and each building's generated
-  room. No furniture an owner placed, platforms or rides to watch, monorail, people, sound or tools.
+  room. M22 adds furniture from a loaded layout. Editing, platforms or rides to watch, the
+  monorail, people and sound are still missing in this edition.
 - *Population (5), the crowd.* The passers-by react since M21, by written rules and written lines; they are scenery, not agents.
 - *Deliverables (20).* Pictures are in `docs/city/pictures/`. A 31-second recording of a walk (the plaza, the cameras, fast travel, inside a building) was made from the real window and given to the owner with the project's files; it is not in the repository.
 
@@ -164,3 +206,7 @@ real screen reader, ambient sound by ear, the observer between two running editi
 - Every city tool is also reachable from an ordinary menu without walking.
 - Performance numbers are measured and dated, with the machine named. No target is reported as a result.
 - A finished milestone merges when its hosted checks are green (the owner's standing choice of 28 December 2026). No release and no spend without the owner.
+
+### One-change boarding follow-up (PR #286)
+
+Hosted mounted tests on `89dbcfd` found that Creative's old 1.5 m arrival position is 0.5 m from a generated vacant building door but 1.5 m from the monorail lift. The usual nearest-interaction rule correctly selected the building, so pressing E did not reopen the ride menu. The ride and fast-travel landing now prefer the old position when it actually selects the lift, otherwise use a bounded set of clear approach points checked by the same street interaction rules and the existing collision checks. If all approaches are obstructed, the normal collision-aware fallback remains. The 33 default-seed stops, Creative's reproduced competing-door geometry and blocked-approach fallback passed pure real-geometry tests. The mounted regression still boards both legs, now also requiring the actual transfer lift target and visible second menu. Native/mounted validation remains pending; no locked dependency was downloaded locally.

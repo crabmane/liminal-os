@@ -203,6 +203,7 @@ test('every building has the same room every time, and every point in it can be 
     for (const m of buildRoom(room)) for (const v of m) assert.ok(Number.isFinite(v));
   }
   for (const kind of city.ROOM_KINDS) assert.ok(seen.has(kind), 'a ' + kind + ' exists in the city');
+  assert.equal(city.interior(named.find((b) => b.id === 'technology.data-center')).kind, 'server_hall', 'the data center is a server hall inside');
   assert.equal(city.interior(named.find((b) => b.id === 'central.search-terminal')), null);
   assert.equal(city.roomPoint(city.interior(named[0]), 0.5, 0.5), null);
   assert.equal(city.roomSolid(city.interior(named[0]), -1, 5), true, 'the walls hold');

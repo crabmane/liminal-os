@@ -17,13 +17,14 @@ import { hexRgb } from './math.mjs';
 import { drawFolk } from './folk.mjs';
 import { MODES, stepWalker, stepFree, settle } from './walk.mjs';
 import { padThroughCover } from './pad.mjs';
+import { streetSpotAt, monorailLanding } from './street-stop.mjs';
 import { travelMenu, buildingCard, personCard } from './hud.mjs';
 import { lampGame } from './game.mjs';
 import { SPAWN, MODE_IDS, district, opensOf, validEdits, directory, normalizePrefs, actionFor, interior, roomSolid, roomPoint, keyLabel, DEFAULT_KEYS,
   accessOf, registration, cityIndex, documentEntry, pulseOf, pulseKey, liveOf, setPluginTypes,
   peopleOf, employeesOf, passersBy, passerAt, THEMES, districtAt, outerName,
   roomOf, spaceAt, arrival, roofSolid, spacePoint, foundEntries, outerEntries, buildingById, roomPieces,
-  stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busStop, busLine, busLineName, traffic,
+  stationNear, stationsFor, stationEntries, trip, tripWords, routeTo, busLine, busLineName, traffic,
   MONORAIL, monorailStop, monorailNear, monorailStops, monorailWords, monorailEntries, monorailCars, monorailRide,
   hoursOf, seasonOf, skyOf, weathered, precipitation, strangeAt,
   scenesOf, scenesAt, overlayOf, OVERLAYS, OVERLAY_WORDS,
@@ -172,6 +173,8 @@ export function cityView(ctx) {
   const TUNNEL_RGB = [[0.13, 0.13, 0.15], [0.3, 0.31, 0.34], [0.52, 0.52, 0.55], [0.22, 0.18, 0.15]]; // shell, rib, rail, sleeper
   let slowFor = 0, slowTold = false; // seconds in a row under SLOW_FPS, and whether the owner was told (once per session)
   const reduced = () => doc.documentElement.dataset.motion === 'reduce';
+  // Low effects also holds everything that would loop for ever: traffic, passers-by, rain and water.
+  const loopsHeld = () => reduced() || doc.documentElement.dataset.effects === 'low';
   // Whether this device was tried and gave no WebGL2. Before the city is first opened nothing has been
   // tried, so the owner's choices are kept as they are and not taken for a device that cannot draw.
   const unsupported = () => tried && !renderer;
@@ -296,16 +299,28 @@ export function cityView(ctx) {
     const space = inside ? inside.kind : above ? 'roof' : null;
     if (space) layer.dataset.space = space; else delete layer.dataset.space;
   }
+  // The saved choices, read once. City Hall can change one before the city was ever opened, and what is
+  // assumed until then must neither be shown there nor be saved over the owner's own keys.
+  // One reading for all who wait, so a second change made meanwhile does not undo the first.
+  let known = false, learning = null;
+  const learn = () => (known ? null : learning ??= ctx.call('cityPrefsGet')
+    .then((p) => { prefs = normalizePrefs(p); known = true; }, () => { /* the defaults stand, and are read again next time */ }).finally(() => { learning = null; }));
   // Change one or more choices, show them at once and save them in the profile.
-  async function setPrefs(change, { save = true } = {}) {
+  async function setPrefs(change, { save = true, saved } = {}) {
+    if (!known) await learn();
     if (Object.hasOwn(change, 'preset')) eased = false;
+    const before = prefs.preset;
     prefs = normalizePrefs({ ...prefs, ...change }, prefs);
     if (['passersBy', 'reactions', 'streetLife', 'clock'].some((k) => Object.hasOwn(change, k))) forgetFolk();
     if (Object.hasOwn(change, 'streetLife')) forgetTraffic(); // other vehicles, so nobody is held any more
     apply(); envDue = 0;
     if (!save) return prefs;
-    try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); if (eased) prefs = normalizePrefs({ ...prefs, preset: 'lite' }); apply(); }
-    catch (e) { ctx.say(e.message); }
+    try { prefs = normalizePrefs(await ctx.call('cityPrefsSet', change), prefs); if (eased) prefs = normalizePrefs({ ...prefs, preset: 'lite' }); apply(); saved?.(); }
+    catch (e) {
+      // A graphics choice the app refused is not left on screen as if it had been made.
+      if (Object.hasOwn(change, 'preset')) { prefs = normalizePrefs({ ...prefs, preset: before }, prefs); apply(); }
+      ctx.say(e.message);
+    }
     return prefs;
   }
   function setMode(next) {
@@ -317,15 +332,15 @@ export function cityView(ctx) {
     ctx.say('Camera: ' + MODES.find((m) => m[0] === next)[1] + '.');
   }
   function setPreset(id) {
-    if (id !== FLAT && id !== AUTO && !Object.hasOwn(PRESETS, id)) return;
-    if (id !== FLAT && unsupported()) { ctx.say('This device has no WebGL2, so the city stays a 2D map.'); apply(); return; }
+    if (id !== FLAT && id !== AUTO && !Object.hasOwn(PRESETS, id)) return Promise.resolve(prefs);
+    if (id !== FLAT && unsupported()) { ctx.say('This device has no WebGL2, so the city stays a 2D map.'); apply(); return Promise.resolve(prefs); }
     // The flat map has no inside and no rides: a ride under way is finished where it was going
     // (never left running to arrive later, in a room the map cannot show), and then the walker is
     // put on the street.
     if (id === FLAT) { endRide(); leave(true); }
-    void setPrefs({ preset: id });
     if (id === 'cine' || id === AUTO) fineNo = false; // asked for: tried again
-    ctx.say(id === FLAT ? 'City drawn as a 2D map.' : 'City graphics: ' + (id === AUTO ? AUTO_LABEL : PRESETS[id].label) + '.');
+    // Said only once it is saved: a refused choice must not be announced as made.
+    return setPrefs({ preset: id }, { saved: () => ctx.say(id === FLAT ? 'City drawn as a 2D map.' : 'City graphics: ' + (id === AUTO ? AUTO_LABEL : PRESETS[id].label) + '.') });
   }
   async function load() {
     try {
@@ -515,14 +530,14 @@ export function cityView(ctx) {
       const here = spot.stop;
       rideList = monorailStops(saved.seed, saved.edits, here.grid).filter((s) => s.id !== here.id).sort((a, b) => Math.abs(a.grid - here.grid) - Math.abs(b.grid - here.grid) || a.grid - b.grid).map((s) => { const words = monorailWords(here, s);
         return { kind: 'monorail', label: `${s.name} · ${words}`, hay: s.name + ' monorail stop', go: () => startRide(monorailRide(here.x, s.x, MONORAIL.z + (s.x >= here.x ? MONORAIL.side : -MONORAIL.side), MONORAIL.top + 0.8), `Monorail to ${s.name}`,
-          () => { [player.x, player.z] = settle(ground, s.door.x, s.door.z + 1.5); player.yaw = 0; player.pitch = 0; view.pan = [0, 0]; hudNow(); ctx.say(`You rode the monorail ${words} to ${s.name}. A ride is a change of place; no time passed.`); }) }; });
+          () => { [player.x, player.z] = monorailLanding(world, ground, saved.seed, saved.edits, s); player.yaw = 0; player.pitch = 0; view.pan = [0, 0]; hudNow(); ctx.say(`You rode the monorail ${words} to ${s.name}. A ride is a change of place; no time passed.`); }) }; });
       rides.show();
     }
   }
   // Fast travel to a monorail stop: in front of its lift, on the walk under the line.
   function goToMonorail(stop) {
     dropRide(); leave(true);
-    [player.x, player.z] = settle(world, stop.door.x, stop.door.z + 1.5);
+    [player.x, player.z] = monorailLanding(world, ground, saved.seed, saved.edits, stop);
     player.yaw = 0; player.pitch = 0; view.pan = [0, 0];
     if (mode() === 'free') setMode('first');
     hudNow(); focusView();
@@ -759,18 +774,18 @@ export function cityView(ctx) {
       shown.push({ x: at.x, y: 2.4, z: at.z, text: p.name + ' · ' + POSE_WORD[p.pose], kind: 'agent' });
     }
     if (!prefs.passersBy || preset().props === false || !saved.seed) return;
-    const cx = chunkOf(fx), cz = chunkOf(fz), seconds = reduced() ? 0 : now / 1000;
+    const cx = chunkOf(fx), cz = chunkOf(fz), seconds = loopsHeld() ? 0 : now / 1000;
     if (lively()) {
       if (folkKey !== cx + ',' + cz) { folkKey = cx + ',' + cz; const near = []; for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) near.push(world.block(i, j)); crowdOf.visit(near, (b) => folkOf(saved.seed, b, { density: STREET_LIFE[prefs.streetLife], hours }), seconds, sky?.fall === 'rain', String(partOfDay(hours)), revision); }
       news = news.filter((n) => n.until > moments);
-      crowdOf.step(dt, { px: player.x, pz: player.z, pyaw: player.yaw, vx: felt.vx, vz: felt.vz, there: !above && !ride, still: felt.still, fall: sky?.fall, kind: sky?.kind, hours, news, calm: reduced(), solid: (x, z, r) => !!(world.solid(x, z, r) ?? modelAt(x, z, r)), paved: (x, z) => world.block(chunkOf(x), chunkOf(z)).street === 'walk' });
+      crowdOf.step(dt, { px: player.x, pz: player.z, pyaw: player.yaw, vx: felt.vx, vz: felt.vz, there: !above && !ride, still: felt.still, fall: sky?.fall, kind: sky?.kind, hours, news, calm: loopsHeld(), solid: (x, z, r) => !!(world.solid(x, z, r) ?? modelAt(x, z, r)), paved: (x, z) => world.block(chunkOf(x), chunkOf(z)).street === 'walk' });
       const ups = [...crowdOf.flocks.values()].reduce((n, f) => n + (f.ups ?? 0), 0); if (ups > flown) ambience.cue?.('wings'); flown = ups;
       shownFolk = drawFolk(crowdOf, { out: crowd, fine: fineNow, focus: [fx, fz], see: SEE_PEOPLE, night: env.night, lamps: movedLamps });
       return;
     }
     for (let j = cz - 1; j <= cz + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const walker of passersBy(saved.seed, i, j, STREET_LIFE[prefs.streetLife])) {
       const at = passerAt(walker, seconds);
-      putPerson(at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], reduced() ? 0 : at.stride);
+      putPerson(at.x, 0.2, at.z, at.yaw, SCENERY_LOOKS[walker.tone], loopsHeld() ? 0 : at.stride);
     }
   }
   function drawLabels(cam, w, h) {
@@ -830,18 +845,7 @@ export function cityView(ctx) {
     return best;
   }
   // The transit thing within reach on the street, if any: a station's stairs (in front of them) or a bus stop.
-  function spotNear() {
-    const cx = chunkOf(player.x), cz = chunkOf(player.z), block = world.block(cx, cz);
-    if (block.entrance) {
-      const d = Math.hypot(block.entrance.x - player.x, block.entrance.z + 5 - player.z);
-      if (d <= 4) { const st = stationNear(saved.seed, saved.edits, player.x, player.z); return { kind: 'stairs', id: st.id, station: st, distance: d, label: `Stairs down to ${st.name} station` }; }
-    }
-    const stop = block.props.some((p) => p.part === 'bus_stop' && !p.owner && Math.hypot(p.x - player.x, p.z - player.z) <= 3.5) ? busStop(saved.seed, saved.edits, cx, cz) : null;
-    if (stop && !stop.closed) return { kind: 'bus', id: stop.id, stop, distance: Math.hypot(stop.x - player.x, stop.z - player.z), label: `Take ${busLineName(stop.line)} from this stop` };
-    const mono = monorailNear(saved.seed, saved.edits, player.x, player.z);
-    if (mono) return { kind: 'monorail', id: mono.id, stop: mono, distance: Math.hypot(mono.door.x - player.x, mono.door.z - player.z), label: `Take the monorail from ${mono.name}` };
-    return null;
-  }
+  function spotNear() { return streetSpotAt(world, saved.seed, saved.edits, player.x, player.z); }
   function refreshHud(now) {
     // Ambient sound follows where the walker is and what the sky does; it needs sound switched on in Comfort and display.
     const sound = ctx.display?.()?.sound ?? null;
@@ -1036,7 +1040,7 @@ export function cityView(ctx) {
       // Strange hours (fiction): a far figure that is gone when the walker comes near, a light that flickers on a tower.
       if (!inside) for (const e of strange) {
         if (e.kind === 'figure' && Math.hypot(e.x - player.x, e.z - player.z) > e.gone) putPerson(e.x, 0.2, e.z, Math.atan2(player.x - e.x, -(player.z - e.z)), SHADE);
-        else if (e.kind === 'flicker') { const b = world.block(chunkOf(player.x), chunkOf(player.z)).buildings.find((x) => x.id === e.building) ?? null; if (b && (reduced() || Math.sin(now / 1000 * e.rate * 3) > 0.2)) dynamic.push(b.door[0], Math.min(b.h, 14), b.door[1], 1.4, 1.6, 1.4, 0.9, 0.86, 0.6, 0, 3, 0, 0, 0); }
+        else if (e.kind === 'flicker') { const b = world.block(chunkOf(player.x), chunkOf(player.z)).buildings.find((x) => x.id === e.building) ?? null; if (b && (loopsHeld() || Math.sin(now / 1000 * e.rate * 3) > 0.2)) dynamic.push(b.door[0], Math.min(b.h, 14), b.door[1], 1.4, 1.6, 1.4, 0.9, 0.86, 0.6, 0, 3, 0, 0, 0); }
       }
       // The monorail: two beams on pillars over one street, a platform and a lift at each stop. Drawn
       // from the line's own numbers (transit.mjs) wherever the camera is near it; it stops nobody.
@@ -1064,8 +1068,8 @@ export function cityView(ctx) {
       if (!inside && prefs.traffic && preset().props !== false && saved.seed) {
         const closedTo = (cx, cz) => world.block(cx, cz).street === 'walk';
         const busOn = (cx) => { const cz = chunkOf(cam.focus[1]); for (let j = cz - 4; j <= cz + 4; j++) if (world.block(cx, j).props.some((p) => p.part === 'bus_stop' && !p.owner)) return true; return false; };
-        const yields = prefs.reactions && !reduced(); if (!yields && brakes.size) brakes.clear();
-        const vehicles = traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, reduced() ? 0 : now / 1000, closedTo, busOn, STREET_LIFE[prefs.streetLife], yields ? brakes : null);
+        const yields = prefs.reactions && !loopsHeld(); if (!yields && brakes.size) brakes.clear();
+        const vehicles = traffic(saved.seed, cam.focus[0], cam.focus[1], TRAFFIC_REACH, loopsHeld() ? 0 : now / 1000, closedTo, busOn, STREET_LIFE[prefs.streetLife], yields ? brakes : null);
         if (yields) {
           // Vehicles stop for the walker and for an agent on its way across, and the ones behind them queue.
           const onFoot = above || ride ? [] : [[player.x, player.z]];
@@ -1078,7 +1082,7 @@ export function cityView(ctx) {
           shownTraffic++;
         }
         // The monorail's cars ride over the traffic, one stream each way. The car a rider is in is not drawn: the rider looks out of it.
-        if (beams && ride?.plan.kind !== 'monorail') for (const c of monorailCars(saved.seed, cam.focus[0], TRAFFIC_REACH + 100, reduced() ? 0 : now / 1000)) (fineNow ? (...a) => finePart(fleet, null, ...a) : (...a) => putPart(fleet, ...a))('monorail_car', c.x, c.y, c.z, c.rot, { ...SLOT_RGB, $wall: MONO_RGB.car });
+        if (beams && ride?.plan.kind !== 'monorail') for (const c of monorailCars(saved.seed, cam.focus[0], TRAFFIC_REACH + 100, loopsHeld() ? 0 : now / 1000)) (fineNow ? (...a) => finePart(fleet, null, ...a) : (...a) => putPart(fleet, ...a))('monorail_car', c.x, c.y, c.z, c.rot, { ...SLOT_RGB, $wall: MONO_RGB.car });
       }
       layer.dataset.traffic = String(shownTraffic); layer.dataset.braking = String(brakes.size);
       // The four plain solids in every look but the Cinematic one, which has all its shapes.
@@ -1092,7 +1096,7 @@ export function cityView(ctx) {
       hadTraffic = inStreet;
       // Rain and snow fall around the camera out of doors. None in the lightest preset; under reduced motion they hang still.
       for (const list of drops) list.length = 0;
-      const falling = inside || preset().props === false ? [] : precipitation(sky, cam.eye[0], cam.eye[1], cam.eye[2], reduced() ? 0 : now / 1000, preset().drops ?? 260);
+      const falling = inside || preset().props === false ? [] : precipitation(sky, cam.eye[0], cam.eye[1], cam.eye[2], loopsHeld() ? 0 : now / 1000, preset().drops ?? 260);
       if (falling.length) putDrops(drops[MESH.box], falling, sky.fall === 'snow', fineNow ? 0.5 : 1);
       shownDrops = falling.length;
       if (shownDrops || hadDrops) renderer.upload(MESH.box, new Float32Array(drops[MESH.box]), drops[MESH.box].length / STRIDE, 3);
@@ -1101,7 +1105,7 @@ export function cityView(ctx) {
       // The map from above is for reading, whatever the hour: it never gets darker than an overcast day.
       const air = themedEnv(env, THEMES[saved.edits?.theme]);
       const light = inside ? INDOOR : m === 'top' ? { ...air, ambient: air.ambient.map((v) => Math.max(v, 0.62)) } : air;
-      renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: reduced() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1, cull: layer.dataset.cull !== 'off',
+      renderer.draw({ viewProj: cam.viewProj, cam: cam.fogFrom, fogScale: cam.fogScale, pitch: cam.pitch, env: light, preset: preset(), time: loopsHeld() ? 0 : now / 1000, cssWidth: w, cssHeight: h, dpr: win.devicePixelRatio || 1, cull: layer.dataset.cull !== 'off',
         ...(fineNow ? { now: now / 1000, hours: m === 'top' ? Math.min(16, Math.max(9, hours)) : hours, sky: m === 'top' ? null : sky, theme: THEMES[saved.edits?.theme], eye: cam.eye, forward: aheadOf(cam), half: cam.half, focus: cam.focus, aspect: w / h, zoomScale: 0.5 / Math.tan(prefs.fov * Math.PI / 360), indoor: inside ? { w: inside.room.w, d: inside.room.d, h: inside.room.h, wall: inside.room.wall } : null, lamps: movedLamps, level: detail.frame(dt) } : {}) });
       // Left to choose for itself, the city goes back to the lighter look on a card that cannot keep up.
       if (fineNow && !fineNo && prefs.preset === AUTO && detail.tooMuch) { fineNo = true; slowFor = 0; slowTold = false; ctx.say('Cinematic was too slow on this device, so the city is drawn as ' + PRESETS[DEFAULT_PRESET].label + ' again.'); }
@@ -1129,11 +1133,21 @@ export function cityView(ctx) {
     // The walker's place and the view's state, for the panel and for tests.
     where: () => ({ x: player.x, z: player.z, yaw: player.yaw, pitch: player.pitch, mode: mode(), preset: isFlat() ? FLAT : look(), webgl: !!renderer, zoom: view.zoom, pan: [...view.pan], inside: inside?.building ? inside.building.id : null, room: inside ? inside.room.kind : null, space: inside ? inside.kind : above ? 'roof' : null, on: above ? above.building.id : null, height: above ? above.roof.y : 0 }),
     prefs: () => prefs,
+    // Another part of the window saved new city choices (a performance profile): read them again.
+    async reloadPrefs() {
+      if (!known) return;
+      let next;
+      try { next = normalizePrefs(await ctx.call('cityPrefsGet')); } catch { return; }
+      // As in setPreset: the flat map has no inside and no rides.
+      if (next.preset === FLAT) { endRide(); leave(true); }
+      prefs = next; eased = false; fineNo = false;
+      if (active) { apply(); envDue = 0; }
+    },
     async open() {
       if (active) { focusView(); return; }
       if (!tried) {
         tried = true;
-        try { prefs = normalizePrefs(await ctx.call('cityPrefsGet')); } catch { /* the defaults stand */ }
+        await learn();
         try { renderer = (ctx.renderer ?? createRenderer)(canvas); } catch (e) { renderer = null; trouble.textContent = e.message; trouble.hidden = false; }
         if (renderer && doc.documentElement.dataset.effects === 'low' && prefs.preset !== FLAT) { prefs = normalizePrefs({ ...prefs, preset: 'lite' }); eased = true; }
       }

@@ -2,9 +2,11 @@
 
 For other editions see [Godot 2D](../editions/godot/UPDATE_CENTER.md) and [Godot 3D](../editions/godot-3d/README.md).
 
-Open **Desktop → System Update Center**, the Midnight District, Maintenance, or the Technology District’s System Diagnostics Laboratory in the Infinite City. The laboratory still links to Staff Tower for tool and transcript diagnostics. The current installed edition/version/platform/architecture are shown. There is no background check, auto-download, installer, auto-restart or auto-publish workflow. Existing offline use remains the default.
+Open **Desktop → System Update Center**, the Midnight District, Maintenance, or the Technology District’s Network Operations Center in the Infinite City. System Diagnostics still opens Maintenance. The checker also links to Time Machine, Relay Tower and Staff Tower. The current installed edition/version/platform/architecture are shown. There is no background check, auto-download, installer, auto-restart or auto-publish workflow. Existing offline use remains the default.
 
 1. **Check official GitHub release**, followed by approval in the native Cancel-default confirmation dialog, explicitly requests public metadata from `https://api.github.com/repos/crabmane/liminal-os/releases/latest` with no authentication, cookies, profile data, project files or prompts. Ordinary GitHub/network service metadata such as your IP address may be visible. TLS certificate verification is explicitly required even if the ambient Node.js setting defaults to insecure verification. The request has an eight-second overall deadline and 1 MiB response cap, and does not follow redirects or retry automatically. A missing public stable release (HTTP 404) offers nothing; drafts, prereleases, unknown tag shapes, invalid responses and unavailable network states never offer an update. The source may be ahead of published stable versions without needing a downgrade.
+
+   After confirmation the Security Center logs the destination `api.github.com:443`, purpose, outcome, elapsed time and bytes received. It omits the release notes, address path and archive name. Cancelling the confirmation leaves no network entry.
 
 2. The checker only offers a newer stable (`vMAJOR.MINOR.PATCH`) release with the exact existing Electron package name, size and official browser download URL for your platform:
 
@@ -22,7 +24,7 @@ Open **Desktop → System Update Center**, the Midnight District, Maintenance, o
 
    A match establishes that the selected bytes matched the public release metadata **at verification time**. It is not independent publisher authentication, a signature, notarization, or proof of safety. If GitHub has no digest, the built-in verifier is unavailable; use a separately verified release checksum manually and don't assume a local hash alone proves integrity. No package is installed by this tool.
 
-4. Use **Maintenance → back up** for every world and separately save project workspace files (not included in the world backup) and a private copy of the old profile while the app/workers are closed. Follow [INSTALL.md](INSTALL.md). Keep the previous app and untouched backup; extract the new archive beside it (Linux: use tar so executable bits survive). Try a disposable copy/profile first, not the sole live profile. Normal Windows/macOS security protections stay enabled. A migrated profile should not be opened with an older build; roll back using the prior untouched backup. No automatic migration or rollback is performed by Update Center.
+4. Choose **Open Time Machine** and back up each world. Verify the backup and save any skipped files separately. Close the app and workers before copying the original profile to a private folder.
 
 ## Verification scope
 

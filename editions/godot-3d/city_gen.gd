@@ -5,6 +5,7 @@ extends RefCounted
 ## The tables (districts, zones, lot patterns, building types) are read from city_data.json,
 ## which scripts/city-contract.js writes from the same source.
 
+const Furniture := preload("res://city_furniture.gd")
 const MASK := 0xFFFFFFFF
 const TREES := ["tree_small", "tree_medium", "tree_large"]
 const PLANTERS := [[29, 29], [43, 29], [29, 43], [43, 43]]
@@ -269,7 +270,7 @@ func _look_ok(v: Dictionary, need: bool) -> String:
 	return ""
 
 ## Reads a layout file's text. Returns {"error": "..."} or {"seed", "name", "edits", "skipped"}, where
-## skipped counts what this edition keeps but does not draw (imported models, agents' workplaces, furnished rooms).
+## skipped counts what this edition keeps but does not draw (imported models and agent data).
 func read_layout(text: String) -> Dictionary:
 	if text.to_utf8_buffer().size() > LAYOUT_BYTES: return {"error": "A city layout file is at most 512 KB."}
 	# An instance parses quietly: a file that is not JSON is an ordinary refusal, not an engine error.
@@ -330,8 +331,8 @@ func read_layout(text: String) -> Dictionary:
 		if worn.has("top") and not _whole(worn.top, 0, int(data.wear.tops) - 1): return {"error": "An agent's clothing has a top that is not one."}
 		if worn.has("bottom") and not _whole(worn.bottom, 0, int(data.wear.bottoms) - 1): return {"error": "An agent's clothing has trousers that are not one."}
 		if worn.has("hat") and not (typeof(worn.hat) == TYPE_STRING and data.wear.hats.has(worn.hat)): return {"error": "An agent's clothing has a hat that is not one."}
-	# Rooms an owner furnished. This edition has no rooms to walk into yet: it checks them like the
-	# rest of the file, keeps them and says how many it does not show.
+	# Check the data here. The room's usable floor depends on the building
+	# and is checked against its generated geometry at the door.
 	if typeof(e.rooms) != TYPE_DICTIONARY or e.rooms.size() > 256: return {"error": "Too many furnished rooms."}
 	for id: Variant in e.rooms.keys():
 		var room: Variant = e.rooms[id]
@@ -347,7 +348,7 @@ func read_layout(text: String) -> Dictionary:
 			if not (_half(f.get("x")) and _half(f.get("z")) and _whole(f.get("rot", 0), 0, 3)): return {"error": "A piece of furniture stands where none can."}
 		for key: Variant in taken:
 			if typeof(key) != TYPE_STRING or _generated_rx.search(key) == null: return {"error": "A piece taken out of a room is not named properly."}
-	return {"seed": String(v.seed), "name": String(v.get("name", "City layout")), "edits": e, "skipped": {"models": e.models.size(), "posts": e.posts.size(), "rooms": e.rooms.size(), "homes": e.homes.size(), "wear": e.wear.size()}}
+	return {"seed": String(v.seed), "name": String(v.get("name", "City layout")), "edits": e, "skipped": {"models": e.models.size(), "posts": e.posts.size(), "homes": e.homes.size(), "wear": e.wear.size()}}
 
 func zoning_of(edits: Dictionary, cx: int, cz: int) -> String:
 	var where := district_at(cx, cz)
@@ -748,6 +749,13 @@ func interior(b: Dictionary) -> Dictionary:
 	var style: Dictionary = data.looks.get(b.style, data.looks.brutalist)
 	return {"id": b.id, "kind": kind, "name": look.name, "w": w, "d": d, "h": float(data.floor), "floor": look.floor, "wall": look.wall, "ceiling": look.ceiling,
 		"slots": {"$accent": accent, "$wall": style.wall[int(b.get("tint", 0)) % 4]}, "parts": parts, "points": points, "seats": seats, "spawn": {"x": mid, "z": _q(d - 2.2), "yaw": 0}}
+
+## Generate first. A bad arrangement leaves the entire original room intact.
+func room_for(b: Dictionary, edits: Dictionary) -> Dictionary:
+	var room := interior(b)
+	var edit: Variant = edits.get("rooms", {}).get(b.id)
+	if room.is_empty() or edit == null: return {"room": room}
+	return Furniture.apply(self, room, edit)
 
 ## Whether a circle of radius r at (x, z) touches a wall or a standing part of the room.
 func room_solid(room: Dictionary, x: float, z: float, r: float = 0.45) -> bool:

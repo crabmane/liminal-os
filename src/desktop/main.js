@@ -19,6 +19,7 @@ const { HomeStore } = require('../core/home-store');
 const { readChosen } = require('../core/chosen-file');
 const cityPrefs = require('../core/city-prefs');
 const cityContract = require('../core/city/index.mjs');
+const { holdOf } = require('../core/hold.mjs');
 const pluginLib = require('../harness/plugins');
 const workerLink = require('../harness/workers');
 const { decodeCsv } = require('../harness/crm');
@@ -31,7 +32,6 @@ const { LayoutStore } = require('../core/layout');
 const { ConstructionStore } = require('../core/construction');
 const { machineTelemetry } = require('../core/telemetry');
 const { Ecosystem } = require('../core/ecosystem');
-const { exportBackup } = require('../core/backup');
 const { mcpEvidence } = require('../core/mcp-client');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
 const display = require('../core/display');
@@ -49,6 +49,13 @@ const {sealApi}=require('./seal-api');
 const {Departure}=require('./departure');
 const {errorWords}=require('./error-words');
 const {startFailure}=require('./start-failure');
+const safeStart=require('./safe-start');
+const {healthApi}=require('./health-api');
+// Safe mode for this run: asked for on the command line or environment, or chosen after two starts did not finish.
+let safe=safeStart.wanted({argv:process.argv,env:process.env});
+let marks=null, startTimer=null, checkTimer=null, sampleTimer=null, quitting=false, crashed=false;
+const rules=safeStart.crashRules();
+const notWhenSafe=()=>{if(safe)throw Error(safeStart.SAFE_WORDS);};
 function incomingTransfer(id){
   const now=Date.now();
   for(const [token,value] of transfers)if(value.expires<=now)transfers.delete(token);
@@ -127,6 +134,7 @@ const drawSite=(request)=>{
 // Dream Colony harness: one Harness + Runner per world, events pushed to the window as they happen.
 const hub=new HarnessHub({
   renderSite:drawSite,
+  safe,
   send:(worldId,event)=>{
     if(win&&!win.isDestroyed())win.webContents.send('liminal2d:harness',{worldId,event});
     const heard=stationWorld(worldId);if(heard){station.hear(heard,event);seal.hear(heard);}
@@ -184,18 +192,84 @@ const updates=createUpdateCenter({
     return selected.canceled?null:selected.filePaths?.[0]??null;
   },
 });
+const health=healthApi({
+  get profile(){return PROFILE;},
+  // The folder is known without the harness, so a damaged harness.db leaves the file checks and repairs working.
+  world:()=>{const id=worlds.activeId,current=mall();return {id,root:current.root,open:()=>{const w=hub.open(id,current.root,{paused:current.isPaused()});return {harness:w.harness,runner:w.runner};}};},
+  safe:()=>safe,
+  stopped:()=>mall().isPaused(),
+  worlds:()=>worlds.list().worlds,
+  programs:(harness)=>programs(harness),
+  seal:(w)=>seal.look(w),
+  listen:()=>hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness.workers.resume(),
+  clearCache:async()=>{await session.defaultSession.clearCache();await session.defaultSession.clearStorageData({storages:['shadercache']});},
+  setAside:(name)=>{
+    if(name==='display.json'){shown=display.load(PROFILE);applyScale();}
+    if(name==='cinematic.json')cinematicPrefs=require('../core/cinematic').load(PROFILE);
+    if(name==='city-view.json')cityView=cityPrefs.load(PROFILE);
+    if(name==='station.json')station.forget(worlds.activeId);
+  },
+  saveReport:async(text)=>{
+    const selected=await dialog.showSaveDialog(win,{title:'Save a diagnostic report',defaultPath:`liminal-report-${new Date().toISOString().slice(0,10)}.md`,
+      filters:[{name:'Markdown',extensions:['md']}]});
+    if(selected.canceled||!selected.filePath)return null;
+    try{fs.writeFileSync(selected.filePath,text,{encoding:'utf8',flag:'wx',mode:0o600});}
+    catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not save the report.');}
+    return {bytes:Buffer.byteLength(text,'utf8')};
+  },
+  facts:()=>diagnosticFacts(),
+});
+// Programs features need, looked for on the PATH without running them. Only what this world uses is "needed".
+const onPath=(name)=>(process.env.PATH||'').split(path.delimiter).some(dir=>(process.platform==='win32'?['.exe','.cmd','.bat']:['']).some(ext=>{
+  try{return !!dir&&fs.statSync(path.join(dir,name+ext)).isFile();}catch{return false;}
+}));
+async function programs(harness){
+  const state=harness.state(), kinds=new Set(state.agents.map(a=>a.provider?.kind));
+  let claude=false, ollama=false;
+  try{claude=!!tools().staff.find('claude',true);}catch{}
+  try{await mall().ollama.models(AbortSignal.timeout(1500));ollama=true;}catch{}
+  return [{name:'git',found:onPath('git'),needed:(state.lab?.repos??0)>0},{name:'Claude Code',found:claude,needed:kinds.has('claude-code')},
+    {name:'Ollama on this computer',found:ollama,needed:kinds.has('ollama')}];
+}
+async function diagnosticFacts(){
+  // A harness that cannot open leaves the counts "not reported"; the rest of the report is still made.
+  let harness=null, state=null;
+  try{harness=hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness;state=harness.state();}catch{}
+  let gpu=[];
+  try{gpu=((await app.getGPUInfo('basic')).gpuDevice??[]).map(d=>'0x'+Number(d.vendorId).toString(16));}catch{}
+  const counts=()=>{
+    const tasks={};for(const t of harness.all('SELECT status, COUNT(*) AS n FROM tasks GROUP BY status'))tasks[t.status]=t.n;
+    return {agents:state.agents.length,'tasks by state':tasks,projects:state.projects.length,
+      workflows:harness.get('SELECT COUNT(*) AS n FROM workflows').n,plugins:harness.get('SELECT COUNT(*) AS n FROM plugins').n};
+  };
+  let user='';try{user=os.userInfo().username;}catch{}
+  return {app:app.getVersion(),electron:process.versions.electron,chrome:process.versions.chrome,node:process.versions.node,
+    platform:process.platform,arch:process.arch,memoryGB:Math.round(os.totalmem()/2**30),cores:os.cpus().length,gpu,
+    settings:{display:shown,city:cityView,'safe mode':safe},
+    counts:state?counts():Object.fromEntries(['agents','tasks by state','projects','workflows','plugins'].map(k=>[k,'not reported'])),
+    hide:{home:os.homedir(),profile:PROFILE,user,computer:os.hostname()}};
+}
+// A failed operation is counted for the diagnostic report by its code only.
+const noted=async(run)=>{try{return await run();}catch(err){health.noteError(err?.code);throw err;}};
+const harnessActions=hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()}));
 const api = {
+  ...harnessActions,
   updateInfo:()=>updates.info(),
   updateCheck:(approved)=>updates.check(approved),
   updateVerify:(checkId,approved)=>updates.verify(checkId,approved),
-  ...hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()})),
+  // The harness would answer these with "Stop All is on", which in safe mode may not be so.
+  harnessCheckRun:(id)=>{notWhenSafe();return harnessActions.harnessCheckRun(id);},
+  harnessPluginTry:(...args)=>{notWhenSafe();return harnessActions.harnessPluginTry(...args);},
   ...sealedReceipts.actions,
   ...scout.actions,
   ...station.actions,
   ...seal.actions,
   ...localAi.actions,
-  weatherGet: () => weather.view(),
-  weatherEnable: (lat, lon) => weather.enable(lat, lon),
+  // It loads and runs a model, so safe mode holds it like every other run.
+  modelSpeed:(model,approved)=>{notWhenSafe();return localAi.actions.modelSpeed(model,approved);},
+  ...health.actions,
+  weatherGet: () => safe ? { point: null, sample: null, status: 'off', pending: false, held: true } : weather.view(),
+  weatherEnable: (lat, lon) => { if (safe) throw Error('Safe mode is on. Restart the app to use live weather.'); return weather.enable(lat, lon); },
   weatherDisable: () => weather.disable(),
   displayGet: () => displayView(),
   presenceGet: () => presence.view(),
@@ -206,19 +280,20 @@ const api = {
   departureStart: () => departure.start(),
   departureQuit: () => departure.now(),
   departureSummary: () => departure.summary(),
-  summary: () => ({...mall().summary(),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
+  summary: () => ({...mall().summary(),...(safe?{safe:true,paused:true,stopped:mall().isPaused()}:{}),hold:holdOf({safe,stopped:mall().isPaused()}),worldId:worlds.activeId,worldLabel:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label,layout:tools().layout.state()}),
   models: (approved) => mall().models(approved),
-  runModel: (id, options) => mall().runModel(id, options),
+  runModel: (id, options) => { notWhenSafe(); return mall().runModel(id, options); },
   schedule: (id, options) => mall().schedule(id, options),
   cancelJob: (id) => mall().cancelJob(id),
   cancelSeries: (id) => mall().cancelSeries(id),
   claim: (mode) => mall().claim(mode),
-  run: (id, approved) => mall().run(id, approved),
+  run: (id, approved) => { notWhenSafe(); return mall().run(id, approved); },
   receipt: (id) => mall().receipt(id),
-  choose: (id, guide) => mall().run(mall().receipt(id).project, true, id, guide),
+  choose: (id, guide) => (notWhenSafe(), mall().run(mall().receipt(id).project, true, id, guide)),
   pause: (value) => {
     if(typeof value!=='boolean')throw Error('Invalid dispatch state.');
     if(value){dispatchEpoch++;chatAbort?.abort();localAi.stop();worker?.revokeAll();sealedReceipts.clear();scout.clear();hub.stopAll();return worlds.stopAll();}
+    notWhenSafe();
     const resumed=mall().pause(false);
     hub.resume(worlds.activeId);
     return resumed;
@@ -238,8 +313,12 @@ const api = {
     if(left)throw left;
     return next;
   },
-  worldsRestore:(id)=>worlds.restore(id),
-  worktree:(id,approved)=>mall().verifyWorktree(id,approved),
+  worldsRestore:async(id)=>{
+    const list=worlds.restore(id);
+    if(!(await timeMachine.beforeRestore(id))){worlds.archive(id);throw Error('The world stays archived: no backup of it could be made before this update.');}
+    return list;
+  },
+  worktree:(id,approved)=>{notWhenSafe();return mall().verifyWorktree(id,approved);},
   mcpEvidence:(receipt,approved)=>{
     const scoped=mall();
     scoped.assertApproved(approved);
@@ -247,6 +326,7 @@ const api = {
     return mcpEvidence({profile:scoped.root,receipt,approved});
   },
   workerCheck:async(id,approved)=>{
+    notWhenSafe();
     const scoped=mall(), worldId=worlds.activeId, authorizedEpoch=dispatchEpoch;
     scoped.assertApproved(approved);
     if(activeLoopback)throw Error('A private check is already running.');
@@ -339,6 +419,7 @@ const api = {
   crewChatLog:(id,staffId)=>{const t=tools();return t.colony.chatLog(id,t.staff.summary(id),staffId);},
   // Talking to a crew avatar: one approved message, one real model reply, nothing else. Stop All aborts it.
   crewChat:async(id,staffId,input)=>{
+    notWhenSafe();
     if(chatAbort)throw Error('A crew reply is already on its way.');
     if(localAi.running)throw Error('A local model speed check is running. Wait for it to finish.');
     const scoped=mall(), t=tools(), epoch=dispatchEpoch, controller=new AbortController();
@@ -388,8 +469,12 @@ const api = {
   // The Infinite City (src/core/city-store.js). Every argument is checked by the city contract
   // before anything is saved; files are chosen in the system's own dialogs and never by path.
   // The city view's choices for this computer (graphics, camera, comfort, keys): checked, then saved in the profile.
-  cityPrefsGet:()=>cityView,
-  cityPrefsSet:(change)=>{cityView=cityPrefs.save(PROFILE,cityPrefs.merge(cityView,change));return cityView;},
+  // Safe mode draws the city as a 2D map for this run; the saved graphics choice is kept.
+  cityPrefsGet:()=>safe?{...cityView,preset:'flat'}:cityView,
+  cityPrefsSet:(change)=>{
+    if(safe&&change&&Object.hasOwn(change,'preset'))throw Error('Safe mode is on. Restart the app to change the city graphics.');
+    cityView=cityPrefs.save(PROFILE,cityPrefs.merge(cityView,change));return api.cityPrefsGet();
+  },
   cityState:()=>{cityTypes();return tools().city.state();},
   cityAlter:(id,change)=>{cityTypes();return tools().city.alter(id,change);},
   cityPlace:(building)=>{cityTypes();return tools().city.place(building);},
@@ -656,8 +741,8 @@ const api = {
     catch(error){throw Error(error.code==='EEXIST'?'Choose a new file name; nothing was overwritten.':'Could not write the patch.');}
     return {commits:data.commits,uncommitted:data.uncommitted};
   },
-  serverRoom:()=>machineTelemetry({os,metrics:app.getAppMetrics(),
-    harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),
+  serverRoom:()=>({...machineTelemetry({os,metrics:app.getAppMetrics(),
+    harness:hub.usage(worlds.activeId,mall().root,{paused:mall().isPaused()})}),backups:timeMachine.live()}),
   'ecosystem.summary':()=>tools().eco.summary(),
   'ecosystem.preview':(manifest,digest)=>tools().eco.preview(manifest,digest),
   'ecosystem.install':(manifest,digest,permissions)=>tools().eco.install(manifest,digest,permissions),
@@ -710,13 +795,6 @@ const api = {
     transfers.delete(token);
     return inserted;
   },
-  backupWorld:async()=>{
-    const worldId=worlds.activeId,source=mall();
-    const dest=await dialog.showOpenDialog(win,{title:'Choose where to save a new backup for this world',properties:['openDirectory']});
-    if(dest.canceled||!dest.filePaths[0])return null;
-    if(worlds.activeId!==worldId||mall()!==source)throw Error('The active world changed. Reopen Maintenance and export again.');
-    return exportBackup(source,dest.filePaths[0]);
-  },
   export: async (id) => {
     const r = mall().receipt(id);
     if (!r.patch) throw Error('This receipt does not have a patch.');
@@ -762,10 +840,81 @@ const tellPresence = () => presence.world(worlds.activeId === DEFAULT_WORLD);
 // Chromium cannot use, docs/RASPBERRY-PI.md) has to be set before the app is ready.
 const gpuByEnv = process.env.LIMINAL_GPU === 'off', gpuOff = gpuByEnv || shown.gpu === 'off';
 if (gpuOff) app.disableHardwareAcceleration();
+const profileDesk = require('./profile-api').profileActions({
+  dir: PROFILE, lowPower, safe: () => safe,
+  display: { get: () => shown, set: (change) => { shown = display.save(PROFILE, display.merge(shown, change, lowPower)); } },
+  city: { get: () => cityView, set: (change) => { cityView = cityPrefs.save(PROFILE, cityPrefs.merge(cityView, change)); } },
+  setConcurrency: (n) => hub.setConcurrency(n),
+  facts: async () => ({
+    ...machineTelemetry({ os }).system, lowPower,
+    cards: await require('../core/graphics').graphicsCards({ fs, execFile: require('node:child_process').execFile, platform: os.platform(), env: process.env, gpuInfo: () => app.getGPUInfo('basic') }),
+    softwareRenderer: gpuOff || /software|disabled|unavailable/.test(app.getGPUFeatureStatus().gpu_compositing ?? ''),
+  }),
+});
+Object.assign(api, profileDesk.actions);
+hub.setConcurrency(profileDesk.tasks());
+// Time Machine and the Security Center (src/desktop/time-machine-api.js, security-api.js).
+const openWorldNow=()=>{hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()});return stationWorld(worlds.activeId);};
+const pickOne=async(title,properties,filters)=>{const picked=await dialog.showOpenDialog(win,{title,properties,filters});return picked.canceled?null:picked.filePaths?.[0]??null;};
+const ask=async(options)=>(await dialog.showMessageBox(win,{type:'warning',title:'LIMINAL OS',defaultId:1,cancelId:1,noLink:true,...options})).response===0;
+const timeMachine=require('./time-machine-api').timeMachineApi({
+  profile:PROFILE, worlds:()=>worlds, safe:()=>safe,
+  // The harness is opened only when something asks for it: with a damaged database this page is the way back.
+  current:()=>({id:worlds.activeId,mall:mall(),label:worlds.list().worlds.find(w=>w.id===worlds.activeId)?.label??'World',get harness(){return openWorldNow().harness;}}),
+  choose:{folder:(title)=>pickOne(title,['openDirectory','createDirectory']),
+    file:(title)=>pickOne(title,['openFile'],[{name:'LIMINAL backup',extensions:['liminalbackup']}])},
+  confirm:({message,detail,buttons})=>ask({message,detail,buttons}),
+  tell:(body)=>{try{if(Notification.isSupported())new Notification({title:'LIMINAL OS',body}).show();}catch{/* the backup goes on without it */}},
+});
+let lastSeal=null;
+const security=require('./security-api').securityApi({
+  world:openWorldNow, electron:process.versions.electron,
+  log:require('../core/net-log').createNetLog({dir:PROFILE}),
+  facts:()=>({services:{weather:{on:!safe&&!!weather.view().point},discord:presence?{on:!!api.presenceGet().prefs.on}:null},seal:lastSeal}),
+  confirm:({title,detail,yes})=>ask({message:title,detail,buttons:[yes,'Cancel']}),
+  raise:(w,line)=>station.raise(w,line),
+});
+Object.assign(api,timeMachine.actions,security.actions,{
+  securityState:async()=>{lastSeal=await seal.actions.sealState();return security.actions.securityState();},
+});
 const applyScale = () => { if (win && !win.isDestroyed()) win.webContents.setZoomFactor(shown.scale / 100); };
 const displayView = () => ({ prefs: display.forSession(shown, lowPower), gpu: { drawing: !gpuOff, byEnv: gpuByEnv, restart: !gpuByEnv && (shown.gpu === 'off') !== gpuOff } });
+// The window that died is reloaded once; a second time soon after, the owner chooses.
+function restartSafe(){app.relaunch({args:[...process.argv.slice(1).filter(a=>a!=='--safe-mode'),'--safe-mode']});app.quit();}
+function watchForCrashes(){
+  win.webContents.on('render-process-gone',async(_event,details)=>{
+    const next=rules.renderer(details.reason,quitting);
+    if(next==='ignore')return;
+    clearTimeout(startTimer);
+    health.note('crash','window','bad',`The window’s process ended (${details.reason}).`);
+    if(next==='reload'){win.webContents.reload();return;}
+    crashed=true;
+    const {response}=await dialog.showMessageBox(win,{type:'error',title:'LIMINAL OS',message:'The window stopped twice in two minutes.',
+      buttons:['Reload','Restart in safe mode','Quit'],defaultId:0,cancelId:2,noLink:true});
+    if(response===0){crashed=false;win.webContents.reload();}
+    else if(response===1)restartSafe();
+    else app.quit();
+  });
+  let asking=false;
+  win.on('unresponsive',async()=>{
+    if(asking)return;
+    asking=true;
+    const {response}=await dialog.showMessageBox(win,{type:'warning',title:'LIMINAL OS',message:'The window is not responding.',
+      buttons:['Wait','Reload'],defaultId:0,cancelId:0,noLink:true});
+    asking=false;
+    if(response===1)win.webContents.reload();
+  });
+  app.on('child-process-gone',(_event,details)=>{
+    if(details.type!=='GPU')return;
+    const next=rules.gpu(details.reason,quitting);
+    if(next==='ignore')return;
+    health.note('crash','graphics','attention',`The graphics process ended (${details.reason}).`);
+    if(next==='suggest')void dialog.showMessageBox(win,{type:'warning',title:'LIMINAL OS',message:'The graphics process has stopped three times in five minutes.',
+      detail:'In Comfort and display, try “draw without the graphics card”, then restart the app.',buttons:['OK'],noLink:true});
+  });
+}
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.whenReady().then(() => {
+else app.whenReady().then(async () => {
   // No window exists yet, so without this the process would stay, unseen, holding the single-instance lock.
   try { worlds = new Multiverse(PROFILE); }
   catch (err) {
@@ -775,7 +924,19 @@ else app.whenReady().then(() => {
     app.exit(1);
     return;
   }
-  presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD });
+  marks = safeStart.startMarks(PROFILE);
+  if (marks.ask && !safe) {
+    const { response } = await dialog.showMessageBox({ type: 'warning', title: 'LIMINAL OS', message: 'The last two starts did not finish.',
+      detail: 'Safe mode keeps agents, schedules, plugins and links off for this run. Nothing saved is changed.',
+      buttons: ['Start in safe mode', 'Start as usual'], defaultId: 0, cancelId: 0, noLink: true });
+    safe = response === 0;
+  }
+  hub.safe = safe;
+  marks.begin();
+  // Before anything opens a world whose database this version changes.
+  if (!(await timeMachine.beforeUpdate())) { marks.finish(); app.quit(); return; }
+  if (safe) health.note('start', 'safe-mode', 'attention', 'Started in safe mode.');
+  presence = new Presence(PROFILE, { builtIn: worlds.activeId === DEFAULT_WORLD, held: safe });
   worker=new PrivateWorker({authorize:({worldId,projectId})=>worlds.authorizeProject(worldId,projectId)});
   // Offline by design: Electron's spell checker would fetch its dictionary from a Google CDN on a
   // cold start, outside the request filter below, so it is switched off before any window exists.
@@ -792,14 +953,15 @@ else app.whenReady().then(() => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['updateInfo','updateCheck','updateVerify','cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['updateInfo','updateCheck','updateVerify','profileGet','profileSet','profileUndo','tasksSet','cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }
-    try { return { value: await api[name](...args) }; }
+    try { return { value: await noted(() => api[name](...args)) }; }
     catch (err) { return { error: errorWords(err) }; }
   });
-  nightTimer = setInterval(() => {
+  // Night Shift does not fire in safe mode; its jobs stay queued.
+  if (!safe) nightTimer = setInterval(() => {
     try {
       const advanced=worlds.tick();
       if(advanced.length && win && !win.isDestroyed()){
@@ -813,11 +975,29 @@ else app.whenReady().then(() => {
     }
   },5000);
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus(); });
+  watchForCrashes();
+  timeMachine.start();
+  security.start(async()=>{lastSeal=await seal.actions.sealState();});
+  // A start is finished when the window has loaded and 15 s passed without a crash.
+  win.webContents.once('did-finish-load', () => {
+    startTimer = setTimeout(() => marks.finish(), 15000);
+    checkTimer = setTimeout(() => health.atStart(), 30000);
+    startTimer.unref?.(); checkTimer.unref?.();
+  });
+  sampleTimer = setInterval(() => {
+    const metrics = app.getAppMetrics();
+    health.sample({ appMB: metrics.reduce((n, p) => n + (p.memory?.workingSetSize || 0), 0) / 1024, processes: metrics.length });
+  }, 60000);
+  sampleTimer.unref?.();
   win.loadFile(path.join(__dirname, '..', 'ui', 'index.html'));
 });
+app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', (event) => {
   departure.leaving();
+  // Closed by the person counts as a finished start, unless it is closed because the window kept crashing.
+  clearTimeout(startTimer);clearTimeout(checkTimer);clearInterval(sampleTimer);
+  if(!crashed)marks?.finish();
   // Take the Discord status back first. The app quits again when Discord answers, or after a second.
   if (presence?.showing) { event.preventDefault(); presence.close().finally(() => app.quit()); return; }
   presence?.close();

@@ -65,7 +65,8 @@ test('no two controls of the Campaign Desk are called the same, whatever a piece
   for (const title of titles) { api.harnessPieceAdd(spring.id, { kind: 'post', title, body: 'Words.' }); await pause(); }
   const kept = () => api.harnessCampaign(spring.id).list.map(p => p.title);
   assert.deepEqual(kept(), titles, 'the titles are kept as they were written');
-  const named = ['Spring (2)', 'new campaign (2)', 'state of Spring (2)', 'Tide', 'Tide for good (2)', 'Caf\u00e9', 'Cafe\u0301 (2)', 'Spring and its 8 pieces (2)'];
+  // Each of these reads like another control, so each carries the start of its own id.
+  const named = api.harnessCampaign(spring.id).list.map(p => p.title + ' (' + p.id.slice(0, 6) + ')');
 
   let page = await draw();
   assert.deepEqual(page.names.filter(n => n.startsWith('Open ')), ['Open Spring', 'Open Tide']);
@@ -94,9 +95,9 @@ test('no two controls of the Campaign Desk are called the same, whatever a piece
   await page.press('Keep Spring');
   page = await draw();
   // "Remove Tide for good" is the second press on the piece titled Tide, and on nothing else.
-  await page.press('Remove Tide');
+  await page.press('Remove ' + named[3]);
   page = await draw();
-  await page.press('Remove Tide for good');
+  await page.press('Remove ' + named[3] + ' for good');
   assert.deepEqual(kept(), titles.filter(x => x !== 'Tide'));
   page = await draw();
   await page.press('Close Spring');
@@ -449,19 +450,19 @@ test('two approved files that were named alike are told apart where one is picke
   await d.add('One');
   await d.redraw();
   const hash = x => x.assets[0].sha256.slice(0, 8), options = d.options('File to attach to One').map(o => o.textContent);
-  assert.deepEqual([...options].sort(), ['Cover · Image', 'Poster · Image · version 1, hash ' + hash(a), 'poster (2) · Image · version 1, hash ' + hash(b)]);
+  assert.deepEqual([...options].sort(), ['Cover · Image', 'Poster (' + a.id.slice(0, 6) + ') · Image · version 1, hash ' + hash(a), 'poster (' + b.id.slice(0, 6) + ') · Image · version 1, hash ' + hash(b)]);
   assert.notEqual(hash(a), hash(b));
   d.pick('File to attach to One', hash(b));
   await press('Attach the picked file to One');
   assert.deepEqual(piece('One').attachments.map(x => x.sha256 ?? api.harnessMediaItem(x.productionId).sha), [b.assets[0].sha256]);
-  assert.ok(lines().some(l => l.startsWith('File 1: poster (2) · Image · version 1')));
+  assert.ok(lines().some(l => l.startsWith('File 1: poster (' + b.id.slice(0, 6) + ') · Image · version 1')));
   // What is no longer there to be used is called the same.
   let p = piece('One');
   api.harnessPieceSubmit(p.id, p.revision); p = piece('One');
   await api.harnessPieceApprove(p.id, p.revision);
   fs.rmSync(path.join(d.project.workspace, 'b.png'));
   await d.redraw();
-  assert.ok(lines().includes('It cannot be recorded as published with “poster (2)”: that file is not there now. Detach it, or see to it in the Media Studio.'));
+  assert.ok(lines().includes('It cannot be recorded as published with “poster (' + b.id.slice(0, 6) + ')”: that file is not there now. Detach it, or see to it in the Media Studio.'));
 });
 
 test('the Campaign Desk plans a campaign, shows an agent’s draft as a proposal, and holds an approval to the exact wording', async t => {

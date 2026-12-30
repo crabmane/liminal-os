@@ -93,6 +93,21 @@ test('Maintenance backup and CLI restore retain WAL-backed state, but never copy
   assert.equal(mall.isPaused(),false);
   assert.equal(mall.jobs()[0].status,'queued');
 });
+test('a backup that does not read back as written is not reported saved, and is removed', (t) => {
+  const { mall, parent } = setup(t);
+  const write = fs.writeFileSync, before = fs.readdirSync(parent).sort();
+  let damaged = false;
+  if (!mall.summary().projects.length) mall.claim('single');
+  // The disk "changes" one written file after its checksum was taken.
+  t.mock.method(fs, 'writeFileSync', (file, data, options) => {
+    write(file, data, options);
+    if (!damaged && String(file).endsWith('README.md') && String(file).includes('liminal-world-backup-')) { damaged = true; fs.appendFileSync(file, 'x'); }
+  });
+  assert.throws(() => exportBackup(mall, parent), /verification|match|changed|checksum|corrupt/i);
+  assert.equal(damaged, true);
+  assert.deepEqual(fs.readdirSync(parent).sort(), before);
+});
+
 test('Version 1 workflow backups still restore, including a sample with an empty docs directory',t=>{
   const {parent,mall}=setup(t),project=mall.claim('single');
   for(const name of fs.readdirSync(path.join(mall.root,project.id,'docs')))fs.unlinkSync(path.join(mall.root,project.id,'docs',name));

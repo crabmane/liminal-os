@@ -64,7 +64,7 @@ test('the app does not leave half a copy behind when it quits', async (t) => {
   fs.writeFileSync(picked, Buffer.concat([png(), Buffer.alloc(900 * 1024)]));
   const order = [], nothing = () => {}, closes = { close: nothing };
   const quit = run(between("app.on('will-quit', ", '\n});').replace(/\);$/, ''), {
-    departure: { leaving: nothing }, presence: closes, app: { quit: nothing }, nightTimer: undefined, chatAbort: null, localAi: { stop: nothing }, worker: null,
+    departure: { leaving: nothing }, presence: closes, startTimer: undefined, checkTimer: undefined, sampleTimer: undefined, crashed: false, marks: null, app: { quit: nothing }, nightTimer: undefined, chatAbort: null, localAi: { stop: nothing }, worker: null,
     sealedReceipts: new Map(), scout: { clear: nothing }, seal: { forget: nothing }, stationWorld: nothing, sitePreviewer: null, modules: new Map(), worlds: closes,
     mediaFiles, hub: { worlds: new Map(), closeAll: () => order.push(['closed', copied()]) },
   });

@@ -5,6 +5,7 @@
 // because no text is taken from outside this file: callers pass two switches and "is this the built-in world".
 const fs = require('node:fs');
 const net = require('node:net');
+const netLog = require('./net-log');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { DEFAULT_LABEL } = require('./multiverse');
@@ -108,11 +109,12 @@ class Presence {
   #dir; #prefs; #id; #env; #platform; #connect; #times; #builtIn;
   #state = 'off'; #code = 0; #link = null; #ready = false; #asked = null; #sent = null; #sentAt = 0;
   #timer = null; #ending = null; #closed = false; #settled = [];
-  constructor(dir, { env = process.env, platform = process.platform, connect = net.connect, builtIn = true, times = {} } = {}) {
+  constructor(dir, { env = process.env, platform = process.platform, connect = net.connect, builtIn = true, times = {}, held = false } = {}) {
     this.#dir = dir; this.#env = env; this.#platform = platform; this.#connect = connect; this.#builtIn = builtIn === true;
     this.#times = { retry: 30000, gap: 4000, greet: 5000, clear: 1000, settle: 3000, ...times };
     this.#prefs = load(dir); this.#id = applicationId(env);
-    if (this.#prefs.on && this.#id) this.#open();
+    this.held = held;
+    if (this.#prefs.on && this.#id && !held) this.#open();
   }
   // True while Discord may be showing something, so that quitting takes it back first.
   get showing() { return this.#sent !== null || this.#ending !== null; }
@@ -121,6 +123,7 @@ class Presence {
       preview: { plain: lines(PLAIN), world: lines(IN_WORLD) } };
   }
   async set(change) {
+    if (this.held) throw Error('Safe mode is on. Restart the app to change the Discord status.');
     const keys = change && typeof change === 'object' && !Array.isArray(change) ? Object.keys(change) : [];
     if (!keys.length || keys.some((k) => !['on', 'world'].includes(k) || typeof change[k] !== 'boolean')) throw Error('Choose on or off.');
     if (change.on && !this.#id) throw Error('This build has no Discord application ID, so nothing can be shown in Discord.');
@@ -155,7 +158,7 @@ class Presence {
         s.once('error', () => done(null));
       });
       if (!this.#wanted() || this.#link) { socket?.destroy(); return; }
-      if (socket) return this.#greet(socket);
+      if (socket) { netLog.record({ to: 'discord-ipc', why: 'discord', by: 'presence', result: 'ok' }); return this.#greet(socket); }
     }
     this.#wait();
   }
