@@ -9,6 +9,8 @@ use liminal_worlds::{concourse::Concourse, crew_card, scoped_text::{self as file
 use liminal_worlds::{afterhours as floor, board_clearing as clearing, hand_down, rail_desk as desk, team_report, typed_expenses as costs, usage_ledger as usage};
 use liminal_worlds::{agent_policy as policy, crew_memory as memory, demo_check as demo, poolnet, somnia, somnia_life as life};
 use liminal_worlds::{atlas::Atlas, classes, community_layout as layout, custom_crew as crew, exact_text as exact, gd, profile::{Kept, Profile}, world_bundle as bundle, world_packages as packages, world_registry::Registry};
+use liminal_worlds::{approved_handoff as handoff, guide_check as guides, guide_flow as flows, guide_night as nights, reply_wait, server_room};
+use liminal_worlds::{casebook, colony, crew_life, research, wing_buildings as plots, wings};
 use std::path::PathBuf;
 
 fn replay(group: &str) { replay_with::<Godot>(group); }
@@ -28,6 +30,8 @@ fn replay_with<S: Subject>(group: &str) {
 #[test] fn chosen_as_recorded() { replay_with::<Records>("chosen"); }
 #[test] fn office_as_recorded() { replay_with::<Records>("office"); }
 #[test] fn notebooks_as_recorded() { replay_with::<Records>("notebooks"); }
+#[test] fn shift_as_recorded() { replay_with::<Records>("shift"); }
+#[test] fn town_as_recorded() { replay_with::<Records>("town"); }
 #[test] fn outpost_as_recorded() { replay_with::<Records>("outpost"); }
 
 struct Godot { p: Profile, file: Option<String>, rail: Option<Multiverse>, pending: Vec<(&'static str, Value)> }
@@ -190,6 +194,9 @@ impl Filled {
     fn file(&self, name: &str) -> String { format!("{}/{name}", self.1) }
 }
 impl Drop for Filled { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+/// What a page returns when all is well: its own parts, and that it is well.
+fn well(mut v: Value) -> Value { v["ok"] = json!(true); v }
+fn parts(l: Vec<(&'static str, Value)>) -> Value { Value::Object(l.into_iter().map(|(k, v)| (k.to_string(), v)).collect()) }
 fn count(r: Res<i64>) -> Res<Value> { r.map(|id| json!({"ok": true, "id": id})) }
 impl Records {
     fn opened(&mut self) -> Value { self.board = Workbench::open(&mut self.p, true, NOW); self.rail = Multiverse::new(&self.p); json!(self.p.load_error) }
@@ -389,6 +396,70 @@ impl Records {
             "hall.read" => json!(Concourse::new().read(s(0), &Atlas::new())),
             "hall.stand" => json!(cell(Concourse::new().stand(s(0)).expect("a sign"))),
             "hall.reach" => json!(Concourse::new().in_reach((n(0), n(1)))),
+            "time" => { self.stamp = n(0); Value::Null }
+            // The sample checks, their night shift and workflows.
+            "guide.holdouts" => json!(guides::holdouts()),
+            "guide.links" => json!(guides::links(s(0), gd::map(&args[1]))),
+            "guide.stage" => guides::stage(s(0), gd::map(&args[1]), args[2].as_str()).unwrap_or(json!({})),
+            "guide.view" => json!({"ok": true, "checks": guides::view(p)?}),
+            "guide.run" => count(guides::run(p, b, s(0)))?,
+            "guide.choose" => count(guides::choose(p, b, n(0), s(1)))?,
+            "guide.clear" => done(guides::clear(p, vec![]))?,
+            "night.view" => { let (waiting, ended) = nights::view(p)?; json!({"ok": true, "waiting": waiting, "ended": ended}) }
+            "night.schedule" => count(nights::schedule(p, b, s(0), n(1), n(2), self.stamp))?,
+            "night.cancel" => json!({"ok": true, "count": nights::cancel(p, n(0))?}),
+            "night.cancel_series" => json!({"ok": true, "count": nights::cancel_series(p, n(0))?}),
+            "night.tick" => nights::tick(p, b, self.stamp)?.map_or(json!({}), |said| json!({"ok": true, "said": said})),
+            "night.cleared" => parts(nights::cleared(p)),
+            "flow.fingerprint" => json!(flows::fingerprint(&args[0])),
+            "flow.view" => { let (recipes, runs) = flows::view(p)?; json!({"ok": true, "recipes": recipes, "runs": runs}) }
+            "flow.save" => { let (id, revision) = flows::save(p, &args[0], args[1].as_f64().map(|v| v as i64))?; json!({"ok": true, "id": id, "revision": revision}) }
+            "flow.start" => count(flows::start(p, b, n(0), s(1), s(2)))?,
+            "flow.decide" => json!({"ok": true, "decision": flows::decide(p, b, n(0), yes(1))?}),
+            "flow.clear" => done(flows::clear(p))?,
+            "flow.cleared" => parts(flows::cleared(p)),
+            "wait.allowed" => json!(reply_wait::allowed(Some(&args[0]))),
+            "wait.choice" => json!(reply_wait::choice(n(0))),
+            "ticket.build" => handoff::build(n(0), &args[1], s(2), args[3].as_f64().unwrap(), n(4), n(5)),
+            "ticket.fixture" => handoff::build_fixture(n(0), s(1), args[2].as_f64().unwrap()),
+            "ticket.check" => json!([handoff::validate(&args[0], args[1].as_f64().unwrap()), handoff::reply_wait(&args[0]), handoff::not_before(&args[0])]),
+            "server.lines" => json!(server_room::lines(&args[0])),
+            "server.counted" => { let v = server_room::counted(p, b, &NOW[..10]); json!([v["tasks"], v["tokens"], v["input"], v["output"], v["untold"]]) }
+            // The colony and its people.
+            "colony.view" => well(colony::view(p, &b.tasks(), self.stamp as f64)?),
+            "colony.start" => done(colony::start(p, &b.tasks(), self.stamp as f64))?,
+            "colony.run" => { let (ticks, dropped) = colony::catch_up(p, &b.tasks(), self.stamp as f64)?; json!({"ok": true, "ticks": ticks, "dropped": dropped}) }
+            "colony.job" => done(colony::assign_job(p, &b.tasks(), self.stamp as f64, s(0), s(1)))?,
+            "colony.invite" => done(colony::invite(p, &b.tasks(), self.stamp as f64, s(0)))?,
+            "colony.see_off" => done(colony::see_off(p, &b.tasks(), self.stamp as f64, s(0)))?,
+            "colony.form" => done(colony::form_factions(p, &b.tasks(), self.stamp as f64))?,
+            "colony.found" => done(colony::found_faction(p, &b.tasks(), self.stamp as f64, s(0), s(1)))?,
+            "colony.join" => done(colony::join_faction(p, &b.tasks(), self.stamp as f64, s(0), s(1)))?,
+            "colony.feast" => done(colony::host_feast(p, &b.tasks(), self.stamp as f64, s(0), s(1)))?,
+            "life.crew" => well(crew_life::view(p, b, n(0))?),
+            "life.choose" => json!({"ok": true, "bonds": crew_life::choose(p, &args[0])?}),
+            "life.scene" => crew_life::scene(&args[0], &args[1]),
+            "case.act" => { let (row, said) = casebook::act(p, &args[0])?; json!({"ok": true, "row": row, "said": said}) }
+            "case.open" => json!(casebook::open(&casebook::row(p).expect("a readable case"))),
+            // Wings, what stands in them, and the lab.
+            "wing.view" => well(wings::view(p, n(0), n(1))?),
+            "wing.hood" => wings::neighborhood(n(0), n(1)).expect("a part of the neighborhood"),
+            "wing.chunk" => wings::chunk(n(0), n(1), s(2)).unwrap_or(json!({})),
+            "wing.furnish" => json!({"ok": true, "changed": wings::furnish(p, n(0), n(1), s(2))?, "item": s(2)}),
+            "wing.block" => { let list: Vec<_> = args[0].as_array().unwrap().iter().map(|q| (gd::int(&q[0]), gd::int(&q[1]))).collect(); json!({"ok": true, "changed": wings::furnish_many(p, &list, s(1))?}) }
+            "wing.clear" => json!({"ok": true, "changed": wings::clear(p)?}),
+            "wing.undo" => { let (changed, skipped) = wings::undo(p)?; json!({"ok": true, "changed": changed, "skipped": skipped}) }
+            "wing.undoable" => json!(wings::undoable(p)),
+            "plot.view" => { let (kind, total) = plots::view(p, n(0), n(1))?; json!({"ok": true, "kind": kind, "total": total}) }
+            "plot.build" => done(plots::build(p, n(0), n(1), s(2)))?,
+            "plot.demolish" => done(plots::demolish(p, n(0), n(1)))?,
+            "lab.view" => json!({"ok": true, "programs": research::view(p)?}),
+            "lab.evidence" => research::evidence(s(0)),
+            "lab.shortcut" => json!(research::shortcut(p, s(0))),
+            "lab.run" => done(research::run(p, s(0)))?,
+            "lab.keep" => done(research::keep(p, s(0), s(1)))?,
+            "lab.discard" => done(research::discard(p, s(0), s(1)))?,
+            "lab.roll_back" => done(research::roll_back(p, s(0), s(1)))?,
             other => fail!("unknown step {other}"),
         })
     }

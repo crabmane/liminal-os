@@ -2150,6 +2150,7 @@ name = "liminal-worlds"
 version = "0.1.0"
 dependencies = [
  "liminal-base",
+ "liminal-station",
  "unicode-ident",
 ]
 
