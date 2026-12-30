@@ -50,18 +50,7 @@ pub(super) fn twins(t: &TreeUpdate) -> Option<String> {
 pub(crate) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
 pub(super) fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
-    while !done(d) {
-        if Instant::now() >= end {
-            // Diagnose actual state without relaxing the deadline or hiding a failed task.
-            // All profiles in these tests are disposable; only status counts are printed.
-            let db = d.harness().db();
-            let tasks = db.all("SELECT status, COUNT(*) n FROM tasks GROUP BY status ORDER BY status", &[]);
-            let approvals = db.all("SELECT status, COUNT(*) n FROM approvals GROUP BY status ORDER BY status", &[]);
-            let calls = db.all("SELECT state, COUNT(*) n FROM tool_calls GROUP BY state ORDER BY state", &[]);
-            panic!("waited too long for {what}; engine={:?}; tasks={tasks:?}; approvals={approvals:?}; calls={calls:?}", d.working());
-        }
-        std::thread::sleep(Duration::from_millis(30));
-    }
+    while !done(d) { assert!(Instant::now() < end, "waited too long for {what}"); std::thread::sleep(Duration::from_millis(30)); }
     d.pulse();
 }
 pub(super) fn waiting(d: &Desk) -> usize { d.harness().approvals("pending").unwrap().len() }
