@@ -1,0 +1,8071 @@
+{
+ "source": "scripts/rust-cases/world-backup.mjs",
+ "cases": [
+  {
+   "name": "a folder backup and what comes back",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "varied"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "pause",
+     "args": [
+      false
+     ],
+     "want": null
+    },
+    {
+     "op": "schedule",
+     "args": [
+      "00000000-0000-4000-8000-000000000001"
+     ],
+     "want": null
+    },
+    {
+     "op": "side",
+     "want": null
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,class_id,class_revision,autonomy,suspended_at) VALUES('11111111-1111-4111-8111-000000000001','A1','Engineer','{\"kind\":\"scripted\"}','{}','working',1,1,'researcher','11111111-1111-4111-8111-000000000091',2,7);\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,class_id,class_revision,suspended_at) VALUES('11111111-1111-4111-8111-000000000002','A2','Engineer','{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":true}','{}','working',2,2,'wizard','11111111-1111-4111-8111-000000000092',-1);\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,fired_at,class_id) VALUES('11111111-1111-4111-8111-000000000003','A3','Engineer','{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":false}','{}','idle',3,3,9,'researcher');\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,fired_at) VALUES('11111111-1111-4111-8111-000000000004','A4','Engineer','not json','{}','offline',4,4,9);\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,class_revision) VALUES('11111111-1111-4111-8111-000000000005','A5','Engineer','{\"kind\":\"openai-compatible\"}','{}','idle',5,5,'11111111-1111-4111-8111-000000000093');\nINSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);\nINSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000021','Pond\u0007 & co','pond-2',21);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000030','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T30','g','queued','{}','{}',1,1);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at) VALUES('11111111-1111-4111-8111-000000000031','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T31','g','running','{}','{}',1,1,3);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000032','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T32','g','approval','{}','{}',1,1);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at,error) VALUES('11111111-1111-4111-8111-000000000033','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T33','g','done','{}','{}',1,1,4,NULL);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at,error) VALUES('11111111-1111-4111-8111-000000000034','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T34','g','failed','{}','{}',1,1,4,'old');\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at,error) VALUES('11111111-1111-4111-8111-000000000035','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T35','g','cancelled','{}','{}',1,1,4,'old');\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000040','11111111-1111-4111-8111-000000000030',40,'write_file','{}','d','write','planned',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000041','11111111-1111-4111-8111-000000000030',41,'write_file','{}','d','write','invalid',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000042','11111111-1111-4111-8111-000000000030',42,'write_file','{}','d','write','pending',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000043','11111111-1111-4111-8111-000000000030',43,'write_file','{}','d','write','approved',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000044','11111111-1111-4111-8111-000000000030',44,'write_file','{}','d','write','denied',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000045','11111111-1111-4111-8111-000000000030',45,'write_file','{}','d','write','waiting',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000046','11111111-1111-4111-8111-000000000030',46,'write_file','{}','d','write','running',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000047','11111111-1111-4111-8111-000000000030',47,'write_file','{}','d','write','done',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000048','11111111-1111-4111-8111-000000000030',48,'write_file','{}','d','write','error',1,1);\nINSERT INTO approvals(id,call_id,task_id,digest,summary,status,created_at) VALUES('11111111-1111-4111-8111-000000000042','11111111-1111-4111-8111-000000000042','11111111-1111-4111-8111-000000000030','d','s','pending',1);\nINSERT INTO approvals(id,call_id,task_id,digest,summary,status,created_at,decided_at) VALUES('11111111-1111-4111-8111-000000000043','11111111-1111-4111-8111-000000000043','11111111-1111-4111-8111-000000000030','d','s','approved',1,3);\nINSERT INTO approvals(id,call_id,task_id,digest,summary,status,created_at,decided_at) VALUES('11111111-1111-4111-8111-000000000044','11111111-1111-4111-8111-000000000044','11111111-1111-4111-8111-000000000030','d','s','denied',1,3);\nINSERT INTO checks(id,project_id,name,program,args,timeout_sec,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000050','11111111-1111-4111-8111-000000000020','test','node','[]',5,1,1);\nINSERT INTO check_runs(id,check_id,project_id,name,command,by,status,started_at) VALUES('11111111-1111-4111-8111-000000000051','11111111-1111-4111-8111-000000000050','11111111-1111-4111-8111-000000000020','test','node','user','running',1);\nINSERT INTO check_runs(id,check_id,project_id,name,command,by,status,started_at) VALUES('11111111-1111-4111-8111-000000000052','11111111-1111-4111-8111-000000000050','11111111-1111-4111-8111-000000000020','test','node','user','passed',1);\nINSERT INTO workflows(id,name,project_id,definition,enabled,next_run_at,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000060','W60','11111111-1111-4111-8111-000000000020','{}',1,99,1,1);\nINSERT INTO workflows(id,name,project_id,definition,enabled,next_run_at,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000061','W61','11111111-1111-4111-8111-000000000020','{}',0,99,1,1);\nINSERT INTO workflows(id,name,project_id,definition,enabled,next_run_at,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000062','W62','11111111-1111-4111-8111-000000000020','{}',0,NULL,1,1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000063','11111111-1111-4111-8111-000000000060',1,'{}','running','manual',1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000064','11111111-1111-4111-8111-000000000060',1,'{}','waiting','manual',1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000065','11111111-1111-4111-8111-000000000060',1,'{}','done','manual',1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000066','11111111-1111-4111-8111-000000000060',1,'{}','failed','manual',1);\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s0','pending');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s1','running');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s2','waiting');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s3','done');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s4','skipped');\nINSERT INTO workflow_watch(workflow_id,kind,secret_sha) VALUES('11111111-1111-4111-8111-000000000060','webhook','x');\nINSERT INTO plugins(id,version,digest,enabled,source,installed_at,updated_at) VALUES('tally','1','d',1,'catalog',1,1);\nINSERT INTO plugin_versions(plugin,version,digest,manifest,files,source,added_at) VALUES('tally','1','d','{}','{}','catalog',1);\nINSERT INTO settings(key,value) VALUES('theme','night');\nINSERT INTO settings(key,value) VALUES('workers.listen','{\"port\":47820}');\nINSERT INTO settings(key,value) VALUES('checks.sandbox','on');\nINSERT INTO settings(key,value) VALUES('living-hypernet.office.v1','{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}');\nINSERT INTO settings(key,value) VALUES('living-hypernet.office.v2','{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}');\nINSERT INTO workers(id,name,status,platform,capabilities,enrolled_at,revoked_at) VALUES('11111111-1111-4111-8111-000000000070','pi','active','linux','[]',1,NULL);\nINSERT INTO workers(id,name,status,platform,capabilities,enrolled_at,revoked_at) VALUES('11111111-1111-4111-8111-000000000071','pi','revoked','linux','[]',1,2);\nINSERT INTO worker_jobs(id,kind,need,status,created_at) VALUES('11111111-1111-4111-8111-000000000072','model','{}','queued',1);\nINSERT INTO worker_jobs(id,kind,need,status,created_at) VALUES('11111111-1111-4111-8111-000000000073','model','{}','leased',1);\nINSERT INTO worker_jobs(id,kind,need,status,created_at) VALUES('11111111-1111-4111-8111-000000000074','model','{}','done',1);\nINSERT INTO events(at,type,data) VALUES(1,'x','{}'),(2,'y','not json');"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a/b/c.txt",
+      "nested"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/empty.txt",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/überblick 日本.md",
+      "non-ASCII"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/run.sh",
+      "echo",
+      1,
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/large.txt",
+      "0123456789",
+      900000
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 9
+     }
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "want": [
+      "mall.db",
+      "staff.db",
+      "housing.db",
+      "colony.db",
+      "ecosystem.sqlite",
+      "harness/harness.db",
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "00000000-0000-4000-8000-000000000001/docs/orientation.md",
+      "00000000-0000-4000-8000-000000000001/docs/repair-notes.md"
+     ]
+    },
+    {
+     "op": "tree",
+     "args": [
+      "b/00000000-0000-4000-8000-000000000001"
+     ],
+     "want": [
+      [
+       "README.md",
+       "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n"
+      ],
+      [
+       "docs/",
+       null
+      ],
+      [
+       "docs/orientation.md",
+       "# Getting Started\n\nWalk from the atrium to the shop.\n"
+      ],
+      [
+       "docs/repair-notes.md",
+       "# Maintenance Notes\n\nFor the facilities team only.\n"
+      ]
+     ]
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out"
+     ],
+     "want": "out"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "out"
+     ],
+     "want": [
+      [
+       "00000000-0000-4000-8000-000000000001/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/README.md",
+       "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/orientation.md",
+       "# Getting Started\n\nWalk from the atrium to the shop.\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/repair-notes.md",
+       "# Maintenance Notes\n\nFor the facilities team only.\n"
+      ],
+      [
+       "harness/",
+       null
+      ],
+      [
+       "harness/workspaces/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/",
+       null
+      ],
+      [
+       "harness/workspaces/pond-2/",
+       null
+      ]
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "out/mall.db"
+     ],
+     "want": {
+      "audit": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "night_jobs": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "cancelled",
+        "receipt": null,
+        "reason": "Restored backup; re-authorize before scheduling.",
+        "series": null
+       }
+      ],
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       }
+      ],
+      "runtime": [
+       {
+        "id": 1,
+        "paused": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "rows",
+     "args": [
+      "out/housing.db"
+     ],
+     "want": {
+      "history": [
+       {
+        "a": 1
+       }
+      ],
+      "layout": [
+       {
+        "a": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "rows",
+     "args": [
+      "out/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": "researcher",
+        "class_revision": "00000000-0000-4000-8000-000000000002",
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 2,
+        "suspended_at": 7,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000002",
+        "name": "A2",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":false}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 2,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000003",
+        "name": "A3",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":false}",
+        "avatar": "{}",
+        "state": "offline",
+        "created_at": 3,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": 9,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000004",
+        "name": "A4",
+        "profession": "Engineer",
+        "provider": "not json",
+        "avatar": "{}",
+        "state": "offline",
+        "created_at": 4,
+        "updated_at": 4,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": 9,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000005",
+        "name": "A5",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"openai-compatible\",\"remote\":false}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 5,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": "00000000-0000-4000-8000-000000000003",
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "approvals": [
+       {
+        "id": "11111111-1111-4111-8111-000000000042",
+        "call_id": "11111111-1111-4111-8111-000000000042",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "digest": "d",
+        "summary": "s",
+        "status": "void",
+        "created_at": 1,
+        "decided_at": 1767000000000
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000043",
+        "call_id": "11111111-1111-4111-8111-000000000043",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "digest": "d",
+        "summary": "s",
+        "status": "void",
+        "created_at": 1,
+        "decided_at": 3
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000044",
+        "call_id": "11111111-1111-4111-8111-000000000044",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "digest": "d",
+        "summary": "s",
+        "status": "denied",
+        "created_at": 1,
+        "decided_at": 3
+       }
+      ],
+      "check_runs": [
+       {
+        "id": "11111111-1111-4111-8111-000000000051",
+        "check_id": "11111111-1111-4111-8111-000000000050",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "name": "test",
+        "command": "node",
+        "by": "user",
+        "task_id": null,
+        "run_id": null,
+        "step_id": null,
+        "status": "interrupted",
+        "pid": null,
+        "exit_code": null,
+        "output": null,
+        "started_at": 1,
+        "finished_at": 1767000000000
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000052",
+        "check_id": "11111111-1111-4111-8111-000000000050",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "name": "test",
+        "command": "node",
+        "by": "user",
+        "task_id": null,
+        "run_id": null,
+        "step_id": null,
+        "status": "passed",
+        "pid": null,
+        "exit_code": null,
+        "output": null,
+        "started_at": 1,
+        "finished_at": null
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1,
+        "type": "x",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{}"
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":3,\"approvals\":2,\"checks\":1,\"workflows\":2,\"plugins\":1,\"workers\":1,\"agents\":2}"
+       }
+      ],
+      "projects": [
+       {
+        "id": "11111111-1111-4111-8111-000000000020",
+        "name": "Garden",
+        "folder": "garden",
+        "created_at": 20,
+        "git_base": null,
+        "git_source": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000021",
+        "name": "Pond\u0007 & co",
+        "folder": "pond-2",
+        "created_at": 21,
+        "git_base": null,
+        "git_source": null
+       }
+      ],
+      "settings": [
+       {
+        "key": "living-hypernet.office.v1",
+        "value": "{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"00000000-0000-4000-8000-000000000005\"}"
+       },
+       {
+        "key": "checks.sandbox",
+        "value": "on"
+       }
+      ],
+      "tasks": [
+       {
+        "id": "11111111-1111-4111-8111-000000000030",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T30",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "finished_at": 1767000000000,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000031",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T31",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "finished_at": 3,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000032",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T32",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "finished_at": 1767000000000,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000033",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T33",
+        "goal": "g",
+        "status": "done",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": null,
+        "created_at": 1,
+        "updated_at": 1,
+        "finished_at": 4,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000034",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T34",
+        "goal": "g",
+        "status": "failed",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "old",
+        "created_at": 1,
+        "updated_at": 1,
+        "finished_at": 4,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000035",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T35",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "old",
+        "created_at": 1,
+        "updated_at": 1,
+        "finished_at": 4,
+        "priority": 1
+       }
+      ],
+      "tool_calls": [
+       {
+        "id": "11111111-1111-4111-8111-000000000040",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 40,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000041",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 41,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000042",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 42,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000043",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 43,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000044",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 44,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000045",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 45,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000046",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 46,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000047",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 47,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "done",
+        "output": null,
+        "created_at": 1,
+        "updated_at": 1,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000048",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 48,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": null,
+        "created_at": 1,
+        "updated_at": 1,
+        "ref": null,
+        "child_id": null
+       }
+      ],
+      "worker_jobs": [
+       {
+        "id": "11111111-1111-4111-8111-000000000072",
+        "kind": "model",
+        "need": "{}",
+        "target": null,
+        "task_id": null,
+        "agent_id": null,
+        "worker_id": null,
+        "attempts": 0,
+        "status": "cancelled",
+        "error": null,
+        "created_at": 1,
+        "leased_at": null,
+        "finished_at": 1767000000000,
+        "ms": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000073",
+        "kind": "model",
+        "need": "{}",
+        "target": null,
+        "task_id": null,
+        "agent_id": null,
+        "worker_id": null,
+        "attempts": 0,
+        "status": "cancelled",
+        "error": null,
+        "created_at": 1,
+        "leased_at": null,
+        "finished_at": 1767000000000,
+        "ms": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000074",
+        "kind": "model",
+        "need": "{}",
+        "target": null,
+        "task_id": null,
+        "agent_id": null,
+        "worker_id": null,
+        "attempts": 0,
+        "status": "done",
+        "error": null,
+        "created_at": 1,
+        "leased_at": null,
+        "finished_at": null,
+        "ms": null
+       }
+      ],
+      "workers": [
+       {
+        "id": "11111111-1111-4111-8111-000000000070",
+        "name": "pi",
+        "key_gen": 1,
+        "status": "revoked",
+        "platform": "linux",
+        "capabilities": "[]",
+        "concurrency": 1,
+        "enrolled_at": 1,
+        "last_seen_at": null,
+        "last_address": null,
+        "revoked_at": 1767000000000
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000071",
+        "name": "pi",
+        "key_gen": 1,
+        "status": "revoked",
+        "platform": "linux",
+        "capabilities": "[]",
+        "concurrency": 1,
+        "enrolled_at": 1,
+        "last_seen_at": null,
+        "last_address": null,
+        "revoked_at": 2
+       }
+      ],
+      "workflow_runs": [
+       {
+        "id": "11111111-1111-4111-8111-000000000063",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "cancelled",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000064",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "cancelled",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000065",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "done",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000066",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "failed",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       }
+      ],
+      "workflow_steps": [
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s0",
+        "status": "cancelled",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s1",
+        "status": "cancelled",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s2",
+        "status": "cancelled",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s3",
+        "status": "done",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s4",
+        "status": "skipped",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       }
+      ],
+      "workflows": [
+       {
+        "id": "11111111-1111-4111-8111-000000000060",
+        "name": "W60",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "definition": "{}",
+        "version": 1,
+        "schedule": null,
+        "trigger": null,
+        "enabled": 0,
+        "next_run_at": null,
+        "created_at": 1,
+        "updated_at": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000061",
+        "name": "W61",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "definition": "{}",
+        "version": 1,
+        "schedule": null,
+        "trigger": null,
+        "enabled": 0,
+        "next_run_at": null,
+        "created_at": 1,
+        "updated_at": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000062",
+        "name": "W62",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "definition": "{}",
+        "version": 1,
+        "schedule": null,
+        "trigger": null,
+        "enabled": 0,
+        "next_run_at": null,
+        "created_at": 1,
+        "updated_at": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out"
+     ],
+     "error": "EEXIST: choose a new folder. Nothing was overwritten."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "no/such/place"
+     ],
+     "error": "ENOENT: no such file or directory, lstat '<profile>/no/such'"
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "b",
+      "out",
+      "source"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a backup file and what comes back",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "varied"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "pause",
+     "args": [
+      false
+     ],
+     "want": null
+    },
+    {
+     "op": "schedule",
+     "args": [
+      "00000000-0000-4000-8000-000000000001"
+     ],
+     "want": null
+    },
+    {
+     "op": "side",
+     "want": null
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,class_id,class_revision,autonomy,suspended_at) VALUES('11111111-1111-4111-8111-000000000001','A1','Engineer','{\"kind\":\"scripted\"}','{}','working',1,1,'researcher','11111111-1111-4111-8111-000000000091',2,7);\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,class_id,class_revision,suspended_at) VALUES('11111111-1111-4111-8111-000000000002','A2','Engineer','{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":true}','{}','working',2,2,'wizard','11111111-1111-4111-8111-000000000092',-1);\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,fired_at,class_id) VALUES('11111111-1111-4111-8111-000000000003','A3','Engineer','{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":false}','{}','idle',3,3,9,'researcher');\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,fired_at) VALUES('11111111-1111-4111-8111-000000000004','A4','Engineer','not json','{}','offline',4,4,9);\nINSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at,class_revision) VALUES('11111111-1111-4111-8111-000000000005','A5','Engineer','{\"kind\":\"openai-compatible\"}','{}','idle',5,5,'11111111-1111-4111-8111-000000000093');\nINSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);\nINSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000021','Pond\u0007 & co','pond-2',21);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000030','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T30','g','queued','{}','{}',1,1);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at) VALUES('11111111-1111-4111-8111-000000000031','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T31','g','running','{}','{}',1,1,3);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000032','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T32','g','approval','{}','{}',1,1);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at,error) VALUES('11111111-1111-4111-8111-000000000033','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T33','g','done','{}','{}',1,1,4,NULL);\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at,error) VALUES('11111111-1111-4111-8111-000000000034','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T34','g','failed','{}','{}',1,1,4,'old');\nINSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at,finished_at,error) VALUES('11111111-1111-4111-8111-000000000035','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T35','g','cancelled','{}','{}',1,1,4,'old');\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000040','11111111-1111-4111-8111-000000000030',40,'write_file','{}','d','write','planned',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000041','11111111-1111-4111-8111-000000000030',41,'write_file','{}','d','write','invalid',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000042','11111111-1111-4111-8111-000000000030',42,'write_file','{}','d','write','pending',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000043','11111111-1111-4111-8111-000000000030',43,'write_file','{}','d','write','approved',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000044','11111111-1111-4111-8111-000000000030',44,'write_file','{}','d','write','denied',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000045','11111111-1111-4111-8111-000000000030',45,'write_file','{}','d','write','waiting',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000046','11111111-1111-4111-8111-000000000030',46,'write_file','{}','d','write','running',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000047','11111111-1111-4111-8111-000000000030',47,'write_file','{}','d','write','done',1,1);\nINSERT INTO tool_calls(id,task_id,seq,tool,args,digest,risk,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000048','11111111-1111-4111-8111-000000000030',48,'write_file','{}','d','write','error',1,1);\nINSERT INTO approvals(id,call_id,task_id,digest,summary,status,created_at) VALUES('11111111-1111-4111-8111-000000000042','11111111-1111-4111-8111-000000000042','11111111-1111-4111-8111-000000000030','d','s','pending',1);\nINSERT INTO approvals(id,call_id,task_id,digest,summary,status,created_at,decided_at) VALUES('11111111-1111-4111-8111-000000000043','11111111-1111-4111-8111-000000000043','11111111-1111-4111-8111-000000000030','d','s','approved',1,3);\nINSERT INTO approvals(id,call_id,task_id,digest,summary,status,created_at,decided_at) VALUES('11111111-1111-4111-8111-000000000044','11111111-1111-4111-8111-000000000044','11111111-1111-4111-8111-000000000030','d','s','denied',1,3);\nINSERT INTO checks(id,project_id,name,program,args,timeout_sec,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000050','11111111-1111-4111-8111-000000000020','test','node','[]',5,1,1);\nINSERT INTO check_runs(id,check_id,project_id,name,command,by,status,started_at) VALUES('11111111-1111-4111-8111-000000000051','11111111-1111-4111-8111-000000000050','11111111-1111-4111-8111-000000000020','test','node','user','running',1);\nINSERT INTO check_runs(id,check_id,project_id,name,command,by,status,started_at) VALUES('11111111-1111-4111-8111-000000000052','11111111-1111-4111-8111-000000000050','11111111-1111-4111-8111-000000000020','test','node','user','passed',1);\nINSERT INTO workflows(id,name,project_id,definition,enabled,next_run_at,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000060','W60','11111111-1111-4111-8111-000000000020','{}',1,99,1,1);\nINSERT INTO workflows(id,name,project_id,definition,enabled,next_run_at,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000061','W61','11111111-1111-4111-8111-000000000020','{}',0,99,1,1);\nINSERT INTO workflows(id,name,project_id,definition,enabled,next_run_at,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000062','W62','11111111-1111-4111-8111-000000000020','{}',0,NULL,1,1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000063','11111111-1111-4111-8111-000000000060',1,'{}','running','manual',1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000064','11111111-1111-4111-8111-000000000060',1,'{}','waiting','manual',1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000065','11111111-1111-4111-8111-000000000060',1,'{}','done','manual',1);\nINSERT INTO workflow_runs(id,workflow_id,version,definition,status,trigger,started_at) VALUES('11111111-1111-4111-8111-000000000066','11111111-1111-4111-8111-000000000060',1,'{}','failed','manual',1);\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s0','pending');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s1','running');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s2','waiting');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s3','done');\nINSERT INTO workflow_steps(run_id,step_id,status) VALUES('11111111-1111-4111-8111-000000000063','s4','skipped');\nINSERT INTO workflow_watch(workflow_id,kind,secret_sha) VALUES('11111111-1111-4111-8111-000000000060','webhook','x');\nINSERT INTO plugins(id,version,digest,enabled,source,installed_at,updated_at) VALUES('tally','1','d',1,'catalog',1,1);\nINSERT INTO plugin_versions(plugin,version,digest,manifest,files,source,added_at) VALUES('tally','1','d','{}','{}','catalog',1);\nINSERT INTO settings(key,value) VALUES('theme','night');\nINSERT INTO settings(key,value) VALUES('workers.listen','{\"port\":47820}');\nINSERT INTO settings(key,value) VALUES('checks.sandbox','on');\nINSERT INTO settings(key,value) VALUES('living-hypernet.office.v1','{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}');\nINSERT INTO settings(key,value) VALUES('living-hypernet.office.v2','{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}');\nINSERT INTO workers(id,name,status,platform,capabilities,enrolled_at,revoked_at) VALUES('11111111-1111-4111-8111-000000000070','pi','active','linux','[]',1,NULL);\nINSERT INTO workers(id,name,status,platform,capabilities,enrolled_at,revoked_at) VALUES('11111111-1111-4111-8111-000000000071','pi','revoked','linux','[]',1,2);\nINSERT INTO worker_jobs(id,kind,need,status,created_at) VALUES('11111111-1111-4111-8111-000000000072','model','{}','queued',1);\nINSERT INTO worker_jobs(id,kind,need,status,created_at) VALUES('11111111-1111-4111-8111-000000000073','model','{}','leased',1);\nINSERT INTO worker_jobs(id,kind,need,status,created_at) VALUES('11111111-1111-4111-8111-000000000074','model','{}','done',1);\nINSERT INTO events(at,type,data) VALUES(1,'x','{}'),(2,'y','not json');"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a/b/c.txt",
+      "nested"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/empty.txt",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/überblick 日本.md",
+      "non-ASCII"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/run.sh",
+      "echo",
+      1,
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/large.txt",
+      "0123456789",
+      900000
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "label": "Night Shift"
+      }
+     ],
+     "want": {
+      "file": "w",
+      "files": 14,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 5,
+        "bytes": 9000019
+       },
+       {
+        "name": "Pond\u0007 & co",
+        "folder": "pond-2",
+        "files": 0,
+        "bytes": 0
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "w"
+     ],
+     "want": {
+      "made": "2025-12-29T09:20:00.000Z",
+      "sealed": false,
+      "world": "Night Shift",
+      "counts": {
+       "projects": 2,
+       "agents": 5,
+       "tasks": 6,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 3,
+       "pluginsRemoved": 1,
+       "checksRemoved": 1
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 5,
+        "bytes": 9000019
+       },
+       {
+        "name": "Pond  & co",
+        "folder": "pond-2",
+        "files": 0,
+        "bytes": 0
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "w",
+      "out"
+     ],
+     "want": "out"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "out"
+     ],
+     "want": [
+      [
+       "00000000-0000-4000-8000-000000000001/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/README.md",
+       "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/orientation.md",
+       "# Getting Started\n\nWalk from the atrium to the shop.\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/repair-notes.md",
+       "# Maintenance Notes\n\nFor the facilities team only.\n"
+      ],
+      [
+       "harness/",
+       null
+      ],
+      [
+       "harness/workspaces/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/b/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/b/c.txt",
+       "nested"
+      ],
+      [
+       "harness/workspaces/garden/empty.txt",
+       ""
+      ],
+      [
+       "harness/workspaces/garden/large.txt",
+       "4f123051f56107e586fadea9b0ee5914abe7a39843a7ac841412fc5a197ad6c8"
+      ],
+      [
+       "harness/workspaces/garden/run.sh",
+       "echo",
+       "x"
+      ],
+      [
+       "harness/workspaces/garden/überblick 日本.md",
+       "non-ASCII"
+      ],
+      [
+       "harness/workspaces/pond-2/",
+       null
+      ]
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "out/mall.db"
+     ],
+     "want": {
+      "audit": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "night_jobs": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "cancelled",
+        "receipt": null,
+        "reason": "Restored backup; re-authorize before scheduling.",
+        "series": null
+       }
+      ],
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       }
+      ],
+      "runtime": [
+       {
+        "id": 1,
+        "paused": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "rows",
+     "args": [
+      "out/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": "researcher",
+        "class_revision": "00000000-0000-4000-8000-000000000002",
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 2,
+        "suspended_at": 7,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000002",
+        "name": "A2",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":false}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 2,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000003",
+        "name": "A3",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":false}",
+        "avatar": "{}",
+        "state": "offline",
+        "created_at": 3,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": 9,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000004",
+        "name": "A4",
+        "profession": "Engineer",
+        "provider": "not json",
+        "avatar": "{}",
+        "state": "offline",
+        "created_at": 4,
+        "updated_at": 4,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": 9,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000005",
+        "name": "A5",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"openai-compatible\",\"remote\":false}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 5,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": "00000000-0000-4000-8000-000000000003",
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "approvals": [
+       {
+        "id": "11111111-1111-4111-8111-000000000042",
+        "call_id": "11111111-1111-4111-8111-000000000042",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "digest": "d",
+        "summary": "s",
+        "status": "void",
+        "created_at": 1,
+        "decided_at": 1767000000000
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000043",
+        "call_id": "11111111-1111-4111-8111-000000000043",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "digest": "d",
+        "summary": "s",
+        "status": "void",
+        "created_at": 1,
+        "decided_at": 3
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000044",
+        "call_id": "11111111-1111-4111-8111-000000000044",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "digest": "d",
+        "summary": "s",
+        "status": "denied",
+        "created_at": 1,
+        "decided_at": 3
+       }
+      ],
+      "check_runs": [
+       {
+        "id": "11111111-1111-4111-8111-000000000051",
+        "check_id": "11111111-1111-4111-8111-000000000050",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "name": "test",
+        "command": "node",
+        "by": "user",
+        "task_id": null,
+        "run_id": null,
+        "step_id": null,
+        "status": "interrupted",
+        "pid": null,
+        "exit_code": null,
+        "output": null,
+        "started_at": 1,
+        "finished_at": 1767000000000
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000052",
+        "check_id": "11111111-1111-4111-8111-000000000050",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "name": "test",
+        "command": "node",
+        "by": "user",
+        "task_id": null,
+        "run_id": null,
+        "step_id": null,
+        "status": "passed",
+        "pid": null,
+        "exit_code": null,
+        "output": null,
+        "started_at": 1,
+        "finished_at": null
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1,
+        "type": "x",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{}"
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":3,\"approvals\":2,\"checks\":1,\"workflows\":2,\"plugins\":1,\"workers\":1,\"agents\":2}"
+       }
+      ],
+      "projects": [
+       {
+        "id": "11111111-1111-4111-8111-000000000020",
+        "name": "Garden",
+        "folder": "garden",
+        "created_at": 20,
+        "git_base": null,
+        "git_source": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000021",
+        "name": "Pond\u0007 & co",
+        "folder": "pond-2",
+        "created_at": 21,
+        "git_base": null,
+        "git_source": null
+       }
+      ],
+      "settings": [
+       {
+        "key": "living-hypernet.office.v1",
+        "value": "{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"00000000-0000-4000-8000-000000000005\"}"
+       },
+       {
+        "key": "checks.sandbox",
+        "value": "on"
+       }
+      ],
+      "tasks": [
+       {
+        "id": "11111111-1111-4111-8111-000000000030",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T30",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "finished_at": 1767000000000,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000031",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T31",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "finished_at": 3,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000032",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T32",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "finished_at": 1767000000000,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000033",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T33",
+        "goal": "g",
+        "status": "done",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": null,
+        "created_at": 1,
+        "updated_at": 1,
+        "finished_at": 4,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000034",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T34",
+        "goal": "g",
+        "status": "failed",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "old",
+        "created_at": 1,
+        "updated_at": 1,
+        "finished_at": 4,
+        "priority": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000035",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T35",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "old",
+        "created_at": 1,
+        "updated_at": 1,
+        "finished_at": 4,
+        "priority": 1
+       }
+      ],
+      "tool_calls": [
+       {
+        "id": "11111111-1111-4111-8111-000000000040",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 40,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000041",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 41,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000042",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 42,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000043",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 43,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000044",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 44,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000045",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 45,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000046",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 46,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000047",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 47,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "done",
+        "output": null,
+        "created_at": 1,
+        "updated_at": 1,
+        "ref": null,
+        "child_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000048",
+        "task_id": "11111111-1111-4111-8111-000000000030",
+        "seq": 48,
+        "tool": "write_file",
+        "args": "{}",
+        "digest": "d",
+        "risk": "write",
+        "state": "error",
+        "output": null,
+        "created_at": 1,
+        "updated_at": 1,
+        "ref": null,
+        "child_id": null
+       }
+      ],
+      "worker_jobs": [
+       {
+        "id": "11111111-1111-4111-8111-000000000072",
+        "kind": "model",
+        "need": "{}",
+        "target": null,
+        "task_id": null,
+        "agent_id": null,
+        "worker_id": null,
+        "attempts": 0,
+        "status": "cancelled",
+        "error": null,
+        "created_at": 1,
+        "leased_at": null,
+        "finished_at": 1767000000000,
+        "ms": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000073",
+        "kind": "model",
+        "need": "{}",
+        "target": null,
+        "task_id": null,
+        "agent_id": null,
+        "worker_id": null,
+        "attempts": 0,
+        "status": "cancelled",
+        "error": null,
+        "created_at": 1,
+        "leased_at": null,
+        "finished_at": 1767000000000,
+        "ms": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000074",
+        "kind": "model",
+        "need": "{}",
+        "target": null,
+        "task_id": null,
+        "agent_id": null,
+        "worker_id": null,
+        "attempts": 0,
+        "status": "done",
+        "error": null,
+        "created_at": 1,
+        "leased_at": null,
+        "finished_at": null,
+        "ms": null
+       }
+      ],
+      "workers": [
+       {
+        "id": "11111111-1111-4111-8111-000000000070",
+        "name": "pi",
+        "key_gen": 1,
+        "status": "revoked",
+        "platform": "linux",
+        "capabilities": "[]",
+        "concurrency": 1,
+        "enrolled_at": 1,
+        "last_seen_at": null,
+        "last_address": null,
+        "revoked_at": 1767000000000
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000071",
+        "name": "pi",
+        "key_gen": 1,
+        "status": "revoked",
+        "platform": "linux",
+        "capabilities": "[]",
+        "concurrency": 1,
+        "enrolled_at": 1,
+        "last_seen_at": null,
+        "last_address": null,
+        "revoked_at": 2
+       }
+      ],
+      "workflow_runs": [
+       {
+        "id": "11111111-1111-4111-8111-000000000063",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "cancelled",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000064",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "cancelled",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000065",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "done",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000066",
+        "workflow_id": "11111111-1111-4111-8111-000000000060",
+        "version": 1,
+        "definition": "{}",
+        "status": "failed",
+        "trigger": "manual",
+        "input": "",
+        "error": null,
+        "started_at": 1,
+        "finished_at": null
+       }
+      ],
+      "workflow_steps": [
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s0",
+        "status": "cancelled",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s1",
+        "status": "cancelled",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s2",
+        "status": "cancelled",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s3",
+        "status": "done",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       },
+       {
+        "run_id": "11111111-1111-4111-8111-000000000063",
+        "step_id": "s4",
+        "status": "skipped",
+        "attempt": 0,
+        "task_id": null,
+        "output": null,
+        "error": null,
+        "retry_at": null,
+        "started_at": null,
+        "finished_at": null
+       }
+      ],
+      "workflows": [
+       {
+        "id": "11111111-1111-4111-8111-000000000060",
+        "name": "W60",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "definition": "{}",
+        "version": 1,
+        "schedule": null,
+        "trigger": null,
+        "enabled": 0,
+        "next_run_at": null,
+        "created_at": 1,
+        "updated_at": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000061",
+        "name": "W61",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "definition": "{}",
+        "version": 1,
+        "schedule": null,
+        "trigger": null,
+        "enabled": 0,
+        "next_run_at": null,
+        "created_at": 1,
+        "updated_at": 1
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000062",
+        "name": "W62",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "definition": "{}",
+        "version": 1,
+        "schedule": null,
+        "trigger": null,
+        "enabled": 0,
+        "next_run_at": null,
+        "created_at": 1,
+        "updated_at": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "w",
+      "out"
+     ],
+     "error": "EEXIST: choose a new folder. Nothing was overwritten."
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {}
+     ],
+     "error": "Choose a new name. Nothing was overwritten."
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "out",
+      "source",
+      "w"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a sealed one",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a.txt",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/B/b.txt",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "passphrase": "correct horse battery",
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "want": {
+      "file": "w",
+      "files": 6,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "w",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "made": "2025-12-29T09:20:00.000Z",
+      "sealed": true,
+      "world": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "w"
+     ],
+     "error": "This backup is sealed. Give its passphrase."
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "w",
+      {
+       "passphrase": "not the passphrase"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "w",
+      "out",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": "out"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "out"
+     ],
+     "want": [
+      [
+       "00000000-0000-4000-8000-000000000001/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/README.md",
+       "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/getting-started.md",
+       "# Getting Started\n\nWalk from the atrium to the shop.\n"
+      ],
+      [
+       "harness/",
+       null
+      ],
+      [
+       "harness/workspaces/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/B/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/B/b.txt",
+       "two"
+      ],
+      [
+       "harness/workspaces/garden/a.txt",
+       "one"
+      ]
+     ]
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "v",
+      {
+       "passphrase": "short"
+      }
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "u",
+      {}
+     ],
+     "want": {
+      "file": "u",
+      "files": 6,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "u",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "u",
+      "no",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "out",
+      "source",
+      "u",
+      "w"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "what is left out",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a.txt",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/B/b.txt",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/.git/config",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/sub/.GIT/HEAD",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/short/git~1/HEAD",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/sub/.g‌it/HEAD",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/.git ./x",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/.git:a",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/.gitignore",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/git~x",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/con.txt",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/CON",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/con .x",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/cone",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/COM¹",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/com",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/lpt9.a.b",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/conin$",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/dot.",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/space ",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/what?",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a\\b",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/tab\there",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/.git:a\nb",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/z",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/i.md",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/ı.md",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/Maße.txt",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/Masse.txt",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/Case.txt",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/case.txt",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/dir/x",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/DIR/y",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/large.iso",
+      "x",
+      5000
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "source/mall.db",
+      "source/harness/workspaces/garden/soft"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "source",
+      "source/harness/workspaces/garden/away"
+     ],
+     "want": null
+    },
+    {
+     "op": "twin",
+     "args": [
+      "source/mall.db",
+      "source/harness/workspaces/garden/hard"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/garden/hard"
+     ],
+     "want": null
+    },
+    {
+     "op": "twin",
+     "args": [
+      "source/harness/workspaces/garden/a.txt",
+      "source/harness/workspaces/garden/hard"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "fileLimit": 4000
+      }
+     ],
+     "want": {
+      "file": "w",
+      "files": 15,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 11,
+        "bytes": 13
+       }
+      ],
+      "left": {
+       "links": 4,
+       "repositories": 6,
+       "names": 16,
+       "named": [
+        {
+         "project": "Garden",
+         "path": ".git:a b"
+        },
+        {
+         "project": "Garden",
+         "path": "COM¹"
+        },
+        {
+         "project": "Garden",
+         "path": "CON"
+        },
+        {
+         "project": "Garden",
+         "path": "Maße.txt"
+        },
+        {
+         "project": "Garden",
+         "path": "a\\b"
+        },
+        {
+         "project": "Garden",
+         "path": "case.txt"
+        },
+        {
+         "project": "Garden",
+         "path": "con .x"
+        },
+        {
+         "project": "Garden",
+         "path": "con.txt"
+        },
+        {
+         "project": "Garden",
+         "path": "conin$"
+        },
+        {
+         "project": "Garden",
+         "path": "dir"
+        },
+        {
+         "project": "Garden",
+         "path": "dot."
+        },
+        {
+         "project": "Garden",
+         "path": "lpt9.a.b"
+        },
+        {
+         "project": "Garden",
+         "path": "space "
+        },
+        {
+         "project": "Garden",
+         "path": "tab here"
+        },
+        {
+         "project": "Garden",
+         "path": "what?"
+        },
+        {
+         "project": "Garden",
+         "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+       ],
+       "tooBig": [
+        {
+         "project": "Garden",
+         "path": "large.iso",
+         "size": 5000
+        }
+       ],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "w"
+     ],
+     "want": {
+      "made": "2025-12-29T09:20:00.000Z",
+      "sealed": false,
+      "world": "World",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 11,
+        "bytes": 13
+       }
+      ],
+      "left": {
+       "links": 4,
+       "repositories": 6,
+       "names": 16,
+       "named": [
+        {
+         "project": "Garden",
+         "path": ".git:a b"
+        },
+        {
+         "project": "Garden",
+         "path": "COM¹"
+        },
+        {
+         "project": "Garden",
+         "path": "CON"
+        },
+        {
+         "project": "Garden",
+         "path": "Maße.txt"
+        },
+        {
+         "project": "Garden",
+         "path": "a\\b"
+        },
+        {
+         "project": "Garden",
+         "path": "case.txt"
+        },
+        {
+         "project": "Garden",
+         "path": "con .x"
+        },
+        {
+         "project": "Garden",
+         "path": "con.txt"
+        },
+        {
+         "project": "Garden",
+         "path": "conin$"
+        },
+        {
+         "project": "Garden",
+         "path": "dir"
+        },
+        {
+         "project": "Garden",
+         "path": "dot."
+        },
+        {
+         "project": "Garden",
+         "path": "lpt9.a.b"
+        },
+        {
+         "project": "Garden",
+         "path": "space "
+        },
+        {
+         "project": "Garden",
+         "path": "tab here"
+        },
+        {
+         "project": "Garden",
+         "path": "what?"
+        },
+        {
+         "project": "Garden",
+         "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+       ],
+       "tooBig": [
+        {
+         "project": "Garden",
+         "path": "large.iso",
+         "size": 5000
+        }
+       ],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "w",
+      "out"
+     ],
+     "want": "out"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "out/harness"
+     ],
+     "want": [
+      [
+       "workspaces/",
+       null
+      ],
+      [
+       "workspaces/garden/",
+       null
+      ],
+      [
+       "workspaces/garden/.gitignore",
+       "x"
+      ],
+      [
+       "workspaces/garden/B/",
+       null
+      ],
+      [
+       "workspaces/garden/B/b.txt",
+       "two"
+      ],
+      [
+       "workspaces/garden/Case.txt",
+       "x"
+      ],
+      [
+       "workspaces/garden/DIR/",
+       null
+      ],
+      [
+       "workspaces/garden/DIR/y",
+       "x"
+      ],
+      [
+       "workspaces/garden/Masse.txt",
+       "x"
+      ],
+      [
+       "workspaces/garden/com",
+       "x"
+      ],
+      [
+       "workspaces/garden/cone",
+       "x"
+      ],
+      [
+       "workspaces/garden/git~x",
+       "x"
+      ],
+      [
+       "workspaces/garden/i.md",
+       "x"
+      ],
+      [
+       "workspaces/garden/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "x"
+      ],
+      [
+       "workspaces/garden/ı.md",
+       "x"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "files that change and folders that are missing",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a.txt",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/B/b.txt",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "grow": [
+        "a.txt",
+        1
+       ]
+      }
+     ],
+     "want": {
+      "file": "w",
+      "files": 6,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 10
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "v",
+      {
+       "grow": [
+        "a.txt",
+        2
+       ]
+      }
+     ],
+     "want": {
+      "file": "v",
+      "files": 5,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 1,
+        "bytes": 3
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [
+        {
+         "project": "Garden",
+         "path": "a.txt"
+        }
+       ],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "v"
+     ],
+     "want": {
+      "made": "2025-12-29T09:20:00.000Z",
+      "sealed": false,
+      "world": "World",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 1,
+        "bytes": 3
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [
+        {
+         "project": "Garden",
+         "path": "a.txt"
+        }
+       ],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/garden"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "u"
+     ],
+     "want": {
+      "file": "u",
+      "files": 4,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 0,
+        "bytes": 0
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "link",
+     "args": [
+      "source",
+      "source/harness/workspaces/garden"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "t"
+     ],
+     "want": {
+      "file": "t",
+      "files": 4,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 0,
+        "bytes": 0
+       }
+      ],
+      "left": {
+       "links": 1,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000022','Bad','../up',22);"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "s"
+     ],
+     "error": "A project has a folder name that is not allowed, so no backup was made."
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "f"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "source",
+      "t",
+      "u",
+      "v",
+      "w"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "room",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a.txt",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/B/b.txt",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "limitBytes": 1000
+      }
+     ],
+     "error": "This backup needs about 1 MB, and a backup may be at most 1 MB."
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "free": 209715200
+      }
+     ],
+     "error": "This backup needs about 2 MB with its temporary copy, and that disk has 0 MB free for it (200 MB is always left free). Free some room or choose another disk."
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "free": 208666624,
+       "limitBytes": 1000000000000
+      }
+     ],
+     "error": "This backup needs about 2 MB with its temporary copy, and that disk has 0 MB free for it (200 MB is always left free). Free some room or choose another disk."
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w",
+      {
+       "free": 943718400
+      }
+     ],
+     "want": {
+      "file": "w",
+      "files": 6,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "v",
+      {
+       "databaseLimit": 1000
+      }
+     ],
+     "error": "The database mall.db is 1 MB, and a database in a backup may be at most 1 MB. No backup was made."
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/big.bin",
+      "x",
+      12582912
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "v",
+      {
+       "free": 225443840
+      }
+     ],
+     "error": "This backup needs about 25 MB with its temporary copy, and that disk has 15 MB free for it (200 MB is always left free). Free some room or choose another disk."
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "v",
+      {
+       "free": 241172480
+      }
+     ],
+     "want": {
+      "file": "v",
+      "files": 7,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 3,
+        "bytes": 12582918
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "source",
+      "v",
+      "w"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a world with little in it",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "exportWorld",
+     "args": [
+      "w"
+     ],
+     "want": {
+      "file": "w",
+      "files": 1,
+      "projects": [],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "w"
+     ],
+     "want": {
+      "made": "2025-12-29T09:20:00.000Z",
+      "sealed": false,
+      "world": "World",
+      "counts": {
+       "projects": 0,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "w",
+      "out"
+     ],
+     "want": "out"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "out"
+     ],
+     "want": []
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 1
+     }
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "want": [
+      "mall.db"
+     ]
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/mall.db",
+      "UPDATE projects SET label='x'"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/00000000-0000-4000-8000-000000000001/docs/quick-start.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/00000000-0000-4000-8000-000000000001/docs/getting-started.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "c"
+     ],
+     "want": {
+      "files": 2
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "c",
+      {
+       "version": 1,
+       "scope": "workflows-and-samples"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "c"
+     ],
+     "want": [
+      "mall.db",
+      "00000000-0000-4000-8000-000000000001/README.md"
+     ]
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "c",
+      "legacy"
+     ],
+     "want": "legacy"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "legacy"
+     ],
+     "want": [
+      [
+       "00000000-0000-4000-8000-000000000001/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/README.md",
+       "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/",
+       null
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "older schemas",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "args": [
+      8
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000001','A1','Engineer','{\"kind\":\"scripted\"}','{}','working',1,1);INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000002','A2','Engineer','{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":true}','{}','idle',2,2);INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);INSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000030','11111111-1111-4111-8111-000000000020','11111111-1111-4111-8111-000000000001','T30','g','running','{}','{}',1,1);INSERT INTO settings(key,value) VALUES('checks.sandbox','on');INSERT INTO settings(key,value) VALUES('living-hypernet.office.v1','{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w"
+     ],
+     "want": {
+      "file": "w",
+      "files": 4,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 0,
+        "bytes": 0
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "w",
+      "out"
+     ],
+     "want": "out"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "out/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null
+       },
+       {
+        "id": "11111111-1111-4111-8111-000000000002",
+        "name": "A2",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"https://models.example/v1\",\"remote\":false}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 2,
+        "updated_at": 1767000000000,
+        "department_id": null
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":1,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":1}"
+       }
+      ],
+      "projects": [
+       {
+        "id": "11111111-1111-4111-8111-000000000020",
+        "name": "Garden",
+        "folder": "garden",
+        "created_at": 20,
+        "git_base": null,
+        "git_source": null
+       }
+      ],
+      "settings": [
+       {
+        "key": "checks.sandbox",
+        "value": "on"
+       }
+      ],
+      "tasks": [
+       {
+        "id": "11111111-1111-4111-8111-000000000030",
+        "project_id": "11111111-1111-4111-8111-000000000020",
+        "agent_id": "11111111-1111-4111-8111-000000000001",
+        "parent_id": null,
+        "depth": 0,
+        "title": "T30",
+        "goal": "g",
+        "status": "cancelled",
+        "budget": "{}",
+        "usage": "{}",
+        "result": null,
+        "error": "Restored from a backup; start it again if you still want it.",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "finished_at": 1767000000000,
+        "priority": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/harness.db"
+     ],
+     "want": null
+    },
+    {
+     "op": "harness",
+     "args": [
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "old"
+     ],
+     "want": "old"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "old/harness/harness.db"
+     ],
+     "want": {
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "the office comes back only as it was written",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES('11111111-1111-4111-8111-000000000001','A1','Engineer','{\"kind\":\"scripted\"}','{}','working',1,1);INSERT INTO settings(key,value) VALUES('living-hypernet.office.v1','x');"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b0"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b0",
+      "o0"
+     ],
+     "want": "o0"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o0/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='[]'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b1"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b1",
+      "o1"
+     ],
+     "want": "o1"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o1/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":2,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b2"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b2",
+      "o2"
+     ],
+     "want": "o2"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o2/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":-1,\"revision\":\"11111111-1111-4111-8111-000000000090\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b3"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b3",
+      "o3"
+     ],
+     "want": "o3"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o3/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"x\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b4"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b4",
+      "o4"
+     ],
+     "want": "o4"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o4/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\",\"permissions\":1}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b5"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b5",
+      "o5"
+     ],
+     "want": "o5"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o5/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000007\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b6"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b6",
+      "o6"
+     ],
+     "want": "o6"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o6/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":1,\"agentId\":null,\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b7"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b7",
+      "o7"
+     ],
+     "want": "o7"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o7/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                '"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b8"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b8",
+      "o8"
+     ],
+     "want": "o8"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o8/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE settings SET value='{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"11111111-1111-4111-8111-000000000090\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b9"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b9",
+      "o9"
+     ],
+     "want": "o9"
+    },
+    {
+     "op": "rows",
+     "args": [
+      "o9/harness/harness.db"
+     ],
+     "want": {
+      "agents": [
+       {
+        "id": "11111111-1111-4111-8111-000000000001",
+        "name": "A1",
+        "profession": "Engineer",
+        "provider": "{\"kind\":\"scripted\"}",
+        "avatar": "{}",
+        "state": "idle",
+        "created_at": 1,
+        "updated_at": 1767000000000,
+        "department_id": null,
+        "lead_id": null,
+        "fired_at": null,
+        "employment_version": 0,
+        "class_id": null,
+        "class_revision": null,
+        "title": null,
+        "rank": 0,
+        "file_revision": 0,
+        "autonomy": 5,
+        "suspended_at": null,
+        "fallbacks": "[]"
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ],
+      "settings": [
+       {
+        "key": "living-hypernet.office.v1",
+        "value": "{\"version\":1,\"agentId\":\"11111111-1111-4111-8111-000000000001\",\"assignedAt\":5,\"revision\":\"00000000-0000-4000-8000-00000000000c\"}"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a changed harness database is refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a.txt",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/B/b.txt",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w"
+     ],
+     "want": {
+      "file": "w",
+      "files": 6,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "CREATE TRIGGER evil AFTER UPDATE ON tasks BEGIN DELETE FROM events; END"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out0"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "CREATE VIEW peek AS SELECT * FROM agents"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out1"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "CREATE TABLE extra(x)"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out2"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "ALTER TABLE agents ADD COLUMN extra TEXT"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out3"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "PRAGMA user_version=99"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database has an unsupported schema."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out4"
+     ],
+     "error": "Backup harness database has an unsupported schema."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "PRAGMA user_version=0"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database has an unsupported schema."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out5"
+     ],
+     "error": "Backup harness database has an unsupported schema."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "PRAGMA user_version=25"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out6"
+     ],
+     "error": "Backup harness database has a changed schema (an extra trigger, view or table)."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "UPDATE projects SET folder='../../escape'"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out7"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "UPDATE projects SET folder='/etc'"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out8"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "UPDATE projects SET folder='..'"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out9"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "UPDATE projects SET folder='-a'"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out10"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "UPDATE projects SET folder='Garden'"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out11"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "UPDATE projects SET folder='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out12"
+     ],
+     "error": "Backup harness database names a project folder that is not a plain name."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 4
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b/harness/harness.db",
+      "DROP TABLE approvals"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "harness/harness.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup database did not pass verification: harness/harness.db"
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out13"
+     ],
+     "error": "Backup database did not pass verification: harness/harness.db"
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "b",
+      "source",
+      "w"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a changed mall or side database is refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "side",
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b0"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b0/mall.db",
+      "CREATE TRIGGER t AFTER UPDATE ON runtime BEGIN DELETE FROM audit; END"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b0",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b0"
+     ],
+     "error": "Backup dispatch state is not supported."
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b1"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b1/mall.db",
+      "DELETE FROM runtime"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b1",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b1"
+     ],
+     "error": "Backup dispatch state is not supported."
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b2"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b2/mall.db",
+      "INSERT INTO projects VALUES('../x','l','single',1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b2",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b2"
+     ],
+     "error": "Invalid project references in backup."
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b3"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b3/mall.db",
+      "WITH RECURSIVE n(i) AS (SELECT 10 UNION ALL SELECT i+1 FROM n WHERE i<22) INSERT INTO projects SELECT '00000000-0000-4000-8000-0000000001'||i,'l','single',1 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b3",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b3"
+     ],
+     "error": "Invalid project references in backup."
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b4"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b4/mall.db",
+      "INSERT INTO projects VALUES('00000000-0000-4000-8000-0000000000ff','l','single',1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b4",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b4"
+     ],
+     "error": "Backup sample is missing its README."
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b5"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b5/mall.db",
+      "DELETE FROM audit; DELETE FROM projects"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b5",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b5"
+     ],
+     "error": "Backup sample belongs to another project."
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b6"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b6/mall.db",
+      "DROP TABLE audit"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b6",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b6"
+     ],
+     "error": "Backup database did not pass verification: mall.db"
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b7"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "b7/mall.db",
+      "PRAGMA journal_mode=WAL"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b7",
+      {},
+      "mall.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b7"
+     ],
+     "want": [
+      "mall.db",
+      "staff.db",
+      "housing.db",
+      "colony.db",
+      "ecosystem.sqlite",
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "00000000-0000-4000-8000-000000000001/docs/getting-started.md"
+     ]
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b7",
+      "wal"
+     ],
+     "want": "wal"
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "c"
+     ],
+     "want": {
+      "files": 7
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "c/housing.db",
+      "no database at all, but long enough to be read as the header of one: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "c",
+      {},
+      "housing.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "c"
+     ],
+     "error": "file is not a database"
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "c/housing.db"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "c/housing.db",
+      "CREATE TABLE layout(a)"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "c",
+      {},
+      "housing.db",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "c"
+     ],
+     "error": "Backup database did not pass verification: housing.db"
+    }
+   ]
+  },
+  {
+   "name": "manifests that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "none"
+     ],
+     "error": "ENOENT: no such file or directory, lstat '<profile>/none'"
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "link",
+     "args": [
+      "b",
+      "l"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "l"
+     ],
+     "error": "Linked paths cannot be used as a backup root."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "version": 3
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "version": "2"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "scope": "x"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "version": 1
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": []
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": {}
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "many": 341
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        null
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        5
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {}
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "mall.db"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "mall.db",
+         "bytes": -1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "mall.db",
+         "bytes": 1.5,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "mall.db",
+         "bytes": 68157440,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "mall.db",
+         "bytes": 1,
+         "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "mall.db",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "../mall.db",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "other.db",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "00000000-0000-4000-8000-000000000001/x.md",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "00000000-0000-4000-8000-000000000001/docs/A.md",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "00000000-0000-4000-8000-000000000001/docs/a/b.md",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "x/README.md",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "/etc/passwd",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "entries": [
+        {
+         "file": "00000000-0000-4000-8000-000000000001/docs/../README.md",
+         "bytes": 1,
+         "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "b/manifest.json",
+      "{\"a\""
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Expected ':' after property name in JSON at position 4 (line 1 column 5)"
+    },
+    {
+     "op": "@write",
+     "args": [
+      "b/manifest.json",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Unsupported backup manifest."
+    },
+    {
+     "op": "file",
+     "args": [
+      "b/manifest.json",
+      " ",
+      98305
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid or redirected backup file."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b/manifest.json"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "ENOENT: no such file or directory, lstat '<profile>/b/manifest.json'"
+    }
+   ]
+  },
+  {
+   "name": "files of a folder backup that were changed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {
+       "file": "mall.db"
+      },
+      "00000000-0000-4000-8000-000000000001/README.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid backup entry."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "b/00000000-0000-4000-8000-000000000001/README.md",
+      "# Closed Shift\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup checksum did not match."
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "00000000-0000-4000-8000-000000000001/README.md",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "want": [
+      "mall.db",
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "00000000-0000-4000-8000-000000000001/docs/getting-started.md"
+     ]
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b/00000000-0000-4000-8000-000000000001/README.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "ENOENT: no such file or directory, lstat '<profile>/b/00000000-0000-4000-8000-000000000001/README.md'"
+    },
+    {
+     "op": "link",
+     "args": [
+      "b/mall.db",
+      "b/00000000-0000-4000-8000-000000000001/README.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Invalid or redirected backup file."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportFolder",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "files": 3
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "b/00000000-0000-4000-8000-0000000000aa/README.md",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "manifest",
+     "args": [
+      "b",
+      {},
+      "00000000-0000-4000-8000-0000000000aa/README.md",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectFolder",
+     "args": [
+      "b"
+     ],
+     "error": "Backup sample belongs to another project."
+    },
+    {
+     "op": "restoreFolder",
+     "args": [
+      "b",
+      "out"
+     ],
+     "error": "Backup sample belongs to another project."
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "b",
+      "source"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "files that only look like a backup",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+     "op": "harness",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO projects(id,name,folder,created_at) VALUES('11111111-1111-4111-8111-000000000020','Garden','garden',20);"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/a.txt",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/garden/B/b.txt",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportWorld",
+     "args": [
+      "w"
+     ],
+     "want": {
+      "file": "w",
+      "files": 6,
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c0",
+      {
+       "add": [
+        [
+         "harness/workspaces/garden/.git/config",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c0"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c1",
+      {
+       "add": [
+        [
+         "harness/workspaces/garden/con",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c1"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c2",
+      {
+       "add": [
+        [
+         "harness/workspaces/other/a",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c2"
+     ],
+     "error": "A file in this backup belongs to no project in it."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c3",
+      {
+       "add": [
+        [
+         "harness/workspaces/garden/A.txt/z",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c3"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c4",
+      {
+       "add": [
+        [
+         "harness/workspaces/garden/b/z",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c4"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c5",
+      {
+       "add": [
+        [
+         "harness/workspaces/garden/a.txt/z",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c5"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c6",
+      {
+       "add": [
+        [
+         "harness/workspaces/garden",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c6"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c7",
+      {
+       "add": [
+        [
+         "harness/workspaces/Garden/a",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c7"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c8",
+      {
+       "add": [
+        [
+         "stray.db",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c8"
+     ],
+     "error": "Invalid backup entry path."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c9",
+      {
+       "add": [
+        [
+         "00000000-0000-4000-8000-0000000000aa/README.md",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c9"
+     ],
+     "error": "Backup sample belongs to another project."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c10",
+      {
+       "add": [
+        [
+         "00000000-0000-4000-8000-000000000001/docs/new.md",
+         "x"
+        ]
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c10"
+     ],
+     "want": {
+      "made": null,
+      "sealed": false,
+      "world": "World",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": false
+     }
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c11",
+      {
+       "drop": [
+        "mall.db"
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c11"
+     ],
+     "error": "No database in backup."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c12",
+      {
+       "drop": [
+        "backup.json"
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c12"
+     ],
+     "error": "No database in backup."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c13",
+      {
+       "drop": [
+        "00000000-0000-4000-8000-000000000001/README.md"
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c13"
+     ],
+     "error": "Backup sample is missing its README."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c14",
+      {
+       "drop": [
+        "harness/harness.db"
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c14"
+     ],
+     "error": "A file in this backup belongs to no project in it."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c15",
+      {
+       "put": {
+        "backup.json": "{"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c15"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c16",
+      {
+       "put": {
+        "backup.json": "null"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c16"
+     ],
+     "want": {
+      "made": null,
+      "sealed": false,
+      "world": "",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": false
+     }
+    },
+    {
+     "op": "craft",
+     "args": [
+      "w",
+      "c17",
+      {
+       "meta": {
+        "made": 5,
+        "app": "a\nb"
+       },
+       "put": {
+        "backup.json": "{\"world\":\"W\\u0000wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\",\"projects\":\"x\",\"left\":{\"links\":-1,\"repositories\":2.5,\"names\":3,\"named\":[{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1},{\"project\":\"P\",\"path\":\"a\\nb\",\"more\":1}],\"tooBig\":[null,5,{\"size\":\"x\"},{\"size\":7,\"path\":\"pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp\"}],\"changed\":\"x\",\"unreadable\":{\"length\":3}}}"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "c17"
+     ],
+     "want": {
+      "made": null,
+      "sealed": false,
+      "world": "W wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 2,
+        "bytes": 6
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 3,
+       "named": [
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        },
+        {
+         "project": "P",
+         "path": "a b"
+        }
+       ],
+       "tooBig": [
+        {
+         "project": "",
+         "path": "",
+         "size": 0
+        },
+        {
+         "project": "",
+         "path": "",
+         "size": 0
+        },
+        {
+         "project": "",
+         "path": "",
+         "size": 0
+        },
+        {
+         "project": "",
+         "path": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+         "size": 7
+        }
+       ],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "c2",
+      "out"
+     ],
+     "error": "A file in this backup belongs to no project in it."
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "source/mall.db"
+     ],
+     "error": "That is not a LIMINAL backup file."
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "none"
+     ],
+     "error": "ENOENT: no such file or directory, lstat '<profile>/none'"
+    },
+    {
+     "op": "names",
+     "args": [
+      "."
+     ],
+     "want": [
+      "c0",
+      "c1",
+      "c10",
+      "c11",
+      "c12",
+      "c13",
+      "c14",
+      "c15",
+      "c16",
+      "c17",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c7",
+      "c8",
+      "c9",
+      "source",
+      "w"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "files the other edition made",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sample",
+     "args": [
+      "by-js.liminalbackup",
+      "by-js"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "by-js",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "made": "2026-12-30T05:16:00.755Z",
+      "sealed": true,
+      "world": "Night Shift",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 4,
+        "bytes": 19
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "by-js",
+      "by-js-out",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": "by-js-out"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "by-js-out"
+     ],
+     "want": [
+      [
+       "052d86a6-e12f-4651-b3c8-9381bfd04238/",
+       null
+      ],
+      [
+       "052d86a6-e12f-4651-b3c8-9381bfd04238/README.md",
+       "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n"
+      ],
+      [
+       "052d86a6-e12f-4651-b3c8-9381bfd04238/docs/",
+       null
+      ],
+      [
+       "052d86a6-e12f-4651-b3c8-9381bfd04238/docs/orientation.md",
+       "# Getting Started\n\nWalk from the atrium to the shop.\n"
+      ],
+      [
+       "052d86a6-e12f-4651-b3c8-9381bfd04238/docs/repair-notes.md",
+       "# Maintenance Notes\n\nFor the facilities team only.\n"
+      ],
+      [
+       "harness/",
+       null
+      ],
+      [
+       "harness/workspaces/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/b/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/b/c.txt",
+       "nested"
+      ],
+      [
+       "harness/workspaces/garden/empty.txt",
+       ""
+      ],
+      [
+       "harness/workspaces/garden/run.sh",
+       "echo",
+       "x"
+      ],
+      [
+       "harness/workspaces/garden/überblick 日本.md",
+       "non-ASCII"
+      ]
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "by-js-out/mall.db"
+     ],
+     "want": {
+      "audit": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "052d86a6-e12f-4651-b3c8-9381bfd04238",
+        "receipt": null
+       }
+      ],
+      "projects": [
+       {
+        "id": "052d86a6-e12f-4651-b3c8-9381bfd04238",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1798607760743
+       }
+      ],
+      "runtime": [
+       {
+        "id": 1,
+        "paused": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "rows",
+     "args": [
+      "by-js-out/harness/harness.db"
+     ],
+     "want": {
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ],
+      "projects": [
+       {
+        "id": "11111111-1111-4111-8111-000000000020",
+        "name": "Garden",
+        "folder": "garden",
+        "created_at": 20
+       }
+      ]
+     }
+    },
+    {
+     "op": "sample",
+     "args": [
+      "by-rust.liminalbackup",
+      "by-rust"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspectWorld",
+     "args": [
+      "by-rust",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "made": "2025-12-29T09:20:00.000Z",
+      "sealed": true,
+      "world": "Night Shift",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Garden",
+        "folder": "garden",
+        "files": 4,
+        "bytes": 19
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup.",
+      "app": true
+     }
+    },
+    {
+     "op": "restoreWorld",
+     "args": [
+      "by-rust",
+      "by-rust-out",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": "by-rust-out"
+    },
+    {
+     "op": "tree",
+     "args": [
+      "by-rust-out"
+     ],
+     "want": [
+      [
+       "00000000-0000-4000-8000-000000000001/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/README.md",
+       "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/",
+       null
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/orientation.md",
+       "# Getting Started\n\nWalk from the atrium to the shop.\n"
+      ],
+      [
+       "00000000-0000-4000-8000-000000000001/docs/repair-notes.md",
+       "# Maintenance Notes\n\nFor the facilities team only.\n"
+      ],
+      [
+       "harness/",
+       null
+      ],
+      [
+       "harness/workspaces/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/b/",
+       null
+      ],
+      [
+       "harness/workspaces/garden/a/b/c.txt",
+       "nested"
+      ],
+      [
+       "harness/workspaces/garden/empty.txt",
+       ""
+      ],
+      [
+       "harness/workspaces/garden/run.sh",
+       "echo",
+       "x"
+      ],
+      [
+       "harness/workspaces/garden/überblick 日本.md",
+       "non-ASCII"
+      ]
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "by-rust-out/mall.db"
+     ],
+     "want": {
+      "audit": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       }
+      ],
+      "runtime": [
+       {
+        "id": 1,
+        "paused": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "rows",
+     "args": [
+      "by-rust-out/harness/harness.db"
+     ],
+     "want": {
+      "events": [
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "type": "harness.restored",
+        "agent_id": null,
+        "task_id": null,
+        "data": "{\"tasks\":0,\"approvals\":0,\"checks\":0,\"workflows\":0,\"plugins\":0,\"workers\":0,\"agents\":0}"
+       }
+      ],
+      "projects": [
+       {
+        "id": "11111111-1111-4111-8111-000000000020",
+        "name": "Garden",
+        "folder": "garden",
+        "created_at": 20
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

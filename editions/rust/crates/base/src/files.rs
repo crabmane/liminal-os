@@ -26,6 +26,8 @@ pub fn read_text(file: &Path, max: u64) -> Res<Option<String>> {
     let text = String::from_utf8(bytes).map_err(|_| Fail::new("The encoded data was not valid for encoding utf-8"))?;
     Ok(Some(text.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(text)))
 }
+/// `readFileSync(file, 'utf8')`: a byte order mark stays, and what is not UTF-8 is marked as such.
+pub fn read_lossy(file: &Path) -> std::io::Result<String> { Ok(String::from_utf8_lossy(&fs::read(file)?).into_owned()) }
 /// Creates a file that must not exist yet.
 pub fn create_new(file: &Path, text: &str) -> Res<()> {
     fs::OpenOptions::new().write(true).create_new(true).open(file)?.write_all(text.as_bytes())?;

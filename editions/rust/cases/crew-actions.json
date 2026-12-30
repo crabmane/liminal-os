@@ -1,0 +1,943 @@
+{
+ "source": "scripts/rust-cases/crew-actions.mjs",
+ "cases": [
+  {
+   "name": "a pairing and its story change apart",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "crewQuarters",
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": false,
+        "bond": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewPair",
+     "args": [
+      {
+       "a": "a3",
+       "b": "a1"
+      }
+     ],
+     "error": "The harness refuses this pairing."
+    },
+    {
+     "op": "crewOffer",
+     "args": [
+      {
+       "a": "a3",
+       "b": "a1"
+      }
+     ],
+     "error": "A shared scene is offered to a saved pairing. Save the pairing first."
+    },
+    {
+     "op": "crewOffer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "error": "A shared scene is offered to a saved pairing. Save the pairing first."
+    },
+    {
+     "op": "crewStory",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2",
+       "part": "scene",
+       "to": "watched"
+      }
+     ],
+     "error": "Nothing has been offered to that pair."
+    },
+    {
+     "op": "crewForget",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "error": "Nothing has been offered to that pair."
+    },
+    {
+     "op": "crewQuarters",
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": false,
+        "bond": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewPair",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": true,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewStory",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2",
+       "part": "scene",
+       "to": "watched"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": true,
+        "bond": {
+         "scene": "watched",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewStory",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2",
+       "part": "scene",
+       "to": "offered"
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "crewPair",
+     "args": [
+      {
+       "a": "a2",
+       "b": "a1"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": true,
+        "bond": {
+         "scene": "watched",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewUnpair",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": false,
+        "bond": {
+         "scene": "watched",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewUnpair",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "error": "That pairing is not saved."
+    },
+    {
+     "op": "crewOffer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "error": "A shared scene is offered to a saved pairing. Save the pairing first."
+    },
+    {
+     "op": "crewForget",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": false,
+        "bond": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewForget",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "error": "Nothing has been offered to that pair."
+    },
+    {
+     "op": "crewPair",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": true,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewForget",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": true,
+        "bond": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "crewOffer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a1",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": {
+         "title": "up to 200",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a2",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "June"
+        },
+        "b": {
+         "id": "a2",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "Shelve",
+         "via": "a hand-off",
+         "count": 1
+        },
+        "saved": true,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "pairs that are no pair",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "crewOffer",
+     "args": [
+      null
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "crewForget",
+     "args": [
+      null
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "crewStory",
+     "args": [
+      null
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "crewOffer",
+     "args": [
+      {}
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "crewForget",
+     "args": [
+      {}
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "crewStory",
+     "args": [
+      {}
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "crewOffer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a1"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "crewForget",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a1"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "crewStory",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a1"
+      }
+     ],
+     "error": "Name the two crew members."
+    }
+   ]
+  }
+ ]
+}

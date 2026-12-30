@@ -25,7 +25,7 @@ pub fn defaults() -> Value {
         "desktopPins": [], "sound": {"on": false, "volume": 50, "approval": true, "done": true, "failed": true}})
 }
 /// `Number(value)`.
-fn to_number(v: &Value) -> f64 {
+pub(crate) fn to_number(v: &Value) -> f64 {
     fn text(v: &Value) -> Option<String> {
         Some(match v {
             Value::Null => String::new(),

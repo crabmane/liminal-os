@@ -1,7 +1,6 @@
 //! Crew life (src/core/crew-life.js): friendships, shared scenes and decorations around the agents, kept
 //! in the colony save. It is fiction with fixed text. No scene or decoration can start, delay, change or
 //! approve a run, and nothing here grants a permission.
-//! Not here: `crewActions`, which joins this story to the harness's saved pairings.
 use crate::colony::{hash, pair, Colony};
 use liminal_base::{fail, js, json, Clock, Db, Map, Res, Value};
 use std::rc::Rc;
@@ -138,4 +137,33 @@ impl CrewLife {
         }
         Ok(json!({"crew": crew, "pairs": pairs}))
     }
+}
+
+/// The world's harness, as far as Crew Quarters reads and changes it. A pairing is a real record: a
+/// suggestion for future reviews.
+pub trait Records {
+    /// `{agents, tasks, reviews, pairings}`, with the newest 200 tasks.
+    fn given(&self) -> Res<Value>;
+    /// The saved pairings, each `{key, ...}`.
+    fn pairings(&self) -> Res<Vec<Value>>;
+    fn save_pairing(&self, x: &Value) -> Res<()>;
+    fn remove_pairing(&self, x: &Value) -> Res<()>;
+}
+/// What the window may do in Crew Quarters. The pairing and the friendship (the story) are written by
+/// separate calls, so the founder can change either without the other. Each answers the view after it.
+pub struct CrewActions<'a, R: Records> { pub records: &'a R, pub life: &'a CrewLife }
+impl<R: Records> CrewActions<'_, R> {
+    pub fn quarters(&self) -> Res<Value> { self.life.view(&self.records.given()?) }
+    /// The record is saved first. If the harness refuses it, nothing is offered.
+    pub fn pair(&self, x: &Value) -> Res<Value> { self.records.save_pairing(x)?; self.life.offer(x)?; self.quarters() }
+    pub fn unpair(&self, x: &Value) -> Res<Value> { self.records.remove_pairing(x)?; self.quarters() }
+    pub fn offer(&self, x: &Value) -> Res<Value> {
+        let [a, b] = CrewLife::pair(x)?;
+        let key = pair_key(a.as_str().unwrap_or(""), b.as_str().unwrap_or(""));
+        if !self.records.pairings()?.iter().any(|p| p["key"] == key) { fail!("A shared scene is offered to a saved pairing. Save the pairing first."); }
+        self.life.offer(x)?;
+        self.quarters()
+    }
+    pub fn story(&self, x: &Value) -> Res<Value> { self.life.choose(x)?; self.quarters() }
+    pub fn forget(&self, x: &Value) -> Res<Value> { if !self.life.forget(x)? { fail!("Nothing has been offered to that pair."); } self.quarters() }
 }

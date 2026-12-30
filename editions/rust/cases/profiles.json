@@ -1,0 +1,1655 @@
+{
+ "source": "scripts/rust-cases/profiles.mjs",
+ "cases": [
+  {
+   "name": "the profiles and the words for them",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "words",
+     "want": [
+      [
+       {
+        "id": "ultra-low-power",
+        "name": "Ultra low power",
+        "line": "Low effects, flat colony map, the city as a 2D map with empty streets, 1 agent task at once.",
+        "tasks": 1,
+        "display": {
+         "effects": "low",
+         "map": "flat"
+        },
+        "city": {
+         "preset": "flat",
+         "passersBy": false,
+         "traffic": false,
+         "streetLife": "quiet"
+        }
+       },
+       {
+        "id": "raspberry-pi",
+        "name": "Raspberry Pi",
+        "line": "Low effects, flat colony map, the ultra-lightweight city with empty streets, 1 agent task at once.",
+        "tasks": 1,
+        "display": {
+         "effects": "low",
+         "map": "flat"
+        },
+        "city": {
+         "preset": "lite",
+         "passersBy": false,
+         "traffic": false,
+         "streetLife": "quiet"
+        }
+       },
+       {
+        "id": "integrated",
+        "name": "Integrated graphics",
+        "line": "Balanced effects, flat colony map, the Enhanced PS2 city with quiet streets, 2 agent tasks at once.",
+        "tasks": 2,
+        "display": {
+         "effects": "balanced",
+         "map": "flat"
+        },
+        "city": {
+         "preset": "ps2",
+         "passersBy": true,
+         "traffic": true,
+         "streetLife": "quiet"
+        }
+       },
+       {
+        "id": "balanced",
+        "name": "Balanced",
+        "line": "Full effects, flat colony map, the city’s look chosen by the device, usual streets, 2 agent tasks at once (a new install).",
+        "tasks": 2,
+        "display": {
+         "effects": "full",
+         "map": "flat"
+        },
+        "city": {
+         "preset": "auto",
+         "passersBy": true,
+         "traffic": true,
+         "streetLife": "usual"
+        }
+       },
+       {
+        "id": "gaming",
+        "name": "Gaming computer",
+        "line": "Full effects, 3D colony map, the Modern atmospheric city, usual streets, 2 agent tasks at once.",
+        "tasks": 2,
+        "display": {
+         "effects": "full",
+         "map": "3d"
+        },
+        "city": {
+         "preset": "modern",
+         "passersBy": true,
+         "traffic": true,
+         "streetLife": "usual"
+        }
+       },
+       {
+        "id": "workstation",
+        "name": "Workstation",
+        "line": "Full effects, 3D colony map, the city’s look chosen by the device, usual streets, 6 agent tasks at once.",
+        "tasks": 6,
+        "display": {
+         "effects": "full",
+         "map": "3d"
+        },
+        "city": {
+         "preset": "auto",
+         "passersBy": true,
+         "traffic": true,
+         "streetLife": "usual"
+        }
+       },
+       {
+        "id": "cinematic",
+        "name": "Cinematic",
+        "line": "Full effects, 3D colony map, the Cinematic city with busy streets, 2 agent tasks at once.",
+        "tasks": 2,
+        "display": {
+         "effects": "full",
+         "map": "3d"
+        },
+        "city": {
+         "preset": "cine",
+         "passersBy": true,
+         "traffic": true,
+         "streetLife": "busy"
+        }
+       },
+       {
+        "id": "headless",
+        "name": "Headless",
+        "line": "No window: run agents with “npm run harness -- run --watch”. Nothing here is changed or copied."
+       }
+      ],
+      {
+       "effects": "Effects",
+       "map": "Colony map",
+       "preset": "City graphics",
+       "passersBy": "Passers-by",
+       "traffic": "Traffic",
+       "streetLife": "Street life",
+       "tasks": "Agent tasks at once"
+      },
+      {
+       "effects": {
+        "full": "Full",
+        "balanced": "Balanced",
+        "low": "Low"
+       },
+       "map": {
+        "flat": "Flat",
+        "3d": "3D"
+       },
+       "preset": {
+        "auto": "Automatic",
+        "cine": "Cinematic",
+        "ps1": "Retro PS1",
+        "ps2": "Enhanced PS2",
+        "modern": "Modern atmospheric",
+        "lite": "Ultra-lightweight",
+        "flat": "2D map (lightest)"
+       },
+       "streetLife": {
+        "quiet": "Quiet",
+        "usual": "Usual",
+        "busy": "Busy"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the profile some settings equal",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low",
+        "map": "flat",
+        "motion": "reduce"
+       },
+       "city": {
+        "preset": "flat",
+        "passersBy": false,
+        "traffic": false,
+        "streetLife": "quiet",
+        "keys": {}
+       },
+       "tasks": 1
+      }
+     ],
+     "want": "ultra-low-power"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "flat",
+        "passersBy": false,
+        "traffic": false,
+        "streetLife": "quiet"
+       },
+       "tasks": 8
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "flat",
+        "passersBy": true,
+        "traffic": false,
+        "streetLife": "quiet"
+       },
+       "tasks": 1
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low",
+        "map": "flat",
+        "motion": "reduce"
+       },
+       "city": {
+        "preset": "lite",
+        "passersBy": false,
+        "traffic": false,
+        "streetLife": "quiet",
+        "keys": {}
+       },
+       "tasks": 1
+      }
+     ],
+     "want": "raspberry-pi"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "lite",
+        "passersBy": false,
+        "traffic": false,
+        "streetLife": "quiet"
+       },
+       "tasks": 8
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "lite",
+        "passersBy": true,
+        "traffic": false,
+        "streetLife": "quiet"
+       },
+       "tasks": 1
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "balanced",
+        "map": "flat",
+        "motion": "reduce"
+       },
+       "city": {
+        "preset": "ps2",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "quiet",
+        "keys": {}
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "integrated"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "balanced",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "ps2",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "quiet"
+       },
+       "tasks": 8
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "balanced",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "ps2",
+        "passersBy": false,
+        "traffic": true,
+        "streetLife": "quiet"
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "flat",
+        "motion": "reduce"
+       },
+       "city": {
+        "preset": "auto",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "usual",
+        "keys": {}
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "balanced"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "auto",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "usual"
+       },
+       "tasks": 8
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "auto",
+        "passersBy": false,
+        "traffic": true,
+        "streetLife": "usual"
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d",
+        "motion": "reduce"
+       },
+       "city": {
+        "preset": "modern",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "usual",
+        "keys": {}
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "gaming"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d"
+       },
+       "city": {
+        "preset": "modern",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "usual"
+       },
+       "tasks": 8
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d"
+       },
+       "city": {
+        "preset": "modern",
+        "passersBy": false,
+        "traffic": true,
+        "streetLife": "usual"
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d",
+        "motion": "reduce"
+       },
+       "city": {
+        "preset": "auto",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "usual",
+        "keys": {}
+       },
+       "tasks": 6
+      }
+     ],
+     "want": "workstation"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d"
+       },
+       "city": {
+        "preset": "auto",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "usual"
+       },
+       "tasks": 8
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d"
+       },
+       "city": {
+        "preset": "auto",
+        "passersBy": false,
+        "traffic": true,
+        "streetLife": "usual"
+       },
+       "tasks": 6
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d",
+        "motion": "reduce"
+       },
+       "city": {
+        "preset": "cine",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "busy",
+        "keys": {}
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "cinematic"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d"
+       },
+       "city": {
+        "preset": "cine",
+        "passersBy": true,
+        "traffic": true,
+        "streetLife": "busy"
+       },
+       "tasks": 8
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "full",
+        "map": "3d"
+       },
+       "city": {
+        "preset": "cine",
+        "passersBy": false,
+        "traffic": true,
+        "streetLife": "busy"
+       },
+       "tasks": 2
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {},
+       "city": {},
+       "tasks": 1
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low",
+        "map": "flat"
+       },
+       "city": {
+        "preset": "flat",
+        "passersBy": false,
+        "traffic": false,
+        "streetLife": "quiet"
+       },
+       "tasks": "1"
+      }
+     ],
+     "want": "custom"
+    },
+    {
+     "op": "profileOf",
+     "args": [
+      {
+       "display": {
+        "effects": "low"
+       },
+       "city": {
+        "preset": "flat",
+        "passersBy": false,
+        "traffic": false,
+        "streetLife": "quiet"
+       },
+       "tasks": 1
+      }
+     ],
+     "want": "custom"
+    }
+   ]
+  },
+  {
+   "name": "suggestions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "No graphics card was reported, so nothing heavier is suggested."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": true,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "ultra-low-power",
+      "reason": "The app was started as a low-power session."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 7900,
+       "platform": "linux",
+       "arch": "arm64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "raspberry-pi",
+      "reason": "This is an ARM Linux computer with 8 GB of memory, such as a Raspberry Pi."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 9001,
+       "platform": "linux",
+       "arch": "arm64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "No graphics card was reported, so nothing heavier is suggested."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 7900,
+       "platform": "darwin",
+       "arch": "arm64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "No graphics card was reported, so nothing heavier is suggested."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 9000,
+       "platform": "linux",
+       "arch": "arm",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "raspberry-pi",
+      "reason": "This is an ARM Linux computer with 9 GB of memory, such as a Raspberry Pi."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": true
+      }
+     ],
+     "want": {
+      "id": "ultra-low-power",
+      "reason": "The window is being drawn without a graphics card."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 2000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "ultra-low-power",
+      "reason": "This computer has 2 GB of memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 4096,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "No graphics card was reported, so nothing heavier is suggested."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 8,
+       "totalMB": 4095,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "ultra-low-power",
+      "reason": "This computer has 4 GB of memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 3,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "ultra-low-power",
+      "reason": "This computer has 3 processor cores."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [],
+       "cpus": 1,
+       "totalMB": 5632,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "ultra-low-power",
+      "reason": "This computer has 1 processor cores."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "NVIDIA",
+         "totalMB": 24576
+        }
+       ],
+       "cpus": 32,
+       "totalMB": 65000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "workstation",
+      "reason": "A graphics card reports 24 GB of graphics memory. There are also 32 processor cores and 63 GB of memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "NVIDIA",
+         "totalMB": 24576
+        }
+       ],
+       "cpus": 32,
+       "totalMB": 29999,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "gaming",
+      "reason": "A graphics card reports 24 GB of graphics memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "NVIDIA",
+         "totalMB": 8192
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "gaming",
+      "reason": "A graphics card reports 8 GB of graphics memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "NVIDIA",
+         "totalMB": 6143
+        },
+        {
+         "vendor": "AMD",
+         "totalMB": 4096
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "A graphics card reports 6 GB of graphics memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "AMD",
+         "totalMB": 512
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "integrated",
+      "reason": "A graphics card reports 512 MB of graphics memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "AMD",
+         "totalMB": 4095
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "integrated",
+      "reason": "A graphics card reports 4 GB of graphics memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "Intel",
+         "totalMB": null
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "integrated",
+      "reason": "The graphics card is Intel; its memory is not reported, so none is assumed."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "NVIDIA",
+         "totalMB": null
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "The graphics card is NVIDIA; its memory is not reported, so none is assumed."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "Intel",
+         "totalMB": null
+        },
+        {
+         "vendor": "AMD",
+         "totalMB": 0
+        },
+        {
+         "vendor": "Intel",
+         "totalMB": -5
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "The graphics card is Intel and AMD; its memory is not reported, so none is assumed."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "Intel",
+         "totalMB": null
+        },
+        {
+         "vendor": "AMD",
+         "totalMB": 6144
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "gaming",
+      "reason": "A graphics card reports 6 GB of graphics memory."
+     }
+    },
+    {
+     "op": "recommend",
+     "args": [
+      {
+       "cards": [
+        {
+         "vendor": "AMD",
+         "totalMB": "lots"
+        }
+       ],
+       "cpus": 8,
+       "totalMB": 16000,
+       "platform": "linux",
+       "arch": "x64",
+       "lowPower": false,
+       "softwareRenderer": false
+      }
+     ],
+     "want": {
+      "id": "balanced",
+      "reason": "The graphics card is AMD; its memory is not reported, so none is assumed."
+     }
+    }
+   ]
+  },
+  {
+   "name": "agent tasks at once",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": false
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 1,
+      "damaged": false
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      8
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 8,
+      "damaged": false
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      5
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 5,
+      "damaged": false
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      0
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "save",
+     "args": [
+      9
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "save",
+     "args": [
+      2.5
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "save",
+     "args": [
+      "3"
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "save",
+     "args": [
+      null
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "save",
+     "args": [
+      -1
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "save",
+     "args": [
+      []
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "save",
+     "args": [
+      true
+     ],
+     "error": "Agent tasks at once must be a whole number from 1 to 8."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "{\"tasks\":5}\n"
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 5,
+      "damaged": false
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "{\"tasks\":40}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "{\"tasks\":40}"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "not json"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "not json"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": ""
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 "
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 "
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "{\"tasks\":3}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     "
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 3,
+      "damaged": false
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "want": null
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "{\"tasks\":2}\n"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "{\"tasks\":3}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "{\"tasks\":3}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      "
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "﻿{\"tasks\":3}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "﻿{\"tasks\":3}"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "{\"tasks\":\"3\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "{\"tasks\":\"3\"}"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "[]"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "[]"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "null"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "7"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "7"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "{\"tasks\":4,\"more\":1}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 4,
+      "damaged": false
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "want": null
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "{\"tasks\":2}\n"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json",
+      "{\"tasks\":4.0}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 4,
+      "damaged": false
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "want": null
+    },
+    {
+     "op": "@files",
+     "want": {
+      "agent-tasks.json": "{\"tasks\":2}\n"
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "agent-tasks.json"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": false
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "agent-tasks.json/x",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "tasks": 2,
+      "damaged": true
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      2
+     ],
+     "error": "agent-tasks.json in the app’s data folder is damaged and was left alone. Move it away, then try again."
+    }
+   ]
+  }
+ ]
+}

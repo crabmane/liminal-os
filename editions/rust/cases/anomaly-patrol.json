@@ -1,0 +1,1203 @@
+{
+ "source": "scripts/rust-cases/anomaly-patrol.mjs",
+ "cases": [
+  {
+   "name": "patrols",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {}
+     ],
+     "want": 8
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": 1
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": 3,
+       "more": 1
+      }
+     ],
+     "want": 3
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": 0
+      }
+     ],
+     "error": "requiredStreak must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": -1
+      }
+     ],
+     "error": "requiredStreak must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": 1.5
+      }
+     ],
+     "error": "requiredStreak must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": "3"
+      }
+     ],
+     "error": "requiredStreak must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": null
+      }
+     ],
+     "error": "requiredStreak must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      null
+     ],
+     "error": "createPatrol options must be an object"
+    },
+    {
+     "op": "create",
+     "args": [
+      []
+     ],
+     "error": "createPatrol options must be an object"
+    },
+    {
+     "op": "create",
+     "args": [
+      5
+     ],
+     "error": "createPatrol options must be an object"
+    }
+   ]
+  },
+  {
+   "name": "what is different",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "observe",
+     "args": [
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      },
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      }
+     ],
+     "want": []
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "b": null,
+        "a": [
+         1,
+         2
+        ]
+       },
+       "on": true
+      },
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      }
+     ],
+     "want": []
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "port": 8081,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      },
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      }
+     ],
+     "want": [
+      {
+       "key": "port",
+       "expected": 8080,
+       "actual": 8081,
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "theme": "dark"
+      },
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      }
+     ],
+     "want": [
+      {
+       "key": "jobs",
+       "expected": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "kind": "missing"
+      },
+      {
+       "key": "on",
+       "expected": true,
+       "kind": "missing"
+      },
+      {
+       "key": "port",
+       "expected": 8080,
+       "kind": "missing"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true,
+       "extra": null
+      },
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      }
+     ],
+     "want": [
+      {
+       "key": "extra",
+       "actual": null,
+       "kind": "appeared"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {},
+      {}
+     ],
+     "want": []
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "b": 1,
+       "a": 1,
+       "B": 1,
+       "é": 1,
+       "🌃": 1,
+       "￿": 1
+      },
+      {}
+     ],
+     "want": [
+      {
+       "key": "B",
+       "actual": 1,
+       "kind": "appeared"
+      },
+      {
+       "key": "a",
+       "actual": 1,
+       "kind": "appeared"
+      },
+      {
+       "key": "b",
+       "actual": 1,
+       "kind": "appeared"
+      },
+      {
+       "key": "é",
+       "actual": 1,
+       "kind": "appeared"
+      },
+      {
+       "key": "🌃",
+       "actual": 1,
+       "kind": "appeared"
+      },
+      {
+       "key": "￿",
+       "actual": 1,
+       "kind": "appeared"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "jobs": {
+        "a": [
+         2,
+         1
+        ],
+        "b": null
+       }
+      },
+      {
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       }
+      }
+     ],
+     "want": [
+      {
+       "key": "jobs",
+       "expected": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "actual": {
+        "a": [
+         2,
+         1
+        ],
+        "b": null
+       },
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "jobs": {
+        "a": [
+         1
+        ],
+        "b": null
+       }
+      },
+      {
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       }
+      }
+     ],
+     "want": [
+      {
+       "key": "jobs",
+       "expected": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "actual": {
+        "a": [
+         1
+        ],
+        "b": null
+       },
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "x": []
+      },
+      {
+       "x": {}
+      }
+     ],
+     "want": [
+      {
+       "key": "x",
+       "expected": {},
+       "actual": [],
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "x": {
+        "length": 0
+       }
+      },
+      {
+       "x": []
+      }
+     ],
+     "want": [
+      {
+       "key": "x",
+       "expected": [],
+       "actual": {
+        "length": 0
+       },
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "x": 0
+      },
+      {
+       "x": false
+      }
+     ],
+     "want": [
+      {
+       "key": "x",
+       "expected": false,
+       "actual": 0,
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "x": "1"
+      },
+      {
+       "x": 1
+      }
+     ],
+     "want": [
+      {
+       "key": "x",
+       "expected": 1,
+       "actual": "1",
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "x": null
+      },
+      {
+       "x": {}
+      }
+     ],
+     "want": [
+      {
+       "key": "x",
+       "expected": {},
+       "actual": null,
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "x": {
+        "a": 1,
+        "b": 2
+       }
+      },
+      {
+       "x": {
+        "a": 1,
+        "c": 2
+       }
+      }
+     ],
+     "want": [
+      {
+       "key": "x",
+       "expected": {
+        "a": 1,
+        "c": 2
+       },
+       "actual": {
+        "a": 1,
+        "b": 2
+       },
+       "kind": "changed"
+      }
+     ]
+    },
+    {
+     "op": "observe",
+     "args": [
+      null,
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      }
+     ],
+     "error": "snapshot must be a flat object mapping keys to values"
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      },
+      null
+     ],
+     "error": "baseline must be a flat object mapping keys to values"
+    },
+    {
+     "op": "observe",
+     "args": [
+      [],
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      }
+     ],
+     "error": "snapshot must be a flat object mapping keys to values"
+    },
+    {
+     "op": "observe",
+     "args": [
+      {
+       "port": 8080,
+       "theme": "dark",
+       "jobs": {
+        "a": [
+         1,
+         2
+        ],
+        "b": null
+       },
+       "on": true
+      },
+      "x"
+     ],
+     "error": "baseline must be a flat object mapping keys to values"
+    }
+   ]
+  },
+  {
+   "name": "rounds to the way out",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "requiredStreak": 3
+      }
+     ],
+     "want": 3
+    },
+    {
+     "op": "state",
+     "want": {
+      "streak": 0,
+      "rounds": 0,
+      "correct": 0,
+      "escaped": false
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": "proceed"
+      }
+     ],
+     "want": {
+      "correct": true,
+      "outcome": "correct",
+      "reason": "clean-proceed",
+      "playerCall": "proceed",
+      "hasAnomalies": false,
+      "anomalyKeys": [],
+      "streak": 1,
+      "rounds": 1,
+      "correctRounds": 1,
+      "escaped": false
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        {
+         "key": "port",
+         "expected": 1,
+         "actual": 2,
+         "kind": "changed",
+         "more": "left out"
+        }
+       ],
+       "playerCall": "turn-back"
+      }
+     ],
+     "want": {
+      "correct": true,
+      "outcome": "correct",
+      "reason": "anomaly-caught",
+      "playerCall": "turn-back",
+      "hasAnomalies": true,
+      "anomalyKeys": [
+       "port"
+      ],
+      "streak": 2,
+      "rounds": 2,
+      "correctRounds": 2,
+      "escaped": false
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        {
+         "key": "port",
+         "expected": 1,
+         "actual": 2,
+         "kind": "changed",
+         "more": "left out"
+        }
+       ],
+       "playerCall": "proceed"
+      }
+     ],
+     "want": {
+      "correct": false,
+      "outcome": "incorrect",
+      "reason": "missed-anomaly",
+      "playerCall": "proceed",
+      "hasAnomalies": true,
+      "anomalyKeys": [
+       "port"
+      ],
+      "streak": 0,
+      "rounds": 3,
+      "correctRounds": 2,
+      "escaped": false
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": "turn-back"
+      }
+     ],
+     "want": {
+      "correct": false,
+      "outcome": "incorrect",
+      "reason": "false-alarm",
+      "playerCall": "turn-back",
+      "hasAnomalies": false,
+      "anomalyKeys": [],
+      "streak": 0,
+      "rounds": 4,
+      "correctRounds": 2,
+      "escaped": false
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": "proceed"
+      }
+     ],
+     "want": {
+      "correct": true,
+      "outcome": "correct",
+      "reason": "clean-proceed",
+      "playerCall": "proceed",
+      "hasAnomalies": false,
+      "anomalyKeys": [],
+      "streak": 1,
+      "rounds": 5,
+      "correctRounds": 3,
+      "escaped": false
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": "proceed"
+      }
+     ],
+     "want": {
+      "correct": true,
+      "outcome": "correct",
+      "reason": "clean-proceed",
+      "playerCall": "proceed",
+      "hasAnomalies": false,
+      "anomalyKeys": [],
+      "streak": 2,
+      "rounds": 6,
+      "correctRounds": 4,
+      "escaped": false
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        {
+         "key": "a"
+        },
+        {
+         "key": "b",
+         "actual": null,
+         "kind": "appeared"
+        }
+       ],
+       "playerCall": "turn-back"
+      }
+     ],
+     "want": {
+      "correct": true,
+      "outcome": "correct",
+      "reason": "anomaly-caught",
+      "playerCall": "turn-back",
+      "hasAnomalies": true,
+      "anomalyKeys": [
+       "a",
+       "b"
+      ],
+      "streak": 3,
+      "rounds": 7,
+      "correctRounds": 5,
+      "escaped": true
+     }
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        {
+         "key": "port",
+         "expected": 1,
+         "actual": 2,
+         "kind": "changed",
+         "more": "left out"
+        }
+       ],
+       "playerCall": "proceed"
+      }
+     ],
+     "want": {
+      "correct": false,
+      "outcome": "incorrect",
+      "reason": "missed-anomaly",
+      "playerCall": "proceed",
+      "hasAnomalies": true,
+      "anomalyKeys": [
+       "port"
+      ],
+      "streak": 0,
+      "rounds": 8,
+      "correctRounds": 5,
+      "escaped": true
+     }
+    },
+    {
+     "op": "state",
+     "want": {
+      "streak": 0,
+      "rounds": 8,
+      "correct": 5,
+      "escaped": true
+     }
+    },
+    {
+     "op": "history",
+     "want": [
+      {
+       "round": 1,
+       "playerCall": "proceed",
+       "correct": true,
+       "reason": "clean-proceed",
+       "anomalyKeys": [],
+       "anomalies": [],
+       "streakAfter": 1,
+       "escapedAfter": false
+      },
+      {
+       "round": 2,
+       "playerCall": "turn-back",
+       "correct": true,
+       "reason": "anomaly-caught",
+       "anomalyKeys": [
+        "port"
+       ],
+       "anomalies": [
+        {
+         "key": "port",
+         "expected": 1,
+         "actual": 2,
+         "kind": "changed"
+        }
+       ],
+       "streakAfter": 2,
+       "escapedAfter": false
+      },
+      {
+       "round": 3,
+       "playerCall": "proceed",
+       "correct": false,
+       "reason": "missed-anomaly",
+       "anomalyKeys": [
+        "port"
+       ],
+       "anomalies": [
+        {
+         "key": "port",
+         "expected": 1,
+         "actual": 2,
+         "kind": "changed"
+        }
+       ],
+       "streakAfter": 0,
+       "escapedAfter": false
+      },
+      {
+       "round": 4,
+       "playerCall": "turn-back",
+       "correct": false,
+       "reason": "false-alarm",
+       "anomalyKeys": [],
+       "anomalies": [],
+       "streakAfter": 0,
+       "escapedAfter": false
+      },
+      {
+       "round": 5,
+       "playerCall": "proceed",
+       "correct": true,
+       "reason": "clean-proceed",
+       "anomalyKeys": [],
+       "anomalies": [],
+       "streakAfter": 1,
+       "escapedAfter": false
+      },
+      {
+       "round": 6,
+       "playerCall": "proceed",
+       "correct": true,
+       "reason": "clean-proceed",
+       "anomalyKeys": [],
+       "anomalies": [],
+       "streakAfter": 2,
+       "escapedAfter": false
+      },
+      {
+       "round": 7,
+       "playerCall": "turn-back",
+       "correct": true,
+       "reason": "anomaly-caught",
+       "anomalyKeys": [
+        "a",
+        "b"
+       ],
+       "anomalies": [
+        {
+         "key": "a"
+        },
+        {
+         "key": "b",
+         "actual": null,
+         "kind": "appeared"
+        }
+       ],
+       "streakAfter": 3,
+       "escapedAfter": true
+      },
+      {
+       "round": 8,
+       "playerCall": "proceed",
+       "correct": false,
+       "reason": "missed-anomaly",
+       "anomalyKeys": [
+        "port"
+       ],
+       "anomalies": [
+        {
+         "key": "port",
+         "expected": 1,
+         "actual": 2,
+         "kind": "changed"
+        }
+       ],
+       "streakAfter": 0,
+       "escapedAfter": true
+      }
+     ]
+    },
+    {
+     "op": "reset",
+     "want": {
+      "streak": 0,
+      "rounds": 0,
+      "correct": 0,
+      "escaped": false
+     }
+    },
+    {
+     "op": "history",
+     "want": []
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": "proceed"
+      }
+     ],
+     "want": {
+      "correct": true,
+      "outcome": "correct",
+      "reason": "clean-proceed",
+      "playerCall": "proceed",
+      "hasAnomalies": false,
+      "anomalyKeys": [],
+      "streak": 1,
+      "rounds": 1,
+      "correctRounds": 1,
+      "escaped": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "rounds that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "round",
+     "args": [
+      null
+     ],
+     "error": "round input must be an object { anomalies, playerCall }"
+    },
+    {
+     "op": "round",
+     "args": [
+      []
+     ],
+     "error": "round input must be an object { anomalies, playerCall }"
+    },
+    {
+     "op": "round",
+     "args": [
+      5
+     ],
+     "error": "round input must be an object { anomalies, playerCall }"
+    },
+    {
+     "op": "round",
+     "args": [
+      {}
+     ],
+     "error": "anomalies must be an array (from observe())"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": {}
+      }
+     ],
+     "error": "anomalies must be an array (from observe())"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": "x",
+       "playerCall": "proceed"
+      }
+     ],
+     "error": "anomalies must be an array (from observe())"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        null
+       ],
+       "playerCall": "proceed"
+      }
+     ],
+     "error": "each anomaly must be an object with a non-empty string key"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        []
+       ],
+       "playerCall": "proceed"
+      }
+     ],
+     "error": "each anomaly must be an object with a non-empty string key"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        {}
+       ],
+       "playerCall": "proceed"
+      }
+     ],
+     "error": "each anomaly must be an object with a non-empty string key"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        {
+         "key": ""
+        }
+       ],
+       "playerCall": "proceed"
+      }
+     ],
+     "error": "each anomaly must be an object with a non-empty string key"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [
+        {
+         "key": 5
+        }
+       ],
+       "playerCall": "proceed"
+      }
+     ],
+     "error": "each anomaly must be an object with a non-empty string key"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": []
+      }
+     ],
+     "error": "playerCall must be one of proceed, turn-back; got undefined"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": "run"
+      }
+     ],
+     "error": "playerCall must be one of proceed, turn-back; got \"run\""
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": null
+      }
+     ],
+     "error": "playerCall must be one of proceed, turn-back; got null"
+    },
+    {
+     "op": "round",
+     "args": [
+      {
+       "anomalies": [],
+       "playerCall": [
+        "proceed",
+        1
+       ]
+      }
+     ],
+     "error": "playerCall must be one of proceed, turn-back; got [\"proceed\",1]"
+    },
+    {
+     "op": "state",
+     "want": {
+      "streak": 0,
+      "rounds": 0,
+      "correct": 0,
+      "escaped": false
+     }
+    },
+    {
+     "op": "history",
+     "want": []
+    }
+   ]
+  }
+ ]
+}

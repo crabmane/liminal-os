@@ -91,6 +91,24 @@ pub fn safe_int(v: &Value) -> Option<i64> {
     let f = v.as_f64()?;
     (f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_991.0).then_some(f as i64)
 }
+/// `f.toFixed(digits)`: the exact value decides, and exactly halfway goes away from zero.
+pub fn fixed(f: f64, digits: usize) -> String {
+    if !f.is_finite() || f.abs() >= 1e21 { return num_text(f); }
+    let near = format!("{f:.digits$}");
+    // Rust takes the even one of two equally near. A tie shows in the exact digits: a five, then nothing.
+    let exact = format!("{:.1080}", f.abs());
+    let (_, rest) = exact.split_at(exact.find('.').unwrap_or(0) + 1 + digits);
+    let text = if rest.starts_with('5') && rest[1..].bytes().all(|b| b == b'0') { format!("{:.digits$}", f + f.signum() * 10f64.powi(-(digits as i32) - 2)) } else { near };
+    if f == 0.0 { text.trim_start_matches('-').into() } else { text }
+}
+/// `String(value)`; a field that is not there is `undefined`.
+pub fn string(v: Option<&Value>) -> String {
+    match v {
+        None => "undefined".into(), Some(Value::Null) => "null".into(), Some(Value::String(s)) => s.clone(), Some(Value::Object(_)) => "[object Object]".into(),
+        Some(Value::Array(a)) => a.iter().map(|v| if v.is_null() { String::new() } else { string(Some(v)) }).collect::<Vec<_>>().join(","),
+        Some(v) => stringify(v),
+    }
+}
 /// `!!value`.
 pub fn truthy(v: &Value) -> bool {
     match v { Value::Null => false, Value::Bool(b) => *b, Value::Number(n) => n.as_f64() != Some(0.0), Value::String(s) => !s.is_empty(), _ => true }
@@ -105,6 +123,25 @@ pub fn head(s: &str, n: usize) -> &str {
     let mut units = 0;
     for (at, c) in s.char_indices() { units += c.len_utf16(); if units > n { return &s[..at]; } }
     s
+}
+/// `s.slice(0, n)` where the text is kept: a character cut in half is U+FFFD, as it reads back.
+pub fn cut(s: &str, n: usize) -> String {
+    let kept = head(s, n);
+    format!("{kept}{}", if kept.len() < s.len() && len(kept) < n { "\u{fffd}" } else { "" })
+}
+/// `list.sort(order)` for an order that may go in a circle, where the answer depends on how V8
+/// sorts (the same up to 63 items) and where `sort_by` may stop the program.
+pub fn sort<T>(l: &mut [T], order: impl Fn(&T, &T) -> std::cmp::Ordering) {
+    if l.len() < 2 { return; }
+    let less = |a: &T, b: &T| order(a, b).is_lt();
+    let (falling, mut run) = (less(&l[1], &l[0]), 2);
+    while run < l.len() && less(&l[run], &l[run - 1]) == falling { run += 1; }
+    if falling { l[..run].reverse(); }
+    for i in run..l.len() {
+        let (mut lo, mut hi) = (0, i);
+        while lo < hi { let mid = lo + (hi - lo) / 2; if less(&l[i], &l[mid]) { hi = mid } else { lo = mid + 1 } }
+        l[lo..=i].rotate_right(1);
+    }
 }
 /// `JSON.parse(text)`, or None where JavaScript throws. serde_json also refuses half a surrogate
 /// pair (read as U+FFFD here) and numbers past the largest double (null here). Text nested deeper
@@ -327,6 +364,8 @@ pub fn from_base64(text: &str) -> Vec<u8> {
     }
     out
 }
+/// `buffer.toString('base64url')`: no padding.
+pub fn to_base64url(bytes: &[u8]) -> String { to_base64(bytes).trim_end_matches('=').replace('+', "-").replace('/', "_") }
 /// JavaScript's default sort order for strings.
 pub fn cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
 pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
@@ -346,7 +385,9 @@ mod tests {
         assert_eq!(stringify(&json!({"b": 2.0, "a": [1, null, "é\n\u{1}"]})), "{\"b\":2,\"a\":[1,null,\"é\\n\\u0001\"]}");
         assert_eq!(pretty(&json!({"a": [1], "b": {}}), 2), "{\n  \"a\": [\n    1\n  ],\n  \"b\": {}\n}");
         assert_eq!([round(-2.5), round(2.5)], [-2.0, 3.0]);
+        for (f, n, want) in [(0.25, 1, "0.3"), (0.35, 1, "0.3"), (-0.25, 1, "-0.3"), (2.5, 0, "3"), (1.005, 2, "1.00"), (0.0, 1, "0.0"), (99.95, 1, "100.0"), (12.0, 1, "12.0"), (-0.01, 1, "-0.0"), (0.125, 2, "0.13")] { assert_eq!(fixed(f, n), want, "{f}"); }
         assert_eq!(head("a🌃b", 2), "a");
+        assert_eq!([cut("a🌃b", 2), cut("a🌃b", 3), cut("a", 2)], ["a\u{fffd}", "a🌃", "a"]);
     }
     #[test]
     fn text_is_read_as_javascript_reads_it() {
