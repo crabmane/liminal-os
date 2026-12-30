@@ -30,6 +30,8 @@ static RULES: LazyLock<Rules> = LazyLock::new(|| Rules {
     model: Pattern::new(r"^[A-Za-z0-9][A-Za-z0-9._:\/@+-]{0,127}$"), key: Pattern::new("^[A-Z][A-Z0-9_]{1,63}$"), claude: Pattern::any_case(r"^[a-z0-9][a-z0-9.\-[\]]{0,63}$"),
     local: Pattern::new(r"^(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}\/){0,2}[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}:[a-zA-Z0-9][a-zA-Z0-9._-]{0,50}$"), cloud: Pattern::any_case(r"(?:^|[-_.:\/])(?:cloud|remote)(?:$|[-_.:\/])"),
 });
+/// The name of a model of this computer, with its tag, and of no cloud route.
+pub fn local_tag(name: &str) -> bool { RULES.local.test(name) && !name.contains("..") && !RULES.cloud.test(name) }
 /// `String(v)`.
 fn string(v: &Value) -> String {
     match v {
@@ -104,7 +106,7 @@ pub fn validate(config: &Value) -> Res<Value> {
         }
         "ollama" => {
             let model = if !model.is_empty() && !model.contains(':') { model + ":latest" } else { model };
-            if !r.local.test(&model) || model.contains("..") || r.cloud.test(&model) { fail!("Choose a local Ollama model such as qwen3:8b. Cloud models are not used."); }
+            if !local_tag(&model) { fail!("Choose a local Ollama model such as qwen3:8b. Cloud models are not used."); }
             let raw = if js_true(get("endpoint")) { string(get("endpoint")) } else { "http://127.0.0.1:11434".into() };
             let (endpoint, here) = endpoint_url(&raw, false)?;
             if !here { fail!("Ollama is only used on this computer (127.0.0.1)."); }

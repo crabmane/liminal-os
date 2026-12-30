@@ -32,6 +32,7 @@ pub mod memory;
 pub mod models;
 pub mod net_log;
 pub mod office;
+pub mod ollama;
 pub mod org;
 use liminal_base::pattern;
 pub mod personnel;
@@ -45,6 +46,7 @@ pub mod site_rules;
 pub mod tools;
 pub mod treasury;
 pub mod watch;
+pub mod weather;
 pub mod web_studio;
 pub mod worktree;
 

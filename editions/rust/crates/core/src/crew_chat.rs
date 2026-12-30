@@ -2,8 +2,8 @@
 //! approved for that one message: local Ollama, or their own Claude Code under their own sign-in. The
 //! character can only talk, and a failure is told as a failure, never replaced with a made-up line.
 //! Not here: asking the model. `ask` checks a message and makes what is sent, and `keep` stores the
-//! reply. Whoever starts Claude Code uses `claude_args` as they are, gives it `transcript` as its input
-//! and an empty new folder, takes ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN and CLAUDECODE out of its
+//! reply. The harness's `ollama::Ollama::converse` asks Ollama. Nothing starts
+//! Claude Code yet: whoever does uses `claude_args` as they are, gives it `transcript` as its input and an empty new folder, takes ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN and CLAUDECODE out of its
 //! environment, stops it after two minutes or `CLAUDE_MOST` bytes, and hands what it wrote to `claude_reply`.
 use crate::colony::Colony;
 use liminal_base::pattern::Pattern;
