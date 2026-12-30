@@ -5,6 +5,7 @@
 pub mod atmosphere;
 pub mod brakes;
 mod contract;
+pub mod cine;
 pub mod cull;
 pub mod data;
 pub mod depths;

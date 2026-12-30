@@ -12,6 +12,7 @@ serde_json.workspace = true
 libm.workspace = true
 
 [dev-dependencies]
+liminal-base = { workspace = true, features = ["replay"] }
 sha2.workspace = true
 # The replay reads recorded numbers back to the last bit.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
