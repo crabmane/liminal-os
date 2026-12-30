@@ -78,7 +78,7 @@ pub(crate) fn chunks(text: &str) -> Vec<String> {
     out
 }
 /// Quoted words joined with OR, so punctuation cannot become search syntax.
-fn fts_query(q: &str, skip_common: bool) -> Option<String> {
+pub(crate) fn fts_query(q: &str, skip_common: bool) -> Option<String> {
     let low = q.to_lowercase();
     let mut words: Vec<&str> = Vec::new();
     for w in low.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty()) { if !words.contains(&w) { words.push(w); } }

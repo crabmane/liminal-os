@@ -24,35 +24,7 @@ pub fn defaults() -> Value {
     json!({"motion": "system", "effects": "full", "lighting": "local", "scale": 100, "gpu": "on", "idleMinutes": 5, "map": "flat", "oledMinutes": 0,
         "desktopPins": [], "sound": {"on": false, "volume": 50, "approval": true, "done": true, "failed": true}})
 }
-/// `Number(value)`.
-pub(crate) fn to_number(v: &Value) -> f64 {
-    fn text(v: &Value) -> Option<String> {
-        Some(match v {
-            Value::Null => String::new(),
-            Value::String(s) => s.clone(),
-            Value::Number(n) => js::num_text(n.as_f64()?),
-            Value::Array(a) => match a.as_slice() { [] => String::new(), [one] => text(one)?, _ => return None },
-            _ => return None,
-        })
-    }
-    match v {
-        Value::Null => 0.0,
-        Value::Bool(b) => f64::from(u8::from(*b)),
-        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
-        v => text(v).map_or(f64::NAN, |t| {
-            let t = js::trim(&t);
-            let radix = |r| u32::from_str_radix(&t[2..], r).map_or(f64::NAN, f64::from);
-            match t.get(..2) {
-                _ if t.is_empty() => 0.0,
-                Some("0x" | "0X") if !t[2..].starts_with('+') => radix(16),
-                Some("0o" | "0O") if !t[2..].starts_with('+') => radix(8),
-                Some("0b" | "0B") if !t[2..].starts_with('+') => radix(2),
-                _ if t.bytes().all(|c| c.is_ascii_digit() || matches!(c, b'+' | b'-' | b'.' | b'e' | b'E')) => t.parse().unwrap_or(f64::NAN),
-                _ => f64::NAN,
-            }
-        }),
-    }
-}
+pub(crate) use liminal_base::js::to_number;
 fn volume(v: f64) -> Option<Value> { (v.fract() == 0.0 && (0.0..=100.0).contains(&v)).then(|| js::num(v)) }
 fn pins(v: Option<&Value>) -> Option<Value> {
     let list = v?.as_array().filter(|l| l.len() <= DESKTOP_APP_IDS.len())?;

@@ -43,6 +43,7 @@ const NAME: &str = "A file or folder in the watched place has a name this app ca
 const DENIED: &str = "This computer did not allow every watched file to be looked at.";
 const REPO: &str = "This project has no repository yet, so there is no commit to look for.";
 const GIT: &str = "Git could not read the repository of this project.";
+const TOO_DEEP: &str = "The body holds more than";
 const TOO_MANY: &str = "Too many wrong calls. Wait a minute.";
 const NOTHING: &str = "That address and secret start nothing here.";
 
@@ -263,8 +264,9 @@ fn input_for(kind: &str, note: &Value, at: &str, mask: &Mask) -> String {
 fn brief(kind: &str, note: &Value) -> String {
     match kind { "file" => format!("{} changed", plural(count(note), "file")), "webhook" => format!("{} came in", plural(note["calls"].as_i64().unwrap_or(0), "call")), _ if note["rewritten"] == true => "the last commit seen is not part of the current branch".into(), _ => plural(count(note), "new commit") }
 }
-/// The answer a server gives with a refusal of `hook`: 401, 429, or 400 for a body it cannot take.
-pub fn hook_status(e: &Fail) -> u16 { match e.0.as_str() { TOO_MANY => 429, NOTHING => 401, _ => 400 } }
+/// The answer a server gives with a refusal of `hook`: 401, 429, 400 for a body it cannot take, or 503
+/// when the harness itself failed (a locked database, a full disk): a sender repeats a call after that.
+pub fn hook_status(e: &Fail) -> u16 { match e.0.as_str() { TOO_MANY => 429, NOTHING => 401, t if t.starts_with(TOO_DEEP) => 400, _ => 503 } }
 /// Wrong calls are counted in memory only, so a flood cannot fill the record.
 #[derive(Default)]
 pub(crate) struct Wrong { at: RefCell<Vec<i64>>, shut: Cell<Option<i64>> }
@@ -483,7 +485,7 @@ impl Harness {
     /// waiting: a second call replaces what the first one sent, and says so.
     pub fn hook(&self, id: &str, secret: &str, body: &Value) -> Res<Value> {
         self.hook_check(id, secret)?;
-        let Some(sent) = written(body) else { fail!("The body holds more than {DEPTH_MAX} levels of lists and records.") };
+        let Some(sent) = written(body) else { fail!("{TOO_DEEP} {DEPTH_MAX} levels of lists and records.") };
         let before = self.watch_row(id)?.map(|x| parse(&x, "pending_note")).filter(|n| !n.is_null());
         let calls = before.as_ref().map_or(0, |n| n["calls"].as_i64().unwrap_or(0)) + 1;
         let said = clip(&Mask::new(self, Some(secret))?.of(&sent), INPUT_MAX);

@@ -73,13 +73,14 @@ fn a_model_at_a_spending_limit_is_not_asked() {
     assert_eq!((h.task(&t).expect("task").status.as_str(), *asked.borrow()), ("done", 1));
 }
 #[test]
-fn what_waits_in_a_room_that_has_not_moved_is_counted_and_said() {
+fn what_a_client_proposes_waits_beside_the_rest() {
     let f = Folder::new("waits");
     let h = f.open();
     assert_eq!(h.approval_queue().expect("queue"), json!({ "items": [], "calls": 0, "steps": 0, "requests": 0 }));
     h.events.db.exec("INSERT INTO mcp_requests VALUES('r','g','propose_task','{}','d','s','pending',NULL,NULL,1,NULL)").expect("request");
     let q = h.approval_queue().expect("queue");
-    assert_eq!((&q["requests"], q["elsewhere"].is_string()), (&json!(1), true));
+    // Its access is not on record, so it can be read here and not approved.
+    assert_eq!((&q["requests"], &q["items"][0]["kind"], &q["items"][0]["canApprove"]), (&json!(1), &json!("mcp"), &json!(false)));
 }
 #[test]
 fn a_reply_cut_off_at_the_budget_runs_nothing() {
@@ -207,7 +208,7 @@ fn the_register_claims_nothing_this_edition_cannot_do() {
     h.create_agent(&json!({ "name": "Cy", "provider": { "kind": "claude-code", "model": "sonnet" } })).expect("agent");
     let list = h.integrations_with(&|_| true);
     let of = |id: &str| list.iter().find(|r| r["id"] == id).expect("listed");
-    for id in ["workers", "clients"] { assert_eq!((of(id)["state"].as_str(), of(id)["blocker"].as_str(), of(id)["where"].is_null()), (Some("off"), Some("A build of this app that has this part."), true), "{id}"); }
+    assert_eq!((of("workers")["state"].as_str(), of("workers")["blocker"].as_str(), of("workers")["where"].is_null()), (Some("off"), Some("A build of this app that has this part."), true));
     assert_eq!((of("models-local")["state"].as_str(), of("models-local")["blocker"].clone()), (Some("ready"), Value::Null), "it can be asked, and nothing says it answered");
     assert_eq!((of("models-cloud")["state"].as_str(), of("models-cloud")["blocker"].as_str()), (Some("off"), Some("A build of this app that can ask 1 of these models. This one cannot yet: open this world in the desktop edition.")));
     assert!(list.iter().all(|r| r["state"] != "works"), "there is no project, so no check passed");
@@ -262,4 +263,13 @@ fn a_world_that_closes_stops_its_checks_and_says_so_when_it_opens_again() {
     assert_eq!((r["status"].as_str(), r["output"].as_str()), (Some("interrupted"), Some("The app closed before this check finished, so its result is unknown.")));
     std::thread::sleep(std::time::Duration::from_millis(1300));
     assert!(!p.workspace.join("late.txt").exists(), "what the check started was stopped with it");
+}
+#[test]
+fn the_state_shows_a_chosen_theme_only_while_its_plugin_is_on() {
+    let f = Folder::new("theme");
+    let h = f.open();
+    h.events.db.exec("INSERT INTO plugins VALUES('night','1.0.0','d',1,'catalog',NULL,1,1); INSERT INTO plugin_versions VALUES('night','1.0.0','d','{\"name\":\"Night\",\"contributes\":{\"themes\":[{\"id\":\"dusk\",\"name\":\"Dusk\",\"colors\":{}}]}}','[]','catalog',1); INSERT INTO settings VALUES('theme','night/dusk')").expect("a plugin of the desktop edition");
+    assert_eq!(h.state().expect("state")["plugins"], json!({ "installed": 1, "enabled": 1, "running": 0, "theme": { "key": "night/dusk", "name": "Dusk", "plugin": "Night", "colors": {} } }));
+    h.events.db.exec("UPDATE plugins SET enabled=0").expect("off");
+    assert_eq!(h.state().expect("state")["plugins"], json!({ "installed": 1, "enabled": 0, "running": 0, "theme": null }));
 }

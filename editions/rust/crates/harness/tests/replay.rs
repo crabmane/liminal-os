@@ -9,9 +9,11 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+mod front;
 mod rooms;
 mod samples;
 mod stand_in;
+mod tower;
 use stand_in::StandIn;
 
 fn s(a: &[Value], i: usize) -> &str { a.get(i).and_then(Value::as_str).unwrap_or("") }

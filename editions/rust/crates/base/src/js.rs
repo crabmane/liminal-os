@@ -377,6 +377,36 @@ impl Sha {
     pub fn hex(self) -> String { self.0.finalize().iter().fold(String::with_capacity(64), |mut s, b| { let _ = write!(s, "{b:02x}"); s }) }
 }
 
+/// `Number(value)`.
+pub fn to_number(v: &Value) -> f64 {
+    fn text(v: &Value) -> Option<String> {
+        Some(match v {
+            Value::Null => String::new(),
+            Value::String(s) => s.clone(),
+            Value::Number(n) => num_text(n.as_f64()?),
+            Value::Array(a) => match a.as_slice() { [] => String::new(), [one] => text(one)?, _ => return None },
+            _ => return None,
+        })
+    }
+    match v {
+        Value::Null => 0.0,
+        Value::Bool(b) => f64::from(u8::from(*b)),
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        v => text(v).map_or(f64::NAN, |t| {
+            let t = trim(&t);
+            let radix = |r| u32::from_str_radix(&t[2..], r).map_or(f64::NAN, f64::from);
+            match t.get(..2) {
+                _ if t.is_empty() => 0.0,
+                Some("0x" | "0X") if !t[2..].starts_with('+') => radix(16),
+                Some("0o" | "0O") if !t[2..].starts_with('+') => radix(8),
+                Some("0b" | "0B") if !t[2..].starts_with('+') => radix(2),
+                _ if t.bytes().all(|c| c.is_ascii_digit() || matches!(c, b'+' | b'-' | b'.' | b'e' | b'E')) => t.parse().unwrap_or(f64::NAN),
+                _ => f64::NAN,
+            }
+        }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

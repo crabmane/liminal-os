@@ -49,7 +49,7 @@ impl Subject for Log {
             "many" => { for i in 0..a[0].as_i64().expect("times") { let mut e = a[1].clone(); e["ms"] = i.into(); log.record(&e); } log.status() }
             "fill" => { std::fs::write(self.0.join(text(a, 0)), format!("{}\n", text(a, 1)).repeat(a[2].as_u64().expect("times") as usize))?; Value::Null }
             "sizes" => { let mut l: Vec<(String, u64)> = std::fs::read_dir(&self.0)?.map(|e| { let e = e?; Ok((e.file_name().to_string_lossy().into_owned(), e.metadata()?.len())) }).collect::<Res<_>>()?; l.sort(); json!(l) }
-            "ends" => ends(log.all().cloned().collect()),
+            "ends" => ends(log.all()),
             "problemsCount" => ends(log.problems()),
             "record" => log.record(&a[0]),
             "recent" => log.recent(a.first().map_or(50, |n| n.as_u64().expect("count") as usize)).into(),
