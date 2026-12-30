@@ -35,7 +35,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 
 | File | Kind | What it is | In Rust |
 |---|---|---|---|
-| `abyssal.gd` | b | Citations: a line of a chosen note or file with its hash and the person's own judgement | not yet |
+| `abyssal.gd` | b | Citations: a line of a chosen note or file with its hash and the person's own judgement | **ported** `abyssal.rs`; a report is a text, no file is written |
 | `abyssal_panel.gd` | c | Its screen; also reads a long file in parts | |
 | `afterhours.gd` | b | Handoffs between departments, linked to tasks; at most 48 rows, reports | **ported** `afterhours.rs`; a report or a copy is a text, no file is written |
 | `agent_policy.gd` | b | Switches that deny a crew member a provider or a tool, with a log of 48 changes | **ported** `agent_policy.rs` |
@@ -58,10 +58,10 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `crew_life.gd` | a | `core/crew_life.rs`; names only, at most 60 friendships, touches no task | |
 | `crew_life_panel.gd` | c | Its screen | |
 | `crew_memory.gd` | b | Per crew member references to notes, never sent anywhere | **ported** `crew_memory.rs` |
-| `crossroads.gd` | b | A writing notebook: drafts, published canon and which characters know it | not yet |
+| `crossroads.gd` | b | A writing notebook: drafts, published canon and which characters know it | **ported** `crossroads.rs` |
 | `crossroads_panel.gd` | c | Its screen | |
 | `custom_crew.gd` | b | At most 16 sub-agents, staff files and who reports to whom | **ported** `custom_crew.rs` |
-| `dead_signal.gd` | b | Counts four fixed text patterns in chosen notes and files; a report holds no text | not yet |
+| `dead_signal.gd` | b | Counts four fixed text patterns in chosen notes and files; a report holds no text | **ported** `dead_signal.rs`; choosing the files is not in it |
 | `dead_signal_panel.gd` | c | Its screens, and taking files from one chosen folder | |
 | `demo_check.gd` | b | The bundled Arcade link check: one fixed answer, no file read | **ported** `demo_check.rs` |
 | `discord_status.gd` | a | The desktop's `presence.js`, which is not in Rust yet either; off until turned on, fixed texts only | |

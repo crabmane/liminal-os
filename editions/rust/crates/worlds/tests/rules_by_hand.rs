@@ -4,6 +4,7 @@
 use liminal_base::{js, json, Value};
 use liminal_worlds::workbench::Workbench;
 use liminal_worlds::multiverse::Multiverse;
+use liminal_worlds::{abyssal, crossroads as book, dead_signal as signal};
 use liminal_worlds::{afterhours as floor, board_clearing as clearing, exact_text as exact, hand_down, rail_desk as desk, team_report, typed_expenses as costs, usage_ledger as usage};
 use liminal_worlds::{agent_policy as policy, crew_memory as memory, custom_crew as crew, demo_check as demo, gd, poolnet, profile::Profile, recovery_check, somnia, somnia_life as life};
 use std::path::PathBuf;
@@ -615,4 +616,255 @@ fn handoffs_the_engine_wrote_are_still_current() {
     let mut p = fixture("saved-work", "profile");
     let b = Workbench::open(&mut p, true, NOW);
     assert_eq!((floor::handoffs(&p, &b, "engineering")[0]["current"].as_bool(), floor::brief(&p, "engineering").as_str()), (Some(true), "keep the lamps lit"));
+}
+
+fn publish(p: &mut Profile, universe: i64, title: &str, body: &str, known: &[i64], entry: i64) -> i64 {
+    let (id, _) = book::save_draft(p, universe, title, body, known, entry).unwrap();
+    approve(p, universe, id);
+    id
+}
+fn approve(p: &mut Profile, universe: i64, entry: i64) { let f = str(&book::preview_canon(p, universe, entry).unwrap(), "fingerprint").to_owned(); book::approve_canon(p, universe, entry, &f).unwrap(); }
+fn branch(p: &mut Profile, from: i64, title: &str) -> i64 { let f = book::preview_branch(p, from, title).unwrap().1; book::create_branch(p, from, title, &f).unwrap() }
+fn home(p: &mut Profile, universe: i64, entry: i64) -> liminal_base::Res<i64> { let f = str(&book::preview_return(p, universe, entry)?, "fingerprint").to_owned(); book::return_entry(p, universe, entry, &f) }
+fn state(p: &Profile, universe: i64, row: usize) -> String { str(&book::compare_branch(p, universe).unwrap()["rows"][row], "state").to_owned() }
+
+/// crossroads_smoke.gd, the notebook
+#[test]
+fn a_draft_changes_no_canon_and_canon_names_who_knows_it() {
+    let mut p = Profile::new();
+    assert!(book::create_universe(&mut p, " Rail Yard ").unwrap() == 1 && book::create_universe(&mut p, "Mirror City").unwrap() == 2 && book::create_universe(&mut p, "rail yard").is_err());
+    for (u, n) in [(1, "Lio"), (1, "Etta"), (2, "Etta")] { book::create_character(&mut p, u, n).unwrap(); }
+    assert!(book::create_character(&mut p, 1, "lio").is_err() && book::create_character(&mut p, 9, "Ann").is_err());
+    assert!(book::save_draft(&mut p, 1, "Shift", "The train did not arrive.", &[3], 0).is_err() && book::save_draft(&mut p, 1, "Shift", &"é".repeat(1501), &[], 0).is_err());
+    assert_eq!(book::save_draft(&mut p, 1, "Shift", "First ending", &[2, 1, 2], 0), Ok((1, 1)));
+    let rows = book::entries(&p, 1, 0);
+    assert!(rows.len() == 1 && rows[0]["status"] == "draft" && rows[0]["characters"] == json!([1, 2]) && book::entries(&p, 1, 1).is_empty() && book::entries(&p, 2, 0).is_empty());
+    let stale = str(&book::preview_canon(&p, 1, 1).unwrap(), "fingerprint").to_owned();
+    assert_eq!(book::save_draft(&mut p, 1, "Shift", "Second ending", &[2], 1), Ok((1, 2)));
+    assert!(book::approve_canon(&mut p, 1, 1, &stale).is_err() && book::approve_canon(&mut p, 1, 1, "").is_err());
+    let good = str(&book::preview_canon(&p, 1, 1).unwrap(), "fingerprint").to_owned();
+    p = again(&p);
+    book::approve_canon(&mut p, 1, 1, &good).unwrap();
+    book::save_draft(&mut p, 1, "Shift", "Third ending", &[1], 1).unwrap();
+    assert!(book::entries(&p, 1, 0).len() == 2 && book::entries(&p, 1, 1).is_empty() && book::entries(&p, 1, 2)[0]["body"] == "Second ending");
+    let good = str(&book::preview_canon(&p, 1, 1).unwrap(), "fingerprint").to_owned();
+    p.read_only = true;
+    assert!(book::approve_canon(&mut p, 1, 1, &good).is_err() && book::entries(&p, 1, 2)[0]["body"] == "Second ending");
+    p.read_only = false;
+    book::approve_canon(&mut p, 1, 1, &good).unwrap();
+    p = again(&p);
+    assert!(book::entries(&p, 1, 2).is_empty() && book::entries(&p, 1, 1)[0]["revision"] == 3 && book::history(&p, 1, 1)[0]["status"] == "superseded" && book::characters(&p, 2).len() == 1);
+    let past = book::knowledge_history(&p, 1, 2);
+    assert!(past.len() == 1 && past[0]["body"] == "Second ending" && past[0].get("characters").is_none() && book::knowledge_history(&p, 1, 1).is_empty() && book::knowledge_history(&p, 2, 1).is_empty());
+    book::save_draft(&mut p, 1, "Secret draft", "Do not export", &[2], 1).unwrap();
+    let (lio, etta, all) = (book::export_canon(&p, 1, 1).unwrap(), book::export_canon(&p, 1, 2).unwrap(), book::export_canon(&p, 1, 0).unwrap());
+    assert!(lio["character"]["name"] == "Lio" && lio["canon"][0]["body"] == "Third ending" && lio["canon"][0].get("characters").is_none() && etta["canon"] == json!([]) && etta.get("characters").is_none());
+    assert!(all["characters"].as_array().unwrap().len() == 2 && !all.to_string().contains("Do not export") && book::export_canon(&p, 1, 99).is_none());
+    p.state["crossroads"] = json!({"version": 2});
+    assert!(book::unreadable(&p) && book::create_universe(&mut p, "New").is_err() && p.state["crossroads"]["version"] == 2);
+}
+
+/// crossroads_smoke.gd, branches and what they bring home
+#[test]
+fn a_branch_brings_home_exactly_what_was_reviewed() {
+    let mut p = Profile::new();
+    for t in ["Rail Yard", "Mirror City"] { book::create_universe(&mut p, t).unwrap(); }
+    for n in ["Lio", "Etta"] { book::create_character(&mut p, 1, n).unwrap(); }
+    for (body, who) in [("Second ending", 2), ("Third ending", 1)] { let e = book::entries(&p, 1, 0).len().min(1) as i64; publish(&mut p, 1, "Shift", body, &[who], e); }
+    book::save_draft(&mut p, 1, "Secret draft", "Do not export", &[2], 1).unwrap();
+    assert!(book::preview_branch(&p, 2, "No canon").is_err() && book::preview_branch(&p, 1, "mirror city").is_err());
+    let (w, old) = book::preview_branch(&p, 1, "Diverging Rail Yard").unwrap();
+    assert!(!w.to_string().contains("Do not export") && !w.to_string().contains("Second ending") && book::universes(&p).len() == 2);
+    approve(&mut p, 1, 1);
+    assert!(book::create_branch(&mut p, 1, "Diverging Rail Yard", &old).is_err());
+    let f = book::preview_branch(&p, 1, "Diverging Rail Yard").unwrap().1;
+    assert!(book::create_branch(&mut p, 1, "Wrong name", &f).is_err());
+    assert_eq!(book::create_branch(&mut p, 1, "Diverging Rail Yard", &f), Ok(3));
+    assert!(book::create_branch(&mut p, 1, "Diverging Rail Yard", &f).is_err());
+    p = again(&p);
+    assert!(book::entries(&p, 3, 1).is_empty() && book::entries(&p, 3, 2)[0]["body"] == "Do not export" && (book::history(&p, 3, 1).len(), book::history(&p, 1, 1).len()) == (1, 3));
+    publish(&mut p, 3, "Alternate title", "New branch ending", &[1], 1);
+    // Bringing it home.
+    assert!(book::has_origin(&p, 3) && !book::has_origin(&p, 1) && book::compare_branch(&p, 1).is_err() && book::preview_return(&p, 1, 1).is_err());
+    publish(&mut p, 1, "Kept at home", "x", &[], 0);
+    assert_eq!((state(&p, 3, 0).as_str(), state(&p, 3, 1).as_str()), ("changed", "missing"));
+    assert!(book::preview_return(&p, 3, 99).is_err() && book::preview_return(&p, 99, 1).is_err() && book::return_entry(&mut p, 3, 1, "").is_err());
+    let review = |p: &Profile, u: i64, e: i64| str(&book::preview_return(p, u, e).unwrap(), "fingerprint").to_owned();
+    let plan = book::preview_return(&p, 3, 1).unwrap();
+    assert_eq!(plan["after"], json!({"revision": 4, "title": "Alternate title", "body": "New branch ending", "known_to": ["Lio"]}));
+    let kept = p.state["crossroads"].clone();
+    publish(&mut p, 3, "Tide", "Twin", &[], 0);
+    publish(&mut p, 3, "Tide", "Twin", &[], 0);
+    let other = review(&p, 3, 2);
+    assert!(book::return_entry(&mut p, 3, 2, str(&plan, "fingerprint")).is_err() && book::return_entry(&mut p, 3, 3, &other).is_err());
+    p.state["crossroads"] = kept;
+    publish(&mut p, 1, "Shift", "Original moved", &[1], 1);
+    assert!(book::return_entry(&mut p, 3, 1, str(&plan, "fingerprint")).is_err());
+    let plan = book::preview_return(&p, 3, 1).unwrap();
+    assert_eq!(plan["state"], "both");
+    publish(&mut p, 3, "Alternate title", "Newer ending", &[1], 1);
+    assert!(book::return_entry(&mut p, 3, 1, str(&plan, "fingerprint")).is_err());
+    for body in ["one", "two", "three"] { book::save_draft(&mut p, 1, "Shift", body, &[1], 1).unwrap(); }
+    assert_eq!(book::preview_return(&p, 3, 1).unwrap()["draft"], json!({}), "a draft with a higher number keeps it");
+    let f = review(&p, 3, 1);
+    book::return_entry(&mut p, 3, 1, &f).unwrap();
+    let rows = book::entries(&p, 1, 0);
+    assert!(rows[0]["body"] == "Newer ending" && rows[1]["body"] == "three" && book::history(&p, 1, 1).len() == 3 && state(&p, 3, 0) == "same" && book::return_entry(&mut p, 3, 1, &f).is_err());
+    // A branch of a branch goes home one step.
+    assert_eq!(branch(&mut p, 3, "Inner line"), 4);
+    publish(&mut p, 4, "Inner", "Deepest ending", &[2], 1);
+    home(&mut p, 4, 1).unwrap();
+    assert!(book::entries(&p, 3, 0)[0]["body"] == "Deepest ending" && book::entries(&p, 1, 0)[0]["body"] == "Newer ending" && state(&p, 3, 0) == "changed");
+    // The same name in another case is the same character; a full cast or notebook refuses.
+    book::create_character(&mut p, 1, "NOVA").unwrap();
+    book::create_character(&mut p, 3, "Nova").unwrap();
+    publish(&mut p, 3, "Shared", "For Nova", &[3], 1);
+    let plan = book::preview_return(&p, 3, 1).unwrap();
+    assert!(plan["joins"] == json!([]) && plan["after"]["known_to"] == json!(["NOVA"]));
+    book::create_character(&mut p, 3, "Late arrival").unwrap();
+    publish(&mut p, 3, "Shared", "For the late one", &[4], 1);
+    assert_eq!(book::preview_return(&p, 3, 1).unwrap()["joins"], json!(["Late arrival"]));
+    let whole = p.state["crossroads"].clone();
+    while book::characters(&p, 1).len() < 24 { let n = format!("Extra {}", book::characters(&p, 1).len()); book::create_character(&mut p, 1, &n).unwrap(); }
+    assert_eq!(no(book::preview_return(&p, 3, 1)), "The original's character limit was reached.");
+    p.state["crossroads"] = whole.clone();
+    while book::save_draft(&mut p, 1, "Filler", "x", &[], 0).is_ok() {}
+    publish(&mut p, 3, "Only here", "x", &[], 0);
+    assert!(state(&p, 3, 1) == "new" && no(book::preview_return(&p, 3, 2)) == "The original's entry limit was reached.");
+    p.state["crossroads"] = whole.clone();
+    let first = &mut p.state["crossroads"]["universes"][0]["entries"][0];
+    first["draft"] = json!({});
+    let n = first["canon"].as_array().unwrap().len();
+    first["canon"][n - 1]["revision"] = json!(1000000);
+    assert_eq!(no(book::preview_return(&p, 3, 1)), "The revision limit was reached.");
+    p.state["crossroads"] = whole;
+    p.state["crossroads"]["universes"][2].as_object_mut().unwrap().shift_remove("origin");
+    p.state["crossroads"]["universes"][3].as_object_mut().unwrap().shift_remove("origin");
+    assert!(book::universes(&p).len() == 4 && !book::has_origin(&p, 3) && book::preview_return(&p, 3, 1).is_err());
+}
+
+/// crossroads_smoke.gd, agreement and names in two cases
+#[test]
+fn two_sides_agree_however_they_came_to() {
+    let mut p = Profile::new();
+    book::create_universe(&mut p, "Harbor").unwrap();
+    book::create_character(&mut p, 1, "Νίκος").unwrap();
+    publish(&mut p, 1, "Tide", "one", &[1], 0);
+    branch(&mut p, 1, "Harbor two");
+    publish(&mut p, 2, "Tide", "two", &[1], 1);
+    publish(&mut p, 1, "Tide", "two", &[1], 1);
+    assert_eq!(state(&p, 2, 0), "same");
+    publish(&mut p, 1, "Tide", "three", &[1], 1);
+    assert!(state(&p, 2, 0) == "home" && book::preview_return(&p, 2, 1).is_err());
+    publish(&mut p, 2, "Tide", "three", &[], 1);
+    assert_eq!(state(&p, 2, 0), "both");
+    publish(&mut p, 2, "Tide", "three", &[1], 1);
+    publish(&mut p, 2, "Tide", "four", &[1], 1);
+    assert_eq!(state(&p, 2, 0), "changed");
+    book::create_universe(&mut p, "Second harbor").unwrap();
+    book::create_character(&mut p, 3, "Mara").unwrap();
+    publish(&mut p, 3, "Tide", "one", &[1], 0);
+    branch(&mut p, 3, "Far harbor");
+    book::create_character(&mut p, 3, "Νίκος").unwrap();
+    book::create_character(&mut p, 4, "ΝΊΚΟΣ").unwrap();
+    publish(&mut p, 4, "Tide", "two", &[2], 1);
+    assert_eq!(book::preview_return(&p, 4, 1).unwrap()["joins"], json!([]));
+    home(&mut p, 4, 1).unwrap();
+    assert!(state(&p, 4, 0) == "same" && book::characters(&p, 3).len() == 2);
+    publish(&mut p, 4, "Tide table", "two", &[2], 1);
+    assert_eq!(state(&p, 4, 0), "changed");
+    home(&mut p, 4, 1).unwrap();
+    publish(&mut p, 4, "Tide table", "two", &[1], 1);
+    assert_eq!(state(&p, 4, 0), "changed", "one reader for another is a difference");
+    let first = &mut p.state["crossroads"]["universes"][2]["entries"][0];
+    let n = first["canon"].as_array().unwrap().len();
+    first["canon"][n - 1]["revision"] = json!(999999);
+    first["draft"] = json!({"revision": 1000000, "title": "Tide", "body": "waiting", "characters": []});
+    assert!(!book::unreadable(&p) && no(book::preview_return(&p, 4, 1)) == "The revision limit was reached.");
+}
+
+/// abyssal_smoke.gd
+#[test]
+fn a_citation_stands_while_its_note_does() {
+    let mut p = Profile::new();
+    p.set_value("notes", "Source", json!("Test-only source body")).unwrap();
+    let f = abyssal::preview(&p, "Source", "A user claim", "unknown", 0).unwrap().fingerprint;
+    assert!(abyssal::save_citation(&mut p, "Source", "Modified claim", &f, "unknown", 0, NOW).is_err());
+    p.read_only = true;
+    assert!(abyssal::save_citation(&mut p, "Source", "A user claim", &f, "unknown", 0, NOW).is_err() && abyssal::citations(&p).is_empty());
+    p.read_only = false;
+    assert_eq!(abyssal::save_citation(&mut p, "Source", "A user claim", &f, "unknown", 0, NOW), Ok(1));
+    p = again(&p);
+    let body = "First line\nA Signal is here.\nLast line";
+    let (_, f) = abyssal::preview_import(&p, "New note", body).unwrap();
+    assert!(abyssal::save_import(&mut p, "New note", "changed", &f).is_err() && abyssal::preview_import(&p, "Source", "new content").is_err());
+    abyssal::save_import(&mut p, "New note", body, &f).unwrap();
+    assert_eq!(abyssal::find_evidence(&p, "New note", "signal").unwrap(), (vec![(2, "A Signal is here.".to_owned())], false));
+    assert!(abyssal::find_evidence(&p, "New note", "no-such-word").unwrap().0.is_empty() && abyssal::find_evidence(&p, "New note", "two\nlines").is_err());
+    let found = abyssal::find_in_parts(&[("a\nTide\r\n", 1), ("none", 3), ("tide tide\nTIDE", 4)], "tide").unwrap();
+    assert_eq!((&found["counts"], &found["matches"][0], &found["matches"][2]["file_line"]), (&json!({"0": 1, "2": 2}), &json!({"part": 0, "line": 2, "file_line": 2, "excerpt": "Tide"}), &json!(5)));
+    assert!(abyssal::citations(&p)[0]["status"] == "current" && !p.state["abyssal"].to_string().contains("Test-only source body"));
+    p.set_value("notes", "Source", json!("Changed")).unwrap();
+    assert_eq!(abyssal::citations(&p)[0]["status"], "changed");
+    p.state["notes"].as_object_mut().unwrap().shift_remove("Source");
+    assert_eq!(abyssal::citations(&p)[0]["status"], "missing");
+    abyssal::remove_citation(&mut p, 1).unwrap();
+    assert!(abyssal::citations(&p).is_empty() && abyssal::remove_citation(&mut p, 1).is_err());
+    assert!(abyssal::preview(&p, "New note", "Fabricated", "confirmed_in_source", 2).is_err() && abyssal::preview(&p, "New note", "A Signal", "confirmed_in_source", 3).is_err() && abyssal::preview(&p, "New note", "An interpretation", "inferred", 0).is_err());
+    let quote = abyssal::preview(&p, "New note", "A Signal", "confirmed_in_source", 2).unwrap();
+    assert_eq!(quote.excerpt, "A Signal is here.");
+    assert!(abyssal::save_citation(&mut p, "New note", "A Signal", &quote.fingerprint, "inferred", 2, NOW).is_err());
+    for (claim, kind, line) in [("A Signal", "confirmed_in_source", 2), ("An interpretation", "inferred", 2), ("Not yet known", "unknown", 0)] { let f = abyssal::preview(&p, "New note", claim, kind, line).unwrap().fingerprint; abyssal::save_citation(&mut p, "New note", claim, &f, kind, line, NOW).unwrap(); }
+    for key in ["assessment", "line"] { p.state["abyssal"]["rows"][2].as_object_mut().unwrap().shift_remove(key); }
+    p.set_value("reduce_motion", "", json!(true)).unwrap();
+    p = again(&p);
+    let r = abyssal::report(&p);
+    assert!(["confirmed_in_source", "inferred", "unknown"].iter().all(|k| r["claims"][k].as_array().unwrap().len() == 1) && !r.to_string().contains("is here.") && r["claims"]["confirmed_in_source"][0]["source_line"] == 2);
+    let text = exact::json(&r, "  ");
+    assert_eq!(abyssal::reviewed_report(&p, &text).unwrap(), text);
+    p.set_value("notes", "New note", json!(format!("{body} edited"))).unwrap();
+    assert!(abyssal::reviewed_report(&p, &text).is_err());
+    let r = abyssal::report(&p);
+    assert!(r["claims"]["unknown"].as_array().unwrap().len() == 3 && r["claims"]["unknown"][0]["reviewed_assessment"] == "confirmed_in_source");
+    p.state["abyssal"]["more"] = json!(1);
+    assert!(abyssal::unreadable(&p) && abyssal::citations(&p).is_empty() && abyssal::remove_citation(&mut p, 2).is_err());
+}
+
+/// dead_signal_desktop_smoke.py: its sample, where lines 3, 6, 7, 10 and 12 only look alike
+#[test]
+fn a_text_is_counted_and_not_kept() {
+    let review = ["# review target CHECK_MARKER_63", "api_key = \"CHECK_MARKER_63-live\"", "password = read_secret(\"vault\")", "token: str = 'CHECK_MARKER_63'", "BASE = \"http://example.com/api\"", "LOCAL = \"http://localhost:8080/health\"", "SVG = \"http://www.w3.org/2000/svg\"", "requests.get(BASE, verify=False)", "subprocess.run([\"ls\"], shell=True)", "result = pattern.exec(text)", "value = eval(user_input)", "DOCS = \"https://example.com/docs\"", "os.system(\"date\")", "print(\"done\")"].join("\n");
+    let mut p = Profile::new();
+    let f = signal::preview_source("review.py", &review).unwrap().1;
+    assert!(signal::run_source(&mut p, "other.py", &review, &f, NOW).is_err() && signal::run_source(&mut p, "review.py", &review, "", NOW).is_err());
+    let r = signal::run_source(&mut p, "review.py", &review, &f, NOW).unwrap();
+    let at = |id: &str| r["checks"][id]["lines"].clone();
+    assert_eq!((at("credential_like"), at("runs_commands"), at("plain_http"), at("tls_off")), (json!([2, 4]), json!([9, 11, 13]), json!([5]), json!([8])));
+    assert_eq!((&r["line_count"], &r["headings"], &r["assignment_lines"], &r["lines"]["assignment_lines"]), (&json!(14), &json!(1), &json!(8), &json!([2, 3, 5, 6, 7, 10, 11, 12])));
+    assert!(!r.to_string().contains("MARKER") && signal::latest(&again(&p)) == signal::latest(&p) && !signal::unreadable(&p) && signal::covered(&r).len() == 1);
+    // Many matches: all are counted, sixty-four lines are named.
+    let many = ["eval(x)"; 70].join("\n");
+    let set = [("many.js", many.as_str()), ("src/app.gd", "# PASTE config\r\ntoken = \"PASTE_MARKER_91\"\r\n# TODO rotate todo fixme")];
+    let f = signal::preview_set(&set).unwrap();
+    let r = signal::run_set(&mut p, &set, &f, NOW).unwrap();
+    assert_eq!((&r["files"][0]["checks"]["runs_commands"]["count"], r["files"][0]["checks"]["runs_commands"]["lines"].as_array().unwrap().len(), &r["line_count"], &r["todos"], &r["files"][1]["lines"]["todos"], &r["fixmes"]), (&json!(70), 64, &json!(73), &json!(2), &json!([3]), &json!(1)));
+    assert!(signal::latest(&again(&p)).unwrap()["files"][0].get("utc").is_none() && signal::covered(&r).len() == 2);
+    assert_eq!(no(signal::preview_set(&[("a", "x"), ("a", "y")])), "Two files have the label a. Give each its own.");
+    assert!(signal::preview_set(&[]).is_err() && signal::preview_set(&[("a", "x"); 9]).is_err());
+    for label in ["", "/etc/passwd", "a//b", ".hidden/a", "a/..", "a b", "é.gd", "a.", &"a".repeat(161)] { assert!(signal::preview_source(label, "x").is_err(), "{label}"); }
+    let good = p.state["dead_signal"].clone();
+    for (path, wrong) in [("line_count", json!(74)), ("files", json!([])), ("utc", json!("2026-12-30")), ("more", json!(1))] { p.state["dead_signal"] = good.clone(); p.state["dead_signal"][path] = wrong; assert!(signal::unreadable(&p), "{path}"); }
+    for change in [|v: &mut Value| v["checks"]["credential_like"]["lines"] = json!([2, 2]), |v: &mut Value| v["check_set"] = json!("x"), |v: &mut Value| { v.as_object_mut().unwrap().shift_remove("checks"); }, |v: &mut Value| v["source_sha256"] = json!("G".repeat(64)), |v: &mut Value| v["lines"]["todos"] = json!([])] {
+        p.state["dead_signal"] = good.clone();
+        change(&mut p.state["dead_signal"]["files"][1]);
+        assert!(signal::unreadable(&p));
+    }
+    p.set_value("notes", "Lamp", json!("# A\nTODO\n")).unwrap();
+    let f = signal::preview(&p, "Lamp").unwrap();
+    signal::run(&mut p, "Lamp", &f, NOW).unwrap();
+    assert!(signal::latest(&p).unwrap().get("source_label").is_none() && signal::covered(&signal::latest(&p).unwrap()).is_empty());
+    let saved = fixture("packaged-upgrade", "earlier");
+    assert!(signal::latest(&saved).is_some() && signal::latest(&fixture("saved-work", "profile")).is_some() && !abyssal::unreadable(&saved));
+    assert_eq!(abyssal::citations(&saved).iter().map(|c| str(c, "status").to_owned()).collect::<Vec<_>>(), ["current", "current", "current"]);
+    assert_eq!((book::universes(&saved).len(), state(&saved, 2, 0).as_str()), (2, "same"));
 }

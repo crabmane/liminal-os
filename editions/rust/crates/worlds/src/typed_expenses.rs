@@ -46,7 +46,7 @@ pub fn add(p: &mut Profile, date: &str, amount: &str, currency: &str, from: &str
     if unreadable(p) { fail!("{UNREADABLE}"); }
     let (date, words) = (gd::strip(date), gd::strip(words));
     // One letter for one letter, as the engine does it: ß does not become two.
-    let currency: String = gd::strip(currency).chars().map(|c| { let mut up = c.to_uppercase(); match (up.next(), up.next()) { (Some(u), None) => u, _ => c } }).collect();
+    let currency: String = gd::strip(currency).chars().map(gd::upper).collect();
     if !day(date) { fail!("Write the date as year-month-day, such as 2026-12-31."); }
     if date > today { fail!("That date has not come yet. Type a cost once you have it."); }
     let Some(amount) = parts(gd::strip(amount)).filter(|n| *n > 0) else { fail!("Write the amount in digits with a point, such as 12.50. It must be more than zero, with at most seven digits before the point and four after it.") };

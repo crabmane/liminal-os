@@ -4,6 +4,7 @@ use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, json, Fail, Res, Value};
 use liminal_worlds::multiverse::{self, Multiverse};
 use liminal_worlds::workbench::Workbench;
+use liminal_worlds::{abyssal, crossroads as book, dead_signal as signal};
 use liminal_worlds::{afterhours as floor, board_clearing as clearing, hand_down, rail_desk as desk, team_report, typed_expenses as costs, usage_ledger as usage};
 use liminal_worlds::{agent_policy as policy, crew_memory as memory, demo_check as demo, poolnet, somnia, somnia_life as life};
 use liminal_worlds::{atlas::Atlas, classes, community_layout as layout, custom_crew as crew, exact_text as exact, gd, profile::{Kept, Profile}, world_bundle as bundle, world_packages as packages, world_registry::Registry};
@@ -23,6 +24,7 @@ fn replay_with<S: Subject>(group: &str) {
 #[test] fn transit_as_recorded() { replay("transit"); }
 #[test] fn packages_as_recorded() { replay("packages"); }
 #[test] fn office_as_recorded() { replay_with::<Records>("office"); }
+#[test] fn notebooks_as_recorded() { replay_with::<Records>("notebooks"); }
 #[test] fn outpost_as_recorded() { replay_with::<Records>("outpost"); }
 
 struct Godot { p: Profile, file: Option<String>, rail: Option<Multiverse>, pending: Vec<(&'static str, Value)> }
@@ -178,6 +180,9 @@ impl Records {
         let parsed = |i: usize| gd::parse(s(i)).expect("JSON");
         let time = Some(self.stamp);
         let numbers = |i: usize| args[i].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as i64).collect::<Vec<_>>();
+        let named = |l: Vec<(i64, String)>, key: &str| json!(l.into_iter().map(|(id, n)| json!({"id": id, key: n})).collect::<Vec<_>>());
+        let found = |l: Vec<(usize, String)>| json!(l.into_iter().map(|(line, excerpt)| json!({"line": line, "excerpt": excerpt})).collect::<Vec<_>>());
+        let files = |i: usize| args[i].as_array().unwrap().iter().map(|f| (gd::text(f, "label"), gd::text(f, "body"))).collect::<Vec<_>>();
         let unproved = |mut v: Value| { v.as_object_mut().unwrap().shift_remove("proof"); v };
         let proof = |r: Res<Value>| r.ok().and_then(|v| v["proof"].as_str().map(String::from)).unwrap_or_default();
         let (p, b, t) = (&mut self.p, &mut self.board, &mut self.rail);
@@ -285,6 +290,44 @@ impl Records {
             "desk.save_plan" => done(desk::save_plan(p, t, s(0), s(1), s(2)))?,
             "desk.task" => desk::task_for(p, b, s(0), n(1)).unwrap_or(json!({})),
             "rail.board" => done(t.board(p, s(0), s(1), args[2].as_f64().unwrap(), None))?,
+            // The writing notebook.
+            "book.universe" => count(book::create_universe(p, s(0)))?,
+            "book.character" => count(book::create_character(p, n(0), s(1)))?,
+            "book.draft" => { let (id, revision) = book::save_draft(p, n(0), s(1), s(2), &numbers(3), n(4))?; json!({"ok": true, "id": id, "revision": revision}) }
+            "book.preview_canon" => book::preview_canon(p, n(0), n(1))?,
+            "book.approve" => json!({"ok": true, "id": n(1), "revision": book::approve_canon(p, n(0), n(1), s(2))?}),
+            "book.preview_branch" => { let (world, fingerprint) = book::preview_branch(p, n(0), s(1))?; json!({"ok": true, "world": world, "fingerprint": fingerprint}) }
+            "book.branch" => count(book::create_branch(p, n(0), s(1), s(2)))?,
+            "book.compare" => book::compare_branch(p, n(0))?,
+            "book.preview_return" => book::preview_return(p, n(0), n(1))?,
+            "book.return" => json!({"ok": true, "revision": book::return_entry(p, n(0), n(1), s(2))?}),
+            "book.universes" => named(book::universes(p), "title"),
+            "book.unreadable" => json!(book::unreadable(p)),
+            "book.characters" => named(book::characters(p, n(0)), "name"),
+            "book.origin" => json!(book::has_origin(p, n(0))),
+            "book.entries" => json!(book::entries(p, n(0), n(1))),
+            "book.knowledge" => json!(book::knowledge_history(p, n(0), n(1))),
+            "book.export" => book::export_canon(p, n(0), n(1)).unwrap_or(json!({})),
+            "book.history" => json!(book::history(p, n(0), n(1))),
+            // Citations and counted patterns.
+            "archive.preview" => { let c = abyssal::preview(p, s(0), s(1), s(2), n(3))?; json!({"ok": true, "note": s(0), "claim": c.claim, "assessment": s(2), "line": n(3), "excerpt": c.excerpt, "fingerprint": c.fingerprint}) }
+            "archive.cite" => count(abyssal::save_citation(p, s(0), s(1), s(2), s(3), n(4), NOW))?,
+            "archive.citations" => json!(abyssal::citations(p)),
+            "archive.report" => abyssal::report(p),
+            "archive.unreadable" => json!(abyssal::unreadable(p)),
+            "archive.preview_import" => { let (note, fingerprint) = abyssal::preview_import(p, s(0), s(1))?; json!({"ok": true, "note": note, "body": s(1), "fingerprint": fingerprint}) }
+            "archive.import" => done(abyssal::save_import(p, s(0), s(1), s(2)))?,
+            "archive.find" => { let (rows, more) = abyssal::find_evidence(p, s(0), s(1))?; json!({"ok": true, "matches": found(rows), "more": more}) }
+            "archive.find_in_parts" => { let parts: Vec<(&str, i64)> = args[0].as_array().unwrap().iter().map(|f| (gd::text(f, "text"), gd::int(&f["first_line"]))).collect(); abyssal::find_in_parts(&parts, s(1))? }
+            "archive.remove" => done(abyssal::remove_citation(p, n(0)))?,
+            "signal.latest" => signal::latest(p).unwrap_or(json!({})),
+            "signal.unreadable" => json!(signal::unreadable(p)),
+            "signal.preview" => json!({"ok": true, "note": s(0), "fingerprint": signal::preview(p, s(0))?, "scope": signal::SCOPE}),
+            "signal.run" => json!({"ok": true, "report": signal::run(p, s(0), s(1), NOW)?}),
+            "signal.preview_source" => { let (digest, fingerprint) = signal::preview_source(s(0), s(1))?; json!({"ok": true, "label": s(0), "sha256": digest, "fingerprint": fingerprint}) }
+            "signal.source" => json!({"ok": true, "report": signal::run_source(p, s(0), s(1), s(2), NOW)?}),
+            "signal.preview_set" => json!({"ok": true, "fingerprint": signal::preview_set(&files(0))?}),
+            "signal.set" => json!({"ok": true, "report": signal::run_set(p, &files(0), s(1), NOW)?}),
             other => fail!("unknown step {other}"),
         })
     }

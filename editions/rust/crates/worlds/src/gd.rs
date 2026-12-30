@@ -211,6 +211,15 @@ pub fn same(a: Option<&Value>, b: Option<&Value>) -> bool {
 pub fn strip(s: &str) -> &str { s.trim_matches(|c: char| c <= ' ') }
 /// `length()` counts code points.
 pub fn len(s: &str) -> usize { s.chars().count() }
+/// The upper case of one letter, as the engine has it: one for one, so ß stays.
+pub fn upper(c: char) -> char { let mut up = c.to_uppercase(); match (up.next(), up.next()) { (Some(u), None) => u, _ => c } }
+/// `a.nocasecmp_to(b) == 0`.
+pub fn same_name(a: &str, b: &str) -> bool { a.chars().map(upper).eq(b.chars().map(upper)) }
+/// `findn`: where a text stands in another one, whatever the case, counted in characters.
+pub fn findn(text: &[char], wanted: &[char]) -> Option<usize> {
+    let low = |c: &char| c.to_lowercase().next().unwrap_or(*c);
+    (!wanted.is_empty()).then(|| text.windows(wanted.len()).position(|w| w.iter().map(low).eq(wanted.iter().map(low)))).flatten()
+}
 /// `sha256_text()`.
 pub fn sha256(s: &str) -> String { js::sha256(s) }
 /// A field of a dictionary as text, or nothing.
