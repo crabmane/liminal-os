@@ -292,7 +292,24 @@ impl World {
             "library.remove" => json!({ "removed": 1, "parts": h.remove_document(s(a, 0))? }),
             "library.cited" => h.memories_cited(s(a, 0))?.into(),
             "library.recent" => h.recent_retrievals(a.first().and_then(Value::as_i64).unwrap_or(20))?.into(),
+            "office.queue" => h.approval_queue()?,
+            "office.history" => h.approval_history(a.first().and_then(Value::as_i64).unwrap_or(30))?.into(),
+            "office.whole" => h.approval_text(s(a, 0))?,
+            "planning.get" => h.plan(s(a, 0))?,
+            "planning.list" => h.plans()?.into(),
+            "planning.create" => h.create_plan(&a[0])?,
+            "planning.update" => h.update_plan(s(a, 0), &a[1], v(a, 2))?,
+            "planning.addStep" => h.add_plan_step(s(a, 0), &a[1], v(a, 2))?,
+            "planning.removeLastStep" => h.remove_last_plan_step(s(a, 0), v(a, 1))?,
+            "planning.setSteps" => h.set_plan_steps(s(a, 0), &a[1], v(a, 2))?,
+            "planning.start" => h.start_plan(s(a, 0), v(a, 1))?,
+            "planning.stop" => h.stop_plan(s(a, 0), v(a, 1))?,
+            "planning.go" => h.go_plan(s(a, 0), v(a, 1))?,
+            "planning.retry" => h.retry_plan_step(s(a, 0), &a[1], v(a, 2))?,
+            "planning.propose" => h.propose_plan(s(a, 0), s(a, 1), v(a, 2))?,
+            "planning.accept" => h.accept_plan_proposal(s(a, 0), v(a, 1))?,
             "restore" => match s(a, 1) {
+                "restorePlanning" => { liminal_harness::planning::restore_planning(h.db())?; Value::Null }
                 "restoreAcademy" => liminal_harness::academy::restore_academy(h.db())?,
                 "restoreLibrary" => { liminal_harness::library::restore_library(h.db())?; Value::Null }
                 "restoreMemoryBank" => { liminal_harness::memory::restore_memory_bank(h.db())?; Value::Null }
@@ -320,3 +337,5 @@ impl Subject for World {
 #[test] fn the_memory_archive_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-archive.json")), 8); }
 #[test] fn the_library_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-library.json")), 7); }
 #[test] fn the_academy_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-academy.json")), 4); }
+#[test] fn the_planning_room_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-planning.json")), 8); }
+#[test] fn the_approval_office_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-approvals.json")), 1); }

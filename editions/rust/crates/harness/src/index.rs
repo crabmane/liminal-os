@@ -179,7 +179,7 @@ impl Harness {
     /// The room of the desktop edition that a task, or a task above it, belongs to; nothing for a
     /// task that is run here.
     pub fn elsewhere(&self, task_id: &str) -> Res<Option<&'static str>> {
-        const ROOMS: &[(&str, &str)] = &[("the Sales Floor", "SELECT 1 FROM crm_draft_tasks WHERE task_id=?1"), ("the Automation Bay", "SELECT 1 FROM workflow_tasks WHERE task_id=?1"), ("the Planning Room", "SELECT 1 FROM plan_steps WHERE task_id=?1 UNION SELECT 1 FROM plans WHERE proposal_task_id=?1"),
+        const ROOMS: &[(&str, &str)] = &[("the Sales Floor", "SELECT 1 FROM crm_draft_tasks WHERE task_id=?1"), ("the Automation Bay", "SELECT 1 FROM workflow_tasks WHERE task_id=?1"),
             ("the Campaign Desk", "SELECT 1 FROM campaign_pieces WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='campaign.proposal'"), ("the Web Studio", "SELECT 1 FROM sites WHERE task_id=?1"),
             ("the Media Studio", "SELECT 1 FROM productions WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='media.proposal'")];
         let mut at = Some(task_id.to_owned());
@@ -412,6 +412,7 @@ impl Harness {
                     self.events.append("workflow.skipped", json!({ "workflow": w["name"], "trigger": "event", "reason": "Workflows have not been moved to the native edition yet, so this one was not started." }), About::default())?;
                 }
             }
+            self.plan_task_finished(id, status)?;
             Ok(woke)
         })?;
         self.changed();

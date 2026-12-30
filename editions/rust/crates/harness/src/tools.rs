@@ -394,7 +394,7 @@ fn write_file(root: &Path, workspace: &Path, path: &str, content: &str, was: Opt
 }
 
 /// What the approval card shows: the tool, the file and the start of the content.
-const SUMMARY_MAX: usize = 600;
+pub(crate) const SUMMARY_MAX: usize = 600;
 pub fn summary(name: &str, args: &Value) -> String {
     let arg = |k: &str| args[k].as_str().unwrap_or("");
     match name {

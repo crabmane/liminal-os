@@ -90,6 +90,15 @@ fn a_dismissal_that_would_touch_a_workflow_is_refused_whole() {
     assert!(h.agent(&sub).expect("agent").fired_at.is_none() && kinds(&h).len() == before);
 }
 #[test]
+fn what_waits_in_a_room_that_has_not_moved_is_counted_and_said() {
+    let f = Folder::new("waits");
+    let h = f.open();
+    assert_eq!(h.approval_queue().expect("queue"), json!({ "items": [], "calls": 0, "steps": 0, "requests": 0 }));
+    h.events.db.exec("INSERT INTO mcp_requests VALUES('r','g','propose_task','{}','d','s','pending',NULL,NULL,1,NULL)").expect("request");
+    let q = h.approval_queue().expect("queue");
+    assert_eq!((&q["requests"], q["elsewhere"].is_string()), (&json!(1), true));
+}
+#[test]
 fn a_reply_cut_off_at_the_budget_runs_nothing() {
     let f = Folder::new("cut");
     let h = f.open();
