@@ -1,6 +1,6 @@
 //! The middle of the window: the station as a pixel picture, as solids, or walked through.
 use crate::app::{ink, App, View, PAPER, QUIET};
-use crate::gpu::{Gpu, EVENING};
+use crate::gpu::{picture_size, Gpu, Look, EVENING};
 use crate::view3d::{overseer, Eye};
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, Sense};
 use liminal_station::art;
@@ -62,15 +62,11 @@ impl App {
         // Rebuilt when the scene changes and when the focus crosses into another block of tiles.
         let key = (self.revision, (focus.0 / 7.0).floor() as i32 * 1000 + reach / 6, (focus.1 / 7.0).floor() as i32);
         let gpu = self.gpu.get_or_insert_with(|| Gpu::new(&state.device));
-        if self.built != Some(key) { let s = solid::build(&self.scene, focus, reach + 7); gpu.upload(&state.device, &s); self.names = s.names; self.built = Some(key); }
-        let scale = ui.ctx().pixels_per_point().min(1.0);
-        let size = (((rect.width() * scale) as u32).clamp(16, 4096), ((rect.height() * scale) as u32).clamp(16, 4096));
-        let time = ui.input(|i| i.time) as f32;
-        if gpu.draw(&state.device, &state.queue, size, &eye, &EVENING, time) {
-            if let Some(v) = gpu.view() { let mut on = state.renderer.write(); match self.texture { Some(id) => on.update_egui_texture_from_wgpu_texture(&state.device, v, eframe::wgpu::FilterMode::Nearest, id), None => self.texture = Some(on.register_native_texture(&state.device, v, eframe::wgpu::FilterMode::Nearest)) } }
-        }
+        if self.built != Some(key) { let s = solid::build(&self.scene, focus, reach + 7); self.set.fix(&state.device, &s.mesh); self.names = s.names; self.built = Some(key); }
+        let size = picture_size((rect.width(), rect.height()), 0, ui.ctx().pixels_per_point().min(1.0));
+        let image = gpu.draw(&state, &mut self.set, size, &eye, &EVENING, Look { dither: true, windows: true, snap: false, smooth: false }, ui.input(|i| i.time) as f32);
         let paint = ui.painter().with_clip_rect(rect);
-        if let Some(id) = self.texture { paint.image(id, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE); }
+        paint.image(image, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         let far = |p: &[f32; 3]| ((p[0] - eye.at[0]).powi(2) + (p[2] - eye.at[2]).powi(2)).sqrt();
         for (p, t, c) in &self.names {
             if walking && far(p) > 26.0 { continue; }
@@ -80,7 +76,7 @@ impl App {
         if walking { paint.text(rect.left_bottom() + vec2(10.0, -10.0), Align2::LEFT_BOTTOM, "W A S D walk · drag looks around · Space hurries", FontId::proportional(12.0), ink(QUIET)); }
     }
 }
-fn outlined(p: &egui::Painter, at: egui::Pos2, t: &str, font: FontId, c: Color32) {
+pub(crate) fn outlined(p: &egui::Painter, at: egui::Pos2, t: &str, font: FontId, c: Color32) {
     for d in [vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(0.0, -1.0), vec2(0.0, 1.0)] { p.text(at + d, Align2::CENTER_BOTTOM, t, font.clone(), ink(0x101a33)); }
     p.text(at, Align2::CENTER_BOTTOM, t, font, c);
 }

@@ -1,6 +1,6 @@
 //! The window: the station in 2D or 3D on the left, the desk on the right. Both views show the same
 //! scene. The window works in the native edition's own profile, or looks at a private copy of a saved one.
-use crate::gpu::Gpu;
+use crate::gpu::{Gpu, Set};
 use crate::panels::{self, Panels};
 use crate::profile::{self, Copy};
 use crate::session::{self, Desk, Place};
@@ -17,7 +17,10 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum View { Flat, Solid, Walk }
+pub enum View {
+    Flat, Solid, Walk,
+    /** The colony map, flat and in 3D, and the Infinite City: each handles its own keys. */ Colony, ColonySolid, City,
+}
 /// What the command line may ask for when it opens the window.
 #[derive(Default, Debug, Clone)]
 pub struct Start { /** A saved profile to look at a copy of. */ pub profile: Option<PathBuf>, /** The tool that is open at first. */ pub panel: Option<String>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, pub at: Option<Tile> }
@@ -32,7 +35,9 @@ pub struct App {
     pub(crate) picked: Option<String>, pub(crate) say: String, pub(crate) find: String, pub(crate) path: String, pub(crate) panel: Option<String>,
     /// The 2D picture and what it was painted for.
     pub(crate) flat: Option<(TextureHandle, Vec<Label>, Camera, usize, (f64, f64), [usize; 2])>, pub(crate) revision: usize,
-    pub(crate) gpu: Option<Gpu>, pub(crate) texture: Option<egui::TextureId>, pub(crate) built: Option<(usize, i32, i32)>, pub(crate) names: Vec<([f32; 3], String, u32)>,
+    pub(crate) gpu: Option<Gpu>, pub(crate) set: Set, pub(crate) built: Option<(usize, i32, i32)>, pub(crate) names: Vec<([f32; 3], String, u32)>,
+    pub(crate) colony: Option<crate::maps::Colony>,
+    pub(crate) city: Option<crate::city_view::CityView>,
     pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
 impl App {
@@ -44,7 +49,8 @@ impl App {
         ctx.set_visuals(style);
         let mut app = Self {
             desk: None, why: String::new(), shown: 0, panels: Panels::default(), copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
-            picked: None, say: String::new(), find: String::new(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, texture: None, built: None, names: Vec::new(), frames: 0, shot: None, start,
+            picked: None, say: String::new(), find: String::new(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start,
+            colony: None, city: None,
         };
         let world = app.start.world.clone();
         if let Some(p) = profile::usual_place() { app.path = p.display().to_string(); }
@@ -129,7 +135,8 @@ impl App {
             ui.label(RichText::new("LIMINAL OS").strong().size(17.0).color(ink(0xffc999)));
             ui.label(RichText::new("native preview").size(12.0).color(ink(QUIET)));
             ui.separator();
-            for (v, name) in [(View::Flat, "2D mall"), (View::Solid, "3D mall"), (View::Walk, "Walk in 3D")] { if ui.selectable_label(self.view == v, name).clicked() { self.view = v; } }
+            for (v, name) in [(View::Flat, "2D mall"), (View::Solid, "3D mall"), (View::Walk, "Walk in 3D"),
+                (View::Colony, "Colony map"), (View::ColonySolid, "Colony in 3D"), (View::City, "City")] { if ui.selectable_label(self.view == v, name).clicked() { self.view = v; } }
             ui.separator();
             let mut want = None;
             if let Some(r) = &self.reading {
@@ -147,6 +154,8 @@ impl App {
             ui.label(RichText::new(whose).color(ink(QUIET)));
         });
     }
+    /// Opens a tool of the app by its id. Places on the maps open tools here and nowhere else.
+    pub(crate) fn open_tool(&mut self, id: &str) { if panels::known(id).is_some() { self.panel = Some(id.to_owned()); } }
     fn desk_side(&mut self, ui: &mut egui::Ui) {
         let heading = |ui: &mut egui::Ui, t: &str| { ui.add_space(8.0); ui.label(RichText::new(t).strong().color(ink(0xffc999))); };
         if !self.say.is_empty() { ui.label(RichText::new(&self.say).color(ink(0xbaf4d1))); }
@@ -159,6 +168,7 @@ impl App {
             return;
         }
         if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(ink(0xffd69f))); }
+        if matches!(self.view, View::Colony | View::ColonySolid) { return self.colony_desk(ui); }
         let at = self.scene.selected;
         let facts = describe(&self.scene, at.0, at.1);
         heading(ui, &facts.title);
@@ -209,12 +219,13 @@ impl App {
     }
     fn keys(&mut self, ui: &egui::Ui) {
         if ui.ctx().egui_wants_keyboard_input() { return; }
+        if matches!(self.view, View::Colony | View::ColonySolid | View::City) { return; }
         let dt = ui.input(|i| i.stable_dt.min(0.1));
         let down = |k: Key| ui.input(|i| i.key_down(k));
         let hit = |k: Key| ui.input(|i| i.key_pressed(k));
         let axis = |a: [Key; 2], b: [Key; 2]| f32::from(u8::from(a.iter().any(|k| down(*k)))) - f32::from(u8::from(b.iter().any(|k| down(*k))));
         let (x, y) = (axis([Key::ArrowRight, Key::D], [Key::ArrowLeft, Key::A]), axis([Key::ArrowUp, Key::W], [Key::ArrowDown, Key::S]));
-        if hit(Key::V) { self.view = match self.view { View::Flat => View::Solid, View::Solid => View::Walk, View::Walk => View::Flat }; }
+        if hit(Key::V) { self.view = match self.view { View::Flat => View::Solid, View::Solid => View::Walk, _ => View::Flat }; }
         if x != 0.0 || y != 0.0 {
             match self.view {
                 View::Walk => { let v = if down(Key::Space) { 7.0 } else { 4.0 } * dt; self.walker.step(&self.scene.world, y * v, x * v); }
@@ -234,6 +245,7 @@ impl App {
     fn picture(&mut self, ui: &egui::Ui) {
         let Some(file) = self.start.shot.clone() else { return };
         self.frames += 1;
+        if self.view == View::City && self.city.as_ref().is_none_or(|c| c.waiting > 0) { self.frames = self.frames.min(1); } // the city's blocks arrive a few a frame
         ui.ctx().request_repaint();
         if self.frames == 8 {
             let (tx, rx) = mpsc::channel();
@@ -264,7 +276,12 @@ impl eframe::App for App {
         // An open tool gets a wider place of its own; the map stays beside it.
         let (place, size) = if self.panel.is_some() { ("tool", 580.0) } else { ("desk", 300.0) };
         egui::Panel::right(place).default_size(size).show(ui, |ui| egui::ScrollArea::vertical().id_salt(self.panel.clone()).auto_shrink(false).show(ui, |ui| self.desk_side(ui)));
-        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(ink(0x0c1226))).show(ui, |ui| if self.view == View::Flat { self.flat(ui) } else { self.solid(ui, frame) });
+        egui::CentralPanel::default().frame(egui::Frame::NONE.fill(ink(0x0c1226))).show(ui, |ui| match self.view {
+            View::Flat => self.flat(ui),
+            View::Colony | View::ColonySolid => self.colony(ui, frame),
+            View::City => self.city(ui, frame),
+            _ => self.solid(ui, frame),
+        });
         self.picture(ui);
     }
 }

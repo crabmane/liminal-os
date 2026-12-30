@@ -4,17 +4,17 @@
 
 Compared with commit `df0991a`. **Ported** means its answers, refusals included, match the original on recorded cases or the original's own fixtures. **Partial** says what is still missing. Everything else has not been started. A file is the unit, so this counts work, not value.
 
-**34 ported, 25 partial, 317 not started, of 376 source files.**
+**70 ported, 35 partial, 271 not started, of 376 source files.**
 
 | Part | Ported | Partial | Not started |
 | --- | --- | --- | --- |
-| Desktop: stores and logic | 6 | 4 | 49 |
-| Desktop: the city | 17 | 1 | 10 |
+| Desktop: stores and logic | 26 | 4 | 29 |
+| Desktop: the city | 17 | 2 | 9 |
 | Desktop: the owner's room | 2 | 1 | 3 |
-| Desktop: agents, tasks and approvals | 1 | 11 | 38 |
+| Desktop: agents, tasks and approvals | 14 | 12 | 24 |
 | Desktop: main process | 0 | 0 | 16 |
-| Desktop: panels and the 2D mall | 5 | 4 | 63 |
-| Desktop: the 3D city view | 2 | 3 | 24 |
+| Desktop: panels and the 2D mall | 7 | 9 | 56 |
+| Desktop: the 3D city view | 3 | 6 | 20 |
 | Desktop: the owner's room on screen | 0 | 0 | 13 |
 | Desktop: the 3D colony map | 1 | 1 | 0 |
 | Godot 2D | 0 | 0 | 85 |
@@ -24,54 +24,54 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
-| `core/academy.js` | not started |  |
-| `core/activity-heatmap.js` | not started |  |
+| `core/academy.js` | ported | liminal-core, answers as recorded |
+| `core/activity-heatmap.js` | ported | liminal-core, answers as recorded |
 | `core/anomaly-patrol.js` | not started |  |
 | `core/backup.js` | not started |  |
-| `core/black-box.js` | not started |  |
-| `core/budget-envelope.js` | not started |  |
-| `core/casebook.js` | not started | The optional case "The missing Platform 13" |
+| `core/black-box.js` | ported | liminal-core, answers as recorded |
+| `core/budget-envelope.js` | ported | liminal-core, answers as recorded |
+| `core/casebook.js` | ported | liminal-core, answers as recorded |
 | `core/chosen-file.js` | not started | Reads a file the owner chose in a system dialog, for the main process. |
 | `core/cinematic.js` | not started | Persistent arrival/departure and orientation state. |
-| `core/city-prefs.js` | not started | The city view's choices (graphics, camera, comfort, keys) for this computer. |
-| `core/city-store.js` | not started | The Infinite City's saved state for one world. |
-| `core/colony-expansion.js` | not started | Geometry is regenerated, not saved. |
-| `core/colony-research.js` | not started |  |
+| `core/city-prefs.js` | ported | liminal-core, answers as recorded |
+| `core/city-store.js` | ported | liminal-core, answers as recorded |
+| `core/colony-expansion.js` | partial | bays and expansions as recorded; missing: refusing names with unassigned Unicode characters |
+| `core/colony-research.js` | ported | liminal-core, answers as recorded |
 | `core/colony.js` | ported | liminal-core, answers as recorded |
 | `core/construction.js` | ported | liminal-core, answers as recorded |
-| `core/context-bom.js` | not started |  |
+| `core/context-bom.js` | ported | liminal-core, answers as recorded |
 | `core/crew-chat.js` | not started | Talking to a crew avatar. |
 | `core/crew-life.js` | partial | friendships and shared scenes; missing: actions that need saved pairings |
 | `core/display.js` | ported | liminal-core, answers as recorded |
-| `core/ecosystem.js` | not started |  |
-| `core/focus-cave.js` | not started |  |
+| `core/ecosystem.js` | ported | liminal-core, answers as recorded |
+| `core/focus-cave.js` | ported | liminal-core, answers as recorded |
 | `core/graphics.js` | not started | The graphics cards of this computer and, where a driver reports it, their memory and load. |
 | `core/health.js` | not started | Health findings. |
 | `core/hold.mjs` | not started | Why agents are held, in one set of words for every screen. |
 | `core/home-store.js` | ported | liminal-core, answers as recorded |
 | `core/layout.js` | ported | liminal-core, answers as recorded |
 | `core/leak-watch.js` | not started | Watches the app's own memory from one sample a minute, three hours kept. |
-| `core/mall-hours.js` | not started |  |
+| `core/mall-hours.js` | ported | liminal-core, answers as recorded |
 | `core/mcp-client.js` | not started |  |
 | `core/model-fit.js` | not started | Which local models this computer can hold. |
-| `core/multiverse.js` | partial | making, naming, opening, archiving and choosing worlds answer as recorded; missing: adopting an imported world |
+| `core/multiverse.js` | ported | liminal-core, answers as recorded |
 | `core/net-log.js` | not started | Every outside connection this app makes passes here once |
 | `core/ollama.js` | not started | A name, or one pulled from another library such as hf.co/owner/model. |
-| `core/post-office.js` | not started |  |
+| `core/post-office.js` | ported | liminal-core, answers as recorded |
 | `core/presence.js` | not started | Discord status (Rich Presence) |
 | `core/private-worker.js` | not started |  |
 | `core/profiles.js` | not started | One performance profile for the whole app |
-| `core/quest-board.js` | not started |  |
-| `core/record-seal.js` | not started | A seal over a world's activity record. |
+| `core/quest-board.js` | ported | liminal-core, answers as recorded |
+| `core/record-seal.js` | ported | liminal-core, answers as recorded |
 | `core/rehearse.js` | not started |  |
 | `core/sealed-receipt.js` | not started |  |
 | `core/secret-scan.js` | not started | Looks through one project's workspace for text that looks like a secret. |
 | `core/security-center.js` | not started | What the Security Center shows, read from the world's record and the connection log. |
 | `core/session-import.js` | ported | liminal-core, answers as recorded |
-| `core/shift.js` | partial | copying, checks, receipts, choices, runtime and night jobs answer as recorded; missing: local model runs, worktree proof, workflow runs and saved graph checks |
+| `core/shift.js` | partial | copying, checks, receipts, choices, night jobs, workflow runs and graph checks answer as recorded; missing: local model runs and the worktree proof |
 | `core/skill-registry.js` | not started |  |
 | `core/staff.js` | partial | profiles, sessions, approvals and history answer as recorded; missing: starting a tool to ask its version |
-| `core/station-board.js` | not started | The Station Board |
+| `core/station-board.js` | ported | liminal-core, answers as recorded |
 | `core/studio-artifact.js` | not started |  |
 | `core/telemetry.js` | not started | The Server Room's numbers, measured when asked. |
 | `core/time-machine.js` | not started | Time Machine |
@@ -79,10 +79,10 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `core/vault.js` | not started | One file holding many named streams, in chunks that are each checked before a byte of them is |
 | `core/watchtower.js` | not started |  |
 | `core/weather.js` | not started | Only the main process can talk to the provider. |
-| `core/workflow-graph.js` | not started |  |
-| `core/workflows.js` | not started |  |
+| `core/workflow-graph.js` | ported | liminal-core, answers as recorded |
+| `core/workflows.js` | ported | liminal-core, answers as recorded |
 | `core/worktree.js` | not started |  |
-| `core/world-share.js` | not started |  |
+| `core/world-share.js` | ported | liminal-core, answers as recorded |
 
 ## Desktop: the city
 
@@ -97,7 +97,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `core/city/furnish.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/game.mjs` | not started | Lamp Round |
 | `core/city/generate.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/glb.mjs` | not started | Binary glTF (GLB) for the city |
+| `core/city/glb.mjs` | partial | reading a model file; missing: writing one |
 | `core/city/index.mjs` | not started | The Infinite City's shared core |
 | `core/city/interior.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/kit.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
@@ -132,40 +132,40 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
-| `harness/academy.js` | partial | standing instructions given to tasks; missing: the Training Academy's own tools |
+| `harness/academy.js` | ported | liminal-harness, answers as recorded |
 | `harness/api.js` | not started | Routes of the headless API over one world's Harness and Runner. |
-| `harness/approval-office.js` | not started | The Approval Office (Enterprise District, phase 4b). |
+| `harness/approval-office.js` | partial | tool calls, plans and history; missing: deciding workflow steps and outside requests, which are only counted |
 | `harness/auth.js` | not started | The headless API's bearer token |
 | `harness/automation.js` | not started | M7 automation |
 | `harness/autonomy.js` | partial | levels and limits; missing: restoring from a backup and scheduled work |
 | `harness/avatar.js` | partial | avatars; missing: looks added by plugins |
-| `harness/campaigns.js` | not started | The Campaign Desk (Enterprise District, phase 6c) |
+| `harness/campaigns.js` | ported | liminal-harness, answers as recorded |
 | `harness/classes.js` | partial | professional classes; missing: restoring them from a backup |
 | `harness/cli.js` | not started | Headless control of a Dream Colony world |
 | `harness/comms-text.js` | not started | Text on its way to another program (comms.js, proposals.js) |
 | `harness/comms.js` | not started | The Communications Tower |
-| `harness/crew.js` | not started | Crew pairings. |
-| `harness/crm.js` | not started | The Sales Floor (Enterprise District, phase 6a) |
+| `harness/crew.js` | ported | liminal-harness, answers as recorded |
+| `harness/crm.js` | ported | liminal-harness, answers as recorded |
 | `harness/db.js` | partial | all 26 upgrades reach the same tables and rows; missing: marking a restored backup as untrusted |
 | `harness/desktop.js` | not started | The desktop app's door into the harness. |
 | `harness/devtools.js` | not started | Development tools for a project's workspace (M8) |
-| `harness/economy.js` | not started | Living Hypernet Treasury |
+| `harness/economy.js` | ported | liminal-harness, answers as recorded |
 | `harness/events.js` | ported | liminal-harness, against recorded events |
-| `harness/hr.js` | not started | A lead is an ordinary agent. |
+| `harness/hr.js` | partial | hiring, dismissal and rehiring; missing: a dismissal that touches workflows |
 | `harness/index.js` | partial | agents, projects, tasks, approvals, budgets and restart recovery as recorded; missing: identity cards, the state summary, plugin professions |
-| `harness/integrations.js` | not started | The register of integrations (Enterprise District, phase 5b-3) |
-| `harness/ledger.js` | not started | The Ledger (Enterprise District, phase 6b) |
-| `harness/library.js` | partial | what a task reads; missing: the Knowledge Library's own tools |
+| `harness/integrations.js` | partial | the list with honest states; missing: every integration itself |
+| `harness/ledger.js` | ported | liminal-harness, answers as recorded |
+| `harness/library.js` | ported | liminal-harness, answers as recorded |
 | `harness/mcp-server.js` | not started | `mcp serve` |
 | `harness/mcp-wire.js` | not started | The wire of the Model Context Protocol for a server that offers tools and nothing else |
 | `harness/media-files.js` | not started | The files of the Media Studio (Enterprise District, phase 6d) |
 | `harness/media.js` | not started | The Media Studio (Enterprise District, phase 6d) |
-| `harness/memory.js` | partial | recall, remembering and the report archive; missing: the Memory Archive's own tools |
-| `harness/models.js` | not started | The Model Lab (Enterprise District, phase 5a). |
-| `harness/office.js` | not started | Living Hypernet |
-| `harness/org.js` | not started | The organization a world runs as (Enterprise District, phase 1). |
-| `harness/personnel.js` | not started | The personnel file (Enterprise District, phase 2a) |
-| `harness/planning.js` | not started | The Planning Room (Enterprise District, phase 4a). |
+| `harness/memory.js` | ported | liminal-harness, answers as recorded |
+| `harness/models.js` | partial | routes, fallbacks and moved calls; missing: the live check over the network |
+| `harness/office.js` | ported | liminal-harness, answers as recorded |
+| `harness/org.js` | ported | liminal-harness, answers as recorded |
+| `harness/personnel.js` | ported | liminal-harness, answers as recorded |
+| `harness/planning.js` | ported | liminal-harness, answers as recorded |
 | `harness/plugin-host.js` | not started | Exactly the launch the harness makes |
 | `harness/plugins.js` | not started | M9 · The plugin ecosystem. |
 | `harness/proposals.js` | not started | Proposals (the Communications Tower) |
@@ -176,7 +176,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `harness/site-files.js` | not started | A site is a folder of files inside a project's workspace. |
 | `harness/site-rules.js` | not started | Static checks of one HTML page for the Web Studio |
 | `harness/tools.js` | partial | file tools kept inside the workspace, with masking and digests; missing: the unseen-text check |
-| `harness/treasury.js` | not started | The Treasury (Enterprise District, phase 2d) |
+| `harness/treasury.js` | ported | liminal-harness, answers as recorded |
 | `harness/watch.js` | not started | What starts a workflow from outside a run |
 | `harness/web-studio.js` | not started | The Web Studio (Enterprise District, phase 7c) |
 | `harness/worker-cli.js` | not started | LIMINAL worker |
@@ -209,18 +209,18 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
 | `ui/academy-panel.mjs` | not started | Training Academy |
-| `ui/app.mjs` | partial | a first window: world and project choice, inspect card, rooms and tool finder; missing: every tool's own panel |
-| `ui/approvals-panel.mjs` | not started | Approval Office |
+| `ui/app.mjs` | partial | the window: worlds, inspect card, rooms, tool finder, and the storefront, arcade and customer service basics; missing: the tools listed as not started here |
+| `ui/approvals-panel.mjs` | partial | tool calls with the whole call shown; missing: workflow steps and outside requests |
 | `ui/automation-panel.mjs` | not started | Automation Plant |
 | `ui/calculator.mjs` | not started | Arithmetic shared with the staged local calculator (5ba5931). |
 | `ui/campaigns-panel.mjs` | not started | Campaign Desk |
 | `ui/case-panel.mjs` | not started | The casebook |
 | `ui/chat-panel.mjs` | not started | Crew chat |
 | `ui/cinematic.mjs` | not started | Arrival / Orientation presentation for the Electron edition. |
-| `ui/colony-map.mjs` | partial | districts, routes, rides and every shape as recorded; missing: animation, and the window does not show it yet |
-| `ui/colony-panel.mjs` | not started | Colony |
+| `ui/colony-map.mjs` | partial | on screen with every district, route, ride and card; missing: animation and off-duty places |
+| `ui/colony-panel.mjs` | ported | works in the native window |
 | `ui/comfort.mjs` | not started | Comfort and display choices applied to the page, and the colony's sound cues. |
-| `ui/command-panel.mjs` | not started | Command Mode |
+| `ui/command-panel.mjs` | partial | agents, projects, tasks, board, usage and events; missing: crew files, pairings and territories |
 | `ui/comms-panel.mjs` | not started | Communications Center |
 | `ui/construction.mjs` | partial | saved buildings are drawn in both views; missing: building, moving and claiming |
 | `ui/crew-panel.mjs` | not started | Crew Quarters |
@@ -239,7 +239,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/hr-panel.mjs` | not started | The Residential District office and a constructed HR building share the same |
 | `ui/idle-court.mjs` | not started | Runs on the station's existing clock. |
 | `ui/lab-panel.mjs` | not started | Engineering Lab |
-| `ui/layout-panel.mjs` | not started |  |
+| `ui/layout-panel.mjs` | partial | the four alcoves, seed, undo, export and import; missing: three room text cards |
 | `ui/ledger-panel.mjs` | not started | Ledger |
 | `ui/library-panel.mjs` | not started | Knowledge Library |
 | `ui/maintenance-panel.mjs` | not started | Maintenance |
@@ -265,10 +265,10 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/sealed-receipt-panel.mjs` | not started |  |
 | `ui/security-panel.mjs` | not started | Security Center |
 | `ui/server-panel.mjs` | not started | The Server Room |
-| `ui/settings-panel.mjs` | not started | Comfort and display |
+| `ui/settings-panel.mjs` | partial | size; the other choices say they are not followed yet |
 | `ui/sites-panel.mjs` | not started | Web Studio |
 | `ui/sprites.mjs` | ported | liminal-station sprites, against recorded sprite hashes |
-| `ui/staff-panel.mjs` | not started |  |
+| `ui/staff-panel.mjs` | partial | profiles, sessions, hand-offs and the PATH check; missing: version checks and transcript import |
 | `ui/station-finder.mjs` | not started | Navigation only. |
 | `ui/station-panel.mjs` | not started | The Station Board |
 | `ui/studio-panel.mjs` | not started | Media Studio |
@@ -279,7 +279,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/wing-console.mjs` | not started | The Passage Gate console. |
 | `ui/workflow-panel.mjs` | not started |  |
 | `ui/world.mjs` | ported | liminal-station geo, against recorded wings, routes and camera frames |
-| `ui/worlds-panel.mjs` | not started |  |
+| `ui/worlds-panel.mjs` | ported | works in the native window |
 
 ## Desktop: the 3D city view
 
@@ -287,7 +287,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | --- | --- | --- |
 | `ui/city/ambience.mjs` | not started | The city's ambient sound |
 | `ui/city/build.mjs` | not started | City Hall's building tools |
-| `ui/city/camera.mjs` | partial | look-down and walking cameras; missing: street, orbit and cinematic cameras |
+| `ui/city/camera.mjs` | ported | all five cameras |
 | `ui/city/cine/bake.mjs` | not started | The surfaces of the Cinematic look, made on this device when the look is first drawn |
 | `ui/city/cine/build.mjs` | not started | Turns a city block, a room and what moves into the Cinematic look's instances. |
 | `ui/city/cine/detail.mjs` | not started | How much detail the Cinematic look asks of a machine, decided from how long its frames take. |
@@ -302,18 +302,18 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/city/figure.mjs` | not started | A blocky low-poly person made of six boxes. |
 | `ui/city/folk.mjs` | not started | Draws the folk of the streets (src/core/city/folk.mjs) in the look in use |
 | `ui/city/game.mjs` | not started | Lamp Round in the window |
-| `ui/city/gl.mjs` | partial | the solids, shading, fog, windows and dither; missing: signs, water and room lighting |
-| `ui/city/hud.mjs` | not started | Two small pieces of the city's HUD that are ordinary controls |
-| `ui/city/map2d.mjs` | not started | The city drawn flat, from above, on an ordinary 2D canvas. |
+| `ui/city/gl.mjs` | partial | solids, shading, fog, hour, weather, wet streets, dither and windows; missing: the cinematic lamps and imported models |
+| `ui/city/hud.mjs` | partial | fast travel and the building card; missing: the camera menu |
+| `ui/city/map2d.mjs` | partial | the flat city map and minimap; missing: overlay colours |
 | `ui/city/math.mjs` | not started | Small column-major 4x4 matrix helpers for the city renderer. |
 | `ui/city/pad.mjs` | not started | A game controller as city input. |
 | `ui/city/panel.mjs` | not started | City Hall's conventional screen |
-| `ui/city/scene.mjs` | partial | blocks, rooms and props as solids; not shown in the window yet |
+| `ui/city/scene.mjs` | partial | blocks, rooms and props on screen; missing: joining buffers, which the native renderer does not need, and automatic labels |
 | `ui/city/settings.mjs` | not started | City Hall's settings for the 3D view on this computer |
 | `ui/city/street-stop.mjs` | not started | Use the same street-stop rules for the interaction prompt and landing at a lift. |
-| `ui/city/view.mjs` | not started | The city view |
+| `ui/city/view.mjs` | partial | walking, five cameras, names, doors, rooms, lifts, subway, bus, monorail, weather, traffic and passers-by; missing: watched rides, agent cards, scenes, sound, controller, key settings, the arcade game |
 | `ui/city/walk.mjs` | ported | liminal-city, against recorded walks |
-| `ui/city/world.mjs` | not started | The part of the city that is loaded |
+| `ui/city/world.mjs` | partial | blocks load around you and drop behind, within a budget each frame; missing: windows lit by recorded work |
 
 ## Desktop: the owner's room on screen
 
@@ -338,7 +338,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
 | `ui/map3d/scene.mjs` | ported | liminal-colony, against recorded scenery |
-| `ui/map3d/view.mjs` | partial | cameras, picking, names and movement as recorded; not shown in the window yet |
+| `ui/map3d/view.mjs` | partial | on screen with picking, names, dragging and keys; missing: entering by double press |
 
 ## Godot 2D
 

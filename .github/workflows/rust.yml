@@ -94,7 +94,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libxkbcommon-x11-0
-          for view in 2d 3d walk; do
+          for view in 2d 3d walk colony colony3d city; do
             timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view $view --shot "$RUNNER_TEMP/$view.png"
             test -s "$RUNNER_TEMP/$view.png"
           done

@@ -1,9 +1,12 @@
 //! LIMINAL OS as one native program: the 2D mall, the 3D mall and the desktop tools in one window.
 #![forbid(unsafe_code)]
 mod app;
+mod city;
+mod city_view;
 mod cli;
 mod gpu;
 mod panels;
+mod maps;
 mod profile;
 mod session;
 mod stage;
@@ -22,7 +25,9 @@ fn window(args: &[String]) -> Result<Option<Start>, String> {
             "--panel" => s.panel = Some(panels::known(v).map(|_| v.clone()).ok_or("--panel is the id of a tool. The directory command lists them.")?),
             "--world" => s.world = Some(v.clone()),
             "--shot" => s.shot = Some(v.into()),
-            "--view" => s.view = Some(match v.as_str() { "2d" => View::Flat, "3d" => View::Solid, "walk" => View::Walk, _ => return Err("--view is 2d, 3d or walk.".into()) }),
+            "--view" => s.view = Some(match v.as_str() { "2d" => View::Flat, "3d" => View::Solid, "walk" => View::Walk,
+                "colony" => View::Colony, "colony3d" => View::ColonySolid, "city" => View::City,
+                _ => return Err("--view is 2d, 3d, walk, colony, colony3d or city.".into()) }),
             "--at" => s.at = Some(v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))).ok_or("--at is a tile, such as 5,8.")?),
             _ => return Err("Unknown command or wrong argument count. Run --help.".into()),
         }
