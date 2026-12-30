@@ -12,6 +12,7 @@ use liminal_core::multiverse::{Multiverse, DEFAULT};
 use liminal_core::reading::{self, Reading};
 use liminal_core::staff::StaffDesk;
 use liminal_harness::events::About;
+use liminal_harness::net_log::{self, NetLog};
 use liminal_harness::providers::Stop;
 use liminal_harness::{Harness, How, Runner};
 use std::ffi::OsString;
@@ -174,6 +175,13 @@ impl Stores {
             harness: Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?, folder })
     }
 }
+/// From here on every connection this program makes leaves one line in the profile's own log: where to,
+/// why and how it ended, never what was said. Set before the agents of that profile start.
+pub fn log_connections(place: &Place) -> Res<()> {
+    let log = NetLog::open(place.checked()?, Clock::system());
+    net_log::to(Some(Arc::new(move |e| { log.record(e); })));
+    Ok(())
+}
 pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
     engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool,
@@ -300,6 +308,7 @@ fn rows_of(folder: &Path) -> Res<Value> {
 fn untouched(root: &Path, clock: &Clock) -> Res<bool> {
     let all = Multiverse::open(root, clock.clone()).map_err(|e| e.error)?;
     if all.worlds().len() > 1 { return Ok(false); }
+    if root.join("station.json").is_file() { return Ok(false); } // quests and focus sessions are the owner's own words
     drop(all);
     let fresh = Desk::throwaway(clock.clone())?;
     let (ours, new) = (rows_of(root)?, rows_of(&fresh.root)?);

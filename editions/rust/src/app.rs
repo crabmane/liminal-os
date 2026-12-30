@@ -71,7 +71,7 @@ impl App {
     fn home(&mut self, ctx: &egui::Context) {
         self.desk = None; // the lock is given back before it is asked for again
         self.copy = None; self.reading = None; self.panel = None; self.panels.clear();
-        let own = if self.start.shot.is_some() && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else { Place::usual().and_then(|p| Desk::open(&p, Clock::system())) };
+        let own = if self.start.shot.is_some() && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else { Place::usual().and_then(|p| { session::log_connections(&p)?; Desk::open(&p, Clock::system()) }) };
         match own {
             Ok(d) => { panels::apply_display(ctx, &display::load(&d.root)); self.why.clear(); self.desk = Some(d); }
             Err(e) => self.why = format!("Your native profile is not open, so no tool can work. {e}"),

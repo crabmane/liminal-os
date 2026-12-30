@@ -255,11 +255,11 @@ fn a_route_takes_only_models_of_this_computer_unless_the_owner_allows_more() {
     assert!(no(models::add(&mut d, &june, "claude-code", "sonnet", "", false, &r)).contains("Say that you allow this"));
     assert!(models::add(&mut d, &june, "openai-compatible", "big", "https://models.example.com/v1", true, &r).is_err(), "never an endpoint on another machine");
     assert_eq!(models::add(&mut d, &june, "claude-code", "sonnet", "", true, &r).unwrap(), "June now falls back to 2 models.");
-    assert!(no(models::check(&mut d, &june)).contains("has not been moved to the native edition yet"));
+    assert_eq!(models::check(&mut d, &june).unwrap(), "Asked 2 of 3 providers on June’s route; the others cannot be asked without running them. No prompt was sent.");
     let r = rev(&d);
     assert_eq!(models::drop_last(&mut d, &june, &r).unwrap(), "Fallback removed.");
     d.touched();
-    assert!(words(&Glass::new().draw("models", Some(&mut d), vec![])).contains("The native edition runs scripted agents only (not AI)."));
+    assert!(words(&Glass::new().draw("models", Some(&mut d), vec![])).contains("Agents made in the native edition run the scripted demo (not AI)."));
 }
 #[test]
 fn a_pairing_is_a_record_and_a_friendship_is_a_story() {
@@ -646,4 +646,38 @@ fn command_mode_shows_territories_pairings_and_what_was_used_at_the_time() {
     assert!(signal.starts_with("Queued ") && seen.contains("Assigned to open tasks · Kit") && seen.contains("Board project: Night log"), "{signal} {seen}");
     g.press("command", &mut d, "All territories");
     assert!(words(&g.draw("command", Some(&mut d), vec![])).contains("Board project: All projects"));
+}
+
+#[test]
+fn quests_and_the_seal_come_in_with_a_copy_and_a_board_in_use_is_never_replaced() {
+    let mut theirs = new();
+    station::put_up(&mut theirs, "Pass a check", "check", "").unwrap();
+    let from = theirs.stores().folder.clone();
+    Glass::new().draw("station", Some(&mut theirs), vec![]);
+    let kept = |dir: &std::path::Path, name: &str| std::fs::read(dir.join(name)).unwrap();
+    let at = std::env::temp_dir().join(format!("liminal-board-{}", liminal_base::ids::uuid()));
+    let (copy, place) = (at.join("copy"), crate::session::Place::at(at.join("own")));
+    std::fs::create_dir_all(&copy).unwrap();
+    liminal_core::reading::copy(&from, &copy).unwrap();
+    assert_eq!(kept(&from, "station.json"), kept(&copy, "station.json"));
+    assert_eq!(kept(&from, "seal.json"), kept(&copy, "seal.json"));
+    let mut own = crate::session::bring_in(&copy, &place, &Clock::system()).unwrap();
+    assert_eq!(kept(&own.stores().folder, "station.json"), kept(&copy, "station.json"));
+    assert_eq!(station::Keeper::default().check(&own), Some(true), "the record still matches its seal, with what came after added");
+    assert_eq!(station::take_down(&mut own, 1, "Pass a check").unwrap(), "Quest taken down.");
+    drop(own);
+    // A profile that holds nothing but a quest is in use.
+    let place = crate::session::Place::at(at.join("quest"));
+    let mut own = Desk::open(&place, Clock::system()).unwrap();
+    station::put_up(&mut own, "Mine", "check", "").unwrap();
+    let mine = own.stores().folder.clone();
+    drop(own);
+    let before = kept(&mine, "station.json");
+    assert!(crate::session::bring_in(&copy, &place, &Clock::system()).err().expect("refused").0.starts_with("Your native profile already holds work of its own"));
+    assert_eq!(kept(&mine, "station.json"), before);
+    // A board too large to be one is left where it is.
+    std::fs::write(copy.join("station.json"), " ".repeat(256 * 1024 + 1)).unwrap();
+    liminal_core::reading::copy(&copy, &at.join("small")).unwrap();
+    assert!(!at.join("small/station.json").exists());
+    std::fs::remove_dir_all(at).unwrap();
 }

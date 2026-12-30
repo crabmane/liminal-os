@@ -59,6 +59,7 @@ jobs:
           node scripts/rust-station.mjs --check
           node scripts/rust-city.mjs --check
           node scripts/rust-colony-map.mjs --check
+          node scripts/rust-home.mjs --check
           node scripts/rust-parity.mjs --check
       - name: Confirm installed Rust compiler and native target
         shell: bash
@@ -94,7 +95,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libxkbcommon-x11-0
-          for view in 2d 3d walk colony colony3d city; do
+          for view in 2d 3d walk colony colony3d city room room3d pc; do
             timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view $view --shot "$RUNNER_TEMP/$view.png"
             test -s "$RUNNER_TEMP/$view.png"
           done

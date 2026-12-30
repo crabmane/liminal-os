@@ -6,7 +6,7 @@ One program for the desktop tools, the 2D mall and the 3D mall. This is a previe
 cd editions/rust
 cargo run --release                                  # the window, in the native edition's own profile
 cargo run --release -- --profile <profile folder>    # look at a copy of a saved profile
-cargo run --release -- --profile <folder> --view 3d  # 2d, 3d, walk, colony, colony3d or city
+cargo run --release -- --profile <folder> --view 3d  # 2d, 3d, walk, colony, colony3d, city, room, room3d or pc
 cargo run --release -- --help                        # the read-only commands
 ```
 
@@ -16,7 +16,7 @@ On Linux the window needs a graphics driver with Vulkan (`mesa-vulkan-drivers` c
 
 **A saved desktop profile is only read.** The app copies it to a private temporary folder, opens the copy to look at, and removes the copy when it closes. Nothing is ever written back. Close the desktop edition first, so the copy holds everything it saved. "Bring this copy in" takes the copy into the native profile while that is still empty: approvals and running tasks are ended, not carried on, and the files of samples and agents stay behind.
 
-The tools that work here are one file each in `src/panels`; the others say that they have not been moved. Agents run the scripted demo only (not AI).
+The tools that work here are one file each in `src/panels`; the others say that they have not been moved. Agents made here run the scripted demo (not AI). An agent that was brought in with a model on its route is answered by that model, after you resume the world. Each connection leaves a line in `network-log.jsonl` in the profile: where to, why and how it ended, never what was said.
 
 `--panel <id>` opens a tool, `--shot <file.png>` saves a picture of the window and closes it (in a profile that is removed again, unless a folder is named).
 
@@ -30,6 +30,7 @@ node ../../scripts/rust-cases.mjs --check      # recorded answers of the origina
 node ../../scripts/rust-station.mjs --check    # recorded wings, routes, camera frames and sprites
 node ../../scripts/rust-city.mjs --check       # recorded city blocks, rooms and transit
 node ../../scripts/rust-colony-map.mjs --check # recorded colony map, flat and in 3D
+node ../../scripts/rust-home.mjs --check       # recorded rooms of your own, and the PC's programs
 node ../../scripts/rust-parity.mjs --check     # the parity list
 cargo test --workspace --locked
 cargo deny check                               # licences and known security problems of the crates

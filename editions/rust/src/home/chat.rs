@@ -87,7 +87,7 @@ pub fn draw(ui: &mut Ui, s: &mut Chat, c: &mut Ctx) -> bool {
         if v.agents.is_empty() { quiet(ui, "No AI agents yet. Make one in Command Mode."); if ui.button("Open Command Mode").clicked() { c.asks.push(Ask::Panel("command".into())); } }
         super::tools::heading(ui, "Crew");
         for m in c.reading.into_iter().flat_map(|r| &r.staff) { ui.label(format!("{} · {}", m["label"].as_str().unwrap_or(""), m["role"].as_str().unwrap_or(""))); }
-        quiet(ui, "The crew answer through a real model, on Ollama or Claude Code. This edition has no route to a model yet, so they can't be written to here. The desktop edition has it.");
+        quiet(ui, "The crew answer through a real model, on Ollama or Claude Code. Writing to them has not been moved into this edition yet. The desktop edition has it.");
     }));
     let mut act: Option<Box<dyn FnOnce(&mut Desk) -> Res<String>>> = None;
     let mut sent = None;
@@ -100,7 +100,7 @@ pub fn draw(ui: &mut Ui, s: &mut Chat, c: &mut Ctx) -> bool {
                 s.armed = !s.armed;
             }
         });
-        quiet(ui, if a.scripted { "Scripted (not AI): it plays a fixed demo and does not read your words.".into() } else { format!("Set to be answered by {}. This edition has no route to a model yet, so a message to them can't be answered here.", a.provider_label) });
+        quiet(ui, if a.scripted { "Scripted (not AI): it plays a fixed demo and does not read your words.".into() } else { format!("Set to be answered by {}. Writing to an agent that a model answers has not been moved into this edition yet.", a.provider_label) });
         let home = place(&v.projects, s.project.as_ref());
         if home.is_none() {
             quiet(ui, "Your agents work inside a project, and there is none yet.");

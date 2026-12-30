@@ -220,7 +220,7 @@ impl Tool for Command {
             if let Some(p) = x["project"].as_str() { self.draft.project = p.into(); }
             if let (Some(t), Some(g)) = (x["title"].as_str(), x["goal"].as_str()) { (self.draft.title, self.draft.goal, self.draft.priority) = (t.into(), g.into(), "normal".into()); }
         }
-        quiet(ui, "Command Mode drives the colony’s agents. In the native edition they run the scripted demo and nothing else: fixed steps, no model (not AI). Model connections have not been moved yet. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here.");
+        quiet(ui, "Command Mode drives the colony’s agents. An agent made here runs the scripted demo: fixed steps, no model (not AI). Choosing a model for an agent from this window has not been moved yet. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here.");
         let stamp = c.desk.stamp;
         let (board, open) = (self.board.clone(), self.task.clone());
         let v = match self.kept.get(stamp, || view(c.desk, &board.0, &board.1, open.as_deref())) { Ok(v) => v, Err(e) => { ui.label(format!("This world’s agents could not be read. {e}")); return; } };

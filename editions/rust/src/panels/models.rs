@@ -57,7 +57,7 @@ impl Tool for Models {
         let v = match self.kept.get(c.desk.stamp, || view(c.desk)) { Ok(v) => v, Err(e) => { ui.label(format!("The Model Lab could not be read. {e}")); return; } };
         ui.label("An agent uses the one model you chose for it. You may add up to three more for it to fall back to, in order, when the one before cannot be reached. Nothing is routed to a model you did not put on its list.");
         quiet(ui, "A check asks a provider which models it has: no prompt and no task text is sent. Keys are read only from environment variables. A subscription to a chat app is not assumed to give this app access to its models.");
-        ui.label("The native edition runs scripted agents only (not AI). It keeps the routes of other agents, but cannot run a model or ask one over the network yet.");
+        ui.label("Agents made in the native edition run the scripted demo (not AI). An agent whose route names Ollama or an OpenAI-compatible model is answered by that model. Claude Code and Magnitude have not been moved yet.");
         heading(ui, &format!("Routes ({})", v.routes.len()));
         if v.routes.is_empty() { quiet(ui, "No agents yet."); }
         for r in &v.routes { card(ui, |ui| {
