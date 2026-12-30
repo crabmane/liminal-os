@@ -1,0 +1,2796 @@
+{
+ "source": "scripts/rust-cases/vault.mjs",
+ "cases": [
+  {
+   "name": "names and passphrases",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "words",
+     "want": [
+      "The passphrase is wrong, or the file was changed.",
+      "The backup file is damaged or incomplete.",
+      1048576,
+      12
+     ]
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a"
+     ],
+     "want": true
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a/b.txt"
+     ],
+     "want": true
+    },
+    {
+     "op": "validName",
+     "args": [
+      "../a"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "/a"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a/"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "C:/a"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "c:"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "1:/a"
+     ],
+     "want": true
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a:b"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a\\b"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a\nb"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a//b"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "./a"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "a/.."
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "..."
+     ],
+     "want": true
+    },
+    {
+     "op": "validName",
+     "args": [
+      ""
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": true
+    },
+    {
+     "op": "validName",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+     ],
+     "want": false
+    },
+    {
+     "op": "validName",
+     "args": [
+      "é:/"
+     ],
+     "want": false
+    },
+    {
+     "op": "fold",
+     "args": [
+      "A.TXT"
+     ],
+     "want": "a.txt"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "Straße"
+     ],
+     "want": "strasse"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "ÉÀ"
+     ],
+     "want": "éà"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "ıI"
+     ],
+     "want": "ıi"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "İ"
+     ],
+     "want": "i̇"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "ΑΣ"
+     ],
+     "want": "ας"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "ΑΣ."
+     ],
+     "want": "ας."
+    },
+    {
+     "op": "fold",
+     "args": [
+      "ǅ"
+     ],
+     "want": "ǆ"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "🌃"
+     ],
+     "want": "🌃"
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      ""
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "eleven char"
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "twelve chars"
+     ],
+     "want": null
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+     ],
+     "want": null
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    }
+   ]
+  },
+  {
+   "name": "a file that is not sealed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "want": {
+      "bytes": 626,
+      "entries": 3,
+      "sha256": "7293c6541d285e74f0d14d3a6ac70cc74e5fd207c81253d1f96343de0ec15b3f"
+     }
+    },
+    {
+     "op": "hex",
+     "args": [
+      "v"
+     ],
+     "want": "4c494d494e414c2d4241434b55502f330a000000877b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a22323032362d31322d32395431303a32303a33302e3030305a222c22617070223a22312e322e33227d7d000000197b226e616d65223a22612e747874222c2273697a65223a357d68656c6c6f000000287b226e616d65223a226469722fc3a92e747874222c2273697a65223a31322c2278223a747275657dc3a9f09f8c83c3a9f09f8c83000000197b226e616d65223a22656d707479222c2273697a65223a307d0000013b7b22656e64223a747275652c22636f756e74223a332c22736861323536223a5b2232636632346462613566623061333065323665383362326163356239653239653162313631653563316661373432356537333034333336323933386239383234222c2234336132656562323462613736386661343262336563626434356265383563316436393366376463353730393932613665366565643563346533353861376366222c2265336230633434323938666331633134396166626634633839393666623932343237616534316534363439623933346361343935393931623738353262383535225d2c226d657461223a7b226d616465223a22323032362d31322d32395431303a32303a33302e3030305a222c22617070223a22312e322e33222c22776f726c64223a225365637265742047617264656e227d7d8b605ba556b5722213028a9dd8f1ec50728a8afe1d327eebe047bc5456675546"
+    },
+    {
+     "op": "names",
+     "want": [
+      "v"
+     ]
+    },
+    {
+     "op": "peek",
+     "args": [
+      "v"
+     ],
+     "want": {
+      "sealed": false,
+      "made": "2026-12-29T10:20:30.000Z",
+      "app": "1.2.3"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": ""
+      }
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "other",
+     "args": [
+      "v"
+     ],
+     "error": "The backup has no such file."
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "limitBytes": 100
+      }
+     ],
+     "error": "The backup is larger than the size limit."
+    },
+    {
+     "op": "peek",
+     "args": [
+      "v",
+      {
+       "limitBytes": 100
+      }
+     ],
+     "error": "The backup is larger than the size limit."
+    },
+    {
+     "op": "write",
+     "args": [
+      "w",
+      [],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "want": {
+      "bytes": 307,
+      "entries": 0,
+      "sha256": "745693607fe87e9481ff1a4a689baa09e68929047b69ee7a1550bfeda38d61cb"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "w",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [],
+      "texts": {}
+     }
+    },
+    {
+     "op": "hex",
+     "args": [
+      "w"
+     ],
+     "want": "4c494d494e414c2d4241434b55502f330a000000877b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141773d3d222c226d657461223a7b226d616465223a22323032362d31322d32395431303a32303a33302e3030305a222c22617070223a22312e322e33227d7d000000737b22656e64223a747275652c22636f756e74223a302c22736861323536223a5b5d2c226d657461223a7b226d616465223a22323032362d31322d32395431303a32303a33302e3030305a222c22617070223a22312e322e33222c22776f726c64223a225365637265742047617264656e227d7d678fbdef2613c0630f1a396799456cce55f5759b6a6b3eb6f4d5e7bbc25b7c14"
+    },
+    {
+     "op": "write",
+     "args": [
+      "x",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {}
+      }
+     ],
+     "want": {
+      "bytes": 508,
+      "entries": 3,
+      "sha256": "cbc31dcbdb77a0aa96a540c40bcc40430358d871688a504e682eba8938c34ac6"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "x",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": null,
+       "app": null
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a sealed file",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "bytes": 679,
+      "entries": 3,
+      "sha256": "fec3c60fb0b47d3baf2bfbed96d3c24a6c1b5926d6c183fb6016df1c4e79c2b5"
+     }
+    },
+    {
+     "op": "hex",
+     "args": [
+      "v"
+     ],
+     "want": "4c494d494e414c2d4241434b55502f330a000000cc7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a3133313037322c2272223a382c2270223a312c2273616c74223a22414141414141414141414141414141414141414141513d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141673d3d222c226d657461223a7b226d616465223a22323032362d31322d32395431303a32303a33302e3030305a222c22617070223a22312e322e33227d7dcb2fb8b7ab8c666e6442eacc24f830fc7a0e936640a894e50743c9fc27bb241fe9ab690b81aa9ee9d151fa281bca66f88383c80ebba432bcfda915997651628fc4e039eecf692d17f92b82a6cd78cb52d90d9dbc4e82ebbb2013fbb9ed58345a0ed61fe04ccabc35cca23128c9799282bb11e1088e045f86ce854d112da54d0197a8f5e04e90221c9367db2bc7595cf1cf969a330c4591060db2427408210f6df59ef5f0b88cd079baaa49cc4755feb9e7f82c169b00dcbcc16016a7811b87c0f334ddf67e33febac28562780b4fc3643858ee4fa24c84da342c29214e12f986330d23d3b1416f6eb0ae49c9d2ae100324cbd8f219cf3ec864dba1368539f5f93a7231122d7998709a746af262cf263636367d96e1005ae89cdea8623c8e6cc8aea4002baa9d00702ba111c9774e916e313c8e6e70e8b68d2ac976f970591363c9ca37a632734f3c69bff2d43e0da7f88ebd01de215c3aaa46f6e83d2c2fc3081e863a608cb8fe5c37efb369fef9563e947786c2ca03312baa4dd076db9bc940370e0f7f2068678877eb7b1e680931bd7ff0b71e6aad41ba35cb760b7eae6f3642cb7e7753ac06b8e63d844cf38fe9116fd584ba364b074fd2ddda0b061bcfefd49ebb2a35a6"
+    },
+    {
+     "op": "peek",
+     "args": [
+      "v"
+     ],
+     "want": {
+      "sealed": true,
+      "made": "2026-12-29T10:20:30.000Z",
+      "app": "1.2.3"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "sealed": true,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "correct horse batterz"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {}
+     ],
+     "error": "This backup is sealed. Give its passphrase."
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": ""
+      }
+     ],
+     "error": "This backup is sealed. Give its passphrase."
+    },
+    {
+     "op": "flip",
+     "args": [
+      "v",
+      -1,
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "b",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "flip",
+     "args": [
+      "v",
+      180,
+      "c"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "c",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    }
+   ]
+  },
+  {
+   "name": "several chunks",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "big.bin",
+        "0123456789abcdef",
+        150000
+       ],
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "want": {
+      "bytes": 2400794,
+      "entries": 4,
+      "sha256": "592cfe1c2f8ccc3afbf47261e1b5ffef22878badbfe351aab34d619c6a3646a8"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "big.bin",
+        "size": 2400000,
+        "x": false,
+        "sha256": "10687d242a512e2b03c2c56a244bcf8a54b7be4fba8a277d95ded288d8688645"
+       },
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    },
+    {
+     "op": "cut",
+     "args": [
+      "v",
+      156,
+      "c156"
+     ],
+     "want": null
+    },
+    {
+     "op": "cut",
+     "args": [
+      "v",
+      246,
+      "c246"
+     ],
+     "want": null
+    },
+    {
+     "op": "cut",
+     "args": [
+      "v",
+      255,
+      "c255"
+     ],
+     "want": null
+    },
+    {
+     "op": "cut",
+     "args": [
+      "v",
+      1048764,
+      "c1048764"
+     ],
+     "want": null
+    },
+    {
+     "op": "cut",
+     "args": [
+      "v",
+      2097372,
+      "c2097372"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "c156",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "c246",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "c255",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "c1048764",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "c2097372",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "flip",
+     "args": [
+      "v",
+      60,
+      "f"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "f",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "flip",
+     "args": [
+      "v",
+      750,
+      "f"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "f",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "flip",
+     "args": [
+      "v",
+      1048763,
+      "f"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "f",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "flip",
+     "args": [
+      "v",
+      -1,
+      "f"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "f",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "swap",
+     "args": [
+      "v",
+      [
+       156,
+       1048608
+      ],
+      "s"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "s",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "write",
+     "args": [
+      "p",
+      [
+       [
+        "a",
+        "x",
+        1048360
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "want": {
+      "bytes": 1048764,
+      "entries": 1,
+      "sha256": "4b82baf52ce3db6f585c1c263ee91f1186cfb513d3551e7ae8865027c466bc43"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "p",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a",
+        "size": 1048360,
+        "x": false,
+        "sha256": "65b7b9495fb41a28a177b3317c34bdfbd8a1f5c3c2f3ec30d4b7b23ffbdb5e3b"
+       }
+      ],
+      "texts": {}
+     }
+    },
+    {
+     "op": "write",
+     "args": [
+      "p2",
+      [
+       [
+        "a",
+        "x",
+        1048361
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "want": {
+      "bytes": 1048797,
+      "entries": 1,
+      "sha256": "bac473b068502352455d49dc848c98ec6718b54e99cd928344b8638e37d26e85"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "p2",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a",
+        "size": 1048361,
+        "x": false,
+        "sha256": "7aa8eb2405d0c101acb5d3d85b4a4ec6ad151ffedd82e550112169ac1b6ada16"
+       }
+      ],
+      "texts": {}
+     }
+    },
+    {
+     "op": "write",
+     "args": [
+      "q",
+      [
+       [
+        "a",
+        "0123456789abcdef",
+        65536
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "want": {
+      "bytes": 1049012,
+      "entries": 1,
+      "sha256": "2c8dc8979aa81301e988cc431dc32fdbfdf631a11e5a5b8202906e4a20049b8b"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "q",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a",
+        "size": 1048576,
+        "x": false,
+        "sha256": "aca1cd027e979588d14b877b7b0cb8585ad9fec599eb45801992ee5382b3760f"
+       }
+      ],
+      "texts": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "several sealed chunks",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "big.bin",
+        "0123456789abcdef",
+        70000
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "bytes": 1120479,
+      "entries": 1,
+      "sha256": "faacc21c48d37642985c469f6c7d53b0bef1fb62b807bcf89c478e0a3d40b7e5"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "sealed": true,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "big.bin",
+        "size": 1120000,
+        "x": false,
+        "sha256": "91cca9e580689cc8e009b7515e80c42297cf871fe67003059cc2253e3d55e3d3"
+       }
+      ],
+      "texts": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "what is refused leaves nothing",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "../a",
+        "a"
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file name is not allowed in a backup."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "/a",
+        "a"
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file name is not allowed in a backup."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a\\b",
+        "a"
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file name is not allowed in a backup."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "a"
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file name is not allowed in a backup."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "A.txt",
+        "a"
+       ],
+       [
+        "a.txt",
+        "a"
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "Two files would have the same name: a.txt"
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a",
+        "x",
+        1,
+        false,
+        2
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file changed size while it was being backed up: a"
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a",
+        "xx",
+        1,
+        false,
+        1
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file changed size while it was being backed up: a"
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a",
+        "x",
+        1,
+        false,
+        -1
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file has no size."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a",
+        "x",
+        1,
+        false,
+        1.5
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "A file has no size."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a",
+        "x",
+        2000
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "limitBytes": 1000
+      }
+     ],
+     "error": "The backup is larger than the size limit."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "limitBytes": 100
+      }
+     ],
+     "error": "The backup is larger than the size limit."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "passphrase": "short"
+      }
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "passphrase": ""
+      }
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      }
+     ],
+     "error": "The backup header is too large."
+    },
+    {
+     "op": "names",
+     "want": []
+    },
+    {
+     "op": "@write",
+     "args": [
+      "v",
+      "mine"
+     ],
+     "want": null
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "Choose a new name. Nothing was overwritten."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "v": "mine"
+     }
+    }
+   ]
+  },
+  {
+   "name": "files that are no backup",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "a",
+      "nonsense that is long enough"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "a",
+      {}
+     ],
+     "error": "That is not a LIMINAL backup file."
+    },
+    {
+     "op": "peek",
+     "args": [
+      "a"
+     ],
+     "error": "That is not a LIMINAL backup file."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "b",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "b",
+      {}
+     ],
+     "error": "That is not a LIMINAL backup file."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "d/x",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "d",
+      {}
+     ],
+     "error": "That is not a backup file."
+    },
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "want": {
+      "bytes": 626,
+      "entries": 3,
+      "sha256": "7293c6541d285e74f0d14d3a6ac70cc74e5fd207c81253d1f96343de0ec15b3f"
+     }
+    },
+    {
+     "op": "link",
+     "args": [
+      "v",
+      "l"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "l",
+      {}
+     ],
+     "error": "That is not a backup file."
+    },
+    {
+     "op": "twin",
+     "args": [
+      "v",
+      "t"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {}
+     ],
+     "error": "That is not a backup file."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m0",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d93aaf7bd1a4bb5751c3101973c25568eeff0253375dc983751da5903b94906af"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m0"
+     ],
+     "want": {
+      "sealed": false,
+      "made": "m",
+      "app": "a"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "m0",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m1",
+      "4c494d494e414c2d4241434b55502f330a000000017b1d96cd41a55efb99b18363d13a1f540b8821fd50689ac31e190b70725ce86cac"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m1"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m1",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m2",
+      "4c494d494e414c2d4241434b55502f330a000000046e756c6c1336a9a618f9caf586f7f35adb744fe6e28bf1e7379a030a316827b28b956526"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m2"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m2",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m3",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a322c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7db83ca98802604440c67a0fb6c2753d3aae51b5435c92f8040a021b6cc2c1c601"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m3"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m3",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m4",
+      "4c494d494e414c2d4241434b55502f330a0000006e7b2276657273696f6e223a2233222c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d432ca1bbd0932867edfcb623c5956a7f52e6ead6fc31598e36a143ac193bea30"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m4"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m4",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m5",
+      "4c494d494e414c2d4241434b55502f330a0000006b7b2276657273696f6e223a332c227365616c6564223a226e6f222c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d81ba005e694d90c43015c390db91eae29e9e783205299fd8a8bc29c99c93fd6f"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m5"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m5",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m6",
+      "4c494d494e414c2d4241434b55502f330a000000667b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a352c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7dd74993b417e8c41ce15c934ae64c1a2d6a3ca295171a807f2a7bd7ba78fcb430"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m6"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m6",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m7",
+      "4c494d494e414c2d4241434b55502f330a000000647b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a2241414141222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7dbd2b8429f4edf9bd0b0d741cb507de173d012b2e8fcfaba4b9b943401b2b1097"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m7"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m7",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m8",
+      "4c494d494e414c2d4241434b55502f330a0000005f7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a352c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7df8643364d54b22f4cb3ad4a7bf663ce514c8a17e1874d2d137b5e65a6c8b78a7"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m8"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m8",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m9",
+      "4c494d494e414c2d4241434b55502f330a0000005a7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a6e756c6c7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d7422aa9a0d1f72f81aa09df0445789b2c4968608d49159672e66d185fda18e4f"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m9"
+     ],
+     "want": {
+      "sealed": false,
+      "made": null,
+      "app": null
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "m9",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": null,
+       "app": null
+      },
+      "entries": [
+       {
+        "name": "n",
+        "size": 1,
+        "x": false,
+        "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+       }
+      ],
+      "texts": {
+       "n": "x"
+      }
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "m10",
+      "4c494d494e414c2d4241434b55502f330a000000927b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a352c22617070223a227878787878787878787878787878787878787878787878787878787878787878787878787878787878227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d808a1eca10da6082e46833ce4dc9d9f1d4dc2ad320f0987980deb889a131e9ba"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m10"
+     ],
+     "want": {
+      "sealed": false,
+      "made": null,
+      "app": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "m10",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": null,
+       "app": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "entries": [
+       {
+        "name": "n",
+        "size": 1,
+        "x": false,
+        "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+       }
+      ],
+      "texts": {
+       "n": "x"
+      }
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "m11",
+      "4c494d494e414c2d4241434b55502f330a000013880000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m11"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m11",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m12",
+      "4c494d494e414c2d4241434b55502f330a00000032000000000000000000"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m12"
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m12",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m13",
+      "4c494d494e414c2d4241434b55502f330a"
+     ],
+     "want": null
+    },
+    {
+     "op": "peek",
+     "args": [
+      "m13"
+     ],
+     "error": "That is not a LIMINAL backup file."
+    },
+    {
+     "op": "open",
+     "args": [
+      "m13",
+      {}
+     ],
+     "error": "That is not a LIMINAL backup file."
+    }
+   ]
+  },
+  {
+   "name": "headers that ask for too much",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "put",
+     "args": [
+      "k0",
+      "4c494d494e414c2d4241434b55502f330a000000b37b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a31363737373231362c2272223a312c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d5c7d03d5b5cc9f1b5e62d4fa93042739390e98fb7a692e2733e18ab7bdd74709"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k0",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k1",
+      "4c494d494e414c2d4241434b55502f330a000000b27b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a313034383537362c2272223a382c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7da0e5278f80f0090ee6e6616a51ee749db7a34a1afbf28455360f7f3bbd9719b4"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k1",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k2",
+      "4c494d494e414c2d4241434b55502f330a000000ae7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a31362c2272223a36342c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7dba211f7bc208ecb10c79bf7369e1851cf9308b3a0409aa187dfa93c06dc67392"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k2",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k3",
+      "4c494d494e414c2d4241434b55502f330a000000af7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a31362c2272223a312c2270223a3130302c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7dfb27a2847a3749bee690a3c21692ae211e2229b007a3f2bb1442b7d954d1d270"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k3",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k4",
+      "4c494d494e414c2d4241434b55502f330a000000af7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a333030302c2272223a312c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d330640eacfe0d5aefeda319366a75340f4681582a9d479ee890bb4f469f1faeb"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k4",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k5",
+      "4c494d494e414c2d4241434b55502f330a000000ac7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a312c2272223a312c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7dc0027c906dcd493f4f335ed3679a0d4aa37a690c49696d7232fa5af854c0cf99"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k5",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k6",
+      "4c494d494e414c2d4241434b55502f330a000000ad7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a31362c2272223a302c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d25be1ac0c1f3049bc0bacb73c67a5de65ae0c7c00747c7b819cc94c9335ab46b"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k6",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k7",
+      "4c494d494e414c2d4241434b55502f330a000000ac7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a226f74686572222c224e223a31362c2272223a312c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d3eb76c00a1ae01964d2b89830f26e3f49623aeccd9e882b2fdef2737c497bb93"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k7",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k8",
+      "4c494d494e414c2d4241434b55502f330a000000997b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a31362c2272223a312c2270223a312c2273616c74223a2241414141227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d76b6388e0752fe6c9874f83e0a3a556b4abb8ed629bb22df8fc39fd58d18945b"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k8",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k9",
+      "4c494d494e414c2d4241434b55502f330a000000977b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a31362c2272223a312c2270223a312c2273616c74223a6e756c6c7d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d93d3c81ef9e409548ec220b6d1fd6285324d40666a1eaa064f0b394fe122c435"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k9",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k10",
+      "4c494d494e414c2d4241434b55502f330a000000af7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a223136222c2272223a312c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d202e9e4d77d8f3ac2caea3ed0c20d43a319d9a636db720c22bcf7cb0e556d3e7"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k10",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k11",
+      "4c494d494e414c2d4241434b55502f330a0000006b7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7ddf4fbaccdc014646de01107ca72c2fb0b74cc4f79849f60dbd2edfd6ea0fa0d8"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k11",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "put",
+     "args": [
+      "k12",
+      "4c494d494e414c2d4241434b55502f330a000000ad7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a31362c2272223a312c2270223a312c2273616c74223a22427763484277634842776348427763484277634842773d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d1084fe1602d5b37d4067d9e9bb612274202f0111da08aa5bf3a3126cf123bbf3"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "k12",
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    }
+   ]
+  },
+  {
+   "name": "lists that do not agree",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "put",
+     "args": [
+      "m0",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d250e8d1fbc22cd8c7c7195a8930032f8c37073293d090ff2561d5df5f1084c56"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m0",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "m",
+       "app": "a"
+      },
+      "entries": [
+       {
+        "name": "n",
+        "size": 1,
+        "x": false,
+        "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+       }
+      ],
+      "texts": {
+       "n": "x"
+      }
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "m1",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000277b226e616d65223a226e222c2273697a65223a312c2278223a747275652c226d6f7265223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7de7057669f312a3987323b8c7ea36babdafaa755b4ed4be7dcc38d4ad637124ad"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m1",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "m",
+       "app": "a"
+      },
+      "entries": [
+       {
+        "name": "n",
+        "size": 1,
+        "x": true,
+        "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+       }
+      ],
+      "texts": {
+       "n": "x"
+      }
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "m2",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d0000001f7b226e616d65223a226e222c2273697a65223a312c2278223a22796573227d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7db6c64ae50e3e0f1c859fc3963eef5b28a1b20169c6beb9b397d86f41c653bcbb"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m2",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "m",
+       "app": "a"
+      },
+      "entries": [
+       {
+        "name": "n",
+        "size": 1,
+        "x": false,
+        "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+       }
+      ],
+      "texts": {
+       "n": "x"
+      }
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "m3",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000187b226e616d65223a222e2e2f6e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7ddbe53dfbc25a3e47d6cffa83a039e114c9dae9ea76d86b9dd54b7bf728e03422"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m3",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m4",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000137b226e616d65223a352c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d96d74492c491888e1553369ee08d2f3d09c26757c4eee87e73486aa96cfd9d35"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m4",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m5",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000167b226e616d65223a226e222c2273697a65223a2d317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d236b9d43abae73a3f3557b757d2144ae1da6103af47e92bdf88b5f42bf47eeb8"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m5",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m6",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a327d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d821cfaed4ebc2b72b87caa4b09b129ee58219446fb8711081ff216d375a2980a"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m6",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m7",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000247b226e616d65223a226e222c2273697a65223a313030303030303030303030303030307d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d2a6ab4f3d720268537848430c63171a6f5125e2bfd8a0de93aa84a1f891f65ef"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m7",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m8",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d0000000a7b2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7def4c803c85a62d6d6af0baaf192634ce36cc9a5484f600b9a29eda1568fe33d1"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m8",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m9",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000086e6f74206a736f6e780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7daae00b40a1665a65901eccde455f16f17c29efb7a52462ca3e36691ba9a3aaf1"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m9",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m10",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000046e756c6c780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7de845561097d4c9a3ca752c88b2613ba5a4a747a22c01e3d3cd8ef5fbeb342d72"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m10",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m11",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d78000000157b226e616d65223a224e222c2273697a65223a317d78000000b17b22656e64223a747275652c22636f756e74223a322c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831222c2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d2c2a1da25778085dc3d349531588fa3d1dfe513d1511f4d3aded7c343d7d912e"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m11",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m12",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a322c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7da7dae462799d72c3eed5e0e42a5ec0a1d7b1f8b2ae3ed44ae0a4e0ea15d091a7"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m12",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m13",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d78000000b17b22656e64223a747275652c22636f756e74223a322c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831222c2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d72e64529b3eb2dd8c5a339ba6459af828bbb1ef94816ca970f26946c1e8d516c"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m13",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m14",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2267643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d8fd92bc5300141ebabd050e6ca5d13b8ba3aa2a5ef5333bbcf09804ee7dbb41f"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m14",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m15",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000002f7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2278225d2c226d657461223a7b7d7d1c7ea492dd4bae8d2f6c0fcbbaa4adc68faa7bd4c692007ec82e43b88756195c"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m15",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m16",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000002d7b22656e64223a747275652c22636f756e74223a312c22736861323536223a2278222c226d657461223a7b7d7d1a169a403430d93f205391ad2866a9ca43b313937e6f4c9483543c4ded12cd87"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m16",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m17",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d78efb79957f4eaf9444736f49dba98b4d6068bbb8229121a4ca74660a3b15f38e8"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m17",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m18",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000157b226e616d65223a226e222c2273697a65223a317d7819e0695ad1cf6fffc3afc33803a7bf94c6267640d954e14951f367dfd0905cf8"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m18",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m19",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000000477b22656e64223a747275652c22636f756e74223a302c22736861323536223a5b5d2c226d657461223a7b226d616465223a22696e73696465222c22776f726c64223a2257227d7d9f41717745a15309c41684f3886448aefa0a92a70e1ca28fff330489b27da94c"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m19",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "inside",
+       "app": "a",
+       "world": "W"
+      },
+      "entries": [],
+      "texts": {}
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "m20",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d0000002e7b22656e64223a747275652c22636f756e74223a302c22736861323536223a5b5d2c226d657461223a6e756c6c7d24b148ad45af460f8aa21ca339551692982a0dbbdb172b6b79a77830a7945143"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m20",
+      {}
+     ],
+     "want": {
+      "sealed": false,
+      "meta": {
+       "made": "m",
+       "app": "a"
+      },
+      "entries": [],
+      "texts": {}
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "m21",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d0000002d7b22656e64223a22796573222c22636f756e74223a302c22736861323536223a5b5d2c226d657461223a7b7d7dfee6bdfa915badf2e13fcc9b45439d9f5628a2d820674fa30674887236ee9628"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m21",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m22",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d0200000192ace253a0cb229f6e92c1bd91571eeae60614b1aed38a45ed22a633390c80c2"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m22",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    },
+    {
+     "op": "put",
+     "args": [
+      "m23",
+      "4c494d494e414c2d4241434b55502f330a0000006c7b2276657273696f6e223a332c227365616c6564223a66616c73652c226b6466223a6e756c6c2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141513d3d222c226d657461223a7b226d616465223a226d222c22617070223a2261227d7d000010227b226e616d65223a226e222c2273697a65223a312c22706164223a227878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878227d780000006e7b22656e64223a747275652c22636f756e74223a312c22736861323536223a5b2232643731313634326237323662303434303136323763613966626163333266356338353330666231393033636334646230323235383731373932316134383831225d2c226d657461223a7b7d7d732862b917a35959625668f612cfd4dbbc51bffbaf47eec6ff095cedac00b595"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "args": [
+      "m23",
+      {}
+     ],
+     "error": "The backup file is damaged or incomplete."
+    }
+   ]
+  }
+ ]
+}

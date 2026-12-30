@@ -11,6 +11,9 @@ liminal-base.workspace = true
 liminal-city.workspace = true
 serde_json.workspace = true
 rusqlite.workspace = true
+sha2.workspace = true
+aes-gcm.workspace = true
+scrypt.workspace = true
 
 [dev-dependencies]
 liminal-base = { workspace = true, features = ["replay"] }

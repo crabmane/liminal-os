@@ -16,6 +16,11 @@ pub fn hex(n: usize) -> String {
     out.truncate(2 * n);
     out
 }
+/// `randomBytes(N)`, good enough for keys: each byte is one of the random ones of a version 4 id.
+pub fn bytes<const N: usize>() -> [u8; N] {
+    let text = hex(N);
+    std::array::from_fn(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).expect("hex digits"))
+}
 /// Lower-case hexadecimal in groups of 8-4-4-4-12, whatever its version.
 pub fn is_uuid(id: &str) -> bool {
     id.len() == 36 && id.bytes().enumerate().all(|(i, c)| if matches!(i, 8 | 13 | 18 | 23) { c == b'-' } else { c.is_ascii_digit() || (b'a'..=b'f').contains(&c) })

@@ -17,6 +17,9 @@ liminal-colony = { path = "crates/colony" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 sha2 = "0.11"
+# The sealed files only: AES-256-GCM, and the key of a passphrase.
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes"] }
+scrypt = { version = "0.12", default-features = false }
 uuid = { version = "1", features = ["v4"] }
 jiff = "1.1"
 

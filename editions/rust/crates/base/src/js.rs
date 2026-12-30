@@ -350,6 +350,8 @@ pub fn from_base64(text: &str) -> Vec<u8> {
     }
     out
 }
+/// `buffer.toString('base64url')`: no padding.
+pub fn to_base64url(bytes: &[u8]) -> String { to_base64(bytes).trim_end_matches('=').replace('+', "-").replace('/', "_") }
 /// JavaScript's default sort order for strings.
 pub fn cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
 pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
