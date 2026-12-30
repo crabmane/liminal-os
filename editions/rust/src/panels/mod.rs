@@ -30,6 +30,7 @@ mod office;
 mod parts;
 mod planning;
 mod rooms;
+mod security;
 mod settings;
 mod shared;
 mod staff;
@@ -40,6 +41,7 @@ mod office_tests;
 mod works_tests;
 #[cfg(test)]
 pub(crate) mod tests;
+mod timemachine;
 mod treasury;
 mod workflow;
 mod worlds;
@@ -81,6 +83,8 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "workflows" => Box::<workflow::Workflow>::default(),
         "graphs" => Box::<graph::Graph>::default(),
         "lab" => Box::<lab::Lab>::default(),
+        "security" => Box::<security::Security>::default(),
+        "timemachine" => Box::<timemachine::Machine>::default(),
         "staff" => Box::<staff::Staff>::default(),
         "colony" => Box::<colony::ColonyDesk>::default(),
         "worlds" => Box::<worlds::Worlds>::default(),

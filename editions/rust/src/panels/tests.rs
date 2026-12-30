@@ -1,5 +1,6 @@
 use super::command::{self, Draft};
 use super::*;
+use crate::keep;
 use crate::profile::{tests::Saved, Copy};
 use crate::session::{bring_in, Place};
 use egui::accesskit::{Action, NodeId, TreeUpdate};
@@ -9,7 +10,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;
@@ -259,7 +260,7 @@ fn a_saved_desktop_profile_is_the_same_byte_for_byte_after_looking_bringing_in_a
     // Every change is refused with the same sentence, from a press or straight from its function.
     let tries: [fn(&mut Desk) -> Res<String>; 7] = [command::starter_crew, |d| rooms::claim(d, "single"), |d| layout::undo(d), |d| worlds::create(d, "New"), worlds::stop_all, |d| staff::create(d, "Eve", "Builder"), |d| settings::change(d, &json!({ "scale": 150 })).map(|_| String::new())];
     for t in tries { assert_eq!(t(&mut d).unwrap_err().0, LOOK_ONLY); }
-    let offices: [fn(&mut Desk) -> Res<String>; 36] = [
+    let offices: [fn(&mut Desk) -> Res<String>; 47] = [
         |d| hq::found(d, &json!({})), |d| hr::hire(d, "x", "y", "Engineer", ""), |d| planning::create(d, &json!({})).map(|x| x.1), |d| treasury::limit(d, "organization", "", "day", "1", &Value::Null, true), |d| ledger::add(d, &ledger::Typed::default()),
         |d| crm::add(d, &json!({})).map(|x| x.1), |d| campaigns::create(d, &json!({})).map(|x| x.1), |d| library::add(d, "colony", "", "policy", "a", "b"), |d| memory::create(d, "colony", "", "note", "a", "b"), |d| academy::add(d, "colony", "", "procedure", "a", "b"),
         |d| office::assign(d, None, &Value::Null, &Value::Null), |d| models::add(d, "x", "ollama", "m", "", false, &Value::Null), |d| crew::pair(d, &json!({})), |d| station::put_up(d, "a", "check", ""), |d| station::begin_focus(d, "a"), |d| station::Keeper::default().restart(d),
@@ -267,6 +268,8 @@ fn a_saved_desktop_profile_is_the_same_byte_for_byte_after_looking_bringing_in_a
         |d| automation::create(d, "x", "x", "x", "").map(|x| x.1), |d| automation::run(d, "x", "").map(|x| x.1), |d| automation::delete(d, "x"), |d| automation::add_station(d, "x", "agent"), |d| automation::secret(d, "x"),
         |d| workflow::note(d, "a"), |d| workflow::save(d, "a", "b", None).map(|_| String::new()), |d| graph::save(d, "{}", None).map(|_| String::new()), |d| graph::start(d, &Value::Null).map(|_| String::new()),
         |d| lab::start_repo(d, "x"), |d| lab::commit(d, "x", "a"), |d| lab::save_check(d, "x", &lab::Check::default(), true), |d| lab::run_check(d, "x").map(|x| x.1), |d| lab::copy_repo(d, "x", "/a"),
+        |d| security::dismiss(d, &Value::Null), |d| security::suspend(d, &Value::Null), |d| security::scan(d, "x"), |d| security::set_sandbox(d, false, true),
+        |d| keep::make(d, &Default::default()).map(|()| String::new()), |d| keep::pin(d, "x", true), |d| keep::settings(d, &json!({ "every": "day" })), |d| keep::second(d, "/"), |d| keep::world(d, "x", "", "y").map(|()| String::new()), |d| keep::project(d, "x", "", "y", None, true).map(|()| String::new()), |d| keep::memories(d, "x", "").map(|()| String::new()),
     ];
     for (i, t) in offices.iter().enumerate() { assert_eq!(t(&mut d).unwrap_err().0, LOOK_ONLY, "office action {i}"); }
     for w in &homes { d.enter(w).unwrap(); for f in ["seal.json", "station.json"] { assert!(!d.stores().folder.join(f).exists(), "a copy that is looked at is not sealed or written"); } }

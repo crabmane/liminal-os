@@ -4,6 +4,7 @@ use super::command::{self, Choice};
 use super::parts::{list, s};
 use super::tests::{queue, wait, words, Glass};
 use super::*;
+use crate::keep;
 use liminal_base::{json, Clock};
 use std::time::Duration;
 #[allow(dead_code)]
@@ -102,6 +103,8 @@ pub fn fill(d: &mut Desk) {
     let plan = graph::preview(d, v).unwrap();
     graph::start(d, &plan).unwrap();
     for (name, args) in [("test", "test"), ("lint", "run\nlint all\n--quiet")] { lab::save_check(d, &p, &lab::Check { name: name.into(), args: args.into(), ..Default::default() }, true).unwrap(); }
+    keep::make(d, &keep::Ask { label: "Before winter".into(), ..Default::default() }).unwrap();
+    worked(d).unwrap();
     let _ = lab::start_repo(d, &p); // where Git is missing the page says so
 }
 /// A workflow that waits for the owner at its first station.
@@ -261,4 +264,127 @@ fn the_lab_keeps_a_repository_and_runs_only_a_confirmed_check() {
     d.pause(true).unwrap();
     assert_eq!(lab::run_check(&mut d, &id).unwrap_err().0, "Stop All is on. Resume dispatch first.");
     assert_eq!(lab::remove_check(&mut d, &id).unwrap(), "Check removed.");
+}
+
+#[test]
+fn the_security_center_reads_narrows_and_keeps_what_was_dismissed() {
+    let (mut d, room) = (new(), Room::new());
+    d.log = Some(std::sync::Arc::new(liminal_harness::net_log::NetLog::open(room.0.clone(), Clock::system())));
+    d.log.as_ref().unwrap().record(&json!({ "to": "https://models.example.com", "why": "model", "by": "crew", "result": "blocked" }));
+    command::starter_crew(&mut d).unwrap();
+    let p = command::create_project(&mut d, "Night log").unwrap();
+    std::fs::write(p.workspace.join("settings.ini"), "password = \"a-long-lamp-word\"\n").unwrap();
+    let mut g = Glass::new();
+    let seen = words(&g.draw("security", Some(&mut d), vec![]));
+    assert!(seen.contains("Note: 1 connection was blocked.") && seen.contains("models.example.com:443: 1 connection, 1 problem") && seen.contains("nothing is sent"), "{seen}");
+    g.press("security", &mut d, "Dismiss alert: 1 connection was blocked.");
+    assert_eq!(g.say, "Dismissed. What it was about is unchanged.");
+    assert!(!words(&g.draw("security", Some(&mut d), vec![])).contains("Note: 1 connection was blocked."));
+    assert_eq!(d.log.as_ref().unwrap().recent(9).len(), 1);
+    g.press("security", &mut d, "Scan for secrets");
+    let end = std::time::Instant::now() + Duration::from_secs(20);
+    while g.say != "Scan finished." { assert!(std::time::Instant::now() < end, "{}", g.say); g.draw("security", Some(&mut d), vec![]); std::thread::sleep(Duration::from_millis(20)); }
+    let seen = words(&g.draw("security", Some(&mut d), vec![]));
+    assert!(seen.contains("settings.ini line 1: a secret set in a line") && !seen.contains("a-long-lamp-word") && seen.contains("The last scan of Night log found 1 possible secret."), "{seen}");
+    g.press("security", &mut d, "Suspend June");
+    assert_eq!(g.say, "Suspend June: done.");
+    assert!(d.harness().agents().unwrap().iter().any(|a| a.name == "June" && d.harness().autonomy(&a.id).unwrap().suspended_at.is_some()));
+    d.harness().set_sandbox(true).unwrap();
+    assert!(no(security::set_sandbox(&mut d, false, false)).starts_with("Confirm it first"));
+    security::set_sandbox(&mut d, false, true).unwrap();
+    security::keep_log(&mut d, false).unwrap();
+    security::clear_log(&mut d).unwrap();
+    assert_eq!(d.log.as_ref().unwrap().status(), json!({ "file": false, "problem": null, "kept": 0 }));
+    // A damaged file of dismissed alerts is said to be, and left as it is.
+    std::fs::write(d.stores().folder.join("security.json"), "{").unwrap();
+    assert_eq!(no(security::dismiss(&mut d, &json!({ "id": "x" }))), "The file of dismissed alerts could not be read, so it is left as it is.");
+}
+
+/// Waits for the piece of the Time Machine's work that is under way.
+fn worked(d: &mut Desk) -> Res<Value> {
+    let end = std::time::Instant::now() + Duration::from_secs(60);
+    loop { if let Some(x) = keep::done(d) { return x; } assert!(std::time::Instant::now() < end, "the work never ends"); std::thread::sleep(Duration::from_millis(20)); }
+}
+#[test]
+fn a_world_is_backed_up_checked_compared_and_brought_back_with_nothing_running() {
+    let (mut d, room) = (new(), Room::new());
+    command::starter_crew(&mut d).unwrap();
+    let p = command::create_project(&mut d, "Night log").unwrap();
+    std::fs::write(p.workspace.join("log.txt"), "one\n").unwrap();
+    memory::create(&mut d, "colony", "", "note", "Lamps", "All lit.").unwrap();
+    let (w, _) = gated(&mut d);
+    let sealed = keep::Ask { sealed: true, pass: "a long lamp phrase".into(), again: "a long lamp".into(), label: "Friday".into(), remember: true };
+    assert_eq!(keep::make(&mut d, &sealed).unwrap_err().0, "The two passphrases are not the same.");
+    keep::make(&mut d, &keep::Ask { again: sealed.pass.clone(), ..sealed.clone() }).unwrap();
+    assert_eq!(keep::make(&mut d, &sealed.clone()).unwrap_err().0, "The two passphrases are not the same.");
+    assert_eq!(keep::pin(&mut d, "x", true).unwrap_err().0, "That backup is not there any more.");
+    assert_eq!(worked(&mut d).unwrap()["kind"], "made");
+    let v = keep::state(&d).unwrap();
+    let file = s(&list(&v, "list")[0], "file").to_owned();
+    assert_eq!((&v["remembered"], &list(&v, "list")[0]["sealed"], s(&list(&v, "list")[0], "label")), (&json!(true), &json!(true), "Friday"));
+    assert!(d.root.join("snapshots").is_dir(), "kept in this edition's own profile");
+    keep::pin(&mut d, &file, true).unwrap();
+    // A wrong passphrase is not held against the file; without one it stays shut.
+    keep::forget(&mut d);
+    keep::check(&mut d, &file, "another long phrase").unwrap();
+    assert_eq!(worked(&mut d).unwrap()["ok"], Value::Null);
+    keep::check(&mut d, &file, "").unwrap();
+    assert!(worked(&mut d).unwrap_err().0.starts_with("This backup is sealed."));
+    keep::check(&mut d, &file, &sealed.pass).unwrap();
+    assert_eq!(worked(&mut d).unwrap()["ok"], true);
+    // What changed since, one file then and now, and the file brought back once dispatch is stopped.
+    std::fs::write(p.workspace.join("log.txt"), "two\n").unwrap();
+    std::fs::write(p.workspace.join("new.txt"), "new\n").unwrap();
+    keep::look(&mut d, &file, &sealed.pass).unwrap();
+    let x = worked(&mut d).unwrap();
+    let q = &list(&x, "projects")[0];
+    assert_eq!((&q["here"], &q["changed"]["count"], &q["added"]["count"]), (&json!("Night log"), &json!(1), &json!(1)));
+    let folder = s(q, "folder").to_owned();
+    keep::compare(&mut d, &file, &sealed.pass, &folder, "log.txt").unwrap();
+    let x = worked(&mut d).unwrap();
+    assert_eq!((s(&x, "then"), s(&x, "now"), s(&x, "state")), ("one\n", "two\n", "changed"));
+    assert!(keep::project(&mut d, &file, &sealed.pass, &folder, None, false).unwrap_err().0.starts_with("Stop dispatch first"));
+    d.pause(true).unwrap();
+    keep::project(&mut d, &file, &sealed.pass, &folder, None, false).unwrap();
+    assert_eq!(d.pause(false).unwrap_err().0, "Files are being brought back from a backup. Wait for that to finish.");
+    let x = worked(&mut d).unwrap();
+    assert_eq!((&x["written"], s(&x, "sealedWith"), x["safety"].is_string()), (&json!(1), "opened", true), "{x}");
+    assert_eq!((std::fs::read_to_string(p.workspace.join("log.txt")).unwrap().as_str(), p.workspace.join("new.txt").exists()), ("one\n", true));
+    // Memories and workflows by their own rules, and the whole world beside this one.
+    keep::memories(&mut d, &file, &sealed.pass).unwrap();
+    assert_eq!(worked(&mut d).unwrap()["added"], 0);
+    keep::workflows(&mut d, &file, &sealed.pass).unwrap();
+    assert_eq!(worked(&mut d).unwrap()["list"][0]["id"], w.as_str());
+    keep::bring_workflows(&mut d, &file, &sealed.pass, vec![w]).unwrap();
+    assert_eq!(worked(&mut d).unwrap()["added"], json!(["Close up (2)"]));
+    assert!(d.harness().workflows().unwrap().iter().any(|w| w["name"] == "Close up (2)" && w["enabled"] == false));
+    assert_eq!(keep::world(&mut d, &file, &sealed.pass, "closing shift").unwrap_err().0, "A world already has that name.");
+    keep::world(&mut d, &file, &sealed.pass, "Friday again").unwrap();
+    assert_eq!(worked(&mut d).unwrap()["label"], "Friday again");
+    let id = d.worlds().worlds().last().unwrap().id.clone();
+    d.enter(&id).unwrap();
+    let n = |sql: &str| d.harness().db().int(sql, &[]).unwrap();
+    assert_eq!((n("SELECT COUNT(*) n FROM workflow_runs WHERE status IN ('running','waiting')"), n("SELECT COUNT(*) n FROM workflows WHERE enabled=1"), n("SELECT COUNT(*) n FROM approvals WHERE status IN ('pending','approved')")), (0, 0, 0));
+    assert!(d.paused().unwrap() && d.harness().agents().unwrap().len() == 3);
+    assert_eq!(std::fs::read_to_string(d.harness().projects().unwrap()[0].workspace.join("log.txt")).unwrap(), "one\n");
+    d.enter("default").unwrap();
+    // The second folder is the owner's, never this profile and never the desktop edition's.
+    let own = d.root.to_string_lossy().into_owned();
+    assert_eq!(keep::second(&mut d, &own).unwrap_err().0, "Choose a folder outside this app’s own folder.");
+    let theirs = room.0.join("liminal-os-closing-shift-2d");
+    std::fs::create_dir_all(&theirs).unwrap();
+    assert!(keep::second(&mut d, &theirs.to_string_lossy()).unwrap_err().0.starts_with("That folder belongs to the desktop edition"));
+    keep::second(&mut d, &room.0.to_string_lossy()).unwrap();
+    // The schedule makes one that is due, once, and copies it to the second folder.
+    keep::settings(&mut d, &json!({ "every": "day" })).unwrap();
+    assert_eq!(keep::tick(&mut d).unwrap(), "begun");
+    let end = std::time::Instant::now() + Duration::from_secs(60);
+    while keep::working(&d).is_some() { assert!(std::time::Instant::now() < end); keep::tend(&mut d); std::thread::sleep(Duration::from_millis(20)); }
+    assert_eq!(keep::tick(&mut d).unwrap(), "nothing");
+    assert_eq!(std::fs::read_dir(room.0.join("liminal-default")).unwrap().count(), 1);
+    // One from elsewhere, by its path.
+    let copy = std::fs::read_dir(room.0.join("liminal-default")).unwrap().next().unwrap().unwrap().path();
+    keep::open(&mut d, &copy.to_string_lossy()).unwrap();
+    keep::look(&mut d, keep::OUTSIDE, "").unwrap();
+    assert_eq!(worked(&mut d).unwrap()["counts"]["projects"], 1);
 }

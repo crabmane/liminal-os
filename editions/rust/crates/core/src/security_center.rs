@@ -81,7 +81,9 @@ fn by_agent(rows: Vec<Map<String, Value>>) -> Vec<(Value, Vec<Map<String, Value>
     out
 }
 /// Newest first. `harness` is the world's harness database, which is only read.
-pub fn alerts(harness: &Db, signs: &Signs<'_>, now: i64) -> Res<Vec<Value>> {
+pub fn alerts(harness: &Db, signs: &Signs<'_>, now: i64) -> Res<Vec<Value>> { alerts_with(harness, signs, signs.log.map(NetLog::problems).unwrap_or_default(), now) }
+/// The same, for whoever keeps the connection log itself and gives what was refused or blocked in it.
+pub fn alerts_with(harness: &Db, signs: &Signs<'_>, problems: Vec<Value>, now: i64) -> Res<Vec<Value>> {
     let from = now - WEEK;
     let mut out: Vec<Value> = Vec::new();
     let mut add = |id: String, at: &Value, level: &str, line: String, panel: &str| out.push(json!({"id": id, "at": at, "level": level, "line": line, "open": {"panel": panel}}));
@@ -101,7 +103,7 @@ pub fn alerts(harness: &Db, signs: &Signs<'_>, now: i64) -> Res<Vec<Value>> {
         if js::truthy(&seal["broken"]) { let b = &seal["broken"]; add(format!("seal:{}", text(b, "foundAt")), &b["foundAt"], "attention", "The seal over the activity record is broken.".into(), "station"); }
     }
     // Kept apart in the log, so ordinary calls cannot push them out.
-    let log: Vec<Value> = signs.log.map(NetLog::problems).unwrap_or_default().into_iter().filter(|e| e["at"].as_i64() >= Some(from)).collect();
+    let log: Vec<Value> = problems.into_iter().filter(|e| e["at"].as_i64() >= Some(from)).collect();
     let refused: Vec<&Value> = log.iter().filter(|e| e["why"] == "worker-link" && e["result"] == "refused").collect();
     let blocked: Vec<&Value> = log.iter().filter(|e| e["result"] == "blocked").collect();
     let were = |n: usize| if n == 1 { " was" } else { "s were" };

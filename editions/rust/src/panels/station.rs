@@ -47,7 +47,7 @@ fn sound(v: &Value) -> Option<Value> {
     if let Some(next) = js::safe_int(&v["next"]).filter(|x| *x > 0) { out["next"] = next.into(); }
     Some(out)
 }
-fn at(d: &Desk, name: &str) -> PathBuf { d.stores().folder.join(name) }
+pub(super) fn at(d: &Desk, name: &str) -> PathBuf { d.stores().folder.join(name) }
 fn saved(d: &Desk) -> Res<Value> {
     match own_file(&at(d, FILE), LIMIT) {
         Ok(None) => Ok(json!({ "version": 1, "quests": [], "focus": [], "topics": [] })),
@@ -56,7 +56,7 @@ fn saved(d: &Desk) -> Res<Value> {
     }
 }
 /// A file of the world itself: nothing when there is none, refused when it is a link, a folder or too big.
-fn own_file(p: &Path, max: u64) -> Res<Option<String>> {
+pub(super) fn own_file(p: &Path, max: u64) -> Res<Option<String>> {
     match std::fs::symlink_metadata(p) { Err(e) if files::missing(&e) => return Ok(None), Err(e) => return Err(e.into()), Ok(m) if !m.is_file() => fail!("Not a file."), Ok(_) => {} }
     files::read_text(p, max)?.ok_or_else(|| Fail::new("Too large.")).map(Some)
 }
@@ -124,6 +124,14 @@ pub fn end_focus(d: &mut Desk, met: Option<bool>) -> Res<String> {
 
 // The seal
 
+/// What the seal of the open world says now, for a page that only reads: nothing is sealed by asking.
+pub fn seal_facts(d: &Desk) -> Value {
+    let mut k = Keeper::default();
+    k.load(d);
+    let Some(seal) = k.seal else { return Value::Null };
+    let broken = match seals::verify(d.harness().db(), &seal, &mut || Ok(())) { Ok(Some(_)) => json!({ "foundAt": d.clock.now() }), _ => Value::Null };
+    json!({ "broken": broken, "breaks": seal.breaks })
+}
 /// What this run knows about the seal of the open world. The record is compared with its seal once
 /// before anything new is sealed, and a record that does not match is never sealed over.
 #[derive(Default)]

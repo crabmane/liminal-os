@@ -101,7 +101,7 @@ fn packed(d: &mut Desk) {
 fn academy_id(d: &Desk) -> String { s(&d.harness().instructions(false).unwrap()[0], "id").to_owned() }
 fn rev_of(d: &Desk, name: &str) -> Value { d.harness().route(&agent(d, name)).unwrap()["revision"].clone() }
 /// An agent of a saved world that another edition gave a model. It is never run here.
-fn given_model(d: &Desk, name: &str) { d.harness().db().run("UPDATE agents SET provider=? WHERE name=?", &[json!({ "kind": "ollama", "model": "qwen3:8b" }).to_string().into(), name.into()]).unwrap(); }
+fn given_model(d: &Desk, name: &str) { d.harness().db().run("UPDATE agents SET provider=? WHERE name=?", &[liminal_harness::providers::validate(&json!({ "kind": "ollama", "model": "qwen3:8b" })).unwrap().to_string().into(), name.into()]).unwrap(); }
 /// Kit's finished work and June's finished review of it, as another edition would have recorded a hand-off.
 fn reviewed(d: &Desk) {
     let h = d.harness();

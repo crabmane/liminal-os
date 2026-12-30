@@ -6,6 +6,7 @@ mod city_view;
 mod cli;
 mod gpu;
 mod home;
+mod keep;
 mod panels;
 mod maps;
 mod profile;

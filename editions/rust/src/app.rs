@@ -71,7 +71,7 @@ impl App {
     fn home(&mut self, ctx: &egui::Context) {
         self.desk = None; // the lock is given back before it is asked for again
         self.copy = None; self.reading = None; self.panel = None; self.panels.clear();
-        let own = if self.start.shot.is_some() && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else { Place::usual().and_then(|p| { session::log_connections(&p)?; Desk::open(&p, Clock::system()) }) };
+        let own = if self.start.shot.is_some() && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else { Place::usual().and_then(|p| { let log = session::log_connections(&p)?; let mut d = Desk::open(&p, Clock::system())?; d.log = Some(log); Ok(d) }) };
         match own {
             Ok(d) => { panels::apply_display(ctx, &display::load(&d.root)); self.why.clear(); self.desk = Some(d); }
             Err(e) => self.why = format!("Your native profile is not open, so no tool can work. {e}"),
@@ -100,7 +100,7 @@ impl App {
     fn bring_in(&mut self, ctx: &egui::Context, place: Res<Place>) {
         let Some(c) = &self.copy else { return };
         self.desk = None; // everything in the copy is written down before it is taken
-        match place.and_then(|p| session::bring_in(&c.folder(), &p, &Clock::system())) {
+        match place.and_then(|p| { let mut d = session::bring_in(&c.folder(), &p, &Clock::system())?; d.log = session::log_connections(&p).ok(); Ok(d) }) {
             Ok(d) => {
                 self.copy = None; self.panels.clear(); self.shown = 0; self.why.clear();
                 panels::apply_display(ctx, &display::load(&d.root));
@@ -113,7 +113,7 @@ impl App {
     /// Reads the map again when something recorded changed.
     fn refresh(&mut self) {
         let Some(d) = &mut self.desk else { return };
-        if !d.look { d.pulse(); }
+        if !d.look { d.pulse(); crate::keep::tend(d); }
         if d.stamp == self.shown { return; }
         self.shown = d.stamp;
         match d.reading() { Ok(r) => { let picked = self.picked.take(); self.show(r); self.picked = picked.filter(|p| self.scene.crew.iter().any(|m| m.id == *p)); } Err(e) => self.say = format!("This world could not be read. {e}") }

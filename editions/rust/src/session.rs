@@ -1,6 +1,7 @@
 //! The profile a window works in: the native edition's own, or a private copy that is only looked at.
 //! Every store of the open world is held here, and the agents of an own world run on a thread beside
 //! it. The desktop edition's own folder is never opened from here, whatever path or link leads to it.
+use crate::keep::Keep;
 use liminal_base::{fail, files, ids, js, json, Clock, Fail, Res, Value};
 use liminal_core::colony::Colony;
 use liminal_core::crew_life::CrewLife;
@@ -72,6 +73,19 @@ fn resolve(p: &Path) -> Res<PathBuf> {
     }
 }
 fn beside(root: &Path, end: &str) -> PathBuf { let mut n = root.file_name().unwrap_or_default().to_owned(); n.push(end); root.with_file_name(n) }
+
+/// Where a world that is brought back is made whole before it becomes one of the profile's.
+pub fn bringing(root: &Path) -> PathBuf { beside(root, ".bringing") }
+/// A folder the owner names for copies: a real one, outside this profile and never the desktop edition's.
+pub fn outside(root: &Path, path: &str) -> Res<PathBuf> {
+    let p = Path::new(path.trim());
+    if !p.is_absolute() { fail!("Type the whole path of the folder, from the top folder down to its name."); }
+    if !p.is_dir() { fail!("There is no such folder."); }
+    let (real, own) = (files::real(p)?, files::real(root)?);
+    if real.starts_with(&own) || own.starts_with(&real) { fail!("Choose a folder outside this app’s own folder."); }
+    Place::at(real.clone()).checked().map_err(|e| if e.0 == NOT_OURS { Fail::new("That folder belongs to the desktop edition, which keeps its own profile. The native edition never writes there. Choose another folder.") } else { e })?;
+    Ok(real)
+}
 
 /// Held while a window owns the profile. The operating system drops it when its owner ends, however
 /// it ends, so a lock file left by a crash never keeps anyone out.
@@ -182,14 +196,15 @@ impl Stores {
 }
 /// From here on every connection this program makes leaves one line in the profile's own log: where to,
 /// why and how it ended, never what was said. Set before the agents of that profile start.
-pub fn log_connections(place: &Place) -> Res<()> {
-    let log = NetLog::open(place.checked()?, Clock::system());
-    net_log::to(Some(Arc::new(move |e| { log.record(e); })));
-    Ok(())
+pub fn log_connections(place: &Place) -> Res<Arc<NetLog>> {
+    let log = Arc::new(NetLog::open(place.checked()?, Clock::system()));
+    let kept = log.clone();
+    net_log::to(Some(Arc::new(move |e| { kept.record(e); })));
+    Ok(log)
 }
 pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
-    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool,
+    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep,
     /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
     errands: Vec<Errand>, lock: Option<Arc<Lock>>, throwaway: Option<Gone>,
 }
@@ -215,7 +230,7 @@ impl Desk {
         let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| e.error)?;
         let id = worlds.active_id().to_owned();
         let stores = Stores::open(&id, worlds.folder(&id), &clock)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, log: None, keep: Keep::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
@@ -274,6 +289,7 @@ impl Desk {
     /// Stops or resumes everything in this world: checks, night work and agents.
     pub fn pause(&mut self, paused: bool) -> Res<()> {
         self.may()?;
+        if !paused && self.keep.writing { fail!("Files are being brought back from a backup. Wait for that to finish."); }
         if let (true, Some(e)) = (paused, &self.engine) { e.stop.stop(); }
         if paused { self.stores.harness.stop_checks(); } // the ones started from this window
         self.mall()?.pause(paused)?;
@@ -285,10 +301,12 @@ impl Desk {
     pub fn enter(&mut self, id: &str) -> Res<()> {
         self.worlds.get(id)?;
         if self.stores.id == id { return Ok(()); }
+        if self.keep.writing { fail!("Files are being brought back from a backup. Wait for that to finish."); }
         // The new world is opened whole before the old one is left.
         let next = Stores::open(id, self.worlds.folder(id), &self.clock)?;
         if !self.look { self.worlds.switch(id)?; }
         self.engine = None;
+        self.keep.left();
         self.errands.clear(); // an answer for the world that was left is not this one's
         self.stores = next;
         self.settle_in()
@@ -305,6 +323,13 @@ impl Desk {
         self.worlds.archive(id)?;
         self.touched();
         Ok(())
+    }
+    /// Takes in a world that was made whole beside the profile. It is paused.
+    pub fn adopt_world(&mut self, from: &Path, label: &str) -> Res<String> {
+        self.may()?;
+        let w = self.worlds.adopt(|to| { fs::rename(from, to)?; Ok(()) }, label)?;
+        self.touched();
+        Ok(w["label"].as_str().unwrap_or(label).to_owned())
     }
     pub fn restore_world(&mut self, id: &str) -> Res<()> { self.may()?; self.worlds.restore(id)?; self.touched(); Ok(()) }
     pub fn stop_all_worlds(&mut self) -> Res<()> {
