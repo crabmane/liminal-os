@@ -1992,6 +1992,7 @@ dependencies = [
  "aes-gcm",
  "liminal-base",
  "liminal-city",
+ "liminal-harness",
  "rusqlite",
  "scrypt",
  "serde_json",

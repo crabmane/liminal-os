@@ -27,11 +27,12 @@ const OPEN_FLAGS: i32 = 0o100000 | 0o4000;
 const OPEN_FLAGS: i32 = 0x100 | 0x4;
 #[cfg(all(unix, not(target_os = "macos"), not(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64", target_arch = "arm")))))]
 const OPEN_FLAGS: i32 = 0;
-pub fn open(options: &mut fs::OpenOptions, file: &Path) -> Res<fs::File> {
+pub fn try_open(options: &mut fs::OpenOptions, file: &Path) -> std::io::Result<fs::File> {
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::custom_flags(options, OPEN_FLAGS);
-    options.open(file).map_err(|e| told(&e, "open", file))
+    options.open(file)
 }
+pub fn open(options: &mut fs::OpenOptions, file: &Path) -> Res<fs::File> { try_open(options, file).map_err(|e| told(&e, "open", file)) }
 /// `cut`: the file goes on after `max` bytes. `size` is that of the whole file.
 pub struct Text { pub text: String, pub cut: bool, pub size: u64 }
 pub fn read_text(file: &Path, max: u64) -> Res<Text> {

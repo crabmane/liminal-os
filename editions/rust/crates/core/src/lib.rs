@@ -4,6 +4,7 @@
 pub mod academy;
 pub mod activity_heatmap;
 pub mod anomaly_patrol;
+pub mod backup;
 pub mod black_box;
 pub mod budget_envelope;
 pub mod casebook;
