@@ -254,7 +254,7 @@ impl Desk {
         let lock = Lock::take(&root)?;
         prepare(&root)?;
         own_files(&root)?;
-        Self::with(root, clock, false, Some(lock), safe)
+        Self::with(root, clock, false, Some(Arc::new(lock)), safe)
     }
     /// The same for a window: it is marked as a start, and in safe mode no agent, plugin or schedule runs.
     pub fn started(place: &Place, clock: Clock, safe: bool) -> Res<Self> {
@@ -263,7 +263,7 @@ impl Desk {
         prepare(&root)?;
         own_files(&root)?;
         let marks = Marks::begin(&root, clock.now());
-        let mut d = Self::with(root, clock, false, Some(lock), safe)?;
+        let mut d = Self::with(root, clock, false, Some(Arc::new(lock)), safe)?;
         d.marks = Some(marks);
         Ok(d)
     }
@@ -280,11 +280,11 @@ impl Desk {
     }
     /// The tools of a private copy: everything can be read and nothing changed.
     pub fn looking(copy: &Path, clock: Clock) -> Res<Self> { Self::with(files::real(copy)?, clock, true, None, false) }
-    fn with(root: PathBuf, clock: Clock, look: bool, lock: Option<Lock>, safe: bool) -> Res<Self> {
+    fn with(root: PathBuf, clock: Clock, look: bool, lock: Option<Arc<Lock>>, safe: bool) -> Res<Self> {
         let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| if look { e.error } else { Fail(safe_start::failure(&e, &root)) })?;
         let id = worlds.active_id().to_owned();
         let stores = Stores::open(&id, worlds.folder(&id), &clock, safe)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, safe, marks: None, log: None, keep: Keep::default(), health: Health::default(), sky: Default::default(), rail: Rail::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, safe, marks: None, log: None, keep: Keep::default(), health: Health::default(), sky: Default::default(), rail: Rail::default(), project: None, stamp: 1, events: 0, errands: vec![], lock, throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
@@ -446,15 +446,67 @@ fn untouched(root: &Path, clock: &Clock) -> Res<bool> {
     // A profile that was made and closed again at once may lack a store; it can never hold more.
     Ok(ours.as_object().into_iter().flatten().all(|(k, v)| new.get(k) == Some(v)))
 }
+/// Validate the copied database files before anything is adopted. This only opens the
+/// private staging folder; SQLite may recover its copy of the WAL, never the legacy source.
+fn check_staged_databases(folder: &Path) -> Res<()> {
+    for store in STORES {
+        let file = folder.join(store);
+        match fs::symlink_metadata(&file) {
+            Err(e) if files::missing(&e) => {
+                if fs::symlink_metadata(folder.join(format!("{store}-wal"))).is_ok() {
+                    fail!("The copied profile has a WAL without its database ({store}). Nothing was adopted.");
+                }
+                continue;
+            }
+            Err(e) => return Err(e.into()),
+            Ok(m) if !m.is_file() || m.len() == 0 => fail!("The copied database ({store}) is not usable. Nothing was adopted."),
+            Ok(_) => {}
+        }
+        let ok = liminal_base::Db::read_only(&file)
+            .and_then(|db| db.value("PRAGMA quick_check(1)", &[]))
+            .is_ok_and(|v| v == "ok");
+        if !ok { fail!("The copied database ({store}) failed its integrity check. Nothing was adopted."); }
+    }
+    Ok(())
+}
+/// Keep the earlier native folder until the replacement has actually opened. The caller
+/// holds the profile's external lock through this entire operation.
+fn promote_copy<T>(root: &Path, next: &Path, old: &Path, open: impl FnOnce() -> Res<T>) -> Res<T> {
+    fs::rename(root, old)?;
+    if let Err(error) = fs::rename(next, root) {
+        fs::rename(old, root)?;
+        let _ = fs::remove_dir_all(next);
+        return Err(error.into());
+    }
+    match open() {
+        Ok(value) => {
+            let _ = fs::remove_dir_all(old);
+            Ok(value)
+        }
+        Err(error) => {
+            // Neither folder is erased if moving it back fails. The user can recover
+            // from .before, and the normal startup can recover it if root is absent.
+            if fs::rename(root, next).is_err() || fs::rename(old, root).is_err() {
+                fail!("The imported profile could not open and rollback could not finish. The earlier profile is preserved in the .before folder.");
+            }
+            let _ = fs::remove_dir_all(next);
+            Err(error)
+        }
+    }
+}
 /// Takes a private copy into this edition's own folder. Only an untouched folder is replaced.
 pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
     let root = place.checked()?;
-    let lock = Lock::take(&root)?;
+    let lock = Arc::new(Lock::take(&root)?);
     prepare(&root)?;
     own_files(&root)?;
     if !untouched(&root, clock)? { fail!("Your native profile already holds work of its own, so this copy was not brought in. Nothing was changed."); }
     let (next, old) = (beside(&root, ".incoming"), beside(&root, ".before"));
-    for left in [&next, &old] { if fs::symlink_metadata(left).is_ok() { if !left.join(MARK).is_file() { fail!("{} is in the way and was not made by this edition. Move it, then try again.", left.display()); } fs::remove_dir_all(left)?; } }
+    if fs::symlink_metadata(&old).is_ok() { fail!("An earlier native profile remains in the .before folder. Check or recover it before bringing in another copy."); }
+    if let Ok(m) = fs::symlink_metadata(&next) {
+        if !m.is_dir() || m.file_type().is_symlink() || !fs::symlink_metadata(next.join(MARK)).is_ok_and(|m| m.is_file()) { fail!("The incoming folder was not made by this edition. Move it, then try again."); }
+        fs::remove_dir_all(&next)?;
+    }
     files::make_private_dir(&next)?;
     files::create_new(&next.join(MARK), "{\"edition\":\"native\",\"version\":1}\n")?;
     let filled = || -> Res<()> {
@@ -462,6 +514,7 @@ pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
         reading::copy(copy, &taken)?;
         let mut worlds = vec![taken.clone()];
         if taken.join(".multiverse").is_dir() { for e in fs::read_dir(taken.join(".multiverse"))? { let e = e?; if e.file_type()?.is_dir() { worlds.push(e.path()); } } }
+        for w in &worlds { check_staged_databases(w)?; }
         for w in &worlds { ungrant(w, clock)?; }
         for e in fs::read_dir(&taken)? { let e = e?; fs::rename(e.path(), next.join(e.file_name()))?; }
         fs::remove_dir(&taken)?;
@@ -471,10 +524,7 @@ pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
         Ok(())
     };
     if let Err(e) = filled() { let _ = fs::remove_dir_all(&next); return Err(e); }
-    fs::rename(&root, &old)?;
-    if let Err(e) = fs::rename(&next, &root) { fs::rename(&old, &root)?; let _ = fs::remove_dir_all(&next); return Err(e.into()); }
-    let _ = fs::remove_dir_all(&old);
-    Desk::with(root, clock.clone(), false, Some(lock), false)
+    promote_copy(&root, &next, &old, || Desk::with(root.clone(), clock.clone(), false, Some(lock.clone()), false))
 }
 /// Nothing that was allowed, running or waiting in the other edition is allowed, running or waiting here.
 fn ungrant(folder: &Path, clock: &Clock) -> Res<()> {
@@ -519,6 +569,49 @@ mod tests {
     impl Room { fn new() -> Self { let at = std::env::temp_dir().join(format!("liminal-place-{}", ids::uuid())); fs::create_dir_all(&at).unwrap(); Self(files::real(&at).unwrap()) } }
     impl Drop for Room { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
     fn refused(root: &Path, desktop: &[&Path]) -> String { Desk::open(&Place { root: root.into(), desktop: desktop.iter().map(|p| p.to_path_buf()).collect() }, Clock::system()).err().expect("refused").0 }
+
+
+    #[test]
+    fn staged_store_integrity_refuses_invalid_db_and_orphan_wal() {
+        let r = Room::new();
+        let file = r.0.join("mall.db");
+        let db = liminal_base::Db::open(&file).unwrap();
+        db.exec("CREATE TABLE fixture(id INTEGER PRIMARY KEY); INSERT INTO fixture VALUES(1);").unwrap();
+        drop(db);
+        assert!(check_staged_databases(&r.0).is_ok());
+        fs::write(r.0.join("staff.db"), b"not a SQLite database").unwrap();
+        assert!(check_staged_databases(&r.0).unwrap_err().0.contains("staff.db"));
+        fs::remove_file(r.0.join("staff.db")).unwrap();
+        fs::write(r.0.join("staff.db-wal"), b"orphan").unwrap();
+        assert!(check_staged_databases(&r.0).unwrap_err().0.contains("WAL without its database"));
+    }
+    #[test]
+    fn promote_copy_keeps_previous_profile_until_open_succeeds() {
+        let r = Room::new();
+        let root = r.0.join("native");
+        let next = r.0.join("incoming");
+        let old = r.0.join("before");
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("fixture"), "before").unwrap();
+        fs::create_dir(&next).unwrap();
+        fs::write(next.join("fixture"), "after").unwrap();
+        let result: Res<()> = promote_copy(&root, &next, &old, || {
+            assert_eq!(fs::read_to_string(root.join("fixture")).unwrap(), "after");
+            assert_eq!(fs::read_to_string(old.join("fixture")).unwrap(), "before");
+            Err(Fail::new("injected open failure"))
+        });
+        assert_eq!(result.unwrap_err().0, "injected open failure");
+        assert_eq!(fs::read_to_string(root.join("fixture")).unwrap(), "before");
+        assert!(!next.exists() && !old.exists());
+        fs::create_dir(&next).unwrap();
+        fs::write(next.join("fixture"), "after").unwrap();
+        promote_copy(&root, &next, &old, || {
+            assert_eq!(fs::read_to_string(old.join("fixture")).unwrap(), "before");
+            Ok(())
+        }).unwrap();
+        assert_eq!(fs::read_to_string(root.join("fixture")).unwrap(), "after");
+        assert!(!next.exists() && !old.exists());
+    }
 
     #[test]
     fn the_folder_comes_from_the_computer_or_from_the_owner() {

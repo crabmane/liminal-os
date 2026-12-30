@@ -394,12 +394,8 @@
      }
     },
     {
-     "op": "scan",
-     "args": [
-      "SITE",
-      null
-     ],
-     "error": "There is no folder SITE/ in this project yet."
+     "op": "scanCase",
+     "want": "verified"
     },
     {
      "op": "@write",

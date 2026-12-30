@@ -114,10 +114,15 @@ pub fn inside(root: &Path, rel: &str) -> Res<(PathBuf, String)> {
     if parts.iter().any(|p| reserved(p) || p.contains(['<', '>', '"', '|', '?', '*']) || p.ends_with([' ', '.'])) { fail!("That file name is not allowed."); }
     if parts.iter().any(|p| repo_folder(p)) { fail!("The repository folder (.git) is not reached through file tools. Use the repository tools."); }
     let mut at = root.to_path_buf();
-    for p in &parts {
+    for (i, p) in parts.iter().enumerate() {
         at.push(p);
         match fs::symlink_metadata(&at) {
             Ok(m) if m.file_type().is_symlink() => fail!("Symbolic links are not followed."),
+            // A child of a regular file is never an absent place where work may be created.
+            // Some Windows filesystems report it as NotFound rather than NotADirectory.
+            Ok(m) if i + 1 < parts.len() && !m.is_dir() => {
+                return Err(told(&std::io::Error::from(std::io::ErrorKind::NotADirectory), "lstat", &at.join(parts[i + 1])));
+            }
             Ok(_) => {}
             Err(e) if files::missing(&e) => break,
             Err(e) => return Err(told(&e, "lstat", &at)),

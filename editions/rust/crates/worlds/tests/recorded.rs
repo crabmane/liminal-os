@@ -1,5 +1,5 @@
 //! Replays what the real classes answered in the real engine, recorded by godot-cases/record_*.gd.
-//! The engine is not in this repository: a group whose file was not recorded yet is skipped and says so.
+//! Every group is required; a missing recording fails compilation rather than silently passing.
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, json, Fail, Res, Value};
 use liminal_worlds::multiverse::{self, Multiverse};
@@ -16,12 +16,22 @@ use std::path::PathBuf;
 
 fn replay(group: &str) { replay_with::<Godot>(group); }
 fn replay_with<S: Subject>(group: &str) {
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../cases/godot-{group}.json"));
-    match std::fs::read_to_string(&file) {
-        Ok(text) => assert!(run::<S>(&text) > 0, "no cases"),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => eprintln!("SKIPPED: cases/godot-{group}.json is not recorded yet; godot-cases/record_{group}.gd writes it."),
-        Err(e) => panic!("{e}"),
-    }
+    let text = match group {
+        "engine" => include_str!("../../../cases/godot-engine.json"),
+        "profile" => include_str!("../../../cases/godot-profile.json"),
+        "crew" => include_str!("../../../cases/godot-crew.json"),
+        "transit" => include_str!("../../../cases/godot-transit.json"),
+        "packages" => include_str!("../../../cases/godot-packages.json"),
+        "chosen" => include_str!("../../../cases/godot-chosen.json"),
+        "office" => include_str!("../../../cases/godot-office.json"),
+        "notebooks" => include_str!("../../../cases/godot-notebooks.json"),
+        "preview" => include_str!("../../../cases/godot-preview.json"),
+        "shift" => include_str!("../../../cases/godot-shift.json"),
+        "town" => include_str!("../../../cases/godot-town.json"),
+        "outpost" => include_str!("../../../cases/godot-outpost.json"),
+        _ => panic!("Unknown Godot recording: {group}"),
+    };
+    assert!(run::<S>(text) > 0, "no cases in {group}");
 }
 #[test] fn engine_as_recorded() { replay("engine"); }
 #[test] fn profile_as_recorded() { replay("profile"); }
@@ -394,7 +404,7 @@ impl Records {
             "card.read" => json!({"entries": crew_card::read_selected(&Filled::of(&json!({"crew.json": s(0)})).file("crew.json"))?}),
             "card.local" => json!(crew_card::local_id(s(0))),
             "card.electron" => json!(crew_card::electron_id(s(0))),
-            "crew.adopt" => done(crew::adopt(p, s(0), s(1)))?,
+            "crew.adopt" => { crew::adopt(p, s(0), s(1))?; json!({"ok": true, "id": s(0)}) },
             "card.preview" => crew_card::preview_export(p, s(0), &format!("{NOW}.000Z"))?,
             "hall.path" => json!(Concourse::new().path((n(0), n(1))).into_iter().map(cell).collect::<Vec<_>>()),
             "hall.read" => json!(Concourse::new().read(s(0), &Atlas::new())),

@@ -67,6 +67,20 @@ impl Front {
                 let mut said = r.first().map_or(Value::Null, |r| json!([r[0], r[6]]));
                 if said[1].get("edition").is_some() { said[1]["edition"] = "this".into(); }
                 // Where a world lies is this run's own affair.
+                // The project workspace is a native path. Compare only these known fields
+                // relative to this test's real root, not arbitrary strings or file content.
+                let workspace = |row: &mut Value| {
+                    if let Some(rel) = row["workspace"].as_str().and_then(|p| std::path::Path::new(p).strip_prefix(&self.w.dir).ok()) {
+                        let shown = format!("<profile>/{}", rel.to_string_lossy().replace('\\', "/"));
+                        row["workspace"] = shown.into();
+                    }
+                };
+                if s(a, 1) == "projects" {
+                    if said[1].is_object() { workspace(&mut said[1]); }
+                    else if let Some(rows) = said[1].as_array_mut() { for row in rows { workspace(row); } }
+                } else if s(a, 1) == "state" {
+                    if let Some(rows) = said[1].get_mut("projects").and_then(Value::as_array_mut) { for row in rows { workspace(row); } }
+                }
                 let dir = js::quote(&self.w.dir.to_string_lossy());
                 js::parse(&js::stringify(&said).replace(&dir[1..dir.len() - 1], "<profile>")).unwrap_or_default()
             }

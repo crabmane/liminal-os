@@ -48,10 +48,12 @@ pub fn run<S: Subject>(recorded: &str) -> usize {
     // Not serde_json: it may read the last digit of a decimal differently than it was written.
     let suite = js::parse(recorded).expect("recorded cases");
     let cases = suite["cases"].as_array().expect("cases");
+    let mut executed = 0;
     for case in cases {
         let name = case["name"].as_str().unwrap_or("?");
         // What the system itself answers differs there, for the original as well.
         if case["only"] == "unix" && !cfg!(unix) || case["only"] == "linux" && !cfg!(target_os = "linux") { continue; }
+        executed += 1;
         let dir = std::env::temp_dir().join(format!("liminal-replay-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("temp folder");
         let stage = Stage { dir: crate::files::real(&dir).expect("temp folder"), clock: Clock::fixed(case["now"].as_i64().unwrap_or(0)) };
@@ -98,5 +100,5 @@ pub fn run<S: Subject>(recorded: &str) -> usize {
         ids::random();
         std::fs::remove_dir_all(&stage.dir).ok();
     }
-    cases.len()
+    executed
 }
