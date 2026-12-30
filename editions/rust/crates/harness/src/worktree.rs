@@ -58,12 +58,27 @@ fn checked(input: &Value) -> Res<Vec<(String, String)>> {
     Ok(std::iter::once(("README.md".into(), readme.into())).chain(docs.iter().map(|(k, v)| ((*k).into(), v.unwrap_or("").into()))).collect())
 }
 
-struct Git<'a> { hooks: PathBuf, env: Vec<(OsString, OsString)>, base: &'a Path }
+// On Windows spawning a bare "git" can search the parent's PATH even when the child's
+// PATH is empty. Resolve it once, only from the directories allowed for this staging run.
+fn git_program(env: &[(OsString, OsString)]) -> Res<PathBuf> {
+    let path = env.iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v);
+    for dir in path.into_iter().flat_map(std::env::split_paths).filter(|p| p.is_absolute()) {
+        let file = dir.join(if cfg!(windows) { "git.exe" } else { "git" });
+        let Ok(info) = file.metadata() else { continue };
+        if !info.is_file() { continue; }
+        #[cfg(unix)]
+        if std::os::unix::fs::PermissionsExt::mode(&info.permissions()) & 0o111 == 0 { continue; }
+        return Ok(file);
+    }
+    fail!("Git is unavailable. Install Git to use worktree staging.")
+}
+
+struct Git<'a> { program: PathBuf, hooks: PathBuf, env: Vec<(OsString, OsString)>, base: &'a Path }
 impl Git<'_> {
     fn run(&self, cwd: &Path, args: &[&str], stage: &str, input: Option<&str>) -> Res<String> {
         let mut hooks = OsString::from("core.hooksPath=");
         hooks.push(&self.hooks);
-        let mut c = Command::new("git");
+        let mut c = Command::new(&self.program);
         c.arg("-c").arg(hooks);
         for set in ["core.autocrlf=false", "core.safecrlf=false", "commit.gpgsign=false", "core.fsmonitor=false", "protocol.allow=never"] { c.args(["-c", set]); }
         c.args(args).current_dir(cwd).env_clear().envs(self.env.iter().map(|(k, v)| (k, v)));
@@ -87,7 +102,7 @@ fn content(root: &Path, rel: &str) -> Res<Vec<u8>> {
 fn write_new(file: &Path, text: &str) -> Res<()> { std::io::Write::write_all(&mut fs::OpenOptions::new().write(true).create_new(true).open(file)?, text.as_bytes())?; Ok(()) }
 fn staged(base: &Path, path: Vec<(OsString, OsString)>, files: &[(String, String)], input: &Value) -> Res<Value> {
     let (repo, work) = (base.join("original"), base.join("staged"));
-    let git = Git { hooks: base.join("empty-hooks"), env: path, base };
+    let git = Git { program: git_program(&path)?, hooks: base.join("empty-hooks"), env: path, base };
     fs::create_dir(&repo)?;
     fs::create_dir(&git.hooks)?;
     write_new(&base.join("empty-gitconfig"), "")?;

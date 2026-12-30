@@ -122,6 +122,9 @@ pub(crate) fn send<'s>(a: &Ask<'_>, stop: &'s Stop) -> Result<Answer<'s>, Miss> 
     let mut held = Vec::new();
     loop {
         let end = loop {
+            // A greeting from another protocol is a parse failure in Node's fetch, even
+            // if the peer stays open. A valid HTTP prefix can span several reads.
+            if !b"HTTP/".starts_with(&held) && !held.starts_with(b"HTTP/") { return Err(Miss::Failed("ERROR")); }
             if let Some(i) = held.windows(4).position(|w| w == b"\r\n\r\n") { break i; }
             if held.len() > MAX_HEAD { return Err(Miss::Failed("UND_ERR_HEADERS_OVERFLOW")); }
             if more(&mut line, &mut held, &watch, "UND_ERR_HEADERS_TIMEOUT")? == 0 { return Err(Miss::Failed(if held.is_empty() { "UND_ERR_SOCKET" } else { "HPE_INVALID_EOF_STATE" })); }
