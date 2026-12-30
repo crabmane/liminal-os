@@ -219,7 +219,7 @@ pub fn event_text(e: &Event, v: &View) -> String {
 }
 
 /// A territory chooses existing project records for the board. It never changes a draft or an assignment.
-fn territories(ui: &mut Ui, c: &Ctx<'_>, v: &View, selected: &str) -> Option<String> {
+fn territories(ui: &mut Ui, c: &mut Ctx<'_>, v: &View, selected: &str) -> Option<String> {
     let mut to = None;
     heading(ui, "Project territories");
     quiet(ui, "Choose a territory to filter the task board. Counts cover all departments. Your draft stays put.");
@@ -245,7 +245,10 @@ fn territories(ui: &mut Ui, c: &Ctx<'_>, v: &View, selected: &str) -> Option<Str
             quiet(ui, format!("Tokens · {} in / {} out{} · {} s model time · cost unknown", count(n(u, "tokensIn")), count(n(u, "tokensOut")), if u["estimated"] == true { " (includes estimates)" } else { " (recorded)" }, word(&u["modelSeconds"])));
             quiet(ui, format!("Last task update · {}", when(&c.desk.clock, l.last)));
         } else { ui.label("No task history for this project."); }
-        if button(ui, true, "All territories", "All territories") { to = Some(String::new()); }
+        ui.horizontal(|ui| {
+            if button(ui, true, "All territories", "All territories") { to = Some(String::new()); }
+            if button(ui, true, "View production lines", "View production lines") { c.send("automation", json!({ "project": p.id })); }
+        });
     });
     to
 }

@@ -86,6 +86,7 @@ impl App {
             let mut prefs = city_prefs::load(&d.root);
             if d.safe { prefs["preset"] = "flat".into(); } // the lightest, and never saved
             if v.city.prefs != prefs { let still = v.city.still; v.city.choose(prefs); v.city.still = still; v.set.drop_blocks(|_| false); }
+            if v.city.outside != d.sky.now { v.city.outside = d.sky.now; v.city.air_soon(); }
             match CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.read()) {
                 Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.set.drop_blocks(|_| false); } }
                 Err(e) => if v.saved.is_some() || v.city.world.edits.is_none() { v.city.say = Some(e.0); }

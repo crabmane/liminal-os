@@ -246,3 +246,31 @@ fn a_traveler_is_taken_in_by_an_id_of_the_held_file_and_brings_only_a_name() {
     let job = d.harness().professions().unwrap().into_iter().find(|p| !p["plugin"].is_null()).unwrap()["name"].as_str().unwrap().to_owned();
     assert_eq!(command::add_agent(&mut d, "Sol", &job, &command::Choice::default()).unwrap().profession, job);
 }
+
+#[test]
+fn weather_is_asked_only_after_a_place_was_chosen_and_allowed_and_is_forgotten_when_told() {
+    let at = StandIn::listen().unwrap();
+    let mut d = new();
+    d.sky.service = Some(format!("http://{}", at.here));
+    let until = |d: &mut Desk, end: &str| { let by = Instant::now() + Duration::from_secs(20); while !d.sky.words.contains(end) { assert!(Instant::now() < by, "{}", d.sky.words); crate::sky::tend(d); std::thread::sleep(Duration::from_millis(10)); } };
+    crate::sky::tend(&mut d);
+    let mut g = Glass::new();
+    assert!(words(&g.draw("settings", Some(&mut d), vec![])).contains("Weather off · device clock"));
+    assert!(!d.root.join("weather-location.json").exists() && d.sky.short.is_none());
+    for (a, b) in [("", "1"), ("91", "0"), ("29", "x"), ("nan", "0")] { assert_eq!(crate::sky::place(a, b).unwrap_err().0, "Latitude must be between −90 and 90 and longitude between −180 and 180."); }
+    let p = crate::sky::place("12.3456", "-45.678").unwrap();
+    assert_eq!((p.lat, p.lon), (12.3, -45.7), "only the rounded place is ever shown or sent");
+    let now = d.clock.now() / 1000;
+    let body = json!({ "current": { "time": now, "weather_code": 61, "temperature_2m": 20.0, "cloud_cover": 90, "precipitation": 1.0, "wind_speed_10m": 10.0, "wind_direction_10m": 270, "is_day": 1 }, "daily": { "sunrise": [now - 7200], "sunset": [now + 7200] } }).to_string();
+    at.give(&[json!({ "raw": format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\n\r\n{body}", body.len()) })]);
+    assert_eq!(crate::sky::enable(&mut d, p).unwrap(), "Live weather is on.");
+    until(&mut d, "Current model · Rain · 68°F / 20°C · wind 6 mph");
+    let a = d.sky.now.unwrap();
+    assert_eq!((a.fall, d.sky.light, a.drift.round()), ("rain", Some("day"), 25.0));
+    assert!(words(&g.draw("security", Some(&mut d), vec![])).contains("Service: Weather · On"));
+    assert!(words(&g.draw("settings", Some(&mut d), vec![])).contains("Using 12.3°, -45.7°"));
+    g.press("settings", &mut d, "Disconnect weather and forget the place");
+    assert!(d.sky.now.is_none() && !d.root.join("weather-location.json").exists());
+    // On the page the place is shown rounded and asked about first.
+    assert!(words(&g.draw("settings", Some(&mut d), vec![])).contains("Enable live weather…"));
+}

@@ -238,7 +238,7 @@ fn home(room: &str) -> Option<&'static str> { Some(match room { "atrium" => "nex
 impl App {
     fn people(&self) -> Vec<Person> {
         let agents = self.desk.as_ref().and_then(|d| d.harness().agents().ok()).unwrap_or_default();
-        members(&self.scene.crew, self.reading.as_ref()).into_iter().map(|m| {
+        members(&self.scene.crew, self.reading.as_ref(), crate::city::now().hour).into_iter().map(|m| {
             let a = m.id.strip_prefix("h:").and_then(|id| agents.iter().find(|a| a.id == id));
             Person { state: a.map_or(m.status.clone(), |a| a.state.clone()), scripted: a.is_some_and(|a| a.scripted), member: m }
         }).collect()

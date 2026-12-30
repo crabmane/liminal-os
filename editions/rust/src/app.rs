@@ -43,6 +43,7 @@ pub struct App {
     pub(crate) colony: Option<crate::maps::Colony>,
     pub(crate) city: Option<crate::city_view::CityView>,
     pub(crate) room_view: Option<crate::home::Home>,
+    /** The scene shown before the window closes. */ pub(crate) parting: Option<crate::departure::Parting>,
     /** The last two starts did not finish, and how to start is asked. */ asking: bool, /** Set once this run was marked as a start. */ began: Option<Instant>,
     pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
@@ -52,7 +53,7 @@ impl App {
         ctx.set_visuals(theme::plain());
         let mut app = Self {
             desk: None, why: String::new(), shown: 0, panels: Panels::default(), copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
-            picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start, asking: false, began: None,
+            picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start, asking: false, began: None, parting: None,
             colony: None, city: None,
             room_view: None,
         };
@@ -129,6 +130,7 @@ impl App {
         let Some(d) = &mut self.desk else { return };
         if self.began.is_some_and(|t| t.elapsed() >= safe_start::FINISHED) { d.finish_start(); }
         if !d.look { d.pulse(); crate::keep::tend(d); crate::health::tend(d); }
+        crate::sky::tend(d);
         if d.stamp == self.shown { return; }
         self.shown = d.stamp;
         theme::set(d.harness().plugin_theme().ok().flatten().as_ref());
@@ -171,6 +173,7 @@ impl App {
                 else if let Some(d) = &mut self.desk { self.say = d.enter(&id).map_or_else(|e| e.0, |()| "Switched worlds.".into()); }
             }
             ui.separator();
+            if let Some(t) = self.desk.as_ref().and_then(|d| d.sky.short.clone()) { ui.label(RichText::new(t).color(shade(QUIET))); ui.separator(); }
             let whose = if self.copy.is_some() { "A copy, look only" } else if self.desk.is_some() { "Your native profile" } else { "No profile open" };
             ui.label(RichText::new(whose).color(shade(QUIET)));
         });
@@ -305,6 +308,7 @@ impl eframe::App for App {
         self.refresh();
         // Agents record from a thread of their own, so the window looks again while they work.
         if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { ui.ctx().request_repaint_after(std::time::Duration::from_millis(if d.busy() { 200 } else { 1500 })); }
+        panels::sun(ui.ctx(), self.desk.as_ref().and_then(|d| d.sky.light));
         self.keys(ui);
         let ground = theme::ground(ui.style());
         egui::Panel::top("top").frame(ground).show(ui, |ui| { theme::dress(ui); self.top(ui) });
@@ -318,6 +322,7 @@ impl eframe::App for App {
             View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc => self.your_room(ui, frame),
             _ => self.solid(ui, frame),
         });
+        crate::departure::tend(self, ui);
         self.picture(ui);
     }
 }

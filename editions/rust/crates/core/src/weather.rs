@@ -63,6 +63,8 @@ impl Station {
         }
         json!({"point": self.point.map(Point::json), "sample": self.sample, "status": self.status, "pending": self.active})
     }
+    /// The number of the last request.
+    pub fn asked(&self) -> u64 { self.number }
     /// The request to send now, once.
     pub fn request(&mut self) -> Option<Request> { self.waiting.take() }
     /// The body of a good answer, or nothing when the request failed.

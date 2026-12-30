@@ -100,14 +100,14 @@ pub fn compare_stations(recorded: &[Value], current: &[Value]) -> Vec<String> {
     out
 }
 /// What the last runs add up to: total, done, failed, cancelled, and the mean time of the finished ones.
-fn line_stats(runs: &[Value]) -> String {
+pub fn line_stats(runs: &[Value]) -> String {
     let n = |k: &str| runs.iter().filter(|r| r["status"] == k).count();
     let timed: Vec<i64> = runs.iter().filter(|r| r["status"] == "done").filter_map(|r| Some(r["finishedAt"].as_i64()? - r["startedAt"].as_i64()?)).filter(|t| *t >= 0).collect();
     let mean = if timed.is_empty() { String::new() } else { format!(" · mean completed time {:.1} s (includes waits)", timed.iter().sum::<i64>() as f64 / timed.len() as f64 / 1000.0) };
     format!("Last {} runs · {} done · {} failed · {} cancelled{mean}", runs.len(), n("done"), n("failed"), n("cancelled"))
 }
 /// The state of one machine: a step that waits for another try, or an agent's task by its own state.
-fn station_state(x: &Value) -> &str {
+pub fn station_state(x: &Value) -> &str {
     match x["status"].as_str() { Some("pending") if !x["retryAt"].is_null() => "retry", Some("running") if x["kind"] == "agent" => list(x, "attempts").iter().find(|a| a["id"] == x["taskId"]).map_or("active", |a| s(a, "status")), Some(k) => k, None => "idle" }
 }
 
@@ -485,6 +485,7 @@ fn floor(ui: &mut Ui, c: &Ctx<'_>, v: &View, o: &Open, look: &mut Option<String>
     let named = station_names(steps);
     let chosen = steps.iter().find(|x| look.as_deref() == x["id"].as_str()).or_else(|| ["waiting", "running"].iter().find_map(|k| steps.iter().find(|x| x["status"] == *k))).or(steps.first());
     let Some(x) = chosen else { return };
+    if let Some(to) = belts(ui, at, &named, s(x, "id")) { *look = Some(to); }
     if let Some(to) = pick(ui, true, "Machine to inspect", &options(steps.iter().map(|x| (s(x, "id"), format!("{} · {}", named[s(x, "id")], station_state(x))))), s(x, "id")) { *look = Some(to); }
     let titles = |ids: &[Value]| ids.iter().filter_map(|i| steps.iter().find(|y| y["id"] == *i)).map(|y| s(y, "title")).collect::<Vec<_>>().join(", ");
     let next: Vec<Value> = steps.iter().filter(|y| list(y, "after").contains(&x["id"])).map(|y| y["id"].clone()).collect();
@@ -496,6 +497,59 @@ fn floor(ui: &mut Ui, c: &Ctx<'_>, v: &View, o: &Open, look: &mut Option<String>
     if x["status"] == "waiting" && !s(x, "prompt").is_empty() { ui.label(s(x, "prompt")); }
     if let (Some(a), Some(b)) = (x["startedAt"].as_i64(), x["finishedAt"].as_i64()) { if b >= a { quiet(ui, format!("Station elapsed {} ms (includes waits)", b - a)); } }
     for a in list(x, "attempts") { quiet(ui, format!("Task {} · {} · {} ms model time", s(a, "id"), s(a, "status"), n(a, "ms"))); }
+}
+/// Where each machine stands: a row for each layer, in the middle of the floor.
+fn places(at: &Value) -> (HashMap<String, (f32, f32)>, egui::Vec2) {
+    let steps = list(at, "steps");
+    let mut rows: Vec<Vec<&str>> = Vec::new();
+    for x in steps { let l = usize::try_from(n(&at["layers"], s(x, "id"))).unwrap_or(0).min(steps.len()); if rows.len() <= l { rows.resize(l + 1, vec![]); } rows[l].push(s(x, "id")); }
+    let wide = rows.iter().map(|r| r.len() as f32 * 132.0 + 40.0).fold(300.0, f32::max);
+    (rows.iter().enumerate().flat_map(|(i, r)| r.iter().enumerate().map(move |(j, id)| ((*id).to_owned(), (wide / 2.0 + (j as f32 - (r.len() as f32 - 1.0) / 2.0) * 132.0, 45.0 + i as f32 * 94.0)))).collect(), egui::vec2(wide, rows.len() as f32 * 94.0 + 6.0))
+}
+/// A belt moves only while what it carries was recorded as done and the machine it feeds as running.
+fn moving(from: &Value, to: &Value) -> bool { from["status"] == "done" && station_state(to) == "running" }
+/// The floor as a picture: machines, and belts for what each waits for. Answers the machine that was pressed.
+fn belts(ui: &mut Ui, at: &Value, named: &HashMap<String, String>, chosen: &str) -> Option<String> {
+    let (steps, (spots, size), mut to) = (list(at, "steps"), places(at), None);
+    quiet(ui, "Select a machine to trace its route. Belts show dependencies. Edit connections under Stations.");
+    let (still, t) = (super::calm(ui.ctx()), ui.input(|i| i.time) as f32);
+    let hue = |c: u32| crate::app::ink(c);
+    egui::ScrollArea::horizontal().id_salt("plant").show(ui, |ui| {
+        let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+        let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+        p.rect_filled(rect, 4.0, hue(0x0c1821));
+        let spot = |id: &str| spots.get(id).map(|(x, y)| rect.min + egui::vec2(*x, *y));
+        for x in steps { for a in list(x, "after") {
+            let (Some(from), Some(b), Some(source)) = (a.as_str().and_then(spot), spot(s(x, "id")), steps.iter().find(|y| y["id"] == *a)) else { continue };
+            // A long wait goes round the machines between, along the outer rail.
+            let start = from + egui::vec2(0.0, 30.0);
+            let path = if b.y - from.y > 94.0 { let side = rect.left() + 12.0; vec![start, start + egui::vec2(0.0, 15.0), egui::pos2(side, start.y + 15.0), egui::pos2(side, b.y - 47.0), egui::pos2(b.x, b.y - 47.0), egui::pos2(b.x, b.y - 32.0)] }
+                else { vec![start, start + egui::vec2(0.0, 15.0), egui::pos2(b.x, start.y + 15.0), egui::pos2(b.x, b.y - 32.0)] };
+            p.add(egui::Shape::line(path.clone(), egui::Stroke::new(10.0, hue(0x425870))));
+            let runs = moving(source, x) && !still;
+            if runs { ui.ctx().request_repaint_after(std::time::Duration::from_millis(50)); }
+            p.extend(egui::Shape::dashed_line_with_offset(&path, egui::Stroke::new(6.0, hue(0x162533)), &[3.0], &[5.0], if runs { 8.0 - (t * 16.0) % 8.0 } else { 0.0 }));
+            p.add(egui::Shape::convex_polygon(vec![egui::pos2(b.x, b.y - 31.0), egui::pos2(b.x - 6.0, b.y - 38.0), egui::pos2(b.x + 6.0, b.y - 38.0)], hue(0xbccbc6), egui::Stroke::NONE));
+        } }
+        for x in steps {
+            let (id, state) = (s(x, "id"), station_state(x));
+            let Some(c) = spot(id) else { continue };
+            let r = ui.interact(egui::Rect::from_center_size(c, egui::vec2(115.0, 60.0)), ui.scope_id().with(("machine", id)), egui::Sense::click());
+            let on = id == chosen;
+            r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, format!("Machine {} · {} · {state}", named.get(id).map_or(id, String::as_str), s(x, "kind"))));
+            let tone = hue(match state { "done" => 0x9bdfc6, "waiting" | "retry" | "queued" => 0xffd282, "running" => 0x75eeff, "failed" | "cancelled" => 0xffa397, _ => 0xa8bdd2 });
+            let edge = if on || r.hovered() || r.has_focus() { egui::Stroke::new(3.0, hue(0xfff4c1)) } else { egui::Stroke::new(1.5, tone) };
+            p.rect(r.rect, 3.0, hue(0x1b3041), edge, egui::StrokeKind::Inside);
+            let sign = match s(x, "kind") { "agent" => "AI", "approval" => "✓", "archive" => "▤", "check" => ">_", "condition" => "Y", "commit" => "o", _ => "·" };
+            p.rect_stroke(egui::Rect::from_min_size(c + egui::vec2(-52.0, -25.0), egui::vec2(21.0, 22.0)), 0.0, egui::Stroke::new(1.0, tone), egui::StrokeKind::Inside);
+            p.text(c + egui::vec2(-41.5, -14.0), egui::Align2::CENTER_CENTER, sign, egui::FontId::monospace(11.0), tone);
+            p.text(c + egui::vec2(-26.0, -14.0), egui::Align2::LEFT_CENTER, state.to_uppercase(), egui::FontId::proportional(10.0), tone);
+            let title = s(x, "title");
+            p.text(c + egui::vec2(0.0, 12.0), egui::Align2::CENTER_CENTER, if title.chars().count() > 14 { format!("{}…", title.chars().take(13).collect::<String>()) } else { title.to_owned() }, egui::FontId::proportional(12.0), hue(0xf0efdd));
+            if r.clicked() { to = Some(id.to_owned()); }
+        }
+    });
+    to
 }
 fn count_of(n: i64) -> String { count(n) }
 fn who(v: &View, x: &Value) -> String { v.agents.iter().find(|a| x["agentId"] == a.id.as_str()).map_or("Agent unavailable".into(), |a| format!("{} · {}", a.name, a.provider_label)) }

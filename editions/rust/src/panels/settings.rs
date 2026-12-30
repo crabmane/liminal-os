@@ -7,7 +7,8 @@ use eframe::egui::{self, Ui};
 use liminal_base::{json, Res, Value};
 use crate::maps::phase_at;
 use liminal_colony::scene::Phase;
-use liminal_core::{display, profiles};
+use crate::departure;
+use liminal_core::{cinematic, display, profiles};
 
 /// What the maps need to know of the saved choices, kept where they can be read while drawing.
 #[derive(Clone, Default)]
@@ -21,7 +22,11 @@ pub fn apply(ctx: &egui::Context, prefs: &Value) {
 }
 /// The light over the colony map: the one that was chosen, or that of the hour. An artist's phase, not a
 /// forecast of the sun.
-pub fn light(ctx: &egui::Context, hour: i64) -> Phase { match follow(ctx).light.as_str() { "night" => Phase::Night, "dusk" => Phase::Dusk, "day" => Phase::Day, _ => phase_at(hour) } }
+pub fn light(ctx: &egui::Context, hour: i64) -> Phase { match follow(ctx).light.as_str() { "night" => Phase::Night, "dusk" => Phase::Dusk, "day" => Phase::Day, _ => ctx.data(|d| d.get_temp::<Option<&'static str>>(egui::Id::unique("sun"))).flatten().map_or_else(|| phase_at(hour), Phase::from_id) } }
+/// The light of the place whose weather is shown, which local time then follows.
+pub fn sun(ctx: &egui::Context, light: Option<&'static str>) { ctx.data_mut(|d| d.insert_temp(egui::Id::unique("sun"), light)); }
+/// Whether less motion is chosen.
+pub fn calm(ctx: &egui::Context) -> bool { follow(ctx).less }
 /// Holds a map still while less motion is chosen, and lets it go again after. What the owner held stays held.
 pub fn hold(ctx: &egui::Context, still: &mut bool, held: &mut bool) -> bool {
     let less = follow(ctx).less;
@@ -33,7 +38,7 @@ pub fn change(d: &mut Desk, what: &Value) -> Res<Value> { d.may()?; display::sav
 
 const KEYS: [(&str, &str); 7] = [("Tab and Shift+Tab", "Move between controls"), ("Space or Enter", "Press the control that has focus"), ("Arrows or W A S D", "Move over the map, or walk in 3D"), ("+ and -", "Zoom"), ("V", "Change the view: 2D, 3D, walk"), ("Q and E", "Turn the 3D views"), ("Enter on a doorway", "Open that room")];
 #[derive(Default)]
-pub struct Comfort { kept: Kept<Value>, profiles: super::performance::Profiles }
+pub struct Comfort { kept: Kept<Value>, profiles: super::performance::Profiles, outside: super::weather::Outside }
 pub fn set_tasks(d: &mut Desk, tasks: i64) -> Res<String> { d.set_tasks(tasks)?; Ok(format!("Agent tasks at once: {tasks}.")) }
 impl Tool for Comfort {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
@@ -65,14 +70,27 @@ impl Tool for Comfort {
         heading(ui, "Light");
         choose(ui, "lighting", "Light", &[("local", "Follow local time"), ("night", "Night, as drawn"), ("dusk", "Dusk: a little brighter"), ("day", "Day: brightest, lamps off")]);
         quiet(ui, "On the colony map in 3D. The city has a clock of its own, and the mall is always drawn at night.");
+        self.outside.draw(ui, c);
         heading(ui, "Agents");
         let t = profiles::load_tasks(&c.desk.root);
         if t.damaged { quiet(ui, "The saved number of agent tasks is damaged and was left alone; 2 is used."); }
         if let Some(x) = pick(ui, can, "Agent tasks at once", &options((1..=8).map(|i| (i.to_string(), i.to_string()))), &t.tasks.to_string()) { c.act(|d| set_tasks(d, x.parse().unwrap_or(0))); }
         fold(ui, "profiles", "Performance profiles", false, |ui| self.profiles.draw(ui, c));
+        heading(ui, "Leaving");
+        let scenes = cinematic::load(&c.desk.root);
+        for (key, words) in [("closing", "Play the departure when you choose End shift and quit"), ("shortened", "Shorten it to one still picture")] {
+            let mut on = scenes[key] == true;
+            if ui.add_enabled(can, egui::Checkbox::new(&mut on, words)).changed() { c.act(|d| { d.may()?; cinematic::save(&d.root, &cinematic::merge(&cinematic::load(&d.root), &json!({ key: on })))?; Ok(format!("{words}: {}.", if on { "on" } else { "off" })) }); }
+        }
+        ui.horizontal(|ui| {
+            if button(ui, true, "End shift and quit", "End shift and quit") { departure::ask(ui.ctx(), departure::Ask::Leave); }
+            if button(ui, true, "Replay departure", "Replay departure") { departure::ask(ui.ctx(), departure::Ask::Replay); }
+        });
+        quiet(ui, "End shift and quit closes the app. The departure takes about four seconds, can be cut short, and never runs past five. Closing the window shows no scene.");
         heading(ui, "Not honoured in this window yet");
-        ui.label("Effects, the colony map in 3D as the first one, OLED mode, the Palm Court screensaver, sounds, drawing without the graphics card, arrival scenes and Discord are saved by the desktop edition. The native window does not follow them yet, so they are not offered here. It makes no sound, also when something waits for you, and shares nothing.");
+        ui.label("Effects, the colony map in 3D as the first one, OLED mode, the Palm Court screensaver, sounds, drawing without the graphics card, the arrival scene, the orientation and Discord are saved by the desktop edition. The native window does not follow them yet, so they are not offered here. It makes no sound, also when something waits for you, and shares nothing.");
         heading(ui, "Keyboard");
         egui::Grid::new("keys").num_columns(2).show(ui, |ui| for (k, what) in KEYS { ui.strong(k); ui.label(what); ui.end_row(); });
     }
+    fn left(&mut self) { self.outside.left(); }
 }

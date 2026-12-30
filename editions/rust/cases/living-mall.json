@@ -1,0 +1,3030 @@
+{
+ "source": "scripts/rust-cases/living-mall.mjs",
+ "cases": [
+  {
+   "name": "where an idle agent is at each part of the day",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      0,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      5,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      6,
+      "Archivist"
+     ],
+     "want": {
+      "district": "mall",
+      "doing": "Hunting old shop directories along the Infinite Mall"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      11,
+      "Archivist"
+     ],
+     "want": {
+      "district": "mall",
+      "doing": "Hunting old shop directories along the Infinite Mall"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      12,
+      "Archivist"
+     ],
+     "want": {
+      "district": "archive",
+      "doing": "Filing the day’s directories in the Archive"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      17,
+      "Archivist"
+     ],
+     "want": {
+      "district": "archive",
+      "doing": "Filing the day’s directories in the Archive"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      18,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, comparing two directories of the same floor"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      21,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, comparing two directories of the same floor"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      22,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "June",
+      23,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      0,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      5,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      6,
+      "Engineer"
+     ],
+     "want": {
+      "district": "hypernet",
+      "doing": "Sketching platforms at the Hypernet Transit Hub"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      11,
+      "Engineer"
+     ],
+     "want": {
+      "district": "hypernet",
+      "doing": "Sketching platforms at the Hypernet Transit Hub"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      12,
+      "Engineer"
+     ],
+     "want": {
+      "district": "engineering",
+      "doing": "Building a tiny train station at the workbench"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      17,
+      "Engineer"
+     ],
+     "want": {
+      "district": "engineering",
+      "doing": "Building a tiny train station at the workbench"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      18,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, painting a tiny signal box"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      21,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, painting a tiny signal box"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      22,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "kit ",
+      23,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      0,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Tending the night-blooming flowers"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      5,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Tending the night-blooming flowers"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      6,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home after the night round"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      11,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home after the night round"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      12,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, reading garden notes"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      17,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, reading garden notes"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      18,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Watering the conservatory beds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      21,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Watering the conservatory beds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      22,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Tending the night-blooming flowers"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "MOSS",
+      23,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Tending the night-blooming flowers"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      0,
+      "Architect"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      5,
+      "Architect"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      6,
+      "Architect"
+     ],
+     "want": {
+      "district": "nexus",
+      "doing": "Walking the Nexus plaza with a sketchbook"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      11,
+      "Architect"
+     ],
+     "want": {
+      "district": "nexus",
+      "doing": "Walking the Nexus plaza with a sketchbook"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      12,
+      "Architect"
+     ],
+     "want": {
+      "district": "dreamscape",
+      "doing": "Looking over the Dreamscape gardens"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      17,
+      "Architect"
+     ],
+     "want": {
+      "district": "dreamscape",
+      "doing": "Looking over the Dreamscape gardens"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      18,
+      "Architect"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, redrawing a floor plan"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      21,
+      "Architect"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, redrawing a floor plan"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      22,
+      "Architect"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ada",
+      23,
+      "Architect"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      0,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      5,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      6,
+      "Engineer"
+     ],
+     "want": {
+      "district": "engineering",
+      "doing": "Tidying the workbench"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      11,
+      "Engineer"
+     ],
+     "want": {
+      "district": "engineering",
+      "doing": "Tidying the workbench"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      12,
+      "Engineer"
+     ],
+     "want": {
+      "district": "hypernet",
+      "doing": "Watching the trains come in"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      17,
+      "Engineer"
+     ],
+     "want": {
+      "district": "hypernet",
+      "doing": "Watching the trains come in"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      18,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, mending a lamp"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      21,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, mending a lamp"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      22,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Bo",
+      23,
+      "Engineer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      0,
+      "Oracle"
+     ],
+     "want": {
+      "district": "observatory",
+      "doing": "Stargazing from the Observatory steps"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      5,
+      "Oracle"
+     ],
+     "want": {
+      "district": "observatory",
+      "doing": "Stargazing from the Observatory steps"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      6,
+      "Oracle"
+     ],
+     "want": {
+      "district": "observatory",
+      "doing": "Reading the morning sky log"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      11,
+      "Oracle"
+     ],
+     "want": {
+      "district": "observatory",
+      "doing": "Reading the morning sky log"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      12,
+      "Oracle"
+     ],
+     "want": {
+      "district": "archive",
+      "doing": "Browsing the Archive stacks"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      17,
+      "Oracle"
+     ],
+     "want": {
+      "district": "archive",
+      "doing": "Browsing the Archive stacks"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      18,
+      "Oracle"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home with a pot of tea"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      21,
+      "Oracle"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home with a pot of tea"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      22,
+      "Oracle"
+     ],
+     "want": {
+      "district": "observatory",
+      "doing": "Stargazing from the Observatory steps"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Cy",
+      23,
+      "Oracle"
+     ],
+     "want": {
+      "district": "observatory",
+      "doing": "Stargazing from the Observatory steps"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      0,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "midnight",
+      "doing": "Keeping the night watch"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      5,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "midnight",
+      "doing": "Keeping the night watch"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      6,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home after the night round"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      11,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home after the night round"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      12,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, oiling the lantern"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      17,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, oiling the lantern"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      18,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "midnight",
+      "doing": "Walking the Midnight District rounds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      21,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "midnight",
+      "doing": "Walking the Midnight District rounds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      22,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "midnight",
+      "doing": "Keeping the night watch"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Di",
+      23,
+      "Sentinel"
+     ],
+     "want": {
+      "district": "midnight",
+      "doing": "Keeping the night watch"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      0,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      5,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      6,
+      "Archivist"
+     ],
+     "want": {
+      "district": "archive",
+      "doing": "Shelving returns in the Archive"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      11,
+      "Archivist"
+     ],
+     "want": {
+      "district": "archive",
+      "doing": "Shelving returns in the Archive"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      12,
+      "Archivist"
+     ],
+     "want": {
+      "district": "mall",
+      "doing": "Browsing the Infinite Mall bookstalls"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      17,
+      "Archivist"
+     ],
+     "want": {
+      "district": "mall",
+      "doing": "Browsing the Infinite Mall bookstalls"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      18,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, labelling boxes"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      21,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, labelling boxes"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      22,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Ed",
+      23,
+      "Archivist"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      0,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      5,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      6,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Watering the glasshouse beds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      11,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "botanical",
+      "doing": "Watering the glasshouse beds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      12,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Sweeping the pool courtyard"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      17,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Sweeping the pool courtyard"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      18,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, sorting seeds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      21,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, sorting seeds"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      22,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Flo",
+      23,
+      "Caretaker"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      0,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      5,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      6,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, having breakfast"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      11,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, having breakfast"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      12,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "nexus",
+      "doing": "Out for a walk around the Nexus"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      17,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "nexus",
+      "doing": "Out for a walk around the Nexus"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      18,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home for the evening"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      21,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home for the evening"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      22,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Gus",
+      23,
+      "Cartographer"
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      0,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      5,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      6,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, having breakfast"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      11,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home, having breakfast"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      12,
+      ""
+     ],
+     "want": {
+      "district": "nexus",
+      "doing": "Out for a walk around the Nexus"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      17,
+      ""
+     ],
+     "want": {
+      "district": "nexus",
+      "doing": "Out for a walk around the Nexus"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      18,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home for the evening"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      21,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "At home for the evening"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      22,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    },
+    {
+     "op": "routine",
+     "args": [
+      "Hal",
+      23,
+      ""
+     ],
+     "want": {
+      "district": "residential",
+      "doing": "Asleep at home"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the words for a reading",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Clear"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 1,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Mostly clear"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 1,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 2,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Partly cloudy"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 2,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 3,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Overcast"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 3,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 45,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Fog"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 45,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 48,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Fog"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 48,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 51,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Drizzle"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 51,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Drizzle"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 53,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Drizzle"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 53,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Drizzle"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 55,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Drizzle"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 55,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Drizzle"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 56,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 56,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 57,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 57,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 61,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 61,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 63,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 63,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 65,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 65,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 66,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 66,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 67,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 67,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Freezing rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 71,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 71,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 73,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 73,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 75,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 75,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 77,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 77,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 80,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 80,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 81,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 81,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 82,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 82,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Rain"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 85,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 85,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 86,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 86,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Snow"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 95,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Thunderstorm"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 95,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Thunderstorm"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 96,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Thunderstorm"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 96,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Thunderstorm"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 99,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": "Thunderstorm"
+    },
+    {
+     "op": "condition",
+     "args": [
+      {
+       "time": 0,
+       "code": 99,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.4,
+       "solar": []
+      }
+     ],
+     "want": "Thunderstorm"
+    }
+   ]
+  },
+  {
+   "name": "the light at a place",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      0
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      4140000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      4260000
+     ],
+     "want": "dawn"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      6000000
+     ],
+     "want": "dawn"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      7740000
+     ],
+     "want": "dawn"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      7860000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      24000000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      40140000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      40260000
+     ],
+     "want": "dusk"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      43740000
+     ],
+     "want": "dusk"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      43860000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      60000000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      90660000
+     ],
+     "want": "dawn"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      92400000
+     ],
+     "want": "dawn"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      120000000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": [
+        [
+         6000000,
+         42000000
+        ],
+        [
+         92400000,
+         128400000
+        ]
+       ]
+      },
+      132000000
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      },
+      5
+     ],
+     "want": "day"
+    },
+    {
+     "op": "phase",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": false,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      },
+      5
+     ],
+     "want": "night"
+    }
+   ]
+  },
+  {
+   "name": "what of a reading is drawn",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "air",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": {
+      "label": "Clear",
+      "fall": "dry",
+      "drift": -25,
+      "mist": 0.017,
+      "strength": 0.18,
+      "clouds": 20
+     }
+    },
+    {
+     "op": "air",
+     "args": [
+      {
+       "time": 0,
+       "code": 3,
+       "day": true,
+       "celsius": 12,
+       "clouds": 100,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": {
+      "label": "Overcast",
+      "fall": "dry",
+      "drift": -25,
+      "mist": 0.085,
+      "strength": 0.18,
+      "clouds": 100
+     }
+    },
+    {
+     "op": "air",
+     "args": [
+      {
+       "time": 0,
+       "code": 45,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0,
+       "solar": []
+      }
+     ],
+     "want": {
+      "label": "Fog",
+      "fall": "dry",
+      "drift": -25,
+      "mist": 0.26,
+      "strength": 0.18,
+      "clouds": 20
+     }
+    },
+    {
+     "op": "air",
+     "args": [
+      {
+       "time": 0,
+       "code": 61,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 30,
+       "direction": 200,
+       "mm": 1.2,
+       "solar": []
+      }
+     ],
+     "want": {
+      "label": "Rain",
+      "fall": "rain",
+      "drift": 25.652,
+      "mist": 0.017,
+      "strength": 0.36,
+      "clouds": 20
+     }
+    },
+    {
+     "op": "air",
+     "args": [
+      {
+       "time": 0,
+       "code": 65,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 90,
+       "direction": 300,
+       "mm": 9,
+       "solar": []
+      }
+     ],
+     "want": {
+      "label": "Rain",
+      "fall": "rain",
+      "drift": 103.923,
+      "mist": 0.017,
+      "strength": 0.65,
+      "clouds": 20
+     }
+    },
+    {
+     "op": "air",
+     "args": [
+      {
+       "time": 0,
+       "code": 75,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 0,
+       "mm": 2,
+       "solar": []
+      }
+     ],
+     "want": {
+      "label": "Snow",
+      "fall": "snow",
+      "drift": 0,
+      "mist": 0.017,
+      "strength": 0.48,
+      "clouds": 20
+     }
+    },
+    {
+     "op": "air",
+     "args": [
+      {
+       "time": 0,
+       "code": 0,
+       "day": true,
+       "celsius": 12,
+       "clouds": 20,
+       "wind": 10,
+       "direction": 90,
+       "mm": 0.2,
+       "solar": []
+      }
+     ],
+     "want": {
+      "label": "Rain",
+      "fall": "rain",
+      "drift": -25,
+      "mist": 0.017,
+      "strength": 0.21,
+      "clouds": 20
+     }
+    }
+   ]
+  },
+  {
+   "name": "the state a machine shows",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "station",
+     "args": [
+      {}
+     ],
+     "want": "idle"
+    },
+    {
+     "op": "station",
+     "args": [
+      {
+       "status": "pending",
+       "retryAt": 5
+      }
+     ],
+     "want": "retry"
+    },
+    {
+     "op": "station",
+     "args": [
+      {
+       "status": "pending",
+       "retryAt": null
+      }
+     ],
+     "want": "pending"
+    },
+    {
+     "op": "station",
+     "args": [
+      {
+       "status": "running",
+       "kind": "agent"
+      }
+     ],
+     "want": "active"
+    },
+    {
+     "op": "station",
+     "args": [
+      {
+       "status": "running",
+       "kind": "agent",
+       "taskId": "t",
+       "attempts": [
+        {
+         "id": "s",
+         "status": "failed"
+        },
+        {
+         "id": "t",
+         "status": "queued"
+        }
+       ]
+      }
+     ],
+     "want": "queued"
+    },
+    {
+     "op": "station",
+     "args": [
+      {
+       "status": "running",
+       "kind": "check"
+      }
+     ],
+     "want": "running"
+    },
+    {
+     "op": "station",
+     "args": [
+      {
+       "status": "waiting",
+       "kind": "approval"
+      }
+     ],
+     "want": "waiting"
+    },
+    {
+     "op": "station",
+     "args": [
+      {
+       "status": "done"
+      }
+     ],
+     "want": "done"
+    }
+   ]
+  }
+ ]
+}

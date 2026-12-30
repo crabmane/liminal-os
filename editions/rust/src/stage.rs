@@ -39,7 +39,15 @@ impl App {
                 if r.clicked() && r.interact_pointer_pos().is_some_and(|p| plate.contains(p)) { go = l.room; }
             } else { outlined(&paint, at, &l.text, font, ink(l.ink)); }
         }
+        self.weather(ui, rect);
         if let Some(id) = go { self.go(id); }
+    }
+    /// The weather of the place that was chosen, over a flat map.
+    pub(crate) fn weather(&self, ui: &egui::Ui, rect: Rect) {
+        let Some(a) = self.desk.as_ref().and_then(|d| d.sky.now) else { return };
+        let still = crate::panels::calm(ui.ctx());
+        if a.fall != "dry" && !still { ui.ctx().request_repaint_after(std::time::Duration::from_millis(33)); }
+        crate::sky::draw(ui.painter(), rect, &a, if still { 0.0 } else { ui.input(|i| i.time) });
     }
     pub(crate) fn solid(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let (rect, r) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());

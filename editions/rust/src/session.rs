@@ -241,7 +241,7 @@ pub fn log_connections(place: &Place) -> Res<Arc<NetLog>> {
 }
 pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
-    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** Nothing runs until the app is started again. */ pub safe: bool, marks: Option<Marks>, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health,
+    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** Nothing runs until the app is started again. */ pub safe: bool, marks: Option<Marks>, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health, /** The weather outside, where a place was chosen. */ pub sky: crate::sky::Sky,
     /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
     errands: Vec<Errand>, lock: Option<Arc<Lock>>, throwaway: Option<Gone>,
 }
@@ -283,7 +283,7 @@ impl Desk {
         let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| if look { e.error } else { Fail(safe_start::failure(&e, &root)) })?;
         let id = worlds.active_id().to_owned();
         let stores = Stores::open(&id, worlds.folder(&id), &clock, safe)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, safe, marks: None, log: None, keep: Keep::default(), health: Health::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, safe, marks: None, log: None, keep: Keep::default(), health: Health::default(), sky: Default::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
@@ -458,6 +458,7 @@ pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
         for e in fs::read_dir(&taken)? { let e = e?; fs::rename(e.path(), next.join(e.file_name()))?; }
         fs::remove_dir(&taken)?;
         if root.join("display.json").is_file() { fs::copy(root.join("display.json"), next.join("display.json"))?; } // comfort choices are this window's own
+        let _ = fs::remove_file(next.join("weather-location.json")); // a place is sent from here only after a yes given here
         Multiverse::open(&next, clock.clone()).map_err(|e| e.error)?;
         Ok(())
     };

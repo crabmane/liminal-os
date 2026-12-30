@@ -61,6 +61,7 @@ mod works_tests;
 pub(crate) mod tests;
 mod timemachine;
 mod treasury;
+mod weather;
 mod workflow;
 mod worlds;
 use crate::theme::shade as ink;
@@ -185,9 +186,12 @@ impl Panels {
     /// Another profile or world was opened: nothing typed or chosen before belongs to it.
     pub fn clear(&mut self) { self.made.clear(); self.hand.clear(); self.on = None; }
 }
+#[cfg(test)]
+pub use automation::station_state;
+pub use crew::{off_duty, off_duty_place};
 pub use chat::REPLY as CHAT_REPLY;
 pub use shared::save as save_new;
 pub use station::seal_reading;
-pub use settings::{hold, light};
+pub use settings::{calm, hold, light, sun};
 /// The choices of Comfort and display that this window follows.
 pub fn apply_display(ctx: &egui::Context, prefs: &liminal_base::Value) { settings::apply(ctx, prefs); }

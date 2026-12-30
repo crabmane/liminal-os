@@ -27,7 +27,18 @@ const OTHER: Day = ["At home, having breakfast", "Out for a walk around the Nexu
 /// What a crew member with nothing open is doing at an hour of the clock. A simulation, never read when work starts.
 pub fn off_duty(name: &str, profession: &str, hour: i8) -> &'static str {
     let day = NAMED.iter().find(|x| x.0 == name.trim().to_lowercase()).or_else(|| BY_PROFESSION.iter().find(|x| x.0 == profession)).map_or(&OTHER, |x| &x.1);
-    day[match hour { 6..=11 => 0, 12..=17 => 1, 18..=21 => 2, _ => 3 }]
+    day[slot(hour)]
+}
+fn slot(hour: i8) -> usize { match hour { 6..=11 => 0, 12..=17 => 1, 18..=21 => 2, _ => 3 } }
+/// The district they do it in, for the colony map: the same simulation.
+pub fn off_duty_place(name: &str, profession: &str, hour: i8) -> &'static str {
+    let day: [&str; 4] = match (name.trim().to_lowercase().as_str(), profession) {
+        ("june", _) => ["mall", "archive", "residential", "residential"], ("kit", _) => ["hypernet", "engineering", "residential", "residential"], ("moss", _) => ["residential", "residential", "botanical", "botanical"],
+        (_, "Architect") => ["nexus", "dreamscape", "residential", "residential"], (_, "Engineer") => ["engineering", "hypernet", "residential", "residential"], (_, "Oracle") => ["observatory", "archive", "residential", "observatory"],
+        (_, "Sentinel") => ["residential", "residential", "midnight", "midnight"], (_, "Archivist") => ["archive", "mall", "residential", "residential"], (_, "Caretaker") => ["botanical", "residential", "residential", "residential"],
+        _ => ["residential", "nexus", "residential", "residential"],
+    };
+    day[slot(hour)]
 }
 fn job(x: &str) -> &str { match x { "approval" => "waiting for your approval", "waiting" => "waiting on another task", x => x } }
 
