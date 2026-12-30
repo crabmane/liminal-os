@@ -2,13 +2,13 @@
 //! tasks, one step at a time as the steps before it finish. A plan grants nothing. Counterpart of
 //! `src/ui/planning-panel.mjs`.
 use super::parts::*;
+use super::shared::SCRIPTED;
 use super::{Ctx, Tool};
 use crate::session::Desk;
 use eframe::egui::Ui;
 use liminal_base::{json, Res, Value};
 use std::collections::HashMap;
 
-const SCRIPTED: &str = " (scripted, not AI)";
 fn status(x: &str) -> &str { match x { "draft" => "Draft", "active" => "Running", "done" => "Done", "stopped" => "Stopped", x => x } }
 fn state(x: &str) -> &str { match x { "pending" => "waits for earlier steps", "ready" => "ready, no task yet", "approval" => "waiting for your approval", "waiting" => "waiting for a sub-task", x => x } }
 fn figure(v: &Value) -> String { v.as_i64().map_or("not given".into(), count) }

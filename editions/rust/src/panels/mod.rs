@@ -4,8 +4,10 @@
 //! What a tool does to records is a plain function over `Desk`, which answers the sentence to show or
 //! refuses with one. Drawing only calls those, so everything can be tested without a window.
 mod approvals;
+mod campaigns;
 mod colony;
 mod command;
+mod crm;
 mod hq;
 mod hr;
 mod layout;
@@ -14,6 +16,7 @@ mod parts;
 mod planning;
 mod rooms;
 mod settings;
+mod shared;
 mod staff;
 #[cfg(test)]
 mod office_tests;
@@ -65,6 +68,8 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "planning" => Box::<planning::Planning>::default(),
         "treasury" => Box::<treasury::Treasury>::default(),
         "ledger" => Box::<ledger::Ledger>::default(),
+        "crm" => Box::<crm::Crm>::default(),
+        "campaigns" => Box::<campaigns::Campaigns>::default(),
         "atrium" => Box::new(rooms::Room::Atrium),
         "shop" => Box::new(rooms::Room::Shop),
         "arcade" => Box::new(rooms::Room::Arcade),

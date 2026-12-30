@@ -3,7 +3,7 @@
 //! `src/ui/hr-panel.mjs`, `hr-hiring.mjs`, `personnel-file.mjs` and `professional-class.mjs`.
 use super::command::demo;
 use super::parts::*;
-use super::{Ctx, Tool};
+use super::{shared, Ctx, Tool};
 use crate::session::Desk;
 use eframe::egui::Ui;
 use liminal_base::{clock, json, Res, Value};
@@ -48,14 +48,6 @@ pub fn review(d: &mut Desk, agent: &str, rating: &str, note: &str, task: &str) -
     Ok(format!("Review saved on {}'s file.", s(&d.harness().review_agent(agent, &json!({ "rating": rating, "note": note, "taskId": maybe(task) }))?, "name")))
 }
 
-/// A stored task title is data: characters that cannot be seen are written out, so they cannot pose
-/// as another title or turn the order of the words after it.
-pub fn seen(t: &str) -> String {
-    t.chars().map(|c| {
-        let hidden = c.is_control() || matches!(c as u32, 0xAD | 0x34F | 0x61C | 0x115F..=0x1160 | 0x17B4..=0x17B5 | 0x180B..=0x180F | 0x200B..=0x200F | 0x2028..=0x202E | 0x2060..=0x206F | 0x3164 | 0xFE00..=0xFE0F | 0xFEFF | 0xFFA0 | 0xFFF0..=0xFFF8 | 0x1BCA0..=0x1BCA3 | 0x1D173..=0x1D17A | 0xE0000..=0xE0FFF);
-        if hidden { format!("\\u{{{:x}}}", c as u32) } else { c.to_string() }
-    }).collect()
-}
 struct View { agents: Vec<Agent>, former: Vec<Value>, usage: Value, classes: Value, files: Value }
 fn view(d: &Desk) -> Res<View> { let h = d.harness(); Ok(View { agents: h.agents()?, former: h.former_agents()?, usage: h.usage()?["agents"].clone(), classes: h.classes()?, files: h.personnel_files()? }) }
 
@@ -104,7 +96,7 @@ fn file(ui: &mut Ui, c: &mut Ctx<'_>, v: &View, form: &mut Form, id: &str, name:
         quiet(ui, if next.is_null() { format!("This supports {}, the top of the ladder.", s(&f["eligible"], "name")) } else { format!("This supports {}. {} needs {} more.", s(&f["eligible"], "name"), s(next, "name"), n(next, "short")) });
         quiet(ui, "A title and a rank are names on this file. They change no tool, approval, budget or permission.");
         let line = |ui: &mut Ui, r: &Value| quiet(ui, format!("{} · {}{}{}", clock::iso(n(r, "at")).get(..10).unwrap_or(""), s(r, "rating"), if s(r, "note").is_empty() { String::new() } else { format!(" · {}", s(r, "note")) },
-            if !r["task"].is_null() { format!(" · Task: {} ({} now) · {}", seen(s(&r["task"], "title")), s(&r["task"], "status"), s(r, "taskId")) } else if !r["taskId"].is_null() { " · Linked task unavailable".into() } else { " · General review".into() }));
+            if !r["task"].is_null() { format!(" · Task: {} ({} now) · {}", shared::visible(s(&r["task"], "title")).0, s(&r["task"], "status"), s(r, "taskId")) } else if !r["taskId"].is_null() { " · Linked task unavailable".into() } else { " · General review".into() }));
         let reviews = list(f, "reviews");
         for r in reviews.iter().take(5) { line(ui, r); }
         if reviews.len() > 5 { fold(ui, ("reviews", id), format!("Earlier reviews for {name} ({})", reviews.len() - 5), false, |ui| for r in &reviews[5..] { line(ui, r); }); }
@@ -126,7 +118,7 @@ fn file(ui: &mut Ui, c: &mut Ctx<'_>, v: &View, form: &mut Form, id: &str, name:
             if button(ui, can, &label, &label) { c.act(|d| suspend(d, id, rev, !held)); }
         });
         let mut tasks = options([("", "General review (no task)")]);
-        tasks.extend(options(list(f, "reviewTasks").iter().map(|t| (s(t, "id"), format!("{} · {} · {}", seen(s(t, "title")), s(t, "status"), s(t, "id"))))));
+        tasks.extend(options(list(f, "reviewTasks").iter().map(|t| (s(t, "id"), format!("{} · {} · {}", shared::visible(s(t, "title")).0, s(t, "status"), s(t, "id"))))));
         let task = form.pick(ui, can, &format!("Review task for {name}"), &tasks, "");
         quiet(ui, "Choose a task from this employee’s latest 50 finished tasks, or leave it as a general review.");
         let note = form.line(ui, can, &format!("Review note for {name}"), 1000, "", "What you saw in their work");

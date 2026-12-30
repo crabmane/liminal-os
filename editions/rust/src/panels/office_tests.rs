@@ -33,6 +33,102 @@ pub fn fill(d: &mut Desk) {
     ledger::add(d, &ledger::Typed { agent: june, project, ..t("revenue", "1840", "Sales") }).unwrap();
     ledger::come_round(d, &t("expense", "900", "Rent"), "month").unwrap();
     ledger::set_price(d, "ollama", "qwen3:8b", "0.50", "1.5", "eur", &Value::Null).unwrap();
+    for (name, stage) in [("Ada Lamp", "lead"), ("Ada Lamp", "won"), ("Bo Shelf", "proposal")] {
+        let (id, _) = crm::add(d, &json!({ "name": name, "company": "Shelf & Co", "email": "", "phone": "555 0100", "stage": stage, "consent": "granted", "value": 1200, "currency": "USD", "tags": ["night", "café"], "followUpAt": parts::date("2026-11-02"), "notes": "Likes the late hours." })).unwrap();
+        crm::log(d, &id, "call", "Asked about the annex.").unwrap();
+    }
+    let project = d.harness().projects().unwrap()[0].id.clone();
+    let (id, _) = campaigns::create(d, &json!({ "projectId": project, "name": "Winter lights", "goal": "Fill the late hours.", "audience": "Night owls", "startsOn": parts::date("2026-12-01"), "endsOn": null })).unwrap();
+    for _ in 0..2 { campaigns::add_piece(d, &id, &json!({ "kind": "post", "channel": "blog", "title": "Open late", "body": "We are open late.", "dueDay": parts::date("2026-12-24") })).unwrap(); }
+}
+/// A folder of its own that goes again.
+struct Room(std::path::PathBuf);
+impl Room { fn new() -> Self { let at = std::env::temp_dir().join(format!("liminal-office-{}", liminal_base::ids::uuid())); std::fs::create_dir_all(&at).unwrap(); Self(at) } fn at(&self, n: &str) -> String { self.0.join(n).to_string_lossy().into_owned() } }
+impl Drop for Room { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+
+#[test]
+fn a_contact_is_kept_moved_asked_about_exported_and_deleted_and_nothing_is_sent() {
+    let mut d = new();
+    let room = Room::new();
+    let (id, said) = crm::add(&mut d, &json!({ "name": "Ada", "email": "ada@example.com", "consent": "unknown" })).unwrap();
+    assert_eq!(said, "Added Ada.");
+    let rev = |d: &Desk| d.harness().contact(&id.as_str().into()).unwrap()["revision"].clone();
+    assert_eq!(crm::shift(&mut d, &id, "qualified", &json!(1)).unwrap(), "Ada is now qualified.");
+    let r = rev(&d);
+    assert_eq!(crm::agree(&mut d, &id, "granted", "by phone", &r).unwrap(), "Consent recorded as granted. Nothing was sent.");
+    let r = rev(&d);
+    assert_eq!(crm::change(&mut d, &id, &json!({ "company": "Shelf; Co", "tags": crm::tags("a; b, c") }), &r).unwrap(), "Saved Ada.");
+    assert_eq!(crm::log(&mut d, &id, "message", "Said hello.").unwrap(), "Entry added. Nothing was sent.");
+    // A file at a path of the owner's, never over another one.
+    assert_eq!(crm::export(&mut d, &room.at("c.csv")).unwrap(), "1 contact exported.");
+    assert_eq!(no(crm::export(&mut d, &room.at("c.csv"))), "Choose a new file name; nothing was overwritten.");
+    assert_eq!(no(crm::export(&mut d, "c.csv")), "Type the whole path of the file, from the top folder down to its name.");
+    assert_eq!(crm::import(&mut d, &room.at("c.csv")).unwrap(), "0 added, 1 left out.");
+    std::fs::write(room.0.join("big.csv"), vec![b'a'; 256 * 1024 + 1]).unwrap();
+    assert_eq!(no(crm::import(&mut d, &room.at("big.csv"))), "Choose a CSV file of at most 256 KB.");
+    assert_eq!(no(crm::import(&mut d, &room.at("none.csv"))), "There is no such file at that path.");
+    std::fs::write(room.0.join("new.csv"), "name,shoe\nBo,42\n").unwrap();
+    assert_eq!(crm::import(&mut d, &room.at("new.csv")).unwrap(), "1 added, 0 left out. Columns not read: shoe.");
+    command::starter_crew(&mut d).unwrap();
+    let project = command::create_project(&mut d, "Night log").unwrap().id;
+    d.pause(true).unwrap();
+    let june = agent(&d, "June");
+    assert_eq!(crm::draft(&mut d, &id, &june, &project, "A short thank-you.", false).unwrap(), "Asked. The draft is filed here when the task ends. Nothing is sent to the contact.");
+    d.touched();
+    let mut g = Glass::new();
+    g.press("crm", &mut d, "Open Ada");
+    let seen = words(&g.draw("crm", Some(&mut d), vec![]));
+    assert!(seen.contains("Draft by June (scripted, not AI) · task queued") && seen.contains("Not written yet: the task is queued."), "{seen}");
+    let r = rev(&d);
+    assert_eq!(crm::away(&mut d, &id, &r, true).unwrap(), "Put away. Nothing was deleted.");
+    let r = rev(&d);
+    assert_eq!(crm::remove(&mut d, &id, &r).unwrap(), "Deleted. 1 task for it that had not ended was cancelled. 1 task written for it keeps its own record in Command Mode.");
+}
+#[test]
+fn an_approval_is_for_the_exact_wording_and_nothing_is_published() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    let project = command::create_project(&mut d, "Night log").unwrap().id;
+    d.pause(true).unwrap();
+    let (id, said) = campaigns::create(&mut d, &json!({ "projectId": project, "name": "Winter", "goal": "", "audience": "", "startsOn": null, "endsOn": null })).unwrap();
+    assert_eq!(said, "Planned “Winter”.");
+    let x = |title: &str| json!({ "kind": "post", "channel": "blog", "title": title, "body": "Open\u{200b} late.", "dueDay": null });
+    assert_eq!(campaigns::add_piece(&mut d, &id, &x("Lights")).unwrap(), "Added “Lights”, a draft.");
+    let get = |d: &Desk| d.harness().campaign(&id.as_str().into()).unwrap()["list"][0].clone();
+    let p = s(&get(&d), "id").to_owned();
+    let rev = |d: &Desk| get(d)["revision"].clone();
+    let r = rev(&d);
+    assert_eq!(campaigns::submit(&mut d, &p, &r).unwrap(), "In review.");
+    d.touched();
+    let mut g = Glass::new();
+    g.press("campaigns", &mut d, "Open Winter");
+    let seen = words(&g.draw("campaigns", Some(&mut d), vec![]));
+    assert!(seen.contains("Open\\u{200b} late.") && seen.contains("Your approval is for the text with it in it."), "{seen}");
+    let r = rev(&d);
+    assert_eq!(campaigns::send_back(&mut d, &p, "Shorter.", &r).unwrap(), "A draft again.");
+    let r = rev(&d);
+    let kit = agent(&d, "Kit");
+    assert_eq!(campaigns::ask(&mut d, &p, &kit, "Shorter.", &r).unwrap(), "Asked. The draft is shown here as a proposal when the task ends.");
+    let r = rev(&d);
+    assert!(campaigns::proposal(&mut d, &p, &r, true).is_err(), "no proposal is there yet");
+    campaigns::submit(&mut d, &p, &r).unwrap();
+    let r = rev(&d);
+    assert_eq!(campaigns::approve(&mut d, &p, &r).unwrap(), "Approved as it is worded now. Nothing was published.");
+    let r = rev(&d);
+    assert_eq!(campaigns::reword(&mut d, &p, &x("Lamps"), &r).unwrap(), "Saved. It is a draft again: the approval was for the earlier wording.");
+    let r = rev(&d);
+    assert!(campaigns::published(&mut d, &p, "", &r).is_err(), "a draft was not published");
+    campaigns::submit(&mut d, &p, &r).unwrap();
+    let r = rev(&d);
+    campaigns::approve(&mut d, &p, &r).unwrap();
+    let r = rev(&d);
+    assert_eq!(campaigns::published(&mut d, &p, "", &r).unwrap(), "Recorded as published by you. The app published nothing.");
+    let c = d.harness().campaign(&id.as_str().into()).unwrap()["revision"].clone();
+    assert_eq!(campaigns::set_run(&mut d, &id, "running", &c).unwrap(), "Winter is running.");
+    let r = rev(&d);
+    assert_eq!(campaigns::remove_piece(&mut d, &p, &r).unwrap(), "Piece removed. 1 task that was writing a draft for it was cancelled.");
+    let c = d.harness().campaign(&id.as_str().into()).unwrap()["revision"].clone();
+    assert_eq!(campaigns::remove(&mut d, &id, &c).unwrap(), "Campaign removed.");
 }
 
 #[test]
@@ -168,5 +264,5 @@ fn a_sub_agent_is_hired_filed_reviewed_fired_and_rehired() {
     let former = d.harness().former_agents().unwrap()[0].clone();
     assert_eq!(hr::rehire(&mut d, &ren, former["employmentVersion"].as_i64().unwrap()).unwrap(), "Ren rehired. No previous work restarted.");
     assert_eq!(d.harness().db().int("SELECT COUNT(*) n FROM tasks", &[]).unwrap(), 0);
-    assert_eq!(hr::seen("a\u{202e}b"), "a\\u{202e}b");
+    assert_eq!(shared::visible("a\u{202e}b\u{2764}\u{fe0f}").0, "a\\u{202e}b\u{2764}\u{fe0f}");
 }
