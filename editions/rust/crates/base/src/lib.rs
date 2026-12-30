@@ -6,6 +6,7 @@ pub mod db;
 pub mod files;
 pub mod ids;
 pub mod js;
+pub mod net_log;
 pub mod pattern;
 pub mod plain;
 #[cfg(any(test, feature = "replay"))]
