@@ -63,3 +63,34 @@ impl Subject for Files {
 }
 #[cfg(unix)]
 #[test] fn the_files_of_a_site_answer_as_recorded() { assert_eq!(run::<Files>(include_str!("../../../cases/harness-site-files.json")), 6); }
+
+/// A page in a window that asks what the case says. The types leave out a page that is no text and a width that is no number.
+struct Window(PathBuf);
+impl Subject for Window {
+    fn open(x: &Stage) -> Res<Self> { Ok(Self(x.dir.clone())) }
+    fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        use liminal_harness::{site_preview as preview, web_studio::{Draw, VIEWPORTS}};
+        if op == "names" { return Ok(json!([preview::SCHEME, VIEWPORTS.iter().map(|v| [v.0, v.1]).collect::<Vec<_>>()])); }
+        let work = self.0.join("work");
+        let mut on = preview::Showing::new(&Draw { workspace: &work, folder: "site", page: a[0]["page"].as_str().unwrap_or("\0"), width: js::safe_int(&a[0]["width"]).unwrap_or(0) })?;
+        let token = on.url.split('/').nth(2).expect("a host").to_owned();
+        let mut said = vec![json!([on.url, on.width, on.height])];
+        for ask in a.get(1).and_then(Value::as_array).into_iter().flatten() {
+            let url = text(&ask[1]).replacen('~', &token, 1);
+            match text(&ask[0]) {
+                "stay" => on.stay(),
+                "may" => said.push(on.allows(&url).into()),
+                how => { let r = on.answer(how, &url); said.push(json!([r.status, r.kind, r.policy == preview::policy(Some(&token)), r.body.map(|b| String::from_utf8_lossy(&b).into_owned())])); }
+            }
+        }
+        let pixels: Vec<u8> = a.get(2).and_then(Value::as_array).map_or(vec![1, 2, 3, 4, 5, 6, 7, 8], |l| l.iter().filter_map(Value::as_u64).map(|n| n as u8).collect());
+        Ok(json!({ "said": said, "served": on.served, "blocked": on.blocked, "blank": preview::flat(&pixels) }))
+    }
+}
+#[test] fn the_window_of_a_page_is_handed_what_is_recorded() { assert_eq!(run::<Window>(include_str!("../../../cases/harness-site-preview.json")), 4); }
+#[test]
+fn the_policy_of_a_page_lets_nothing_in_but_its_own_files() {
+    use liminal_harness::site_preview::policy;
+    assert_eq!(policy(None), "default-src 'none'; form-action 'none'; base-uri 'none'");
+    assert_eq!(policy(Some("t")), "default-src 'none'; img-src liminal-site://t data:; style-src liminal-site://t 'unsafe-inline'; font-src liminal-site://t; media-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'");
+}

@@ -189,7 +189,7 @@ impl Ecosystem {
         })
     }
     /// What a studio keeps of a receipt: which links it saw, and fingerprints of the rest.
-    fn evidence(&self, mall: &Mall, studio: &Row, receipt: &Value) -> Res<Value> {
+    pub(crate) fn evidence(&self, mall: &Mall, studio: &Row, receipt: &Value) -> Res<Value> {
         let r = mall.receipt(check_number(receipt)?)?;
         let at = |k: &str| r.get(k).unwrap_or(&Value::Null);
         if at("project") != &studio["project"] || !is_digest(at("digest")) { fail!("Receipt does not belong to this project or is invalid."); }

@@ -39,6 +39,7 @@ pub mod providers;
 pub mod runner;
 pub mod sandbox;
 pub mod site_files;
+pub mod site_preview;
 pub mod site_rules;
 pub mod tools;
 pub mod treasury;

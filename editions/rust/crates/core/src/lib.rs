@@ -47,6 +47,7 @@ pub mod session_import;
 pub mod skill_registry;
 pub mod staff;
 pub mod station_board;
+pub mod studio_artifact;
 pub mod telemetry;
 pub mod time_machine;
 pub mod traces;
