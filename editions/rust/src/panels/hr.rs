@@ -163,7 +163,6 @@ fn warning(ui: &mut Ui, c: &mut Ctx<'_>, r: &Value) -> bool {
         let all = |l: &[Value]| l.iter().map(|x| s(x, "name")).collect::<Vec<_>>().join(", ");
         if !runs.is_empty() { ui.label(format!("Stop these workflow runs, including parallel work — {}", all(runs))); }
         if !flows.is_empty() { ui.label(format!("Switch off these workflows until you enable them again — {}", all(flows))); }
-        if !runs.is_empty() || !flows.is_empty() { ui.label("The native edition cannot stop workflows yet, so it will refuse this firing."); }
         quiet(ui, "Keep the staff file, completed work and token history.");
         ui.horizontal_wrapped(|ui| {
             let keep = format!("Keep {name}");

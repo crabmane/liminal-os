@@ -1,14 +1,14 @@
 //! Switchboard: the chat with the owner's agents (src/ui/home/apps/chat.mjs). A message becomes an
 //! ordinary task of the agent it is written to; the harness makes, runs and records it, and asks for
-//! approval as it always does. This edition has one provider, the scripted one, and says so. The talk
-//! with the crew needs a model, and no route to one has been moved here.
+//! approval as it always does. Where a message to an agent goes is said above its chat. The talk with
+//! the crew has not been moved here.
 use super::apps::Ctx;
 use super::pc::Ask;
 use super::tools::quiet;
 use crate::app::ink;
 use crate::session::Desk;
 use eframe::egui::{self, vec2, Key, RichText, Role, Ui, WidgetInfo};
-use liminal_base::{fail, js, json, Res};
+use liminal_base::{fail, js, json, Res, Value};
 use liminal_core::home::MAX_MESSAGE;
 use liminal_harness::index::{Agent, Approval, Project, Task};
 use liminal_home::talk::{goal_of, title_of, Turn};
@@ -19,7 +19,7 @@ const STOPPED: &str = "Dispatch is stopped, so agents wait until you resume it."
 /// One message and what became of it.
 struct Said { message: String, sent: String, id: String, task: Option<Task> }
 #[derive(Default)]
-struct Seen { agents: Vec<Agent>, projects: Vec<Project>, asks: Vec<Approval>, turns: Vec<Said>, paused: bool }
+struct Seen { agents: Vec<Agent>, projects: Vec<Project>, asks: Vec<Approval>, routes: Vec<Value>, turns: Vec<Said>, paused: bool }
 #[derive(Default)]
 pub struct Chat { who: Option<String>, project: Option<String>, drafts: Vec<(String, String)>, seen: Option<(u64, Option<String>, Seen)>, armed: bool, /** What each open task was last seen doing. */ told: Vec<(String, String)> }
 
@@ -33,7 +33,7 @@ fn read(d: &mut Desk, who: Option<&str>) -> Res<Seen> {
         Some(w) => d.stores().home.talks(&w.into())?.iter().map(|t| { let g = |k: &str| t[k].as_str().unwrap_or("").to_owned(); Said { message: g("message"), sent: g("sentAt"), task: h.task(&g("taskId")).ok(), id: g("taskId") } }).collect(),
         None => vec![],
     };
-    Ok(Seen { agents, projects: h.projects()?, asks: h.approvals("pending")?, turns, paused })
+    Ok(Seen { agents, projects: h.projects()?, asks: h.approvals("pending")?, routes: h.routes()?, turns, paused })
 }
 /// Sends a message: a task with the last few turns quoted, then a note of it in the chat.
 pub fn send(d: &mut Desk, agent: &str, project: &str, message: &str) -> Res<String> {
@@ -52,6 +52,22 @@ fn decide(d: &mut Desk, a: &Approval, yes: bool) -> Res<()> {
     d.harness().decide(&a.id, if yes { "approved" } else { "denied" })?;
     d.touched();
     Ok(())
+}
+/// Where a message to this agent goes, in one or two honest lines. As `honesty` of chat.mjs.
+pub fn honesty(a: &Agent, route: Option<&Value>) -> String {
+    if a.scripted { return "Scripted (not AI): it plays a fixed demo and does not read your words.".into(); }
+    let mut said = vec![format!("Answered by {}.", a.provider_label)];
+    let host = a.provider["endpoint"].as_str().and_then(|e| e.split("://").nth(1)).and_then(|e| e.split('/').next()).unwrap_or("an address that cannot be read");
+    match a.provider["kind"].as_str() {
+        Some("ollama") => said.push("Your message goes to Ollama on this computer.".into()),
+        Some("openai-compatible") if a.provider["remote"] == true => said.push(format!("Your message and what the agent reads go to {host}, which is not this computer.")),
+        Some("openai-compatible") => said.push(format!("Your message goes to the program at {host} on this computer.")),
+        _ => said.push("That model has not been moved into the native edition yet, so a message to this agent fails here and nothing is sent to it.".into()),
+    }
+    let off: Vec<String> = route.into_iter().flat_map(|r| r["fallbacks"].as_array().into_iter().flatten()).filter(|f| f["where"] != "here").map(|f| format!("{} {}", f["label"].as_str().unwrap_or(""), f["place"].as_str().unwrap_or(""))).collect();
+    if route.is_none() { said.push("Model Lab lists who else may answer when it cannot be reached.".into()); }
+    if !off.is_empty() { said.push(format!("If it cannot be reached, your message goes to {} instead, as you set in Model Lab.", off.join(", or to "))); }
+    said.join(" ")
 }
 /// What an agent asks for, and what a yes to it is called.
 fn leave(tool: &str) -> (String, String) { if tool == "write_file" { ("write a file".into(), "this write".into()) } else { let t = tool.replace('_', " "); (format!("use {t}"), t) } }
@@ -100,7 +116,7 @@ pub fn draw(ui: &mut Ui, s: &mut Chat, c: &mut Ctx) -> bool {
                 s.armed = !s.armed;
             }
         });
-        quiet(ui, if a.scripted { "Scripted (not AI): it plays a fixed demo and does not read your words.".into() } else { format!("Set to be answered by {}. Writing to an agent that a model answers has not been moved into this edition yet.", a.provider_label) });
+        quiet(ui, honesty(a, v.routes.iter().find(|r| r["agentId"] == a.id.as_str())));
         let home = place(&v.projects, s.project.as_ref());
         if home.is_none() {
             quiet(ui, "Your agents work inside a project, and there is none yet.");

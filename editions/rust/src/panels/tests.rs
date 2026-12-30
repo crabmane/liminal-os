@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;
@@ -47,13 +47,13 @@ fn twins(t: &TreeUpdate) -> Option<String> {
     heard.windows(2).find(|w| w[0] == w[1]).map(|w| w[0].to_owned())
 }
 pub(super) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
-fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
+pub(super) fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
     while !done(d) { assert!(Instant::now() < end, "waited too long for {what}"); std::thread::sleep(Duration::from_millis(30)); }
     d.pulse();
 }
-fn waiting(d: &Desk) -> usize { d.harness().approvals("pending").unwrap().len() }
-fn queue(d: &mut Desk, title: &str) -> String {
+pub(super) fn waiting(d: &Desk) -> usize { d.harness().approvals("pending").unwrap().len() }
+pub(super) fn queue(d: &mut Desk, title: &str) -> String {
     let h = d.harness();
     let t = Draft { project: h.projects().unwrap()[0].id.clone(), agent: h.agents().unwrap()[0].id.clone(), title: title.into(), goal: "Keep a log.".into(), priority: "high".into() };
     let id = command::queue_task(d, &t).unwrap().id;
@@ -84,6 +84,7 @@ fn fill(mut d: Desk) -> Desk {
     layout::set(&mut d, "a", "plant").unwrap();
     worlds::create(&mut d, "Night Annex").unwrap();
     super::office_tests::fill(&mut d);
+    super::works_tests::fill(&mut d);
     d.touched();
     let t = queue(&mut d, "Write the log");
     wait(&mut d, "the first write to be asked for", |d| waiting(d) == 1);
@@ -116,7 +117,7 @@ fn every_tool_draws_on_an_empty_and_on_a_busy_world_and_every_control_has_a_name
             if NEW.contains(&id) { assert_eq!(twins(&t), None, "{id} on the {kind} world has two controls with one name"); }
             // And with a record of it opened, if it opens records.
             let first = t.nodes.iter().filter_map(|(_, n)| n.label().filter(|l| ["Open ", "Read ", "View "].iter().any(|w| l.starts_with(w)) && n.role() == egui::Role::Button)).find(|l| !["Open Command Mode", "Open the memory archive"].contains(l)).map(str::to_owned);
-            if let (true, Some(first)) = (["planning", "crm", "campaigns", "library", "memory"].contains(&id), first) {
+            if let (true, Some(first)) = (["planning", "crm", "campaigns", "library", "memory", "automation"].contains(&id), first) {
                 let mut one = Glass::new();
                 one.press(id, &mut d, &first);
                 ALL_OPEN.with(|o| o.set(true));
@@ -258,11 +259,14 @@ fn a_saved_desktop_profile_is_the_same_byte_for_byte_after_looking_bringing_in_a
     // Every change is refused with the same sentence, from a press or straight from its function.
     let tries: [fn(&mut Desk) -> Res<String>; 7] = [command::starter_crew, |d| rooms::claim(d, "single"), |d| layout::undo(d), |d| worlds::create(d, "New"), worlds::stop_all, |d| staff::create(d, "Eve", "Builder"), |d| settings::change(d, &json!({ "scale": 150 })).map(|_| String::new())];
     for t in tries { assert_eq!(t(&mut d).unwrap_err().0, LOOK_ONLY); }
-    let offices: [fn(&mut Desk) -> Res<String>; 22] = [
+    let offices: [fn(&mut Desk) -> Res<String>; 36] = [
         |d| hq::found(d, &json!({})), |d| hr::hire(d, "x", "y", "Engineer", ""), |d| planning::create(d, &json!({})).map(|x| x.1), |d| treasury::limit(d, "organization", "", "day", "1", &Value::Null, true), |d| ledger::add(d, &ledger::Typed::default()),
         |d| crm::add(d, &json!({})).map(|x| x.1), |d| campaigns::create(d, &json!({})).map(|x| x.1), |d| library::add(d, "colony", "", "policy", "a", "b"), |d| memory::create(d, "colony", "", "note", "a", "b"), |d| academy::add(d, "colony", "", "procedure", "a", "b"),
         |d| office::assign(d, None, &Value::Null, &Value::Null), |d| models::add(d, "x", "ollama", "m", "", false, &Value::Null), |d| crew::pair(d, &json!({})), |d| station::put_up(d, "a", "check", ""), |d| station::begin_focus(d, "a"), |d| station::Keeper::default().restart(d),
         |d| case::step(d, &json!({ "do": "shelve" })), |d| ecosystem::create(d, "documentation-release", "a"), |d| ecosystem::install(d, "sample:1.0.0", &Value::Null, &[], true), |d| expansion::visit(d, "N", 0), |d| expansion::survey(d, "N", 0, 1), |d| desktop::pin(d, "hq"),
+        |d| automation::create(d, "x", "x", "x", "").map(|x| x.1), |d| automation::run(d, "x", "").map(|x| x.1), |d| automation::delete(d, "x"), |d| automation::add_station(d, "x", "agent"), |d| automation::secret(d, "x"),
+        |d| workflow::note(d, "a"), |d| workflow::save(d, "a", "b", None).map(|_| String::new()), |d| graph::save(d, "{}", None).map(|_| String::new()), |d| graph::start(d, &Value::Null).map(|_| String::new()),
+        |d| lab::start_repo(d, "x"), |d| lab::commit(d, "x", "a"), |d| lab::save_check(d, "x", &lab::Check::default(), true), |d| lab::run_check(d, "x").map(|x| x.1), |d| lab::copy_repo(d, "x", "/a"),
     ];
     for (i, t) in offices.iter().enumerate() { assert_eq!(t(&mut d).unwrap_err().0, LOOK_ONLY, "office action {i}"); }
     for w in &homes { d.enter(w).unwrap(); for f in ["seal.json", "station.json"] { assert!(!d.stores().folder.join(f).exists(), "a copy that is looked at is not sealed or written"); } }

@@ -5,6 +5,7 @@
 //! refuses with one. Drawing only calls those, so everything can be tested without a window.
 mod academy;
 mod approvals;
+mod automation;
 mod campaigns;
 mod case;
 mod colony;
@@ -15,9 +16,11 @@ mod desktop;
 mod ecosystem;
 mod events;
 mod expansion;
+mod graph;
 mod home;
 mod hq;
 mod hr;
+mod lab;
 mod layout;
 mod ledger;
 mod library;
@@ -34,8 +37,11 @@ mod station;
 #[cfg(test)]
 mod office_tests;
 #[cfg(test)]
+mod works_tests;
+#[cfg(test)]
 pub(crate) mod tests;
 mod treasury;
+mod workflow;
 mod worlds;
 use crate::app::ink;
 use crate::session::{Desk, LOOK_ONLY};
@@ -71,6 +77,10 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
     Some(match id {
         "command" => Box::<command::Command>::default(),
         "approvals" => Box::<approvals::Approvals>::default(),
+        "automation" => Box::<automation::Automation>::default(),
+        "workflows" => Box::<workflow::Workflow>::default(),
+        "graphs" => Box::<graph::Graph>::default(),
+        "lab" => Box::<lab::Lab>::default(),
         "staff" => Box::<staff::Staff>::default(),
         "colony" => Box::<colony::ColonyDesk>::default(),
         "worlds" => Box::<worlds::Worlds>::default(),

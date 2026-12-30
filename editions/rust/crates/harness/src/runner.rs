@@ -122,6 +122,9 @@ impl<'h> Runner<'h> {
         self.h.events.append("harness.stop", json!({ "stopped": true }), About::default())?;
         self.unwind().inspect_err(|e| self.trouble(e))
     }
+    /// Begins in a world that is already stopped: nothing starts until `resume`. Nobody pressed
+    /// anything now, so nothing is recorded, and `run_ready` still saves what was done.
+    pub fn hold(&self) { self.paused.set(true); }
     pub fn resume(&self) -> Res<()> {
         self.paused.set(false);
         self.stop.reset();

@@ -350,6 +350,14 @@ fn list(to: &str, key: Option<&str>, timeout_ms: i64, name: &str) -> Res<Value> 
         Err(_) => fail!("terminated"),
     }
 }
+/// The models that Ollama on this computer has, for the owner to choose one from. Those that run on a
+/// machine elsewhere are left out, as in the original.
+pub fn installed(endpoint: Option<&str>) -> Res<Vec<String>> {
+    let c = validate(&json!({ "kind": "ollama", "model": "any", "endpoint": endpoint }))?;
+    let j = list(&format!("{}/api/tags", c["endpoint"].as_str().unwrap_or("")), None, CHECK_TIMEOUT_MS, "Ollama")?;
+    let here = |m: &&Value| !js_true(&m["remote_host"]) && !js_true(&m["remote_model"]) && validate(&json!({ "kind": "ollama", "model": m["name"] })).is_ok();
+    Ok(j["models"].as_array().into_iter().flatten().filter(here).filter_map(|m| m["name"].as_str().map(str::to_owned)).take(200).collect())
+}
 /// Asks one provider whether it can be reached and has the model, with no prompt and no task text.
 /// The answer is yes, no, or nothing when there is no way to ask without running the model.
 pub fn health(config: &Value, keys: &Keys, timeout_ms: Option<i64>) -> Res<(Option<bool>, i64, String)> {

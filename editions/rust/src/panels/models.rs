@@ -5,7 +5,7 @@ use super::{Ctx, Tool};
 use crate::session::Desk;
 use eframe::egui::{self, Ui};
 use liminal_base::{clock, fail, json, Res, Value};
-use liminal_harness::providers;
+use liminal_harness::{providers, Harness, How};
 use std::collections::HashMap;
 
 const KINDS: [(&str, &str); 3] = [("ollama", "Ollama on this computer"), ("openai-compatible", "An OpenAI-compatible endpoint"), ("claude-code", "Claude Code")];
@@ -19,12 +19,21 @@ fn known(p: &Value) -> String {
 }
 fn configs(r: &Value) -> Vec<Value> { list(r, "fallbacks").iter().map(|p| p["config"].clone()).collect() }
 
+const CHECK: &str = "models:check";
+/// Asks the providers of one agent's route, on a thread and a harness of their own: each may take up to four seconds.
 pub fn check(d: &mut Desk, agent: &str) -> Res<String> {
     d.may()?;
-    let r = d.harness().check_models(agent)?;
-    let all: Vec<&Value> = std::iter::once(&r["primary"]).chain(list(&r, "fallbacks")).collect();
+    let (folder, clock, agent, name) = (d.stores().folder.join("harness"), d.clock.clone(), agent.to_owned(), d.harness().agent(agent)?.name);
+    d.errand(CHECK, move || Harness::open(&folder, clock, How { expire: false, attach: true })?.check_models(&agent))?;
+    Ok(format!("Asking the providers of {name}’s route. The window can be used meanwhile."))
+}
+pub fn checking(d: &Desk) -> bool { d.out(CHECK) }
+/// What the providers answered, once they have.
+pub fn checked(d: &mut Desk) -> Option<Res<String>> { Some(d.back(CHECK)?.and_then(|r| said(&r))) }
+fn said(r: &Value) -> Res<String> {
+    let all: Vec<&Value> = std::iter::once(&r["primary"]).chain(list(r, "fallbacks")).collect();
     let asked = all.iter().filter(|p| p["health"]["ok"].is_boolean()).count();
-    Ok(format!("Asked {asked} of {} on {}’s route{}. No prompt was sent.", plural(all.len() as i64, "provider", "providers"), s(&r, "name"), if asked < all.len() { "; the others cannot be asked without running them" } else { "" }))
+    Ok(format!("Asked {asked} of {} on {}’s route{}. No prompt was sent.", plural(all.len() as i64, "provider", "providers"), s(r, "name"), if asked < all.len() { "; the others cannot be asked without running them" } else { "" }))
 }
 /// Adds one model of this computer's own, or a service the owner allows. A remote endpoint or the name
 /// of a key's variable is never taken from a window.
@@ -54,10 +63,13 @@ pub struct Models { kept: Kept<View>, forms: HashMap<String, Form> }
 impl Tool for Models {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
+        if let Some(x) = checked(c.desk) { *c.say = x.unwrap_or_else(|e| e.0); }
+        let asking = checking(c.desk);
+        if asking { ui.label("Asking the providers. Nothing else waits for them."); ui.ctx().request_repaint_after(std::time::Duration::from_millis(200)); }
         let v = match self.kept.get(c.desk.stamp, || view(c.desk)) { Ok(v) => v, Err(e) => { ui.label(format!("The Model Lab could not be read. {e}")); return; } };
         ui.label("An agent uses the one model you chose for it. You may add up to three more for it to fall back to, in order, when the one before cannot be reached. Nothing is routed to a model you did not put on its list.");
         quiet(ui, "A check asks a provider which models it has: no prompt and no task text is sent. Keys are read only from environment variables. A subscription to a chat app is not assumed to give this app access to its models.");
-        ui.label("Agents made in the native edition run the scripted demo (not AI). An agent whose route names Ollama or an OpenAI-compatible model is answered by that model. Claude Code and Magnitude have not been moved yet.");
+        ui.label("An agent’s own model is chosen in Command Mode. Ollama and OpenAI-compatible models answer here. Claude Code, Magnitude and models on a worker machine have not been moved into the native edition yet, so a task that needs one fails and says so.");
         heading(ui, &format!("Routes ({})", v.routes.len()));
         if v.routes.is_empty() { quiet(ui, "No agents yet."); }
         for r in &v.routes { card(ui, |ui| {
@@ -71,7 +83,7 @@ impl Tool for Models {
             if r["primary"]["scripted"] == true { quiet(ui, "A script is not a model, so there is nothing to fall back from."); return; }
             ui.horizontal_wrapped(|ui| {
                 let label = format!("Check {name}’s models now");
-                if button(ui, can, &label, &label) { c.act(|d| check(d, id)); }
+                if button(ui, can && !asking, &label, &label) { c.act(|d| check(d, id)); }
                 let label = format!("Remove {name}’s last fallback");
                 if !falls.is_empty() && button(ui, can, &label, &label) { c.act(|d| drop_last(d, id, &r["revision"])); }
             });
@@ -95,6 +107,6 @@ impl Tool for Models {
         quiet(ui, "Each line is one model call whose first model could not be reached, so the next on the route answered. Newest first.");
         if v.moved.is_empty() { quiet(ui, "None so far."); }
         for (i, m) in v.moved.iter().enumerate() { ui.label(format!("{}. {} · {} · “{}” · from {} to {} · {}", i + 1, stamp(n(m, "at")), m["agentName"].as_str().unwrap_or("an agent"), m["taskTitle"].as_str().unwrap_or("a task"), word(&m["from"]), word(&m["to"]), word(&m["reason"]))); }
-        ui.horizontal_wrapped(|ui| { c.door(ui, "Open the Server Room", "server"); c.door(ui, "Open the Treasury", "treasury"); });
+        ui.horizontal_wrapped(|ui| { c.door(ui, "Open the Server Room", "server"); c.door(ui, "Open Command Mode", "command"); c.door(ui, "Open the Treasury", "treasury"); });
     }
 }

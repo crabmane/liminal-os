@@ -255,11 +255,14 @@ fn a_route_takes_only_models_of_this_computer_unless_the_owner_allows_more() {
     assert!(no(models::add(&mut d, &june, "claude-code", "sonnet", "", false, &r)).contains("Say that you allow this"));
     assert!(models::add(&mut d, &june, "openai-compatible", "big", "https://models.example.com/v1", true, &r).is_err(), "never an endpoint on another machine");
     assert_eq!(models::add(&mut d, &june, "claude-code", "sonnet", "", true, &r).unwrap(), "June now falls back to 2 models.");
-    assert_eq!(models::check(&mut d, &june).unwrap(), "Asked 2 of 3 providers on June’s route; the others cannot be asked without running them. No prompt was sent.");
+    assert_eq!(models::check(&mut d, &june).unwrap(), "Asking the providers of June’s route. The window can be used meanwhile.");
+    assert_eq!(no(models::check(&mut d, &june)), "That is being asked already. Wait for its answer.");
+    let said = loop { if let Some(x) = models::checked(&mut d) { break x.unwrap(); } std::thread::sleep(std::time::Duration::from_millis(20)); };
+    assert_eq!(said, "Asked 2 of 3 providers on June’s route; the others cannot be asked without running them. No prompt was sent.");
     let r = rev(&d);
     assert_eq!(models::drop_last(&mut d, &june, &r).unwrap(), "Fallback removed.");
     d.touched();
-    assert!(words(&Glass::new().draw("models", Some(&mut d), vec![])).contains("Agents made in the native edition run the scripted demo (not AI)."));
+    assert!(words(&Glass::new().draw("models", Some(&mut d), vec![])).contains("An agent’s own model is chosen in Command Mode."));
 }
 #[test]
 fn a_pairing_is_a_record_and_a_friendship_is_a_story() {

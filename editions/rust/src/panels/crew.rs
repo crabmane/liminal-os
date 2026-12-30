@@ -104,7 +104,7 @@ impl Tool for Crew {
         heading(ui, "Pairings");
         quiet(ui, "A pairing can be saved after one of the two has completed a review of the other’s finished work. Skills are shown by reviewed work, not by friendship.");
         let pairs = list(v, "pairs");
-        if pairs.is_empty() { quiet(ui, "No completed reviews yet. An agent’s review of another’s finished work is recorded when one hands it to the other. The Automation Plant, which runs review workflows, has not been moved into the native edition yet."); }
+        if pairs.is_empty() { quiet(ui, "No completed reviews yet. An agent’s review of another’s finished work is recorded when one hands it to the other. The Automation Plant runs review workflows."); }
         for p in pairs { card(ui, |ui| {
             let (who, saved, r) = (both(p), p["saved"] == true, &p["review"]);
             ui.strong(format!("{who}{}", if saved { " · saved pairing" } else { "" }));

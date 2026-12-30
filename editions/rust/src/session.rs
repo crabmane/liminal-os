@@ -127,11 +127,12 @@ impl Engine {
             let h = match Harness::open(&folder, clock, How { expire: true, attach: true }) { Ok(h) => h, Err(e) => { let _ = up.send(Err(e)); return; } };
             let runner = Runner::new(&h);
             let _ = up.send(Ok(runner.stopper()));
-            let (mut paused, mut trouble) = (paused, None);
+            // The runner knows of the stop itself, so even while paused it is driven: what was already
+            // done, such as an answer that was paid for, is saved, and nothing new starts.
+            if paused { runner.hold(); }
+            let mut trouble = None;
             loop {
                 match runner.start() {
-                    // Paused or not, what a crash left half done is put in order first.
-                    Ok(true) if paused => { if let Err(e) = h.settle() { trouble = Some(e.0); } }
                     Ok(true) => { trouble = None; let _ = runner.run_ready(); }
                     Ok(false) => {}
                     Err(e) => trouble = Some(e.0),
@@ -140,8 +141,8 @@ impl Engine {
                 if let Ok(mut t) = told.lock() { *t = Working { active: s.active, owner: s.owner, problem: s.problem.or(trouble.clone()) }; }
                 match hear.recv_timeout(Duration::from_millis(400)) {
                     Ok(Word::Wake) | Err(RecvTimeoutError::Timeout) => {}
-                    Ok(Word::Stop) => { paused = true; trouble = runner.stop_all().err().map(|e| e.0); }
-                    Ok(Word::Resume) => { paused = false; trouble = runner.resume().err().map(|e| e.0); }
+                    Ok(Word::Stop) => trouble = runner.stop_all().err().map(|e| e.0),
+                    Ok(Word::Resume) => trouble = runner.resume().err().map(|e| e.0),
                     Ok(Word::End) | Err(RecvTimeoutError::Disconnected) => break,
                 }
             }
@@ -165,6 +166,10 @@ impl Drop for Engine {
 struct Gone(PathBuf);
 impl Drop for Gone { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 
+/// Something asked on a thread of its own, so the window never waits for the network. It holds the
+/// profile until it is answered, for it may still write what it learned.
+struct Errand { key: String, hear: mpsc::Receiver<Res<Value>> }
+
 /// The stores of the world that is open.
 pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: Rc<LayoutStore>, /** Your room, which is kept beside the housing. */ pub home: HomeStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub eco: Ecosystem, pub harness: Harness }
 impl Stores {
@@ -186,7 +191,7 @@ pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
     engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool,
     /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
-    _lock: Option<Lock>, throwaway: Option<Gone>,
+    errands: Vec<Errand>, lock: Option<Arc<Lock>>, throwaway: Option<Gone>,
 }
 impl Desk {
     /// This edition's own profile, made on the first run.
@@ -210,7 +215,7 @@ impl Desk {
         let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| e.error)?;
         let id = worlds.active_id().to_owned();
         let stores = Stores::open(&id, worlds.folder(&id), &clock)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, project: None, stamp: 1, events: 0, _lock: lock, throwaway: None };
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
@@ -233,14 +238,36 @@ impl Desk {
     /// Every change goes through here first: a copy that is looked at refuses all of them.
     pub fn may(&self) -> Res<()> { if self.look { fail!("{LOOK_ONLY}") } Ok(()) }
     pub fn touched(&mut self) { self.stamp += 1; if let Some(e) = &self.engine { let _ = e.tell.send(Word::Wake); } }
-    /// Whether an agent has something to do now.
-    pub fn busy(&self) -> bool { self.stores.harness.db().int("SELECT EXISTS(SELECT 1 FROM tasks WHERE status IN ('queued','running')) n", &[]).unwrap_or(0) == 1 }
+    /// Whether an agent has something to do now, or an answer or a check is waited for.
+    pub fn busy(&self) -> bool { !self.errands.is_empty() || self.stores.harness.checks_running() > 0 || self.stores.harness.db().int("SELECT EXISTS(SELECT 1 FROM tasks WHERE status IN ('queued','running')) n", &[]).unwrap_or(0) == 1 }
     /// Looks whether the agents recorded anything since the last look.
     pub fn pulse(&mut self) -> bool {
+        // A check started from this window is this handle's own to follow.
+        if self.stores.harness.checks_running() > 0 && self.stores.harness.poll_checks().unwrap_or(false) { self.stamp += 1; }
         let Ok(now) = self.stores.harness.db().int("SELECT COALESCE(MAX(id),0) n FROM events", &[]) else { return false };
         let new = now != self.events;
         if new { self.events = now; self.stamp += 1; }
         new
+    }
+    /// Asks something that takes a while: `work` runs on a thread of its own and must open its own stores.
+    /// Its answer comes back under `key`. One question of a kind is out at a time.
+    pub fn errand(&mut self, key: &str, work: impl FnOnce() -> Res<Value> + Send + 'static) -> Res<()> {
+        self.may()?;
+        if self.out(key) { fail!("That is being asked already. Wait for its answer."); }
+        let (say, hear) = mpsc::channel();
+        let held = self.lock.clone();
+        std::thread::Builder::new().name("errand".into()).spawn(move || { let _ = say.send(work()); drop(held); })?;
+        self.errands.push(Errand { key: key.into(), hear });
+        Ok(())
+    }
+    pub fn out(&self, key: &str) -> bool { self.errands.iter().any(|e| e.key == key) }
+    /// The answer, once.
+    pub fn back(&mut self, key: &str) -> Option<Res<Value>> {
+        let i = self.errands.iter().position(|e| e.key == key)?;
+        let said = match self.errands[i].hear.try_recv() { Ok(x) => x, Err(mpsc::TryRecvError::Empty) => return None, Err(_) => Err(Fail::new("The answer was lost.")) };
+        self.errands.remove(i);
+        self.touched();
+        Some(said)
     }
     pub fn reading(&self) -> Res<Reading> { reading::read(&self.root, Some(&self.stores.id), self.project.as_deref()) }
 
@@ -248,6 +275,7 @@ impl Desk {
     pub fn pause(&mut self, paused: bool) -> Res<()> {
         self.may()?;
         if let (true, Some(e)) = (paused, &self.engine) { e.stop.stop(); }
+        if paused { self.stores.harness.stop_checks(); } // the ones started from this window
         self.mall()?.pause(paused)?;
         if let Some(e) = &self.engine { let _ = e.tell.send(if paused { Word::Stop } else { Word::Resume }); }
         self.touched();
@@ -261,6 +289,7 @@ impl Desk {
         let next = Stores::open(id, self.worlds.folder(id), &self.clock)?;
         if !self.look { self.worlds.switch(id)?; }
         self.engine = None;
+        self.errands.clear(); // an answer for the world that was left is not this one's
         self.stores = next;
         self.settle_in()
     }

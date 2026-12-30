@@ -2,6 +2,7 @@
 //! calls, approvals, events); nothing is shown as progress that the harness did not record.
 //! Counterpart of `src/ui/command-panel.mjs`.
 use super::parts::*;
+use super::shared::{goes_word, off};
 use super::{Ctx, Tool};
 use crate::session::Desk;
 use eframe::egui::{self, Ui};
@@ -9,6 +10,7 @@ use liminal_base::{fail, json, Res, Value};
 use liminal_harness::avatar::{PARTS, PROFESSIONS};
 use liminal_harness::events::Event;
 use liminal_harness::index::{Agent, Approval, Project, Task, ToolCall};
+use liminal_harness::providers;
 use liminal_station::sprites;
 use std::collections::HashMap;
 
@@ -17,7 +19,7 @@ const PRIORITY: [(&str, &str); 3] = [("low", "Low"), ("normal", "Normal"), ("hig
 pub const SCRIPTED: &str = "Scripted demo (not AI)";
 const STARTERS: [(&str, &str); 3] = [("June", "Archivist"), ("Kit", "Engineer"), ("Moss", "Sentinel")];
 
-/// The one provider of this edition: a fixed walk through the tools, so the approval flow can be
+/// The provider that uses no model: a fixed walk through the tools, so the approval flow can be
 /// seen without a model. The words are those of `DEMO_SCRIPT` in src/harness/desktop.js.
 pub fn demo() -> Value {
     json!({ "kind": "scripted", "script": [
@@ -27,16 +29,70 @@ pub fn demo() -> Value {
     ] })
 }
 
+// The model an agent answers through
+
+/// What the window offers. A worker machine, Magnitude and Claude Code have not been moved.
+const KINDS: [(&str, &str); 3] = [("scripted", SCRIPTED), ("ollama", "Local Ollama (this PC)"), ("openai-compatible", "Local OpenAI-compatible server")];
+#[derive(Clone)]
+pub struct Choice { pub kind: String, pub model: String, pub endpoint: String }
+impl Default for Choice { fn default() -> Self { Self { kind: "scripted".into(), model: String::new(), endpoint: "http://127.0.0.1:8080/v1".into() } } }
+/// The setting to store. A remote endpoint, which needs a key in an environment variable, is never
+/// taken from a window, as in the original.
+pub fn provider(c: &Choice) -> Res<Value> {
+    if c.kind == "scripted" { return Ok(demo()); }
+    if !KINDS.iter().any(|k| k.0 == c.kind) { fail!("Choose a provider."); }
+    let mut x = json!({ "kind": c.kind, "model": c.model.trim() });
+    if c.kind == "openai-compatible" { x["endpoint"] = c.endpoint.trim().into(); }
+    if c.kind == "openai-compatible" && providers::endpoint_url(c.endpoint.trim(), true).is_ok_and(|(_, here)| !here) { fail!("Only an endpoint on this computer can be used from the window."); }
+    providers::validate(&x)
+}
+const FIND: &str = "models:installed";
+/// Asks Ollama on this computer for its models, on a thread of its own. No prompt is sent.
+pub fn find_models(d: &mut Desk) -> Res<String> { d.errand(FIND, || Ok(providers::installed(None)?.into()))?; Ok("Asking Ollama on this computer which models it has.".into()) }
+fn found(d: &mut Desk) -> Option<Res<Vec<String>>> { Some(d.back(FIND)?.map(|v| v.as_array().into_iter().flatten().map(word).collect())) }
+/// The choice of a model in one form. True when the list of installed models is asked for.
+fn model_row(ui: &mut Ui, can: bool, label: &str, x: &mut Choice, installed: &[String], asking: bool) -> bool {
+    let mut find = false;
+    if let Some(k) = pick(ui, can, &format!("{label} provider"), &options(KINDS), &x.kind) { x.kind = k; }
+    match x.kind.as_str() {
+        "ollama" => {
+            line(ui, can, &format!("{label} model"), &mut x.model, 120, "Ollama model, e.g. qwen3:8b");
+            if !installed.is_empty() { if let Some(m) = pick(ui, can, &format!("{label}: installed models"), &options(installed.iter().map(|m| (m, m))), &x.model) { x.model = m; } }
+            find = button(ui, can && !asking, "Find local models", &format!("Find local models for {label}"));
+            quiet(ui, "The task and the files the agent reads go to Ollama on this computer and nowhere else.");
+        }
+        "openai-compatible" => {
+            line(ui, can, &format!("{label} model"), &mut x.model, 120, "Model name the server expects");
+            line(ui, can, &format!("{label} endpoint"), &mut x.endpoint, 200, "http://127.0.0.1:8080/v1");
+            quiet(ui, "Only an endpoint on this computer. One on another machine, which needs a key and sends the task and file contents there, is set up with the command line of the desktop edition.");
+        }
+        _ => quiet(ui, "Fixed steps, whatever the goal says. No model is used."),
+    }
+    find
+}
+/// Gives an agent another model. Refused while it has open tasks.
+pub fn set_model(d: &mut Desk, agent: &str, x: &Choice) -> Res<String> {
+    d.may()?;
+    let had = !list(&d.harness().route(agent)?, "fallbacks").is_empty();
+    let a = d.harness().update_agent(agent, &json!({ "provider": provider(x)? }))?;
+    let cleared = had && list(&d.harness().route(agent)?, "fallbacks").is_empty();
+    Ok(format!("{} now answers through {}.{}", a.name, a.provider_label, if cleared { " Its fallbacks were removed: set them again in the Model Lab." } else { "" }))
+}
+
 // What a press does
 
-pub fn starter_crew(d: &mut Desk) -> Res<String> {
+/// The crew of three on the scripted demo.
+#[cfg(test)]
+pub fn starter_crew(d: &mut Desk) -> Res<String> { starter_crew_on(d, &Choice::default()) }
+pub fn starter_crew_on(d: &mut Desk, x: &Choice) -> Res<String> {
     d.may()?;
+    let model = provider(x)?;
     let taken: Vec<String> = d.harness().db().all("SELECT name FROM agents", &[])?.iter().filter_map(|r| r["name"].as_str().map(str::to_lowercase)).collect();
     let mut made = 0;
-    for (name, profession) in STARTERS { if !taken.contains(&name.to_lowercase()) { d.harness().create_agent(&json!({ "name": name, "profession": profession, "provider": demo() }))?; made += 1; } }
+    for (name, profession) in STARTERS { if !taken.contains(&name.to_lowercase()) { d.harness().create_agent(&json!({ "name": name, "profession": profession, "provider": model }))?; made += 1; } }
     Ok(format!("{} joined the colony.", plural(made, "agent", "agents")))
 }
-pub fn add_agent(d: &mut Desk, name: &str, profession: &str) -> Res<Agent> { d.may()?; d.harness().create_agent(&json!({ "name": name, "profession": profession, "provider": demo() })) }
+pub fn add_agent(d: &mut Desk, name: &str, profession: &str, x: &Choice) -> Res<Agent> { d.may()?; d.harness().create_agent(&json!({ "name": name, "profession": profession, "provider": provider(x)? })) }
 pub fn save_look(d: &mut Desk, agent: &str, look: &Value) -> Res<String> { d.may()?; Ok(format!("{}’s look saved.", d.harness().update_agent(agent, &json!({ "avatar": look }))?.name)) }
 pub fn join_department(d: &mut Desk, agent: &str, department: &str) -> Res<String> {
     d.may()?;
@@ -74,7 +130,7 @@ pub fn asked_for(tool: &str) -> String { tool.replace('_', " ") }
 pub struct View {
     /** Saved pairings, two names each. */ pub pairings: Vec<String>, /** The open work of each project, over all its tasks. */ pub land: HashMap<String, Land>,
     pub agents: Vec<Agent>, pub names: HashMap<String, String>, pub projects: Vec<Project>, pub departments: Vec<(String, String)>, pub tasks: usize, pub titles: HashMap<String, String>, pub heard: HashMap<String, String>,
-    pub approvals: Vec<Approval>, pub board: Vec<(&'static str, Vec<Task>)>, pub usage: Value, pub events: Vec<Event>, pub open: Option<Detail>, pub scripted_tasks: HashMap<String, bool>, /** Requests of tasks that no model works on. */ pub scripted_asks: Vec<String>,
+    pub approvals: Vec<Approval>, pub board: Vec<(&'static str, Vec<Task>)>, pub usage: Value, pub events: Vec<Event>, pub open: Option<Detail>, pub scripted_tasks: HashMap<String, bool>, /** Requests of tasks that no model works on. */ pub scripted_asks: Vec<String>, /** Where each agent's words may go. */ pub routes: Vec<Value>,
 }
 /// What a project's recorded tasks add up to right now.
 #[derive(Clone, Default)]
@@ -127,7 +183,7 @@ pub fn view(d: &Desk, project: &str, department: &str, open: Option<&str>) -> Re
     events.reverse();
     let pairings = h.pairings()?.iter().map(|p| list(p, "names").iter().map(word).collect::<Vec<_>>().join(" and ")).collect();
     Ok(View { pairings, land: lands(d)?, agents: h.agents()?, names, projects: h.projects()?, departments: h.departments()?.iter().map(|x| (s(x, "id").into(), s(x, "name").into())).collect(), tasks: pairs.len(), heard, titles: pairs.into_iter().collect(),
-        approvals, board, usage: h.usage()?, events, open: open.map(|id| detail(d, id)).transpose()?, scripted_tasks, scripted_asks })
+        routes: h.routes()?, approvals, board, usage: h.usage()?, events, open: open.map(|id| detail(d, id)).transpose()?, scripted_tasks, scripted_asks })
 }
 /// One recorded event in words. Rooms that are not here yet have theirs named by their kind only.
 pub fn event_text(e: &Event, v: &View) -> String {
@@ -210,7 +266,7 @@ fn historical(ui: &mut Ui, l: &Value) {
 }
 
 #[derive(Default)]
-pub struct Command { kept: Kept<View>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String) }
+pub struct Command { kept: Kept<View>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, installed: Vec<String> }
 impl Tool for Command {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
@@ -220,12 +276,15 @@ impl Tool for Command {
             if let Some(p) = x["project"].as_str() { self.draft.project = p.into(); }
             if let (Some(t), Some(g)) = (x["title"].as_str(), x["goal"].as_str()) { (self.draft.title, self.draft.goal, self.draft.priority) = (t.into(), g.into(), "normal".into()); }
         }
-        quiet(ui, "Command Mode drives the colony’s agents. An agent made here runs the scripted demo: fixed steps, no model (not AI). Choosing a model for an agent from this window has not been moved yet. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here.");
+        quiet(ui, "Command Mode drives the colony’s agents. Each agent answers through the model you set for it: local Ollama, or a local OpenAI-compatible server on this PC. Magnitude, Claude Code and worker machines have not been moved into the native edition yet. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here. Scripted agents use no model and are labelled.");
+        if let Some(x) = found(c.desk) { *c.say = match x { Ok(m) => { let said = if m.is_empty() { "No local Ollama model is installed." } else { "Local Ollama models listed." }; self.installed = m; said.into() } Err(e) => e.0 }; }
+        let (asking, mut find) = (c.desk.out(FIND), false);
+        if asking { ui.ctx().request_repaint_after(std::time::Duration::from_millis(200)); }
         let stamp = c.desk.stamp;
         let (board, open) = (self.board.clone(), self.task.clone());
         let v = match self.kept.get(stamp, || view(c.desk, &board.0, &board.1, open.as_deref())) { Ok(v) => v, Err(e) => { ui.label(format!("This world’s agents could not be read. {e}")); return; } };
         let mut stale = false;
-        ui.horizontal_wrapped(|ui| { c.door(ui, "Approval Office", "approvals"); c.door(ui, "Staff Tower", "staff"); });
+        ui.horizontal_wrapped(|ui| { c.door(ui, "Approval Office", "approvals"); c.door(ui, "Staff Tower", "staff"); c.door(ui, "Automation Plant", "automation"); c.door(ui, "Engineering Lab", "lab"); c.door(ui, "Model Lab", "models"); });
         if c.desk.paused().unwrap_or(false) {
             card(ui, |ui| { ui.label("Dispatch is stopped, so agents wait until you resume it."); if button(ui, can, "Resume dispatch", "Resume dispatch") { c.act(|d| d.pause(false).map(|()| "Dispatch resumed.".into())); } });
         } else if can && ui.button("Stop dispatch").clicked() { c.act(|d| d.pause(true).map(|()| "Dispatch stopped. Agents were asked to stop.".into())); }
@@ -254,9 +313,9 @@ impl Tool for Command {
 
         heading(ui, "Agents");
         if v.agents.is_empty() {
-            ui.label("No agents yet. Start a crew of three (June the Archivist, Kit the Engineer, Moss the Sentinel who reviews), or add agents one by one below.");
-            quiet(ui, format!("Runs on: {SCRIPTED}"));
-            if main_button(ui, can, "Create starter crew", "Create starter crew") { c.act(starter_crew); }
+            ui.label("No agents yet. Start a crew of three (June the Archivist, Kit the Engineer, Moss the Sentinel who reviews) on one provider, or add agents one by one below.");
+            if main_button(ui, can, "Create starter crew", "Create starter crew") { let x = self.starter.clone(); c.act(|d| starter_crew_on(d, &x)); }
+            find |= model_row(ui, can, "Starter crew", &mut self.starter, &self.installed, asking);
         }
         for a in &v.agents {
             let on = self.agent.as_ref() == Some(&a.id);
@@ -264,7 +323,7 @@ impl Tool for Command {
                 portrait(ui, &sprites::avatar(&look(&a.avatar)));
                 ui.vertical(|ui| {
                     ui.label(format!("{} · {} · {} · {}{}", a.name, a.profession, a.state, a.provider_label, a.lead_id.as_ref().map_or(String::new(), |l| format!(" · reports to {}", name(l)))));
-                    if button(ui, true, if on { "Selected" } else { "Select" }, &format!("{} {}", if on { "Selected" } else { "Select" }, a.name)) { self.agent = Some(a.id.clone()); self.look = None; self.draft.agent = a.id.clone(); }
+                    if button(ui, true, if on { "Selected" } else { "Select" }, &format!("{} {}", if on { "Selected" } else { "Select" }, a.name)) { self.agent = Some(a.id.clone()); self.look = None; self.change = Choice::default(); self.draft.agent = a.id.clone(); }
                 });
             });
         }
@@ -282,6 +341,12 @@ impl Tool for Command {
                     if main_button(ui, can, "Save look", &format!("Save look of {}", a.name)) { reset = c.act(|d| save_look(d, &a.id, now)); }
                     if button(ui, can, "Reset", &format!("Reset look of {}", a.name)) { reset = true; }
                 });
+                ui.label(format!("Answers through {}.", a.provider_label));
+                fold(ui, ("model", &a.id), format!("Change {}’s model", a.name), false, |ui| {
+                    find |= model_row(ui, can, &a.name, &mut self.change, &self.installed, asking);
+                    let label = format!("Use this model for {}", a.name);
+                    if button(ui, can, &label, &label) { let x = self.change.clone(); c.act(|d| set_model(d, &a.id, &x)); }
+                });
             });
             if reset { self.look = None; }
         }
@@ -289,13 +354,15 @@ impl Tool for Command {
             line(ui, can, "New agent name", &mut self.name, 40, "");
             if self.profession.is_empty() { self.profession = "Engineer".into(); }
             if let Some(x) = pick(ui, can, "New agent profession", &options(PROFESSIONS.iter().map(|p| (p.0, format!("{} · {}", p.0, p.1)))), &self.profession) { self.profession = x; }
-            quiet(ui, format!("Runs on: {SCRIPTED}"));
+            find |= model_row(ui, can, "New agent", &mut self.add, &self.installed, asking);
             if button(ui, can, "Add agent", "Add agent") {
-                let (name, profession) = (self.name.clone(), self.profession.clone());
+                let (name, profession, x) = (self.name.clone(), self.profession.clone(), self.add.clone());
                 let mut made = None;
-                if c.act(|d| { let a = add_agent(d, &name, &profession)?; made = Some(a.id); Ok(format!("{} joined the colony.", a.name)) }) { self.name.clear(); self.look = None; self.draft.agent = made.clone().unwrap_or_default(); self.agent = made; }
+                if c.act(|d| { let a = add_agent(d, &name, &profession, &x)?; made = Some(a.id); Ok(format!("{} joined the colony.", a.name)) }) { self.name.clear(); self.look = None; self.draft.agent = made.clone().unwrap_or_default(); self.agent = made; }
             }
         });
+
+        if find { c.act(find_models); }
 
         heading(ui, "Departments");
         if v.departments.is_empty() { quiet(ui, "No departments yet. Name one, then pick it for an agent under Select."); }
@@ -333,6 +400,8 @@ impl Tool for Command {
             if let Some(x) = pick(ui, can, "Task priority", &options(PRIORITY), &t.priority) { t.priority = x; }
             paragraph(ui, can, "Task goal", &mut t.goal, 4000, "What should the agent do? It reports back when done.", 3);
             if v.agents.iter().any(|a| a.id == t.agent && a.scripted) { quiet(ui, "This agent runs the scripted demo (not AI): it does the same fixed steps whatever the goal says."); }
+            let goes = goes_word(off(&v.routes, &t.agent), "the task and the file contents the agent reads");
+            if !goes.is_empty() { ui.label(goes); }
             if main_button(ui, can && !t.title.trim().is_empty() && !t.goal.trim().is_empty(), "Queue task", "Queue task") {
                 let mut made = None;
                 let who = name(&t.agent).to_owned();

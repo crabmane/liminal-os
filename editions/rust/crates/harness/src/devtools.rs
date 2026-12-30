@@ -763,6 +763,8 @@ impl Harness {
         if !self.dev.kill(run, "cancelled") { fail!("That check is running in another LIMINAL OS process; stop it there."); }
         Ok(())
     }
+    /// Stops every check this handle started, as Stop All does; `poll_checks` ends them.
+    pub fn stop_checks(&self) { self.dev.stop_checks(); }
     pub fn checks_running(&self) -> usize { self.dev.running() }
     /// A check run whose process is gone (the app closed or crashed mid-run) is marked interrupted.
     pub(crate) fn recover_checks(&self) -> Res<()> {
