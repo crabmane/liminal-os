@@ -1,0 +1,4840 @@
+{
+ "source": "scripts/rust-cases/ecosystem.mjs",
+ "cases": [
+  {
+   "name": "a fresh exchange",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "summary",
+     "want": {
+      "mode": "local-data-only",
+      "templates": [
+       {
+        "id": "documentation-release",
+        "name": "Documentation Release",
+        "stages": [
+         "Inventory the current README links",
+         "Run Closing Shift in the project",
+         "Review the diff and independent checks",
+         "Record a local promotion decision"
+        ]
+       },
+       {
+        "id": "content-production",
+        "name": "Content Production",
+        "stages": [
+         "Write the production brief",
+         "Attach a real documentation handoff receipt",
+         "Record the handoff evaluation",
+         "Keep creative quality review manual"
+        ]
+       },
+       {
+        "id": "asset-handoff",
+        "name": "Asset Handoff",
+        "stages": [
+         "Write the asset list and usage notes",
+         "Attach a real documentation handoff receipt",
+         "Evaluate the verified link repair",
+         "Keep any build or asset validation manual"
+        ]
+       }
+      ],
+      "samples": [
+       {
+        "id": "sample:1.0.0",
+        "name": "Closing Shift Kit",
+        "version": "1.0.0"
+       },
+       {
+        "id": "sample:1.1.0",
+        "name": "Closing Shift Kit",
+        "version": "1.1.0"
+       }
+      ],
+      "packs": [],
+      "studios": [],
+      "exchangeHistory": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "ecosystem.sqlite"
+     ],
+     "want": {
+      "academy_attempts": {
+       "sql": "CREATE TABLE academy_attempts (\n        studio TEXT NOT NULL REFERENCES academy_enrollments(studio),\n        evaluation INTEGER NOT NULL REFERENCES evaluations(id), policy TEXT NOT NULL,\n        payload TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(studio,evaluation,policy)\n      )",
+       "rows": []
+      },
+      "academy_enrollments": {
+       "sql": "CREATE TABLE academy_enrollments (\n        studio TEXT PRIMARY KEY REFERENCES studios(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "evaluations": {
+       "sql": "CREATE TABLE evaluations (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL, receipt INTEGER NOT NULL, policy TEXT NOT NULL,\n        verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail')), details TEXT NOT NULL, at INTEGER NOT NULL,\n        FOREIGN KEY(studio,receipt) REFERENCES studio_receipts(studio,receipt), UNIQUE(studio,receipt,policy)\n      )",
+       "rows": []
+      },
+      "pack_actions": {
+       "sql": "CREATE TABLE pack_actions (\n        id INTEGER PRIMARY KEY, pack TEXT NOT NULL, version TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('install','rollback')),\n        at INTEGER NOT NULL, FOREIGN KEY(pack,version) REFERENCES pack_versions(pack,version)\n      )",
+       "rows": []
+      },
+      "pack_versions": {
+       "sql": "CREATE TABLE pack_versions (\n        pack TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(pack,version)\n      )",
+       "rows": []
+      },
+      "promotion_actions": {
+       "sql": "CREATE TABLE promotion_actions (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL REFERENCES studios(id),\n        evaluation INTEGER REFERENCES evaluations(id), kind TEXT NOT NULL CHECK(kind IN ('promotion','rollback')),\n        previous INTEGER REFERENCES evaluations(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "studio_receipts": {
+       "sql": "CREATE TABLE studio_receipts (\n        studio TEXT NOT NULL REFERENCES studios(id), receipt INTEGER NOT NULL, digest TEXT NOT NULL,\n        evidence TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(studio,receipt)\n      )",
+       "rows": []
+      },
+      "studios": {
+       "sql": "CREATE TABLE studios (\n        id TEXT PRIMARY KEY, template TEXT NOT NULL, label TEXT NOT NULL, project TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "manifests that are read or refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "Hello"
+        }
+       ]
+      },
+      "digest": "4d022e7084603d4fcab66894b0247e5e83fe9de19ebd4fa92a2152f18691a580",
+      "matched": false
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      "{\"schema\":1,\"id\":\"my-kit\",\"version\":\"1.0.0\",\"name\":\"My Kit\",\"description\":\"Notes.\",\"permissions\":[\"notes:read\"],\"assets\":[{\"path\":\"a.txt\",\"text\":\" Hello \\n\"}]}"
+     ],
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "Hello"
+        }
+       ]
+      },
+      "digest": "4d022e7084603d4fcab66894b0247e5e83fe9de19ebd4fa92a2152f18691a580",
+      "matched": false
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "template:read",
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "b.md",
+         "text": "# B"
+        },
+        {
+         "path": "a.txt",
+         "text": "a"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read",
+        "template:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "a"
+        },
+        {
+         "path": "b.md",
+         "text": "# B"
+        }
+       ]
+      },
+      "digest": "2e2ebc7a43a02f02a5f7a703b9390256440a1e3bdf897f5256346d4af8480fc0",
+      "matched": false
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      "sample:1.0.0"
+     ],
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "closing-shift-kit",
+       "version": "1.0.0",
+       "name": "Closing Shift Kit",
+       "description": "A local reference card for a documentation handoff.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "handoff.txt",
+         "text": "Read the source receipt. Verify the proposed change. Preserve the original."
+        }
+       ]
+      },
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "matched": false
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      "sample:1.1.0"
+     ],
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "closing-shift-kit",
+       "version": "1.1.0",
+       "name": "Closing Shift Kit",
+       "description": "Two local reference notes for production reviews.",
+       "permissions": [
+        "notes:read",
+        "template:read"
+       ],
+       "assets": [
+        {
+         "path": "checklist.md",
+         "text": "# Review\n\n- Inspect the linked receipt.\n- Keep publication manual."
+        },
+        {
+         "path": "handoff.txt",
+         "text": "Read the source receipt. Verify the proposed change. Preserve the original."
+        }
+       ]
+      },
+      "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+      "matched": false
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      "sample:2.0.0"
+     ],
+     "error": "Unknown sample pack."
+    },
+    {
+     "op": "preview",
+     "args": [
+      "{"
+     ],
+     "error": "Manifest JSON is invalid."
+    },
+    {
+     "op": "preview",
+     "args": [
+      "\"x\""
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      null
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      []
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      5
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {}
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ],
+       "more": 1
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 2,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "Bad",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "01.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.1000000",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": []
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "x"
+        }
+       ]
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": {}
+      }
+     ],
+     "error": "Expected a schema-1 data-only manifest."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "shell"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Unknown, duplicate or executable permission."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read",
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Unknown, duplicate or executable permission."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": "notes:read",
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Unknown, duplicate or executable permission."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "An asset uses an undeclared permission."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "../a.txt",
+         "text": "x"
+        }
+       ]
+      }
+     ],
+     "error": "Only flat .md and .txt data assets are accepted."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.js",
+         "text": "x"
+        }
+       ]
+      }
+     ],
+     "error": "Only flat .md and .txt data assets are accepted."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt",
+         "text": "x"
+        }
+       ]
+      }
+     ],
+     "error": "Only flat .md and .txt data assets are accepted."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "x",
+         "more": 1
+        }
+       ]
+      }
+     ],
+     "error": "Only flat .md and .txt data assets are accepted."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.md",
+         "text": "x"
+        }
+       ]
+      }
+     ],
+     "error": "An asset uses an undeclared permission."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": ""
+        }
+       ]
+      }
+     ],
+     "error": "Invalid asset text."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "a\u0000"
+        }
+       ]
+      }
+     ],
+     "error": "Invalid asset text."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "a\tb\r\nc"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "a\tb\r\nc"
+        }
+       ]
+      },
+      "digest": "7abb12dec17c1e05d9a79060a4b1c2dd2665c253352d5b0694542ddaf4bd0c62",
+      "matched": false
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        }
+       ]
+      }
+     ],
+     "error": "Invalid asset text."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": 5
+        }
+       ]
+      }
+     ],
+     "error": "Invalid asset text."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "x"
+        },
+        {
+         "path": "a.txt",
+         "text": "y"
+        }
+       ]
+      }
+     ],
+     "error": "Duplicate asset path."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Invalid pack name."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "a\nb",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Pack name must use one line."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Invalid pack name."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "error": "Invalid description."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        null
+       ]
+      }
+     ],
+     "error": "Only flat .md and .txt data assets are accepted."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      },
+      "x"
+     ],
+     "error": "Manifest SHA-256 did not match."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      },
+      5
+     ],
+     "error": "Manifest SHA-256 did not match."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      },
+      "0000000000000000000000000000000000000000000000000000000000000000"
+     ],
+     "error": "Manifest SHA-256 did not match."
+    },
+    {
+     "op": "spaces",
+     "args": [
+      32768
+     ],
+     "error": "Manifest JSON is invalid."
+    },
+    {
+     "op": "spaces",
+     "args": [
+      32769
+     ],
+     "error": "Manifest too large."
+    },
+    {
+     "op": "quotes",
+     "args": [
+      2000
+     ],
+     "want": "45a029212f53ba9ff2fac8958a2013d2016c33d3c88056021f43dda5119c14de"
+    },
+    {
+     "op": "quotes",
+     "args": [
+      4096
+     ],
+     "error": "Manifest too large."
+    }
+   ]
+  },
+  {
+   "name": "packs that come and go back",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "preview",
+     "args": [
+      "sample:1.0.0"
+     ],
+     "save": "seen",
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "closing-shift-kit",
+       "version": "1.0.0",
+       "name": "Closing Shift Kit",
+       "description": "A local reference card for a documentation handoff.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "handoff.txt",
+         "text": "Read the source receipt. Verify the proposed change. Preserve the original."
+        }
+       ]
+      },
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "matched": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.0.0",
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read"
+      ]
+     ],
+     "want": {
+      "id": "closing-shift-kit",
+      "version": "1.0.0",
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "changed": true
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.0.0",
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read"
+      ]
+     ],
+     "want": {
+      "id": "closing-shift-kit",
+      "version": "1.0.0",
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "changed": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.0.0",
+      null,
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Review the manifest SHA-256 before installing."
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.0.0",
+      "0000000000000000000000000000000000000000000000000000000000000000",
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Manifest SHA-256 did not match."
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.0.0",
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read",
+       "template:read"
+      ]
+     ],
+     "error": "Approve each exact permission first."
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.0.0",
+      {
+       "$": "seen.digest"
+      },
+      "all"
+     ],
+     "error": "Unknown, duplicate or executable permission."
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000005
+     ],
+     "want": null
+    },
+    {
+     "op": "preview",
+     "args": [
+      "sample:1.1.0"
+     ],
+     "save": "seen",
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "closing-shift-kit",
+       "version": "1.1.0",
+       "name": "Closing Shift Kit",
+       "description": "Two local reference notes for production reviews.",
+       "permissions": [
+        "notes:read",
+        "template:read"
+       ],
+       "assets": [
+        {
+         "path": "checklist.md",
+         "text": "# Review\n\n- Inspect the linked receipt.\n- Keep publication manual."
+        },
+        {
+         "path": "handoff.txt",
+         "text": "Read the source receipt. Verify the proposed change. Preserve the original."
+        }
+       ]
+      },
+      "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+      "matched": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.1.0",
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read",
+       "template:read"
+      ]
+     ],
+     "want": {
+      "id": "closing-shift-kit",
+      "version": "1.1.0",
+      "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+      "changed": true
+     }
+    },
+    {
+     "op": "summary",
+     "want": {
+      "mode": "local-data-only",
+      "templates": [
+       {
+        "id": "documentation-release",
+        "name": "Documentation Release",
+        "stages": [
+         "Inventory the current README links",
+         "Run Closing Shift in the project",
+         "Review the diff and independent checks",
+         "Record a local promotion decision"
+        ]
+       },
+       {
+        "id": "content-production",
+        "name": "Content Production",
+        "stages": [
+         "Write the production brief",
+         "Attach a real documentation handoff receipt",
+         "Record the handoff evaluation",
+         "Keep creative quality review manual"
+        ]
+       },
+       {
+        "id": "asset-handoff",
+        "name": "Asset Handoff",
+        "stages": [
+         "Write the asset list and usage notes",
+         "Attach a real documentation handoff receipt",
+         "Evaluate the verified link repair",
+         "Keep any build or asset validation manual"
+        ]
+       }
+      ],
+      "samples": [
+       {
+        "id": "sample:1.0.0",
+        "name": "Closing Shift Kit",
+        "version": "1.0.0"
+       },
+       {
+        "id": "sample:1.1.0",
+        "name": "Closing Shift Kit",
+        "version": "1.1.0"
+       }
+      ],
+      "packs": [
+       {
+        "id": "closing-shift-kit",
+        "version": "1.1.0",
+        "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+        "action": "install",
+        "at": 1767000000005,
+        "name": "Closing Shift Kit",
+        "description": "Two local reference notes for production reviews.",
+        "permissions": [
+         "notes:read",
+         "template:read"
+        ],
+        "active": true
+       },
+       {
+        "id": "closing-shift-kit",
+        "version": "1.0.0",
+        "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+        "action": "install",
+        "at": 1767000000005,
+        "name": "Closing Shift Kit",
+        "description": "A local reference card for a documentation handoff.",
+        "permissions": [
+         "notes:read"
+        ],
+        "active": false
+       }
+      ],
+      "studios": [],
+      "exchangeHistory": [
+       {
+        "id": 2,
+        "pack": "closing-shift-kit",
+        "version": "1.1.0",
+        "kind": "install",
+        "at": 1767000000005
+       },
+       {
+        "id": 1,
+        "pack": "closing-shift-kit",
+        "version": "1.0.0",
+        "kind": "install",
+        "at": 1767000000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000009
+     ],
+     "want": null
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "closing-shift-kit",
+      "1.0.0",
+      [
+       "notes:read",
+       "template:read"
+      ]
+     ],
+     "error": "Approve the restored version’s exact permissions."
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "closing-shift-kit",
+      "1.0.0",
+      [
+       "notes:read"
+      ]
+     ],
+     "want": {
+      "id": "closing-shift-kit",
+      "version": "1.0.0",
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "changed": true
+     }
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "closing-shift-kit",
+      "1.0.0",
+      [
+       "notes:read"
+      ]
+     ],
+     "want": {
+      "id": "closing-shift-kit",
+      "version": "1.0.0",
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "changed": false
+     }
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "closing-shift-kit",
+      "9.0.0",
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Only an installed historical version can be restored."
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "Bad",
+      "1.0.0",
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Invalid pack version."
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "a",
+      "1",
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Invalid pack version."
+    },
+    {
+     "op": "preview",
+     "args": [
+      "sample:1.1.0"
+     ],
+     "save": "seen",
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "closing-shift-kit",
+       "version": "1.1.0",
+       "name": "Closing Shift Kit",
+       "description": "Two local reference notes for production reviews.",
+       "permissions": [
+        "notes:read",
+        "template:read"
+       ],
+       "assets": [
+        {
+         "path": "checklist.md",
+         "text": "# Review\n\n- Inspect the linked receipt.\n- Keep publication manual."
+        },
+        {
+         "path": "handoff.txt",
+         "text": "Read the source receipt. Verify the proposed change. Preserve the original."
+        }
+       ]
+      },
+      "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+      "matched": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.1.0",
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read",
+       "template:read"
+      ]
+     ],
+     "want": {
+      "id": "closing-shift-kit",
+      "version": "1.1.0",
+      "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+      "changed": true
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "save": "seen",
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "Hello"
+        }
+       ]
+      },
+      "digest": "4d022e7084603d4fcab66894b0247e5e83fe9de19ebd4fa92a2152f18691a580",
+      "matched": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      },
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read"
+      ]
+     ],
+     "want": {
+      "id": "my-kit",
+      "version": "1.0.0",
+      "digest": "4d022e7084603d4fcab66894b0247e5e83fe9de19ebd4fa92a2152f18691a580",
+      "changed": true
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Other.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "save": "seen",
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Other.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "Hello"
+        }
+       ]
+      },
+      "digest": "1c12d860b196311ff0a23c703b70b278a278394d2c5b75ae44cf22e7cd7099c6",
+      "matched": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Other.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      },
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "That version already has different recorded content."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "want": {
+      "mode": "local-data-only",
+      "templates": [
+       {
+        "id": "documentation-release",
+        "name": "Documentation Release",
+        "stages": [
+         "Inventory the current README links",
+         "Run Closing Shift in the project",
+         "Review the diff and independent checks",
+         "Record a local promotion decision"
+        ]
+       },
+       {
+        "id": "content-production",
+        "name": "Content Production",
+        "stages": [
+         "Write the production brief",
+         "Attach a real documentation handoff receipt",
+         "Record the handoff evaluation",
+         "Keep creative quality review manual"
+        ]
+       },
+       {
+        "id": "asset-handoff",
+        "name": "Asset Handoff",
+        "stages": [
+         "Write the asset list and usage notes",
+         "Attach a real documentation handoff receipt",
+         "Evaluate the verified link repair",
+         "Keep any build or asset validation manual"
+        ]
+       }
+      ],
+      "samples": [
+       {
+        "id": "sample:1.0.0",
+        "name": "Closing Shift Kit",
+        "version": "1.0.0"
+       },
+       {
+        "id": "sample:1.1.0",
+        "name": "Closing Shift Kit",
+        "version": "1.1.0"
+       }
+      ],
+      "packs": [
+       {
+        "id": "closing-shift-kit",
+        "version": "1.1.0",
+        "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+        "action": "install",
+        "at": 1767000000009,
+        "name": "Closing Shift Kit",
+        "description": "Two local reference notes for production reviews.",
+        "permissions": [
+         "notes:read",
+         "template:read"
+        ],
+        "active": true
+       },
+       {
+        "id": "closing-shift-kit",
+        "version": "1.0.0",
+        "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+        "action": "install",
+        "at": 1767000000009,
+        "name": "Closing Shift Kit",
+        "description": "A local reference card for a documentation handoff.",
+        "permissions": [
+         "notes:read"
+        ],
+        "active": false
+       },
+       {
+        "id": "my-kit",
+        "version": "1.0.0",
+        "digest": "4d022e7084603d4fcab66894b0247e5e83fe9de19ebd4fa92a2152f18691a580",
+        "action": "install",
+        "at": 1767000000009,
+        "name": "My Kit",
+        "description": "Notes.",
+        "permissions": [
+         "notes:read"
+        ],
+        "active": true
+       }
+      ],
+      "studios": [],
+      "exchangeHistory": [
+       {
+        "id": 5,
+        "pack": "my-kit",
+        "version": "1.0.0",
+        "kind": "install",
+        "at": 1767000000009
+       },
+       {
+        "id": 4,
+        "pack": "closing-shift-kit",
+        "version": "1.1.0",
+        "kind": "install",
+        "at": 1767000000009
+       },
+       {
+        "id": 3,
+        "pack": "closing-shift-kit",
+        "version": "1.0.0",
+        "kind": "rollback",
+        "at": 1767000000009
+       },
+       {
+        "id": 2,
+        "pack": "closing-shift-kit",
+        "version": "1.1.0",
+        "kind": "install",
+        "at": 1767000000005
+       },
+       {
+        "id": 1,
+        "pack": "closing-shift-kit",
+        "version": "1.0.0",
+        "kind": "install",
+        "at": 1767000000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "ecosystem.sqlite"
+     ],
+     "want": {
+      "academy_attempts": {
+       "sql": "CREATE TABLE academy_attempts (\n        studio TEXT NOT NULL REFERENCES academy_enrollments(studio),\n        evaluation INTEGER NOT NULL REFERENCES evaluations(id), policy TEXT NOT NULL,\n        payload TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(studio,evaluation,policy)\n      )",
+       "rows": []
+      },
+      "academy_enrollments": {
+       "sql": "CREATE TABLE academy_enrollments (\n        studio TEXT PRIMARY KEY REFERENCES studios(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "evaluations": {
+       "sql": "CREATE TABLE evaluations (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL, receipt INTEGER NOT NULL, policy TEXT NOT NULL,\n        verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail')), details TEXT NOT NULL, at INTEGER NOT NULL,\n        FOREIGN KEY(studio,receipt) REFERENCES studio_receipts(studio,receipt), UNIQUE(studio,receipt,policy)\n      )",
+       "rows": []
+      },
+      "pack_actions": {
+       "sql": "CREATE TABLE pack_actions (\n        id INTEGER PRIMARY KEY, pack TEXT NOT NULL, version TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('install','rollback')),\n        at INTEGER NOT NULL, FOREIGN KEY(pack,version) REFERENCES pack_versions(pack,version)\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "pack": "closing-shift-kit",
+         "version": "1.0.0",
+         "kind": "install",
+         "at": 1767000000000
+        },
+        {
+         "id": 2,
+         "pack": "closing-shift-kit",
+         "version": "1.1.0",
+         "kind": "install",
+         "at": 1767000000005
+        },
+        {
+         "id": 3,
+         "pack": "closing-shift-kit",
+         "version": "1.0.0",
+         "kind": "rollback",
+         "at": 1767000000009
+        },
+        {
+         "id": 4,
+         "pack": "closing-shift-kit",
+         "version": "1.1.0",
+         "kind": "install",
+         "at": 1767000000009
+        },
+        {
+         "id": 5,
+         "pack": "my-kit",
+         "version": "1.0.0",
+         "kind": "install",
+         "at": 1767000000009
+        }
+       ]
+      },
+      "pack_versions": {
+       "sql": "CREATE TABLE pack_versions (\n        pack TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(pack,version)\n      )",
+       "rows": [
+        {
+         "pack": "closing-shift-kit",
+         "version": "1.0.0",
+         "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+         "manifest": "{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.0.0\",\"name\":\"Closing Shift Kit\",\"description\":\"A local reference card for a documentation handoff.\",\"permissions\":[\"notes:read\"],\"assets\":[{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}",
+         "at": 1767000000000
+        },
+        {
+         "pack": "closing-shift-kit",
+         "version": "1.1.0",
+         "digest": "4828de1081de62913cbae6196e2979014126f61efc37560a7de963f57dc3a210",
+         "manifest": "{\"schema\":1,\"id\":\"closing-shift-kit\",\"version\":\"1.1.0\",\"name\":\"Closing Shift Kit\",\"description\":\"Two local reference notes for production reviews.\",\"permissions\":[\"notes:read\",\"template:read\"],\"assets\":[{\"path\":\"checklist.md\",\"text\":\"# Review\\n\\n- Inspect the linked receipt.\\n- Keep publication manual.\"},{\"path\":\"handoff.txt\",\"text\":\"Read the source receipt. Verify the proposed change. Preserve the original.\"}]}",
+         "at": 1767000000005
+        },
+        {
+         "pack": "my-kit",
+         "version": "1.0.0",
+         "digest": "4d022e7084603d4fcab66894b0247e5e83fe9de19ebd4fa92a2152f18691a580",
+         "manifest": "{\"schema\":1,\"id\":\"my-kit\",\"version\":\"1.0.0\",\"name\":\"My Kit\",\"description\":\"Notes.\",\"permissions\":[\"notes:read\"],\"assets\":[{\"path\":\"a.txt\",\"text\":\"Hello\"}]}",
+         "at": 1767000000009
+        }
+       ]
+      },
+      "promotion_actions": {
+       "sql": "CREATE TABLE promotion_actions (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL REFERENCES studios(id),\n        evaluation INTEGER REFERENCES evaluations(id), kind TEXT NOT NULL CHECK(kind IN ('promotion','rollback')),\n        previous INTEGER REFERENCES evaluations(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "studio_receipts": {
+       "sql": "CREATE TABLE studio_receipts (\n        studio TEXT NOT NULL REFERENCES studios(id), receipt INTEGER NOT NULL, digest TEXT NOT NULL,\n        evidence TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(studio,receipt)\n      )",
+       "rows": []
+      },
+      "studios": {
+       "sql": "CREATE TABLE studios (\n        id TEXT PRIMARY KEY, template TEXT NOT NULL, label TEXT NOT NULL, project TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "UPDATE pack_versions SET digest='x'"
+     ],
+     "error": "Append-only ecosystem record."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "DROP TRIGGER prevent_UPDATE_pack_versions;DROP TRIGGER prevent_DELETE_pack_versions;"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "UPDATE pack_versions SET digest='x' WHERE version='1.0.0' AND pack='closing-shift-kit'"
+     ],
+     "want": null
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "closing-shift-kit",
+      "1.0.0",
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Manifest SHA-256 did not match."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "UPDATE pack_versions SET manifest='{'"
+     ],
+     "want": null
+    },
+    {
+     "op": "rollback",
+     "args": [
+      "closing-shift-kit",
+      "1.0.0",
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Manifest JSON is invalid."
+    },
+    {
+     "op": "summary",
+     "error": "Manifest JSON is invalid."
+    }
+   ]
+  },
+  {
+   "name": "a hundred and twenty-eight versions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<127) INSERT INTO pack_versions SELECT 'p'||i,'1.0.0','x','{}',5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "preview",
+     "args": [
+      "sample:1.0.0"
+     ],
+     "save": "seen",
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "closing-shift-kit",
+       "version": "1.0.0",
+       "name": "Closing Shift Kit",
+       "description": "A local reference card for a documentation handoff.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "handoff.txt",
+         "text": "Read the source receipt. Verify the proposed change. Preserve the original."
+        }
+       ]
+      },
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "matched": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      "sample:1.0.0",
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read"
+      ]
+     ],
+     "want": {
+      "id": "closing-shift-kit",
+      "version": "1.0.0",
+      "digest": "efab60d8a60f1968b27bd76ad3a652d055fb8e1910e8ff3971f9071ac1199cee",
+      "changed": true
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      }
+     ],
+     "save": "seen",
+     "want": {
+      "manifest": {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": "Hello"
+        }
+       ]
+      },
+      "digest": "4d022e7084603d4fcab66894b0247e5e83fe9de19ebd4fa92a2152f18691a580",
+      "matched": false
+     }
+    },
+    {
+     "op": "install",
+     "args": [
+      {
+       "schema": 1,
+       "id": "my-kit",
+       "version": "1.0.0",
+       "name": "My Kit",
+       "description": "Notes.",
+       "permissions": [
+        "notes:read"
+       ],
+       "assets": [
+        {
+         "path": "a.txt",
+         "text": " Hello \n"
+        }
+       ]
+      },
+      {
+       "$": "seen.digest"
+      },
+      [
+       "notes:read"
+      ]
+     ],
+     "error": "Local pack history is full."
+    }
+   ]
+  },
+  {
+   "name": "studios",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": 1,
+      "choice": "docs/quick-start.md",
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/quick-start.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/quick-start.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "parent": null,
+      "choice": null,
+      "digest": "89cca0b8ba0fc0b29bd061dc2f3c53983a934ba6a6af403fec95c06e57e61aaf",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "documentation-release",
+      " Arcade Handoff ",
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "template": "documentation-release",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "documentation-release",
+      "Arcade Handoff",
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "template": "documentation-release",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "asset-handoff",
+      "Arcade Handoff",
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "template": "asset-handoff",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "made-up",
+      "x",
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Unknown studio template."
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "asset-handoff",
+      "",
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid studio name."
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "asset-handoff",
+      "a\nb",
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Studio name must use one line."
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "asset-handoff",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Invalid studio name."
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "asset-handoff",
+      "x",
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "asset-handoff",
+      "x",
+      "bad"
+     ],
+     "error": "Invalid project ID."
+    },
+    {
+     "op": "studio",
+     "args": [
+      {
+       "$": "s.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "template": "documentation-release",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "studio",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "error": "Unknown studio."
+    },
+    {
+     "op": "studio",
+     "args": [
+      "bad"
+     ],
+     "error": "Invalid studio ID."
+    },
+    {
+     "op": "studio",
+     "args": [
+      null
+     ],
+     "error": "Invalid studio ID."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<38) INSERT INTO studios SELECT 's'||i,'asset-handoff','n'||i,'00000000-0000-4000-8000-0000000000ff',5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "asset-handoff",
+      "last",
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Local studio limit reached."
+    }
+   ]
+  },
+  {
+   "name": "evidence, verdicts and promotions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": 1,
+      "choice": "docs/quick-start.md",
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/quick-start.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/quick-start.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "parent": null,
+      "choice": null,
+      "digest": "89cca0b8ba0fc0b29bd061dc2f3c53983a934ba6a6af403fec95c06e57e61aaf",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "documentation-release",
+      " Arcade Handoff ",
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "template": "documentation-release",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1
+     ],
+     "error": "Link a current, real Closing Shift receipt first."
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      3
+     ],
+     "error": "Receipt does not belong to this project or is invalid."
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      9
+     ],
+     "error": "Receipt not found."
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      0
+     ],
+     "error": "Invalid receipt or evaluation ID."
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      "1"
+     ],
+     "error": "Invalid receipt or evaluation ID."
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      1
+     ],
+     "error": "Unknown studio."
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 1,
+      "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+      "status": "choice",
+      "mode": "scripted-offline"
+     }
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 1,
+      "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+      "status": "choice",
+      "mode": "scripted-offline"
+     }
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1
+     ],
+     "want": {
+      "id": 1,
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 1,
+      "policy": "documentation-handoff-v1",
+      "verdict": "fail",
+      "details": {
+       "scope": "Documentation evidence only",
+       "checks": {
+        "patchReview": false,
+        "validPatchFingerprint": false,
+        "exactlyOneMissingBefore": true,
+        "allLinksFoundAfter": false,
+        "unchangedKnownLinks": false
+       },
+       "sourceMode": "scripted-offline",
+       "linkedDigest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69"
+      },
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 2,
+      "digest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+      "status": "review",
+      "mode": "scripted-offline"
+     }
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "want": {
+      "id": 2,
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 2,
+      "policy": "documentation-handoff-v1",
+      "verdict": "pass",
+      "details": {
+       "scope": "Documentation evidence only",
+       "checks": {
+        "patchReview": true,
+        "validPatchFingerprint": true,
+        "exactlyOneMissingBefore": true,
+        "allLinksFoundAfter": true,
+        "unchangedKnownLinks": true
+       },
+       "sourceMode": "scripted-offline",
+       "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281"
+      },
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000005
+     ],
+     "want": null
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "want": {
+      "id": 2,
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 2,
+      "policy": "documentation-handoff-v1",
+      "verdict": "pass",
+      "details": {
+       "scope": "Documentation evidence only",
+       "checks": {
+        "patchReview": true,
+        "validPatchFingerprint": true,
+        "exactlyOneMissingBefore": true,
+        "allLinksFoundAfter": true,
+        "unchangedKnownLinks": true
+       },
+       "sourceMode": "scripted-offline",
+       "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281"
+      },
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1,
+      true
+     ],
+     "error": "Only a passing evaluation from this studio can be promoted."
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      9,
+      true
+     ],
+     "error": "Only a passing evaluation from this studio can be promoted."
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      false
+     ],
+     "error": "Explicit approval is required to promote."
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      0,
+      true
+     ],
+     "error": "Invalid receipt or evaluation ID."
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "evaluation": 2,
+      "changed": true
+     }
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "evaluation": 2,
+      "changed": false
+     }
+    },
+    {
+     "op": "summary",
+     "want": {
+      "mode": "local-data-only",
+      "templates": [
+       {
+        "id": "documentation-release",
+        "name": "Documentation Release",
+        "stages": [
+         "Inventory the current README links",
+         "Run Closing Shift in the project",
+         "Review the diff and independent checks",
+         "Record a local promotion decision"
+        ]
+       },
+       {
+        "id": "content-production",
+        "name": "Content Production",
+        "stages": [
+         "Write the production brief",
+         "Attach a real documentation handoff receipt",
+         "Record the handoff evaluation",
+         "Keep creative quality review manual"
+        ]
+       },
+       {
+        "id": "asset-handoff",
+        "name": "Asset Handoff",
+        "stages": [
+         "Write the asset list and usage notes",
+         "Attach a real documentation handoff receipt",
+         "Evaluate the verified link repair",
+         "Keep any build or asset validation manual"
+        ]
+       }
+      ],
+      "samples": [
+       {
+        "id": "sample:1.0.0",
+        "name": "Closing Shift Kit",
+        "version": "1.0.0"
+       },
+       {
+        "id": "sample:1.1.0",
+        "name": "Closing Shift Kit",
+        "version": "1.1.0"
+       }
+      ],
+      "packs": [],
+      "studios": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "template": "documentation-release",
+        "label": "Arcade Handoff",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "at": 1767000000000,
+        "enrollment": null,
+        "links": [
+         {
+          "receipt": 2,
+          "digest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+          "at": 1767000000000,
+          "status": "review",
+          "mode": "scripted-offline"
+         },
+         {
+          "receipt": 1,
+          "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+          "at": 1767000000000,
+          "status": "choice",
+          "mode": "scripted-offline"
+         }
+        ],
+        "evaluations": [
+         {
+          "id": 2,
+          "studio": "00000000-0000-4000-8000-000000000003",
+          "receipt": 2,
+          "policy": "documentation-handoff-v1",
+          "verdict": "pass",
+          "at": 1767000000000,
+          "details": {
+           "scope": "Documentation evidence only",
+           "checks": {
+            "patchReview": true,
+            "validPatchFingerprint": true,
+            "exactlyOneMissingBefore": true,
+            "allLinksFoundAfter": true,
+            "unchangedKnownLinks": true
+           },
+           "sourceMode": "scripted-offline",
+           "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281"
+          },
+          "academy": null
+         },
+         {
+          "id": 1,
+          "studio": "00000000-0000-4000-8000-000000000003",
+          "receipt": 1,
+          "policy": "documentation-handoff-v1",
+          "verdict": "fail",
+          "at": 1767000000000,
+          "details": {
+           "scope": "Documentation evidence only",
+           "checks": {
+            "patchReview": false,
+            "validPatchFingerprint": false,
+            "exactlyOneMissingBefore": true,
+            "allLinksFoundAfter": false,
+            "unchangedKnownLinks": false
+           },
+           "sourceMode": "scripted-offline",
+           "linkedDigest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69"
+          },
+          "academy": null
+         }
+        ],
+        "activeEvaluation": 2,
+        "decisions": [
+         {
+          "id": 1,
+          "evaluation": 2,
+          "kind": "promotion",
+          "previous": null,
+          "at": 1767000000005
+         }
+        ]
+       }
+      ],
+      "exchangeHistory": []
+     }
+    },
+    {
+     "op": "revert",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      false
+     ],
+     "error": "Explicit approval is required to roll back."
+    },
+    {
+     "op": "revert",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1,
+      true
+     ],
+     "error": "Roll back the studio’s current promotion."
+    },
+    {
+     "op": "revert",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      "x",
+      true
+     ],
+     "error": "Invalid receipt or evaluation ID."
+    },
+    {
+     "op": "revert",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "evaluation": null,
+      "changed": true
+     }
+    },
+    {
+     "op": "revert",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "error": "Roll back the studio’s current promotion."
+    },
+    {
+     "op": "summary",
+     "want": {
+      "mode": "local-data-only",
+      "templates": [
+       {
+        "id": "documentation-release",
+        "name": "Documentation Release",
+        "stages": [
+         "Inventory the current README links",
+         "Run Closing Shift in the project",
+         "Review the diff and independent checks",
+         "Record a local promotion decision"
+        ]
+       },
+       {
+        "id": "content-production",
+        "name": "Content Production",
+        "stages": [
+         "Write the production brief",
+         "Attach a real documentation handoff receipt",
+         "Record the handoff evaluation",
+         "Keep creative quality review manual"
+        ]
+       },
+       {
+        "id": "asset-handoff",
+        "name": "Asset Handoff",
+        "stages": [
+         "Write the asset list and usage notes",
+         "Attach a real documentation handoff receipt",
+         "Evaluate the verified link repair",
+         "Keep any build or asset validation manual"
+        ]
+       }
+      ],
+      "samples": [
+       {
+        "id": "sample:1.0.0",
+        "name": "Closing Shift Kit",
+        "version": "1.0.0"
+       },
+       {
+        "id": "sample:1.1.0",
+        "name": "Closing Shift Kit",
+        "version": "1.1.0"
+       }
+      ],
+      "packs": [],
+      "studios": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "template": "documentation-release",
+        "label": "Arcade Handoff",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "at": 1767000000000,
+        "enrollment": null,
+        "links": [
+         {
+          "receipt": 2,
+          "digest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+          "at": 1767000000000,
+          "status": "review",
+          "mode": "scripted-offline"
+         },
+         {
+          "receipt": 1,
+          "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+          "at": 1767000000000,
+          "status": "choice",
+          "mode": "scripted-offline"
+         }
+        ],
+        "evaluations": [
+         {
+          "id": 2,
+          "studio": "00000000-0000-4000-8000-000000000003",
+          "receipt": 2,
+          "policy": "documentation-handoff-v1",
+          "verdict": "pass",
+          "at": 1767000000000,
+          "details": {
+           "scope": "Documentation evidence only",
+           "checks": {
+            "patchReview": true,
+            "validPatchFingerprint": true,
+            "exactlyOneMissingBefore": true,
+            "allLinksFoundAfter": true,
+            "unchangedKnownLinks": true
+           },
+           "sourceMode": "scripted-offline",
+           "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281"
+          },
+          "academy": null
+         },
+         {
+          "id": 1,
+          "studio": "00000000-0000-4000-8000-000000000003",
+          "receipt": 1,
+          "policy": "documentation-handoff-v1",
+          "verdict": "fail",
+          "at": 1767000000000,
+          "details": {
+           "scope": "Documentation evidence only",
+           "checks": {
+            "patchReview": false,
+            "validPatchFingerprint": false,
+            "exactlyOneMissingBefore": true,
+            "allLinksFoundAfter": false,
+            "unchangedKnownLinks": false
+           },
+           "sourceMode": "scripted-offline",
+           "linkedDigest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69"
+          },
+          "academy": null
+         }
+        ],
+        "activeEvaluation": null,
+        "decisions": [
+         {
+          "id": 2,
+          "evaluation": null,
+          "kind": "rollback",
+          "previous": 2,
+          "at": 1767000000005
+         },
+         {
+          "id": 1,
+          "evaluation": 2,
+          "kind": "promotion",
+          "previous": null,
+          "at": 1767000000005
+         }
+        ]
+       }
+      ],
+      "exchangeHistory": []
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "UPDATE evaluations SET verdict='pass'"
+     ],
+     "error": "Append-only ecosystem record."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "DELETE FROM studios"
+     ],
+     "error": "Append-only ecosystem record."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "ecosystem.sqlite"
+     ],
+     "want": {
+      "academy_attempts": {
+       "sql": "CREATE TABLE academy_attempts (\n        studio TEXT NOT NULL REFERENCES academy_enrollments(studio),\n        evaluation INTEGER NOT NULL REFERENCES evaluations(id), policy TEXT NOT NULL,\n        payload TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(studio,evaluation,policy)\n      )",
+       "rows": []
+      },
+      "academy_enrollments": {
+       "sql": "CREATE TABLE academy_enrollments (\n        studio TEXT PRIMARY KEY REFERENCES studios(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "evaluations": {
+       "sql": "CREATE TABLE evaluations (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL, receipt INTEGER NOT NULL, policy TEXT NOT NULL,\n        verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail')), details TEXT NOT NULL, at INTEGER NOT NULL,\n        FOREIGN KEY(studio,receipt) REFERENCES studio_receipts(studio,receipt), UNIQUE(studio,receipt,policy)\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 1,
+         "policy": "documentation-handoff-v1",
+         "verdict": "fail",
+         "details": "{\"scope\":\"Documentation evidence only\",\"checks\":{\"patchReview\":false,\"validPatchFingerprint\":false,\"exactlyOneMissingBefore\":true,\"allLinksFoundAfter\":false,\"unchangedKnownLinks\":false},\"sourceMode\":\"scripted-offline\",\"linkedDigest\":\"4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69\"}",
+         "at": 1767000000000
+        },
+        {
+         "id": 2,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 2,
+         "policy": "documentation-handoff-v1",
+         "verdict": "pass",
+         "details": "{\"scope\":\"Documentation evidence only\",\"checks\":{\"patchReview\":true,\"validPatchFingerprint\":true,\"exactlyOneMissingBefore\":true,\"allLinksFoundAfter\":true,\"unchangedKnownLinks\":true},\"sourceMode\":\"scripted-offline\",\"linkedDigest\":\"a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281\"}",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "pack_actions": {
+       "sql": "CREATE TABLE pack_actions (\n        id INTEGER PRIMARY KEY, pack TEXT NOT NULL, version TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('install','rollback')),\n        at INTEGER NOT NULL, FOREIGN KEY(pack,version) REFERENCES pack_versions(pack,version)\n      )",
+       "rows": []
+      },
+      "pack_versions": {
+       "sql": "CREATE TABLE pack_versions (\n        pack TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(pack,version)\n      )",
+       "rows": []
+      },
+      "promotion_actions": {
+       "sql": "CREATE TABLE promotion_actions (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL REFERENCES studios(id),\n        evaluation INTEGER REFERENCES evaluations(id), kind TEXT NOT NULL CHECK(kind IN ('promotion','rollback')),\n        previous INTEGER REFERENCES evaluations(id), at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "evaluation": 2,
+         "kind": "promotion",
+         "previous": null,
+         "at": 1767000000005
+        },
+        {
+         "id": 2,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "evaluation": null,
+         "kind": "rollback",
+         "previous": 2,
+         "at": 1767000000005
+        }
+       ]
+      },
+      "studio_receipts": {
+       "sql": "CREATE TABLE studio_receipts (\n        studio TEXT NOT NULL REFERENCES studios(id), receipt INTEGER NOT NULL, digest TEXT NOT NULL,\n        evidence TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(studio,receipt)\n      )",
+       "rows": [
+        {
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 1,
+         "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+         "evidence": "{\"id\":1,\"project\":\"00000000-0000-4000-8000-000000000001\",\"sourceDigest\":\"83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692\",\"status\":\"choice\",\"mode\":\"scripted-offline\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false}],\"after\":null,\"patchDigest\":null}",
+         "at": 1767000000000
+        },
+        {
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 2,
+         "digest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+         "evidence": "{\"id\":2,\"project\":\"00000000-0000-4000-8000-000000000001\",\"sourceDigest\":\"83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692\",\"status\":\"review\",\"mode\":\"scripted-offline\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false}],\"after\":[{\"line\":4,\"target\":\"docs/quick-start.md\",\"exists\":true}],\"patchDigest\":\"a7983764e13c2773912d99704382c259a11c130a663fa9a18eff51d579b36cd6\"}",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "studios": {
+       "sql": "CREATE TABLE studios (\n        id TEXT PRIMARY KEY, template TEXT NOT NULL, label TEXT NOT NULL, project TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "template": "documentation-release",
+         "label": "Arcade Handoff",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "at": 1767000000000
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a studio that enrolled",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": 1,
+      "choice": "docs/quick-start.md",
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/quick-start.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/quick-start.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "parent": null,
+      "choice": null,
+      "digest": "89cca0b8ba0fc0b29bd061dc2f3c53983a934ba6a6af403fec95c06e57e61aaf",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "documentation-release",
+      " Arcade Handoff ",
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "template": "documentation-release",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 1,
+      "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+      "status": "choice",
+      "mode": "scripted-offline"
+     }
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 2,
+      "digest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+      "status": "review",
+      "mode": "scripted-offline"
+     }
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1
+     ],
+     "want": {
+      "id": 1,
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 1,
+      "policy": "documentation-handoff-v1",
+      "verdict": "fail",
+      "details": {
+       "scope": "Documentation evidence only",
+       "checks": {
+        "patchReview": false,
+        "validPatchFingerprint": false,
+        "exactlyOneMissingBefore": true,
+        "allLinksFoundAfter": false,
+        "unchangedKnownLinks": false
+       },
+       "sourceMode": "scripted-offline",
+       "linkedDigest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69"
+      },
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "want": {
+      "id": 2,
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 2,
+      "policy": "documentation-handoff-v1",
+      "verdict": "pass",
+      "details": {
+       "scope": "Documentation evidence only",
+       "checks": {
+        "patchReview": true,
+        "validPatchFingerprint": true,
+        "exactlyOneMissingBefore": true,
+        "allLinksFoundAfter": true,
+        "unchangedKnownLinks": true
+       },
+       "sourceMode": "scripted-offline",
+       "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281"
+      },
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "error": "Enroll this studio first."
+    },
+    {
+     "op": "enroll",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      false
+     ],
+     "error": "Confirm this studio’s holdout requirement first."
+    },
+    {
+     "op": "enroll",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      true
+     ],
+     "error": "Unknown studio."
+    },
+    {
+     "op": "enroll",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      true
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000005
+     ],
+     "want": null
+    },
+    {
+     "op": "enroll",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      true
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "error": "An enrolled studio requires passing holdouts for this evaluation."
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      false
+     ],
+     "error": "Approve the local Academy check first."
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1,
+      true
+     ],
+     "error": "Only a passing evaluation from this studio is eligible."
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      7,
+      true
+     ],
+     "error": "Only a passing evaluation from this studio is eligible."
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      "x",
+      true
+     ],
+     "error": "Invalid receipt or evaluation ID."
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "want": {
+      "policy": "academy-documentation-holdout-v1",
+      "fixtureDigest": "50779579ffa95460542e23741f24c30bb71ee60e1e0939dee36d7fb8ff3243a8",
+      "results": [
+       {
+        "id": "observatory-renamed-guide",
+        "sourceDigest": "2a9b153012b17aa903532e7ac6a8780875b7d58e4055eb6252c707771d2f75eb",
+        "status": "review",
+        "verdict": "pass",
+        "checks": {
+         "expectedDisposition": true,
+         "expectedMissingCount": true,
+         "exactOutput": true,
+         "noBrokenReplacement": true
+        }
+       },
+       {
+        "id": "greenhouse-ambiguous-guides",
+        "sourceDigest": "a80ada55f63561cd223e226e7a170bfd9a7e3fab0197e6228372af4843edf114",
+        "status": "choice",
+        "verdict": "pass",
+        "checks": {
+         "expectedDisposition": true,
+         "expectedMissingCount": true,
+         "exactOutput": true,
+         "noBrokenReplacement": true
+        }
+       },
+       {
+        "id": "weather-station-multiple-missing",
+        "sourceDigest": "212dd6ce9030a5abc210672ede47e8b7ea69a3d4baed813808735064f5622b03",
+        "status": "blocked",
+        "verdict": "pass",
+        "checks": {
+         "expectedDisposition": true,
+         "expectedMissingCount": true,
+         "exactOutput": true,
+         "noBrokenReplacement": true
+        }
+       }
+      ],
+      "verdict": "pass",
+      "evaluation": 2,
+      "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+      "at": 1767000000005,
+      "changed": true
+     }
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "want": {
+      "policy": "academy-documentation-holdout-v1",
+      "fixtureDigest": "50779579ffa95460542e23741f24c30bb71ee60e1e0939dee36d7fb8ff3243a8",
+      "results": [
+       {
+        "id": "observatory-renamed-guide",
+        "sourceDigest": "2a9b153012b17aa903532e7ac6a8780875b7d58e4055eb6252c707771d2f75eb",
+        "status": "review",
+        "verdict": "pass",
+        "checks": {
+         "expectedDisposition": true,
+         "expectedMissingCount": true,
+         "exactOutput": true,
+         "noBrokenReplacement": true
+        }
+       },
+       {
+        "id": "greenhouse-ambiguous-guides",
+        "sourceDigest": "a80ada55f63561cd223e226e7a170bfd9a7e3fab0197e6228372af4843edf114",
+        "status": "choice",
+        "verdict": "pass",
+        "checks": {
+         "expectedDisposition": true,
+         "expectedMissingCount": true,
+         "exactOutput": true,
+         "noBrokenReplacement": true
+        }
+       },
+       {
+        "id": "weather-station-multiple-missing",
+        "sourceDigest": "212dd6ce9030a5abc210672ede47e8b7ea69a3d4baed813808735064f5622b03",
+        "status": "blocked",
+        "verdict": "pass",
+        "checks": {
+         "expectedDisposition": true,
+         "expectedMissingCount": true,
+         "exactOutput": true,
+         "noBrokenReplacement": true
+        }
+       }
+      ],
+      "verdict": "pass",
+      "evaluation": 2,
+      "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+      "at": 1767000000005,
+      "changed": false
+     }
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "evaluation": 2,
+      "changed": true
+     }
+    },
+    {
+     "op": "summary",
+     "want": {
+      "mode": "local-data-only",
+      "templates": [
+       {
+        "id": "documentation-release",
+        "name": "Documentation Release",
+        "stages": [
+         "Inventory the current README links",
+         "Run Closing Shift in the project",
+         "Review the diff and independent checks",
+         "Record a local promotion decision"
+        ]
+       },
+       {
+        "id": "content-production",
+        "name": "Content Production",
+        "stages": [
+         "Write the production brief",
+         "Attach a real documentation handoff receipt",
+         "Record the handoff evaluation",
+         "Keep creative quality review manual"
+        ]
+       },
+       {
+        "id": "asset-handoff",
+        "name": "Asset Handoff",
+        "stages": [
+         "Write the asset list and usage notes",
+         "Attach a real documentation handoff receipt",
+         "Evaluate the verified link repair",
+         "Keep any build or asset validation manual"
+        ]
+       }
+      ],
+      "samples": [
+       {
+        "id": "sample:1.0.0",
+        "name": "Closing Shift Kit",
+        "version": "1.0.0"
+       },
+       {
+        "id": "sample:1.1.0",
+        "name": "Closing Shift Kit",
+        "version": "1.1.0"
+       }
+      ],
+      "packs": [],
+      "studios": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "template": "documentation-release",
+        "label": "Arcade Handoff",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "at": 1767000000000,
+        "enrollment": {
+         "at": 1767000000000
+        },
+        "links": [
+         {
+          "receipt": 2,
+          "digest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+          "at": 1767000000000,
+          "status": "review",
+          "mode": "scripted-offline"
+         },
+         {
+          "receipt": 1,
+          "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+          "at": 1767000000000,
+          "status": "choice",
+          "mode": "scripted-offline"
+         }
+        ],
+        "evaluations": [
+         {
+          "id": 2,
+          "studio": "00000000-0000-4000-8000-000000000003",
+          "receipt": 2,
+          "policy": "documentation-handoff-v1",
+          "verdict": "pass",
+          "at": 1767000000000,
+          "details": {
+           "scope": "Documentation evidence only",
+           "checks": {
+            "patchReview": true,
+            "validPatchFingerprint": true,
+            "exactlyOneMissingBefore": true,
+            "allLinksFoundAfter": true,
+            "unchangedKnownLinks": true
+           },
+           "sourceMode": "scripted-offline",
+           "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281"
+          },
+          "academy": {
+           "policy": "academy-documentation-holdout-v1",
+           "fixtureDigest": "50779579ffa95460542e23741f24c30bb71ee60e1e0939dee36d7fb8ff3243a8",
+           "results": [
+            {
+             "id": "observatory-renamed-guide",
+             "sourceDigest": "2a9b153012b17aa903532e7ac6a8780875b7d58e4055eb6252c707771d2f75eb",
+             "status": "review",
+             "verdict": "pass",
+             "checks": {
+              "expectedDisposition": true,
+              "expectedMissingCount": true,
+              "exactOutput": true,
+              "noBrokenReplacement": true
+             }
+            },
+            {
+             "id": "greenhouse-ambiguous-guides",
+             "sourceDigest": "a80ada55f63561cd223e226e7a170bfd9a7e3fab0197e6228372af4843edf114",
+             "status": "choice",
+             "verdict": "pass",
+             "checks": {
+              "expectedDisposition": true,
+              "expectedMissingCount": true,
+              "exactOutput": true,
+              "noBrokenReplacement": true
+             }
+            },
+            {
+             "id": "weather-station-multiple-missing",
+             "sourceDigest": "212dd6ce9030a5abc210672ede47e8b7ea69a3d4baed813808735064f5622b03",
+             "status": "blocked",
+             "verdict": "pass",
+             "checks": {
+              "expectedDisposition": true,
+              "expectedMissingCount": true,
+              "exactOutput": true,
+              "noBrokenReplacement": true
+             }
+            }
+           ],
+           "verdict": "pass",
+           "evaluation": 2,
+           "linkedDigest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+           "at": 1767000000005
+          }
+         },
+         {
+          "id": 1,
+          "studio": "00000000-0000-4000-8000-000000000003",
+          "receipt": 1,
+          "policy": "documentation-handoff-v1",
+          "verdict": "fail",
+          "at": 1767000000000,
+          "details": {
+           "scope": "Documentation evidence only",
+           "checks": {
+            "patchReview": false,
+            "validPatchFingerprint": false,
+            "exactlyOneMissingBefore": true,
+            "allLinksFoundAfter": false,
+            "unchangedKnownLinks": false
+           },
+           "sourceMode": "scripted-offline",
+           "linkedDigest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69"
+          },
+          "academy": null
+         }
+        ],
+        "activeEvaluation": 2,
+        "decisions": [
+         {
+          "id": 1,
+          "evaluation": 2,
+          "kind": "promotion",
+          "previous": null,
+          "at": 1767000000005
+         }
+        ]
+       }
+      ],
+      "exchangeHistory": []
+     }
+    },
+    {
+     "op": "revert",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "evaluation": null,
+      "changed": true
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "DROP TRIGGER prevent_UPDATE_academy_attempts;DROP TRIGGER prevent_DELETE_academy_attempts;"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "UPDATE academy_attempts SET payload=replace(payload,'\"fixtureDigest\":\"','\"fixtureDigest\":\"0')"
+     ],
+     "want": null
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "error": "An enrolled studio requires passing holdouts for this evaluation."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "UPDATE receipts SET payload=json_set(payload,'$.mode','other') WHERE id=2"
+     ],
+     "want": null
+    },
+    {
+     "op": "promote",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "error": "The underlying receipt changed; use new evidence."
+    },
+    {
+     "op": "assess",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2,
+      true
+     ],
+     "error": "The underlying receipt changed; use new evidence."
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "The source receipt changed."
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Link a current, real Closing Shift receipt first."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "ecosystem.sqlite"
+     ],
+     "want": {
+      "academy_attempts": {
+       "sql": "CREATE TABLE academy_attempts (\n        studio TEXT NOT NULL REFERENCES academy_enrollments(studio),\n        evaluation INTEGER NOT NULL REFERENCES evaluations(id), policy TEXT NOT NULL,\n        payload TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(studio,evaluation,policy)\n      )",
+       "rows": [
+        {
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "evaluation": 2,
+         "policy": "academy-documentation-holdout-v1",
+         "payload": "{\"policy\":\"academy-documentation-holdout-v1\",\"fixtureDigest\":\"050779579ffa95460542e23741f24c30bb71ee60e1e0939dee36d7fb8ff3243a8\",\"results\":[{\"id\":\"observatory-renamed-guide\",\"sourceDigest\":\"2a9b153012b17aa903532e7ac6a8780875b7d58e4055eb6252c707771d2f75eb\",\"status\":\"review\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"greenhouse-ambiguous-guides\",\"sourceDigest\":\"a80ada55f63561cd223e226e7a170bfd9a7e3fab0197e6228372af4843edf114\",\"status\":\"choice\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}},{\"id\":\"weather-station-multiple-missing\",\"sourceDigest\":\"212dd6ce9030a5abc210672ede47e8b7ea69a3d4baed813808735064f5622b03\",\"status\":\"blocked\",\"verdict\":\"pass\",\"checks\":{\"expectedDisposition\":true,\"expectedMissingCount\":true,\"exactOutput\":true,\"noBrokenReplacement\":true}}],\"verdict\":\"pass\",\"evaluation\":2,\"linkedDigest\":\"a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281\"}",
+         "at": 1767000000005
+        }
+       ]
+      },
+      "academy_enrollments": {
+       "sql": "CREATE TABLE academy_enrollments (\n        studio TEXT PRIMARY KEY REFERENCES studios(id), at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "evaluations": {
+       "sql": "CREATE TABLE evaluations (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL, receipt INTEGER NOT NULL, policy TEXT NOT NULL,\n        verdict TEXT NOT NULL CHECK(verdict IN ('pass','fail')), details TEXT NOT NULL, at INTEGER NOT NULL,\n        FOREIGN KEY(studio,receipt) REFERENCES studio_receipts(studio,receipt), UNIQUE(studio,receipt,policy)\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 1,
+         "policy": "documentation-handoff-v1",
+         "verdict": "fail",
+         "details": "{\"scope\":\"Documentation evidence only\",\"checks\":{\"patchReview\":false,\"validPatchFingerprint\":false,\"exactlyOneMissingBefore\":true,\"allLinksFoundAfter\":false,\"unchangedKnownLinks\":false},\"sourceMode\":\"scripted-offline\",\"linkedDigest\":\"4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69\"}",
+         "at": 1767000000000
+        },
+        {
+         "id": 2,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 2,
+         "policy": "documentation-handoff-v1",
+         "verdict": "pass",
+         "details": "{\"scope\":\"Documentation evidence only\",\"checks\":{\"patchReview\":true,\"validPatchFingerprint\":true,\"exactlyOneMissingBefore\":true,\"allLinksFoundAfter\":true,\"unchangedKnownLinks\":true},\"sourceMode\":\"scripted-offline\",\"linkedDigest\":\"a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281\"}",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "pack_actions": {
+       "sql": "CREATE TABLE pack_actions (\n        id INTEGER PRIMARY KEY, pack TEXT NOT NULL, version TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('install','rollback')),\n        at INTEGER NOT NULL, FOREIGN KEY(pack,version) REFERENCES pack_versions(pack,version)\n      )",
+       "rows": []
+      },
+      "pack_versions": {
+       "sql": "CREATE TABLE pack_versions (\n        pack TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL, manifest TEXT NOT NULL, at INTEGER NOT NULL,\n        PRIMARY KEY(pack,version)\n      )",
+       "rows": []
+      },
+      "promotion_actions": {
+       "sql": "CREATE TABLE promotion_actions (\n        id INTEGER PRIMARY KEY, studio TEXT NOT NULL REFERENCES studios(id),\n        evaluation INTEGER REFERENCES evaluations(id), kind TEXT NOT NULL CHECK(kind IN ('promotion','rollback')),\n        previous INTEGER REFERENCES evaluations(id), at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "evaluation": 2,
+         "kind": "promotion",
+         "previous": null,
+         "at": 1767000000005
+        },
+        {
+         "id": 2,
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "evaluation": null,
+         "kind": "rollback",
+         "previous": 2,
+         "at": 1767000000005
+        }
+       ]
+      },
+      "studio_receipts": {
+       "sql": "CREATE TABLE studio_receipts (\n        studio TEXT NOT NULL REFERENCES studios(id), receipt INTEGER NOT NULL, digest TEXT NOT NULL,\n        evidence TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(studio,receipt)\n      )",
+       "rows": [
+        {
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 1,
+         "digest": "4a683ac58fb0d024d2af65af860f5fb066d3dd3e16e6cea0c594565b7ce87f69",
+         "evidence": "{\"id\":1,\"project\":\"00000000-0000-4000-8000-000000000001\",\"sourceDigest\":\"83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692\",\"status\":\"choice\",\"mode\":\"scripted-offline\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false}],\"after\":null,\"patchDigest\":null}",
+         "at": 1767000000000
+        },
+        {
+         "studio": "00000000-0000-4000-8000-000000000003",
+         "receipt": 2,
+         "digest": "a3f1311e7d1c86c2a4b49979689495a121d5f73d1e485bceef279341baf4b281",
+         "evidence": "{\"id\":2,\"project\":\"00000000-0000-4000-8000-000000000001\",\"sourceDigest\":\"83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692\",\"status\":\"review\",\"mode\":\"scripted-offline\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false}],\"after\":[{\"line\":4,\"target\":\"docs/quick-start.md\",\"exists\":true}],\"patchDigest\":\"a7983764e13c2773912d99704382c259a11c130a663fa9a18eff51d579b36cd6\"}",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "studios": {
+       "sql": "CREATE TABLE studios (\n        id TEXT PRIMARY KEY, template TEXT NOT NULL, label TEXT NOT NULL, project TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "template": "documentation-release",
+         "label": "Arcade Handoff",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "at": 1767000000000
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "receipts that are damaged",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": 1,
+      "choice": "docs/quick-start.md",
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/quick-start.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/quick-start.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "parent": null,
+      "choice": null,
+      "digest": "89cca0b8ba0fc0b29bd061dc2f3c53983a934ba6a6af403fec95c06e57e61aaf",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "documentation-release",
+      " Arcade Handoff ",
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "template": "documentation-release",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.digest','x') FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Receipt does not belong to this project or is invalid."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.digest',NULL) FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Receipt does not belong to this project or is invalid."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.status','') FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Invalid receipt status."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.mode','xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx') FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Invalid receipt mode."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.before',5) FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Unexpected receipt link evidence."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.before',json('[{\"line\":0,\"target\":\"docs/a.md\",\"exists\":true}]')) FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Unexpected receipt link evidence."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.before',json('[{\"line\":1,\"target\":\"a.md\",\"exists\":true}]')) FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Unexpected receipt link evidence."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.before',json('[{\"line\":1,\"target\":\"docs/a.md\",\"exists\":1}]')) FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Unexpected receipt link evidence."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.before',json('[null]')) FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Unexpected receipt link evidence."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.before',NULL,'$.after',NULL,'$.patch','') FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "want": {
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 2,
+      "digest": "5cac3c0dbe08dc0ec7e5ca82162639aed73bfd5d0a87fc9284ab4836511cf24b",
+      "status": "review",
+      "mode": "scripted-offline"
+     }
+    },
+    {
+     "op": "evaluate",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "want": {
+      "id": 1,
+      "studio": "00000000-0000-4000-8000-000000000003",
+      "receipt": 2,
+      "policy": "documentation-handoff-v1",
+      "verdict": "fail",
+      "details": {
+       "scope": "Documentation evidence only",
+       "checks": {
+        "patchReview": true,
+        "validPatchFingerprint": false,
+        "exactlyOneMissingBefore": false,
+        "allLinksFoundAfter": false,
+        "unchangedKnownLinks": true
+       },
+       "sourceMode": "scripted-offline",
+       "linkedDigest": "5cac3c0dbe08dc0ec7e5ca82162639aed73bfd5d0a87fc9284ab4836511cf24b"
+      },
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "UPDATE receipts SET payload=(SELECT json_remove(kept.payload,'$.after') FROM kept WHERE kept.id=receipts.id)"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Unexpected receipt link evidence."
+    }
+   ]
+  },
+  {
+   "name": "forty receipts of one studio",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": 1,
+      "choice": "docs/quick-start.md",
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/quick-start.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/quick-start.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "parent": null,
+      "choice": null,
+      "digest": "89cca0b8ba0fc0b29bd061dc2f3c53983a934ba6a6af403fec95c06e57e61aaf",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "createStudio",
+     "args": [
+      "documentation-release",
+      " Arcade Handoff ",
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "template": "documentation-release",
+      "label": "Arcade Handoff",
+      "project": "00000000-0000-4000-8000-000000000001",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "ecosystem.sqlite",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<40) INSERT INTO studio_receipts SELECT (SELECT id FROM studios),i+10,'x','{}',5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "linkReceipt",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      2
+     ],
+     "error": "Local studio receipt limit reached."
+    }
+   ]
+  }
+ ]
+}
