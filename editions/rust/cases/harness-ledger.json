@@ -1,0 +1,4920 @@
+{
+ "source": "scripts/rust-cases/harness-ledger.mjs",
+ "cases": [
+  {
+   "name": "entries",
+   "now": 1801411200000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1801411200000
+     }
+    },
+    {
+     "op": "createDepartment",
+     "args": [
+      {
+       "name": "Sales"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Sales",
+      "createdAt": 1801411200000
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1801411200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      null
+     ],
+     "error": "A ledger record is a set of named fields."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      []
+     ],
+     "error": "A ledger record is a set of named fields."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      "x"
+     ],
+     "error": "A ledger record is a set of named fields."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {}
+     ],
+     "error": "An entry is one of: revenue, expense."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "gift",
+       "amount": 1999,
+       "currency": "EUR"
+      }
+     ],
+     "error": "An entry is one of: revenue, expense."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 0,
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": -5,
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 12.5,
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": "1999",
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 400000000001,
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": null,
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "eur"
+      }
+     ],
+     "error": "A currency is three capital letters, like EUR."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EURO"
+      }
+     ],
+     "error": "A currency is three capital letters, like EUR."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": 4
+      }
+     ],
+     "error": "A currency is three capital letters, like EUR."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "day": 1798934400005
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "day": -86400000
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "day": "2027"
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "day": 32503766400000
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "projectId": "nowhere"
+      }
+     ],
+     "error": "Choose a project of this organization, or none."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "departmentId": "nowhere"
+      }
+     ],
+     "error": "Choose a department of this organization, or none."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "agentId": 7
+      }
+     ],
+     "error": "Choose a agent of this organization, or none."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "memo": "two\nlines"
+      }
+     ],
+     "error": "The memo is one line of at most 300 characters."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "memo": 5
+      }
+     ],
+     "error": "The memo is one line of at most 300 characters."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The category is one line of at most 40 characters."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "memo": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The memo is one line of at most 300 characters."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "paid": true
+      }
+     ],
+     "error": "A ledger record has no field “paid”."
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "longlonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglong": 1
+      }
+     ],
+     "error": "A ledger record has no field “longlonglonglonglonglonglonglonglonglong”."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "entries": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "revenue",
+       "amount": 250000,
+       "currency": "EUR",
+       "category": " sales ",
+       "memo": "Harbour Charts order",
+       "projectId": {
+        "$": "p.id"
+       },
+       "departmentId": {
+        "$": "c.id"
+       },
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "revenue",
+      "amount": 250000,
+      "currency": "EUR",
+      "category": "sales",
+      "memo": "Harbour Charts order",
+      "day": 1801353600000,
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": "00000000-0000-4000-8000-000000000003",
+      "agentName": "Ada",
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "hosting",
+       "day": 1799971200000,
+       "projectId": "",
+       "memo": null
+      }
+     ],
+     "save": "h",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "hosting",
+      "memo": "",
+      "day": 1799971200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 500,
+       "currency": "USD",
+       "category": "tools",
+       "day": 1798934400000
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "kind": "expense",
+      "amount": 500,
+      "currency": "USD",
+      "category": "tools",
+      "memo": "",
+      "day": 1798934400000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 700,
+       "currency": "EUR",
+       "category": "hosting",
+       "day": 1798675200000
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "kind": "expense",
+      "amount": 700,
+      "currency": "EUR",
+      "category": "hosting",
+      "memo": "",
+      "day": 1798675200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "amount": 2099
+      },
+      9
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "amount": 2099
+      }
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "amount": 1999
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "hosting",
+      "memo": "",
+      "day": 1799971200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "amount": 2099,
+       "departmentId": {
+        "$": "c.id"
+       }
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "expense",
+      "amount": 2099,
+      "currency": "EUR",
+      "category": "hosting",
+      "memo": "",
+      "day": 1799971200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 2,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "kind": "revenue"
+      },
+      2
+     ],
+     "error": "A change to an entry has no field “kind”."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      null,
+      2
+     ],
+     "error": "A change to an entry is a set of named fields."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "amount": 0
+      },
+      2
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "currency": "x"
+      },
+      2
+     ],
+     "error": "A currency is three capital letters, like EUR."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "memo": "\u0007"
+      },
+      2
+     ],
+     "error": "The memo is one line of at most 300 characters."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "day": 3
+      },
+      2
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "projectId": "x"
+      },
+      2
+     ],
+     "error": "Choose a project of this organization, or none."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      "x",
+      {},
+      2
+     ],
+     "error": "Unknown entry."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      null,
+      {},
+      2
+     ],
+     "error": "Unknown entry."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      "00000000-0000-4000-9000-000000000001",
+      {},
+      2
+     ],
+     "error": "Unknown entry."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "projectId": null,
+       "agentId": "",
+       "memo": "",
+       "category": null,
+       "day": 1801267200000,
+       "currency": "GBP"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "revenue",
+      "amount": 250000,
+      "currency": "GBP",
+      "category": "",
+      "memo": "",
+      "day": 1801267200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 2,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "totals": [
+       {
+        "currency": "EUR",
+        "revenue": 0,
+        "expense": 2099,
+        "net": -2099,
+        "entries": 1
+       },
+       {
+        "currency": "GBP",
+        "revenue": 250000,
+        "expense": 0,
+        "net": 250000,
+        "entries": 1
+       },
+       {
+        "currency": "USD",
+        "revenue": 0,
+        "expense": 500,
+        "net": -500,
+        "entries": 1
+       }
+      ],
+      "byCategory": [
+       {
+        "currency": "EUR",
+        "name": "hosting",
+        "revenue": 0,
+        "expense": 2099
+       },
+       {
+        "currency": "USD",
+        "name": "tools",
+        "revenue": 0,
+        "expense": 500
+       }
+      ],
+      "byProject": [],
+      "byDepartment": [
+       {
+        "currency": "EUR",
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Sales",
+        "revenue": 0,
+        "expense": 2099
+       },
+       {
+        "currency": "GBP",
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Sales",
+        "revenue": 250000,
+        "expense": 0
+       }
+      ],
+      "byAgent": []
+     }
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "from": 1796083200000,
+       "to": 1798675200000
+      }
+     ],
+     "want": {
+      "from": 1796083200000,
+      "to": 1798675200000,
+      "totals": [
+       {
+        "currency": "EUR",
+        "revenue": 0,
+        "expense": 700,
+        "net": -700,
+        "entries": 1
+       }
+      ],
+      "byCategory": [
+       {
+        "currency": "EUR",
+        "name": "hosting",
+        "revenue": 0,
+        "expense": 700
+       }
+      ],
+      "byProject": [],
+      "byDepartment": [],
+      "byAgent": []
+     }
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "from": 1801440000000,
+       "to": 1798761600000
+      }
+     ],
+     "error": "The last day is before the first."
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "from": 5
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "to": "x"
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "kind": "expense"
+      }
+     ],
+     "error": "A ledger query has no field “kind”."
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      []
+     ],
+     "error": "A ledger query is a set of named fields."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "kind": "revenue"
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "revenue",
+        "amount": 250000,
+        "currency": "GBP",
+        "category": "",
+        "memo": "",
+        "day": 1801267200000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": "00000000-0000-4000-8000-000000000002",
+        "departmentName": "Sales",
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 2,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "kind": "",
+       "limit": 1
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "revenue",
+        "amount": 250000,
+        "currency": "GBP",
+        "category": "",
+        "memo": "",
+        "day": 1801267200000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": "00000000-0000-4000-8000-000000000002",
+        "departmentName": "Sales",
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 2,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       }
+      ],
+      "total": 3
+     }
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "kind": "x"
+      }
+     ],
+     "error": "An entry is one of: revenue, expense."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "limit": 0
+      }
+     ],
+     "error": "A list holds 1 to 500 entries."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "limit": 501
+      }
+     ],
+     "error": "A list holds 1 to 500 entries."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "limit": null
+      }
+     ],
+     "error": "A list holds 1 to 500 entries."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "every": 1
+      }
+     ],
+     "error": "A ledger query has no field “every”."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "from": 1796083200000,
+       "kind": null,
+       "limit": 500
+      }
+     ],
+     "want": {
+      "from": 1796083200000,
+      "to": 1801353600000,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "revenue",
+        "amount": 250000,
+        "currency": "GBP",
+        "category": "",
+        "memo": "",
+        "day": 1801267200000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": "00000000-0000-4000-8000-000000000002",
+        "departmentName": "Sales",
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 2,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "expense",
+        "amount": 2099,
+        "currency": "EUR",
+        "category": "hosting",
+        "memo": "",
+        "day": 1799971200000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": "00000000-0000-4000-8000-000000000002",
+        "departmentName": "Sales",
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 2,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "expense",
+        "amount": 500,
+        "currency": "USD",
+        "category": "tools",
+        "memo": "",
+        "day": 1798934400000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 1,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "expense",
+        "amount": 700,
+        "currency": "EUR",
+        "category": "hosting",
+        "memo": "",
+        "day": 1798675200000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 1,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "op": "ledger.remove",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      1
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.remove",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      2
+     ],
+     "want": {
+      "removed": true
+     }
+    },
+    {
+     "op": "ledger.remove",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      2
+     ],
+     "error": "Unknown entry."
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "amount": 1
+      },
+      2
+     ],
+     "error": "Unknown entry."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "revenue",
+        "amount": 250000,
+        "currency": "GBP",
+        "category": "",
+        "memo": "",
+        "day": 1801267200000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": "00000000-0000-4000-8000-000000000002",
+        "departmentName": "Sales",
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 2,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "expense",
+        "amount": 500,
+        "currency": "USD",
+        "category": "tools",
+        "memo": "",
+        "day": 1798934400000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 1,
+        "createdAt": 1801411200000,
+        "updatedAt": 1801411200000
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1801411200000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1801411200000,
+       "department.created",
+       null,
+       null,
+       {
+        "name": "Sales"
+       }
+      ],
+      [
+       1801411200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000003",
+       null,
+       {
+        "name": "Ada",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000004",
+        "kind": "revenue",
+        "state": "added"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000005",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000006",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000007",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000005",
+        "kind": "expense",
+        "state": "changed"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000004",
+        "kind": "revenue",
+        "state": "changed"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000005",
+        "kind": "expense",
+        "state": "removed"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "1 77a56a023420a8ba532403e3134b970499cfe61f0e93ac2a3d91eae787216168",
+      "departments": "1 267d1659ee8cbb2867322732d1888359d8062691fc02c36f78d1887d022700c5",
+      "events": "10 bf724e26d4826d23ade961e373667bd90a84363d80fe25cc846e8698722426f4",
+      "ledger_entries": "3 95b98f64cc41e4380ee6e5218550daccbfc199be75e634743601a55e0ca90561",
+      "projects": "1 db5e3daba23bbfdd4cba1129bb02e04bfae0f5230f72da1b4d78516173d32e7c"
+     }
+    }
+   ]
+  },
+  {
+   "name": "what comes round",
+   "now": 1801411200000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1801411200000
+     }
+    },
+    {
+     "op": "createDepartment",
+     "args": [
+      {
+       "name": "Sales"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Sales",
+      "createdAt": 1801411200000
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1801411200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "day"
+      }
+     ],
+     "error": "A recurring item comes round every one of: week, month, year."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR"
+      }
+     ],
+     "error": "A recurring item comes round every one of: week, month, year."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "error": "A recurring item takes no agent: it keeps a project and a department. Leave the agent out, and set it on each entry after you record it."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "agentId": "nobody"
+      }
+     ],
+     "error": "A recurring item takes no agent: it keeps a project and a department. Leave the agent out, and set it on each entry after you record it."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "agentId": 0
+      }
+     ],
+     "error": "A recurring item takes no agent: it keeps a project and a department. Leave the agent out, and set it on each entry after you record it."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "nextDay": 5
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 400000000001,
+       "currency": "EUR",
+       "every": "month"
+      }
+     ],
+     "error": "Give the amount as a whole number of hundredths, above 0 (12.50 is 1250). One entry holds at most 4,000,000,000.00, so that sums stay exact."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "day": 0
+      }
+     ],
+     "error": "A ledger record has no field “day”."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "departmentId": "x"
+      }
+     ],
+     "error": "Choose a department of this organization, or none."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      null
+     ],
+     "error": "A ledger record is a set of named fields."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "category": "rent",
+       "memo": "Workshop",
+       "nextDay": 1801353600000,
+       "departmentId": {
+        "$": "c.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       },
+       "agentId": null
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "rent",
+      "memo": "Workshop",
+      "every": "month",
+      "nextDay": 1801353600000,
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": true,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "entries": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1804867200000
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1830211200000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1830211200000,
+      "entries": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "ledger.recurring",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "rent",
+       "memo": "Workshop",
+       "every": "month",
+       "nextDay": 1801353600000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": "00000000-0000-4000-8000-000000000002",
+       "departmentName": "Sales",
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 1
+      }
+     ]
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      1
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000006",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "rent",
+       "memo": "Workshop",
+       "day": 1801353600000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": "00000000-0000-4000-8000-000000000002",
+       "departmentName": "Sales",
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-000000000005",
+       "revision": 1,
+       "createdAt": 1804867200000,
+       "updatedAt": 1804867200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "rent",
+       "memo": "Workshop",
+       "every": "month",
+       "nextDay": 1803772800000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": "00000000-0000-4000-8000-000000000002",
+       "departmentName": "Sales",
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 2
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      1
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      2
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000007",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "rent",
+       "memo": "Workshop",
+       "day": 1803772800000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": "00000000-0000-4000-8000-000000000002",
+       "departmentName": "Sales",
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-000000000005",
+       "revision": 1,
+       "createdAt": 1804867200000,
+       "updatedAt": 1804867200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "rent",
+       "memo": "Workshop",
+       "every": "month",
+       "nextDay": 1806451200000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": "00000000-0000-4000-8000-000000000002",
+       "departmentName": "Sales",
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": false,
+       "revision": 3
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      3
+     ],
+     "error": "Its next occurrence is not due yet."
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      "x",
+      3
+     ],
+     "error": "Unknown recurring item."
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1830211200000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1830211200000,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "expense",
+        "amount": 1999,
+        "currency": "EUR",
+        "category": "rent",
+        "memo": "Workshop",
+        "day": 1803772800000,
+        "projectId": "00000000-0000-4000-8000-000000000001",
+        "projectName": "Tide Tables",
+        "departmentId": "00000000-0000-4000-8000-000000000002",
+        "departmentName": "Sales",
+        "agentId": null,
+        "agentName": null,
+        "recurringId": "00000000-0000-4000-8000-000000000005",
+        "revision": 1,
+        "createdAt": 1804867200000,
+        "updatedAt": 1804867200000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "expense",
+        "amount": 1999,
+        "currency": "EUR",
+        "category": "rent",
+        "memo": "Workshop",
+        "day": 1801353600000,
+        "projectId": "00000000-0000-4000-8000-000000000001",
+        "projectName": "Tide Tables",
+        "departmentId": "00000000-0000-4000-8000-000000000002",
+        "departmentName": "Sales",
+        "agentId": null,
+        "agentName": null,
+        "recurringId": "00000000-0000-4000-8000-000000000005",
+        "revision": 1,
+        "createdAt": 1804867200000,
+        "updatedAt": 1804867200000
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "op": "ledger.endRecurring",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      2
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.endRecurring",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "rent",
+      "memo": "Workshop",
+      "every": "month",
+      "nextDay": 1806451200000,
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "endedAt": 1804867200000,
+      "due": false,
+      "revision": 4
+     }
+    },
+    {
+     "op": "ledger.endRecurring",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "rent",
+      "memo": "Workshop",
+      "every": "month",
+      "nextDay": 1806451200000,
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "endedAt": 1804867200000,
+      "due": false,
+      "revision": 4
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1810051200000
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      4
+     ],
+     "error": "This recurring item has ended."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month"
+      }
+     ],
+     "save": "n",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "month",
+      "nextDay": 1809993600000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": true,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "week",
+       "nextDay": 1829952000000
+      }
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "week",
+      "nextDay": 1829952000000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": false,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "year",
+       "nextDay": 1709164800000
+      }
+     ],
+     "save": "y",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "year",
+      "nextDay": 1709164800000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": true,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "nextDay": 1798588800000
+      }
+     ],
+     "save": "m",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "month",
+      "nextDay": 1798588800000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": true,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "y.id"
+      },
+      1
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-00000000000c",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1709164800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-00000000000a",
+       "revision": 1,
+       "createdAt": 1810051200000,
+       "updatedAt": 1810051200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "year",
+       "nextDay": 1740700800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 2
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "y.id"
+      },
+      2
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-00000000000d",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1740700800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-00000000000a",
+       "revision": 1,
+       "createdAt": 1810051200000,
+       "updatedAt": 1810051200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "year",
+       "nextDay": 1772236800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 3
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "y.id"
+      },
+      3
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-00000000000e",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1772236800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-00000000000a",
+       "revision": 1,
+       "createdAt": 1810051200000,
+       "updatedAt": 1810051200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "year",
+       "nextDay": 1803772800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 4
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "y.id"
+      },
+      4
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-00000000000f",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1803772800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-00000000000a",
+       "revision": 1,
+       "createdAt": 1810051200000,
+       "updatedAt": 1810051200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "year",
+       "nextDay": 1835395200000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": false,
+       "revision": 5
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      1
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000010",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1798588800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-00000000000b",
+       "revision": 1,
+       "createdAt": 1810051200000,
+       "updatedAt": 1810051200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1801267200000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 2
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      2
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000011",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1801267200000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-00000000000b",
+       "revision": 1,
+       "createdAt": 1810051200000,
+       "updatedAt": 1810051200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1803772800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 3
+      }
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      3
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000012",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1803772800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-00000000000b",
+       "revision": 1,
+       "createdAt": 1810051200000,
+       "updatedAt": 1810051200000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1806364800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 4
+      }
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1830297600000
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      1
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000013",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1829952000000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-000000000009",
+       "revision": 1,
+       "createdAt": 1830297600000,
+       "updatedAt": 1830297600000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "week",
+       "nextDay": 1830556800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": false,
+       "revision": 2
+      }
+     }
+    },
+    {
+     "op": "ledger.recurring",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1806364800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 4
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000008",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1809993600000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 1
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "week",
+       "nextDay": 1830556800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": false,
+       "revision": 2
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "year",
+       "nextDay": 1835395200000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": false,
+       "revision": 5
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "rent",
+       "memo": "Workshop",
+       "every": "month",
+       "nextDay": 1806451200000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": "00000000-0000-4000-8000-000000000002",
+       "departmentName": "Sales",
+       "agentId": null,
+       "agentName": null,
+       "endedAt": 1804867200000,
+       "due": false,
+       "revision": 4
+      }
+     ]
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": 1827619200000,
+      "to": 1830211200000,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "kind": "expense",
+        "amount": 1999,
+        "currency": "EUR",
+        "category": "",
+        "memo": "",
+        "day": 1829952000000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": null,
+        "agentName": null,
+        "recurringId": "00000000-0000-4000-8000-000000000009",
+        "revision": 1,
+        "createdAt": 1830297600000,
+        "updatedAt": 1830297600000
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1801411200000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1801411200000,
+       "department.created",
+       null,
+       null,
+       {
+        "name": "Sales"
+       }
+      ],
+      [
+       1801411200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000003",
+       null,
+       {
+        "name": "Ada",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-000000000005",
+        "state": "added"
+       }
+      ],
+      [
+       1804867200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000006",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1804867200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-000000000005",
+        "state": "posted"
+       }
+      ],
+      [
+       1804867200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000007",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1804867200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-000000000005",
+        "state": "posted"
+       }
+      ],
+      [
+       1804867200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-000000000005",
+        "state": "ended"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-000000000008",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-000000000009",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000a",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000b",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-00000000000c",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000a",
+        "state": "posted"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-00000000000d",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000a",
+        "state": "posted"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-00000000000e",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000a",
+        "state": "posted"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-00000000000f",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000a",
+        "state": "posted"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000010",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000b",
+        "state": "posted"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000011",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000b",
+        "state": "posted"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000012",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1810051200000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-00000000000b",
+        "state": "posted"
+       }
+      ],
+      [
+       1830297600000,
+       "ledger.entry",
+       null,
+       null,
+       {
+        "entryId": "00000000-0000-4000-8000-000000000013",
+        "kind": "expense",
+        "state": "added"
+       }
+      ],
+      [
+       1830297600000,
+       "ledger.recurring",
+       null,
+       null,
+       {
+        "recurringId": "00000000-0000-4000-8000-000000000009",
+        "state": "posted"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "1 77a56a023420a8ba532403e3134b970499cfe61f0e93ac2a3d91eae787216168",
+      "departments": "1 267d1659ee8cbb2867322732d1888359d8062691fc02c36f78d1887d022700c5",
+      "events": "29 bcb18b9bf85c16e7fe70b0649bff94b054a11033dd7443ed9ef97b33e3c34384",
+      "ledger_entries": "10 44e15cadeb4a714555156f0fe8acb1444bf1bcaeda061eef9001e515f4a87526",
+      "ledger_recurring": "5 a23569aee55a9f23a1926ee609ffc4038030182b7e0242c90f273c9a001f6f1f",
+      "projects": "1 db5e3daba23bbfdd4cba1129bb02e04bfae0f5230f72da1b4d78516173d32e7c"
+     }
+    }
+   ]
+  },
+  {
+   "name": "what models cost by the owner's price",
+   "now": 1801411200000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1801411200000
+     }
+    },
+    {
+     "op": "createDepartment",
+     "args": [
+      {
+       "name": "Sales"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Sales",
+      "createdAt": 1801411200000
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1801411200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createTask",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "agentId": {
+        "$": "g.id"
+       },
+       "title": "Tide t",
+       "goal": "Write the tide table for t"
+      }
+     ],
+     "save": "t",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "agentId": "00000000-0000-4000-8000-000000000003",
+      "parentId": null,
+      "depth": 0,
+      "title": "Tide t",
+      "goal": "Write the tide table for t",
+      "status": "queued",
+      "priority": "normal",
+      "budget": {
+       "maxSteps": 12,
+       "maxTokens": 60000,
+       "maxMs": 600000,
+       "callTimeoutMs": 180000
+      },
+      "usage": {
+       "steps": 0,
+       "tokensIn": 0,
+       "tokensOut": 0,
+       "estimated": false,
+       "ms": 0
+      },
+      "result": null,
+      "error": null,
+      "createdAt": 1801411200000,
+      "updatedAt": 1801411200000,
+      "finishedAt": null
+     }
+    },
+    {
+     "op": "work",
+     "want": []
+    },
+    {
+     "op": "append",
+     "args": [
+      "step.model",
+      {
+       "seq": 1,
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "tokensIn": 2000000,
+       "tokensOut": 1000000,
+       "estimated": false,
+       "ms": 5,
+       "toolCalls": 0
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "step.model",
+      {
+       "seq": 1,
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "tokensIn": 500000,
+       "tokensOut": 0,
+       "estimated": true,
+       "ms": 5,
+       "toolCalls": 0
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "step.model",
+      {
+       "seq": 1,
+       "provider": "claude-code",
+       "model": "sonnet",
+       "tokensIn": 1000,
+       "tokensOut": 500,
+       "estimated": false,
+       "ms": 5,
+       "toolCalls": 0
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.modelCosts",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "models": [
+       {
+        "provider": "claude-code",
+        "model": "sonnet",
+        "calls": 1,
+        "tokensIn": 1000,
+        "tokensOut": 500,
+        "tokensEstimated": false,
+        "priced": false,
+        "currency": null,
+        "cost": null
+       },
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "calls": 2,
+        "tokensIn": 2500000,
+        "tokensOut": 1000000,
+        "tokensEstimated": true,
+        "priced": false,
+        "currency": null,
+        "cost": null
+       }
+      ],
+      "totals": [],
+      "unpriced": 2,
+      "note": "An estimate: recorded tokens times the price you wrote for each model. It is not what a provider charged; enter that as an expense from the bill."
+     }
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": -1,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "Give each price as a whole number of hundredths per million tokens, 0 or more."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 1.5,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "Give each price as a whole number of hundredths per million tokens, 0 or more."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 1000000001,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "Give each price as a whole number of hundredths per million tokens, 0 or more."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "euro"
+      },
+      null
+     ],
+     "error": "A currency is three capital letters, like EUR."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "A price names a provider and a model, as the record shows them."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": " ",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "A price names a provider and a model, as the record shows them."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": null,
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "A price names a provider and a model, as the record shows them."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "The provider is one line of at most 40 characters."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "a\nb",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "The model is one line of at most 120 characters."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "scripted",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "A script is not a model: the scripted provider is not AI, uses no tokens and has no price. Write a price for a model the record shows."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": " Scripted ",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "A script is not a model: the scripted provider is not AI, uses no tokens and has no price. Write a price for a model the record shows."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR",
+       "free": true
+      },
+      null
+     ],
+     "error": "A model price has no field “free”."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      "x"
+     ],
+     "error": "A model price is a set of named fields."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      1
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      }
+     ],
+     "want": {
+      "provider": "ollama",
+      "model": "qwen3:8b",
+      "inputPerMillion": 50,
+      "outputPerMillion": 150,
+      "currency": "EUR",
+      "revision": 1,
+      "updatedAt": 1801411200000
+     }
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 60,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      }
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 60,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      4
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.modelCosts",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1801353600000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "models": [
+       {
+        "provider": "claude-code",
+        "model": "sonnet",
+        "calls": 1,
+        "tokensIn": 1000,
+        "tokensOut": 500,
+        "tokensEstimated": false,
+        "priced": false,
+        "currency": null,
+        "cost": null
+       },
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "calls": 2,
+        "tokensIn": 2500000,
+        "tokensOut": 1000000,
+        "tokensEstimated": true,
+        "priced": true,
+        "currency": "EUR",
+        "cost": 275
+       }
+      ],
+      "totals": [
+       {
+        "currency": "EUR",
+        "cost": 275
+       }
+      ],
+      "unpriced": 1,
+      "note": "An estimate: recorded tokens times the price you wrote for each model. It is not what a provider charged; enter that as an expense from the bill."
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1801670400000
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "step.model",
+      {
+       "seq": 1,
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "tokensIn": 4000000,
+       "tokensOut": 0,
+       "estimated": false,
+       "ms": 5,
+       "toolCalls": 0
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.modelCosts",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": 1801440000000,
+      "to": 1803772800000,
+      "models": [
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "calls": 1,
+        "tokensIn": 4000000,
+        "tokensOut": 0,
+        "tokensEstimated": false,
+        "priced": true,
+        "currency": "EUR",
+        "cost": 200
+       }
+      ],
+      "totals": [
+       {
+        "currency": "EUR",
+        "cost": 200
+       }
+      ],
+      "unpriced": 0,
+      "note": "An estimate: recorded tokens times the price you wrote for each model. It is not what a provider charged; enter that as an expense from the bill."
+     }
+    },
+    {
+     "op": "ledger.modelCosts",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1803772800000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1803772800000,
+      "models": [
+       {
+        "provider": "claude-code",
+        "model": "sonnet",
+        "calls": 1,
+        "tokensIn": 1000,
+        "tokensOut": 500,
+        "tokensEstimated": false,
+        "priced": false,
+        "currency": null,
+        "cost": null
+       },
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "calls": 3,
+        "tokensIn": 6500000,
+        "tokensOut": 1000000,
+        "tokensEstimated": true,
+        "priced": true,
+        "currency": "EUR",
+        "cost": 475
+       }
+      ],
+      "totals": [
+       {
+        "currency": "EUR",
+        "cost": 475
+       }
+      ],
+      "unpriced": 1,
+      "note": "An estimate: recorded tokens times the price you wrote for each model. It is not what a provider charged; enter that as an expense from the bill."
+     }
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 100,
+       "outputPerMillion": 150,
+       "currency": "USD"
+      },
+      1
+     ],
+     "want": {
+      "provider": "ollama",
+      "model": "qwen3:8b",
+      "inputPerMillion": 100,
+      "outputPerMillion": 150,
+      "currency": "USD",
+      "revision": 2,
+      "updatedAt": 1801670400000
+     }
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "claude-code",
+       "model": "sonnet",
+       "inputPerMillion": 333,
+       "outputPerMillion": 777,
+       "currency": "EUR"
+      }
+     ],
+     "want": {
+      "provider": "claude-code",
+      "model": "sonnet",
+      "inputPerMillion": 333,
+      "outputPerMillion": 777,
+      "currency": "EUR",
+      "revision": 1,
+      "updatedAt": 1801670400000
+     }
+    },
+    {
+     "op": "ledger.modelCosts",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1830211200000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1830211200000,
+      "models": [
+       {
+        "provider": "claude-code",
+        "model": "sonnet",
+        "calls": 1,
+        "tokensIn": 1000,
+        "tokensOut": 500,
+        "tokensEstimated": false,
+        "priced": true,
+        "currency": "EUR",
+        "cost": 1
+       },
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "calls": 3,
+        "tokensIn": 6500000,
+        "tokensOut": 1000000,
+        "tokensEstimated": true,
+        "priced": true,
+        "currency": "USD",
+        "cost": 800
+       }
+      ],
+      "totals": [
+       {
+        "currency": "EUR",
+        "cost": 1
+       },
+       {
+        "currency": "USD",
+        "cost": 800
+       }
+      ],
+      "unpriced": 0,
+      "note": "An estimate: recorded tokens times the price you wrote for each model. It is not what a provider charged; enter that as an expense from the bill."
+     }
+    },
+    {
+     "op": "ledger.modelCosts",
+     "args": [
+      {
+       "limit": 1
+      }
+     ],
+     "error": "A ledger query has no field “limit”."
+    },
+    {
+     "op": "ledger.prices",
+     "want": [
+      {
+       "provider": "claude-code",
+       "model": "sonnet",
+       "inputPerMillion": 333,
+       "outputPerMillion": 777,
+       "currency": "EUR",
+       "revision": 1,
+       "updatedAt": 1801670400000
+      },
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 100,
+       "outputPerMillion": 150,
+       "currency": "USD",
+       "revision": 2,
+       "updatedAt": 1801670400000
+      }
+     ]
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1830211200000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1830211200000,
+      "totals": [],
+      "byCategory": [],
+      "byProject": [],
+      "byDepartment": [],
+      "byAgent": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "INSERT INTO model_prices(provider,model,input_per_million,output_per_million,currency,revision,updated_at) VALUES('scripted','script',900,900,'EUR',1,5)"
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.modelCosts",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1830211200000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1830211200000,
+      "models": [
+       {
+        "provider": "claude-code",
+        "model": "sonnet",
+        "calls": 1,
+        "tokensIn": 1000,
+        "tokensOut": 500,
+        "tokensEstimated": false,
+        "priced": true,
+        "currency": "EUR",
+        "cost": 1
+       },
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "calls": 3,
+        "tokensIn": 6500000,
+        "tokensOut": 1000000,
+        "tokensEstimated": true,
+        "priced": true,
+        "currency": "USD",
+        "cost": 800
+       }
+      ],
+      "totals": [
+       {
+        "currency": "EUR",
+        "cost": 1
+       },
+       {
+        "currency": "USD",
+        "cost": 800
+       }
+      ],
+      "unpriced": 0,
+      "note": "An estimate: recorded tokens times the price you wrote for each model. It is not what a provider charged; enter that as an expense from the bill."
+     }
+    },
+    {
+     "op": "ledger.removePrice",
+     "args": [
+      "scripted",
+      "script",
+      1
+     ],
+     "want": [
+      {
+       "provider": "claude-code",
+       "model": "sonnet",
+       "inputPerMillion": 333,
+       "outputPerMillion": 777,
+       "currency": "EUR",
+       "revision": 1,
+       "updatedAt": 1801670400000
+      },
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 100,
+       "outputPerMillion": 150,
+       "currency": "USD",
+       "revision": 2,
+       "updatedAt": 1801670400000
+      }
+     ]
+    },
+    {
+     "op": "ledger.removePrice",
+     "args": [
+      "ollama",
+      "qwen3:8b",
+      1
+     ],
+     "error": "This record changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "ledger.removePrice",
+     "args": [
+      "ollama",
+      "qwen3:8b",
+      2
+     ],
+     "want": [
+      {
+       "provider": "claude-code",
+       "model": "sonnet",
+       "inputPerMillion": 333,
+       "outputPerMillion": 777,
+       "currency": "EUR",
+       "revision": 1,
+       "updatedAt": 1801670400000
+      }
+     ]
+    },
+    {
+     "op": "ledger.removePrice",
+     "args": [
+      "ollama",
+      "qwen3:8b",
+      2
+     ],
+     "error": "No price for that model."
+    },
+    {
+     "op": "ledger.removePrice",
+     "args": [
+      null,
+      5,
+      2
+     ],
+     "error": "No price for that model."
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1801411200000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1801411200000,
+       "department.created",
+       null,
+       null,
+       {
+        "name": "Sales"
+       }
+      ],
+      [
+       1801411200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000003",
+       null,
+       {
+        "name": "Ada",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1801411200000,
+       "task.created",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "title": "Tide t",
+        "parentId": null,
+        "scripted": true,
+        "priority": "normal"
+       }
+      ],
+      [
+       1801411200000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1801411200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1801411200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1801411200000,
+       "step.model",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "seq": 1,
+        "provider": "scripted",
+        "model": "script",
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "estimated": false,
+        "ms": 0,
+        "toolCalls": 0,
+        "departmentId": null,
+        "departmentName": null
+       }
+      ],
+      [
+       1801411200000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "status": "done"
+       }
+      ],
+      [
+       1801411200000,
+       "memory.created",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "scope": "project",
+        "title": "Tide t",
+        "source": "task",
+        "redacted": false
+       }
+      ],
+      [
+       1801411200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000003",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "state": "completed"
+       }
+      ],
+      [
+       1801411200000,
+       "step.model",
+       null,
+       null,
+       {
+        "seq": 1,
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "tokensIn": 2000000,
+        "tokensOut": 1000000,
+        "estimated": false,
+        "ms": 5,
+        "toolCalls": 0
+       }
+      ],
+      [
+       1801411200000,
+       "step.model",
+       null,
+       null,
+       {
+        "seq": 1,
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "tokensIn": 500000,
+        "tokensOut": 0,
+        "estimated": true,
+        "ms": 5,
+        "toolCalls": 0
+       }
+      ],
+      [
+       1801411200000,
+       "step.model",
+       null,
+       null,
+       {
+        "seq": 1,
+        "provider": "claude-code",
+        "model": "sonnet",
+        "tokensIn": 1000,
+        "tokensOut": 500,
+        "estimated": false,
+        "ms": 5,
+        "toolCalls": 0
+       }
+      ],
+      [
+       1801411200000,
+       "ledger.price",
+       null,
+       null,
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "removed": false
+       }
+      ],
+      [
+       1801670400000,
+       "step.model",
+       null,
+       null,
+       {
+        "seq": 1,
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "tokensIn": 4000000,
+        "tokensOut": 0,
+        "estimated": false,
+        "ms": 5,
+        "toolCalls": 0
+       }
+      ],
+      [
+       1801670400000,
+       "ledger.price",
+       null,
+       null,
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "removed": false
+       }
+      ],
+      [
+       1801670400000,
+       "ledger.price",
+       null,
+       null,
+       {
+        "provider": "claude-code",
+        "model": "sonnet",
+        "removed": false
+       }
+      ],
+      [
+       1801670400000,
+       "ledger.price",
+       null,
+       null,
+       {
+        "provider": "scripted",
+        "model": "script",
+        "removed": true
+       }
+      ],
+      [
+       1801670400000,
+       "ledger.price",
+       null,
+       null,
+       {
+        "provider": "ollama",
+        "model": "qwen3:8b",
+        "removed": true
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "1 d8e9cd43b57b6adcd9aa836f92f3fb7229f889a45a88e116677e248594599bca",
+      "departments": "1 267d1659ee8cbb2867322732d1888359d8062691fc02c36f78d1887d022700c5",
+      "events": "20 09f23f0c81ad0ed49c4703d9d59544819209bec48c0837201eb70f512f49e9cd",
+      "memories": "1 39185201f42557654deddf676e33658bc12a452d4fa7ce65b045bf2ea51742c3",
+      "memory_fts": "1 0756ce8571a26b940df45bcc2c6c58817693be6a5d32fd8a310a3d34c2a120ce",
+      "messages": "3 544ea796cbca8fe9c79471113ae3f8807fe08a8957dd678389870ad31f899937",
+      "model_prices": "1 d13db56f7e71cd96311ed97e1e58bdeba75b159f19cb154eb2ac66629cda773e",
+      "projects": "1 db5e3daba23bbfdd4cba1129bb02e04bfae0f5230f72da1b4d78516173d32e7c",
+      "tasks": "1 ce6a94f9a3629600caca99b5bc9d5c80929271f604c92e909288a71c31ac97d6"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a removed department, and sums at the limits",
+   "now": 1800014400000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1800014400000
+     }
+    },
+    {
+     "op": "createDepartment",
+     "args": [
+      {
+       "name": "Sales"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Sales",
+      "createdAt": 1800014400000
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1800014400000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "revenue",
+       "amount": 250000,
+       "currency": "EUR",
+       "day": 1799539200000,
+       "departmentId": {
+        "$": "c.id"
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "revenue",
+      "amount": 250000,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "day": 1799539200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1800014400000,
+      "updatedAt": 1800014400000
+     }
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "nextDay": 1794268800000,
+       "departmentId": {
+        "$": "c.id"
+       }
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "month",
+      "nextDay": 1794268800000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": true,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "year",
+       "nextDay": 1799539200000,
+       "departmentId": {
+        "$": "c.id"
+       }
+      }
+     ],
+     "save": "l",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "year",
+      "nextDay": 1799539200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": true,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.endRecurring",
+     "args": [
+      {
+       "$": "l.id"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "year",
+      "nextDay": 1799539200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "departmentName": "Sales",
+      "agentId": null,
+      "agentName": null,
+      "endedAt": 1800014400000,
+      "due": false,
+      "revision": 2
+     }
+    },
+    {
+     "op": "removeDepartment",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1801353600000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "totals": [
+       {
+        "currency": "EUR",
+        "revenue": 250000,
+        "expense": 0,
+        "net": 250000,
+        "entries": 1
+       }
+      ],
+      "byCategory": [],
+      "byProject": [],
+      "byDepartment": [],
+      "byAgent": []
+     }
+    },
+    {
+     "op": "ledger.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "memo": "Order"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "revenue",
+      "amount": 250000,
+      "currency": "EUR",
+      "category": "",
+      "memo": "Order",
+      "day": 1799539200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 2,
+      "createdAt": 1800014400000,
+      "updatedAt": 1800014400000
+     }
+    },
+    {
+     "op": "ledger.recurring",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1794268800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 1
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000006",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "year",
+       "nextDay": 1799539200000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": 1800014400000,
+       "due": false,
+       "revision": 2
+      }
+     ]
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      1
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000007",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1794268800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-000000000005",
+       "revision": 1,
+       "createdAt": 1800014400000,
+       "updatedAt": 1800014400000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1796860800000,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": true,
+       "revision": 2
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<19997) INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,revision,created_at,updated_at) SELECT printf('00000000-0000-4000-a000-%012x',i),'expense',400000000000,'EUR','most','',1799539200000,1,1,1 FROM n;\n      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<198) INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,revision,created_at,updated_at) SELECT printf('00000000-0000-4000-a000-%012x',i),'expense',1,'EUR','week',0,1,1,1,1 FROM n;\n      WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<200) INSERT INTO model_prices SELECT 'ollama','m'||i,1,1,'EUR',1,1 FROM n;"
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 400000000000,
+       "currency": "EUR",
+       "day": 1799539200000
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "kind": "expense",
+      "amount": 400000000000,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "day": 1799539200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1800014400000,
+      "updatedAt": 1800014400000
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR"
+      }
+     ],
+     "error": "The ledger keeps up to 20000 entries."
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month"
+      }
+     ],
+     "error": "The ledger keeps up to 200 recurring items."
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "error": "The ledger keeps up to 200 model prices."
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      2
+     ],
+     "error": "The ledger keeps up to 20000 entries."
+    },
+    {
+     "op": "ledger.summary",
+     "args": [
+      {
+       "from": 1798761600000,
+       "to": 1801353600000
+      }
+     ],
+     "want": {
+      "from": 1798761600000,
+      "to": 1801353600000,
+      "totals": [
+       {
+        "currency": "EUR",
+        "revenue": 250000,
+        "expense": 7999200000000000,
+        "net": -7999199999750000,
+        "entries": 19999
+       }
+      ],
+      "byCategory": [
+       {
+        "currency": "EUR",
+        "name": "most",
+        "revenue": 0,
+        "expense": 7998800000000000
+       }
+      ],
+      "byProject": [],
+      "byDepartment": [],
+      "byAgent": []
+     }
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "1 bb208c307728295b97b3f45368d249d1a6f77138b1f0f2289a5b374d6366eac7",
+      "events": "12 d09167e1331f5c56e61a7eb12f8566635ccfd45cf85a022121a42d7f10988f15",
+      "ledger_entries": "20000 92a86ed1a56bbe10fc01d31d309b7edfc39a3eb8f0be6f4957edde56f28b88b0",
+      "ledger_recurring": "200 26cca5dfb0163d2ef637ee5e77b8f4307de92e9f5df9ff2077996912e829a4b1",
+      "model_prices": "200 37273c6b74d1526732bcabfcaccc02d99fe30c77a3a54a607b60d2394703505d",
+      "projects": "1 13af1a6233c11dfbe5b1b260bb9b61e83290d14673fe3721a7d0c4cc4b3bce75"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a restored backup",
+   "now": 1800014400000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1800014400000
+     }
+    },
+    {
+     "op": "createDepartment",
+     "args": [
+      {
+       "name": "Sales"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Sales",
+      "createdAt": 1800014400000
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1800014400000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "ledger.addRecurring",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "every": "month",
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "every": "month",
+      "nextDay": 1799971200000,
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": null,
+      "agentName": null,
+      "endedAt": null,
+      "due": true,
+      "revision": 1
+     }
+    },
+    {
+     "op": "ledger.post",
+     "args": [
+      {
+       "$": "r.id"
+      },
+      1
+     ],
+     "want": {
+      "entry": {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "day": 1799971200000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "recurringId": "00000000-0000-4000-8000-000000000004",
+       "revision": 1,
+       "createdAt": 1800014400000,
+       "updatedAt": 1800014400000
+      },
+      "recurring": {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1802649600000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": false,
+       "revision": 2
+      }
+     }
+    },
+    {
+     "op": "ledger.add",
+     "args": [
+      {
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "kind": "expense",
+      "amount": 1999,
+      "currency": "EUR",
+      "category": "",
+      "memo": "",
+      "day": 1799971200000,
+      "projectId": null,
+      "projectName": null,
+      "departmentId": null,
+      "departmentName": null,
+      "agentId": "00000000-0000-4000-8000-000000000003",
+      "agentName": "Ada",
+      "recurringId": null,
+      "revision": 1,
+      "createdAt": 1800014400000,
+      "updatedAt": 1800014400000
+     }
+    },
+    {
+     "op": "ledger.setPrice",
+     "args": [
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR"
+      },
+      null
+     ],
+     "want": {
+      "provider": "ollama",
+      "model": "qwen3:8b",
+      "inputPerMillion": 50,
+      "outputPerMillion": 150,
+      "currency": "EUR",
+      "revision": 1,
+      "updatedAt": 1800014400000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "PRAGMA foreign_keys=OFF; PRAGMA ignore_check_constraints=ON;\n      INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('x','expense',5,'EUR','week',0,1,NULL,'gone','gone',1,2,3);INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000001','expense',5,'EUR','day',0,1,NULL,'gone','gone',1,2,3);INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000002','expense',5,'EUR','week',7,1,NULL,'gone','gone',1,2,3);INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000003','expense',5,'EUR','week',0,32,NULL,'gone','gone',1,2,3);INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000004','expense',5,'EUR','week',0,1,-1,'gone','gone',1,2,3);INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000005','expense',5,'EUR','week',0,1,1152921504606846976,'gone','gone',1,2,3);INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000006','expense',0,'EUR','week',0,1,NULL,'gone','gone',1,2,3);INSERT INTO ledger_recurring(id,kind,amount,currency,every,next_day,anchor,ended_at,project_id,department_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000007','expense',5,'EUR','week',0,1,9,'gone','gone',1,2,3);\n      INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('x','expense',5,'EUR','a','b',0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000001','gift',5,'EUR','a','b',0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000002','expense',5,'eur','a','b',0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000003','expense',5,'EUR',' a','b',0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000004','expense',5,'EUR','a','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000005','expense',5,'EUR','a','b',4,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000006','expense',5,'EUR','a',char(7),0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000007','expense',400000000001,'EUR','a','b',0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000008','expense',5,'EUR','a','b',0,'gone','gone','00000000-0000-4000-9000-000000000001',1,2,3);INSERT INTO ledger_entries(id,kind,amount,currency,category,memo,on_day,project_id,agent_id,recurring_id,revision,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000009','revenue',5,'EUR','','',0,'gone','gone','00000000-0000-4000-9000-000000000007',1,2,3);\n      INSERT INTO model_prices VALUES('Scripted','x',1,1,'EUR',1,1),('','x',1,1,'EUR',1,1),('a',' x',1,1,'EUR',1,1),('a','b',-1,1,'EUR',1,1),('a','c',1,1000000001,'EUR',1,1),('a','d',1,1,'E',1,1),('a','e',1,1,'EUR',0,1),('a','f',0,0,'EUR',1,1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "restore",
+     "args": [
+      "ledger",
+      "restoreLedger"
+     ],
+     "want": null
+    },
+    {
+     "op": "ledger.recurring",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "kind": "expense",
+       "amount": 1999,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "month",
+       "nextDay": 1802649600000,
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": null,
+       "due": false,
+       "revision": 2
+      },
+      {
+       "id": "00000000-0000-4000-9000-000000000007",
+       "kind": "expense",
+       "amount": 5,
+       "currency": "EUR",
+       "category": "",
+       "memo": "",
+       "every": "week",
+       "nextDay": 0,
+       "projectId": null,
+       "projectName": null,
+       "departmentId": null,
+       "departmentName": null,
+       "agentId": null,
+       "agentName": null,
+       "endedAt": 9,
+       "due": false,
+       "revision": 1
+      }
+     ]
+    },
+    {
+     "op": "ledger.list",
+     "args": [
+      {
+       "from": 0,
+       "to": 32472144000000
+      }
+     ],
+     "want": {
+      "from": 0,
+      "to": 32472144000000,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "expense",
+        "amount": 1999,
+        "currency": "EUR",
+        "category": "",
+        "memo": "",
+        "day": 1799971200000,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": "00000000-0000-4000-8000-000000000003",
+        "agentName": "Ada",
+        "recurringId": null,
+        "revision": 1,
+        "createdAt": 1800014400000,
+        "updatedAt": 1800014400000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "expense",
+        "amount": 1999,
+        "currency": "EUR",
+        "category": "",
+        "memo": "",
+        "day": 1799971200000,
+        "projectId": "00000000-0000-4000-8000-000000000001",
+        "projectName": "Tide Tables",
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": null,
+        "agentName": null,
+        "recurringId": "00000000-0000-4000-8000-000000000004",
+        "revision": 1,
+        "createdAt": 1800014400000,
+        "updatedAt": 1800014400000
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000009",
+        "kind": "revenue",
+        "amount": 5,
+        "currency": "EUR",
+        "category": "",
+        "memo": "",
+        "day": 0,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": null,
+        "agentName": null,
+        "recurringId": "00000000-0000-4000-9000-000000000007",
+        "revision": 1,
+        "createdAt": 2,
+        "updatedAt": 3
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000008",
+        "kind": "expense",
+        "amount": 5,
+        "currency": "EUR",
+        "category": "a",
+        "memo": "b",
+        "day": 0,
+        "projectId": null,
+        "projectName": null,
+        "departmentId": null,
+        "departmentName": null,
+        "agentId": null,
+        "agentName": null,
+        "recurringId": null,
+        "revision": 1,
+        "createdAt": 2,
+        "updatedAt": 3
+       }
+      ],
+      "total": 4
+     }
+    },
+    {
+     "op": "ledger.prices",
+     "want": [
+      {
+       "provider": "a",
+       "model": "f",
+       "inputPerMillion": 0,
+       "outputPerMillion": 0,
+       "currency": "EUR",
+       "revision": 1,
+       "updatedAt": 1
+      },
+      {
+       "provider": "ollama",
+       "model": "qwen3:8b",
+       "inputPerMillion": 50,
+       "outputPerMillion": 150,
+       "currency": "EUR",
+       "revision": 1,
+       "updatedAt": 1800014400000
+      }
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "1 bb208c307728295b97b3f45368d249d1a6f77138b1f0f2289a5b374d6366eac7",
+      "departments": "1 8c337ee48151ae5eea99a5c105ca48de2f82621eca1955601977227619be09b1",
+      "events": "8 85dc83b9eeb815b029caccdb38f29203b9f6bd3cec1cf058dddedafb5c97123b",
+      "ledger_entries": "4 fe5132b8bf16feecf8138590fafab5cce00446c9528a4a4b690431a12327b7ed",
+      "ledger_recurring": "2 78952b8b14c7b33343faf67b748b8369af73a2a219b5005e4df88ef99599fe50",
+      "model_prices": "2 03d052d29d12347a9a94dbd8cad326e859e8878bdfc579304512f517165bbdd4",
+      "projects": "1 13af1a6233c11dfbe5b1b260bb9b61e83290d14673fe3721a7d0c4cc4b3bce75"
+     }
+    }
+   ]
+  }
+ ]
+}

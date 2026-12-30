@@ -308,7 +308,21 @@ impl World {
             "planning.retry" => h.retry_plan_step(s(a, 0), &a[1], v(a, 2))?,
             "planning.propose" => h.propose_plan(s(a, 0), s(a, 1), v(a, 2))?,
             "planning.accept" => h.accept_plan_proposal(s(a, 0), v(a, 1))?,
+            "ledger.add" => h.add_ledger_entry(&a[0])?,
+            "ledger.update" => h.update_ledger_entry(&a[0], &a[1], v(a, 2))?,
+            "ledger.remove" => { h.remove_ledger_entry(&a[0], v(a, 1))?; json!({ "removed": true }) }
+            "ledger.list" => h.ledger_entries(&a[0])?,
+            "ledger.summary" => h.ledger_summary(&a[0])?,
+            "ledger.recurring" => h.recurring_items()?.into(),
+            "ledger.addRecurring" => h.add_recurring_item(&a[0])?,
+            "ledger.post" => h.post_recurring_item(&a[0], v(a, 1))?,
+            "ledger.endRecurring" => h.end_recurring_item(&a[0], v(a, 1))?,
+            "ledger.prices" => h.model_prices()?.into(),
+            "ledger.setPrice" => h.set_model_price(&a[0], v(a, 1))?,
+            "ledger.removePrice" => h.remove_model_price(&a[0], &a[1], v(a, 2))?.into(),
+            "ledger.modelCosts" => h.model_costs(&a[0])?,
             "restore" => match s(a, 1) {
+                "restoreLedger" => { liminal_harness::ledger::restore_ledger(h.db())?; Value::Null }
                 "restorePlanning" => { liminal_harness::planning::restore_planning(h.db())?; Value::Null }
                 "restoreAcademy" => liminal_harness::academy::restore_academy(h.db())?,
                 "restoreLibrary" => { liminal_harness::library::restore_library(h.db())?; Value::Null }
@@ -339,3 +353,4 @@ impl Subject for World {
 #[test] fn the_academy_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-academy.json")), 4); }
 #[test] fn the_planning_room_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-planning.json")), 8); }
 #[test] fn the_approval_office_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-approvals.json")), 1); }
+#[test] fn the_ledger_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-ledger.json")), 5); }

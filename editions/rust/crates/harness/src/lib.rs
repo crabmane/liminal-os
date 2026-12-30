@@ -13,6 +13,7 @@ pub mod economy;
 pub mod events;
 pub mod hr;
 pub mod index;
+pub mod ledger;
 pub mod library;
 pub mod memory;
 pub mod office;
