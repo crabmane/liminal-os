@@ -1,0 +1,14 @@
+[package]
+name = "liminal-colony"
+description = "The colony map: twelve floating districts, their routes, and how they are drawn in 2D and 3D, ported from src/ui"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+
+[dependencies]
+liminal-station.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2.workspace = true
