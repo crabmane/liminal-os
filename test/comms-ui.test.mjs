@@ -426,8 +426,12 @@ test('what waits for the owner is one count, and every place that says how much 
 
 test('two accesses of one name are told apart in what they propose, by the name that their Revoke has', async t => {
   const s = stage(t, 'liminal-ui-comms-twins-'); s.project(); s.worker();
-  const ids = [s.access().grant.id]; await pause(); ids.push(s.access().grant.id);
-  const names = new Map(), sent = ids.map((id, i) => s.suggest(id, 'propose_task', { title: 'Note ' + (i + 1), goal: 'Write it down.' }));
+  // A fixed, advancing fixture clock distinguishes the order of grants and proposals.
+  // The two proposals below used to share a millisecond on fast runners.
+  let now = s.harness.now();
+  s.harness.now = () => now;
+  const ids = [s.access().grant.id]; now++; ids.push(s.access().grant.id);
+  const names = new Map(), sent = ids.map((id, i) => { now++; return s.suggest(id, 'propose_task', { title: 'Note ' + (i + 1), goal: 'Write it down.' }); });
   let p = await s.draw();
   for (const id of ids) names.set(id, p.names.find(n => /^Revoke Helper/.test(n) && p.button(n).getAttribute('data-at').startsWith(id)).slice('Revoke '.length));
   assert.deepEqual([...names.values()], ids.map(id => 'Helper (' + id.slice(0, 6) + ')'));
@@ -441,6 +445,17 @@ test('two accesses of one name are told apart in what they propose, by the name 
   for (const panel of [commsPanel, approvalsPanel]) {
     p = await s.draw(panel);
     ids.forEach((id, i) => assert.equal(p.items.filter(x => x.includes(' · “' + names.get(id) + '” proposed ') && x.includes('Note ' + (i + 1))).length, 1, names.get(id)));
+  }
+  // A genuine tie is legal. Communications uses the proposal insertion order;
+  // Approval Office sorts equal waiting times by proposal ID. Both must keep identities exact.
+  now++;
+  const tied = ids.map((id, i) => s.suggest(id, 'propose_task', { title: 'Tied note ' + (i + 1), goal: 'Write it down.' }));
+  assert.deepEqual(s.harness.comms.requests().map(r => r.at), [now, now]);
+  const order = [0, 1].sort((a, b) => tied[a] < tied[b] ? -1 : 1);
+  for (const [panel, indices] of [[commsPanel, [0, 1]], [approvalsPanel, order]]) {
+    p = await s.draw(panel);
+    assert.deepEqual(heads(p), indices.map(i => '“' + names.get(ids[i]) + '” proposes ' + what));
+    ids.forEach((id, i) => assert.ok(p.has('Approve “' + names.get(id) + '”’s proposal of ' + what + ' (' + tied[i].slice(0, 8) + ')')));
   }
 });
 
