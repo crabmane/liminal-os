@@ -35,83 +35,83 @@ The two editions have separate user folders and share nothing by themselves. Num
 
 | File | Kind | What it is | In Rust |
 |---|---|---|---|
-| `abyssal.gd` | b | Citations: a line of a chosen note or file with its hash and the person's own judgement | not yet |
+| `abyssal.gd` | b | Citations: a line of a chosen note or file with its hash and the person's own judgement | **ported** `abyssal.rs`; a report is a text, no file is written |
 | `abyssal_panel.gd` | c | Its screen; also reads a long file in parts | |
-| `afterhours.gd` | b | Handoffs between departments, linked to tasks; at most 48 rows, reports | not yet |
-| `agent_policy.gd` | b | Switches that deny a crew member a provider or a tool, with a log of 48 changes | not yet |
-| `approved_handoff.gd` | b | One saved approval for a worker without a window, good for ten minutes | not yet |
+| `afterhours.gd` | b | Handoffs between departments, linked to tasks; at most 48 rows, reports | **ported** `afterhours.rs`; a report or a copy is a text, no file is written |
+| `agent_policy.gd` | b | Switches that deny a crew member a provider or a tool, with a log of 48 changes | **ported** `agent_policy.rs` |
+| `approved_handoff.gd` | b | One saved approval for a worker without a window, good for ten minutes | **ported** `approved_handoff.rs`: makes one and judges one; nothing carries it out |
 | `atlas.gd` | b | Twelve districts, three services, the way with fewest stops; light of the hour | **ported** `atlas.rs` |
-| `board_clearing.gd` | b | Takes finished tasks off a full board after saving a copy | not yet |
+| `board_clearing.gd` | b | Takes finished tasks off a full board after saving a copy | **ported** `board_clearing.rs`; the copy is a text, no file is written |
 | `brush.gd` | d | Collects shapes into one list for the canvas | |
-| `casebook.gd` | a | `core/casebook.rs`; the scene is shown whole, June always lends the voice, the ending marks no map | |
+| `casebook.gd` | a | `core/casebook.rs`; the scene is shown whole, June always lends the voice, the ending marks no map | **ported** `casebook.rs`: nothing in the scene is timed, June always lends the voice, the ending marks no map |
 | `casebook_panel.gd` | c | Its screen | |
-| `colony.gd` | a | `core/colony.rs`, smaller; ticks of 30 seconds, at most 120 after an absence; lives inside the profile | |
+| `colony.gd` | a | `core/colony.rs`, smaller; ticks of 30 seconds, at most 120 after an absence; lives inside the profile | **ported** `colony.rs`: ticks of 30 seconds, 120 after an absence, three crew and up to sixteen guests, a task or a reply is heard of once; no model is told of moods |
 | `colony_art.gd` | c | Twelve small buildings of the map | |
 | `colony_panel.gd` | c | Screen of the colony and the factions | |
 | `community_art.gd` | c | Pieces of a community room | |
 | `community_layout.gd` | b | A room as a grid of letters: walls, furniture, doors, notices; which are refused | **ported** `community_layout.rs` |
 | `community_room.gd` | c | Walking in such a room | |
-| `concourse.gd` | b | Platform 13 service concourse, proposed and not canon: a fixed place to walk | not yet |
+| `concourse.gd` | b | Platform 13 service concourse, proposed and not canon: a fixed place to walk | **ported** `concourse.rs`: zones, the way between two cells, the signs and what they say; the drawing is left out |
 | `concourse_art.gd` | c | Its pieces | |
-| `crew_card.gd` | b | Reads and writes a crew file, `liminal-identity/1`: IDs and names only | not yet; the desktop's half is in the harness |
+| `crew_card.gd` | b | Reads and writes a crew file, `liminal-identity/1`: IDs and names only | **ported** `crew_card.rs`: reads a desktop crew file and makes the text of one; saving it is left out |
 | `crew_chat.gd` | b | One request to one provider, kept for five turns, never sent again by itself | not yet; nearest are `core/crew_chat.rs` and `harness/providers.rs` |
-| `crew_life.gd` | a | `core/crew_life.rs`; names only, at most 60 friendships, touches no task | |
+| `crew_life.gd` | a | `core/crew_life.rs`; names only, at most 60 friendships, touches no task | **ported** `crew_life.rs`: 60 friendships, only with somebody on the crew now, the hour is the device's |
 | `crew_life_panel.gd` | c | Its screen | |
-| `crew_memory.gd` | b | Per crew member references to notes, never sent anywhere | not yet |
-| `crossroads.gd` | b | A writing notebook: drafts, published canon and which characters know it | not yet |
+| `crew_memory.gd` | b | Per crew member references to notes, never sent anywhere | **ported** `crew_memory.rs` |
+| `crossroads.gd` | b | A writing notebook: drafts, published canon and which characters know it | **ported** `crossroads.rs` |
 | `crossroads_panel.gd` | c | Its screen | |
 | `custom_crew.gd` | b | At most 16 sub-agents, staff files and who reports to whom | **ported** `custom_crew.rs` |
-| `dead_signal.gd` | b | Counts four fixed text patterns in chosen notes and files; a report holds no text | not yet |
+| `dead_signal.gd` | b | Counts four fixed text patterns in chosen notes and files; a report holds no text | **ported** `dead_signal.rs`; choosing the files is not in it |
 | `dead_signal_panel.gd` | c | Its screens, and taking files from one chosen folder | |
-| `demo_check.gd` | b | The bundled Arcade link check: one fixed answer, no file read | not yet |
+| `demo_check.gd` | b | The bundled Arcade link check: one fixed answer, no file read | **ported** `demo_check.rs` |
 | `discord_status.gd` | a | The desktop's `presence.js`, which is not in Rust yet either; off until turned on, fixed texts only | |
 | `electron_memory.gd` | b | Exports one note as `liminal-memory/1` for the desktop | not yet; the reader belongs to the harness |
 | `exact_text.gd` | b | JSON that every reader takes, and characters that cannot be seen | **ported** `exact_text.rs`; writing files is left out |
-| `factions.gd` | a | `core/colony.rs` (factions); a colony has none until the person forms them | |
+| `factions.gd` | a | `core/colony.rs` (factions); a colony has none until the person forms them | **ported** `factions.rs`: none until the person forms them, saved beside the colony, a name holds nothing that cannot be seen |
 | `floor.gd` | c | The mall floor as it is walked | |
 | `floor_art.gd` | c | Its pieces | |
-| `guide_check.gd` | a | The sample check of the desktop's `shift.js` (`core/sample.rs`); three samples, nothing read or changed, at most 12 kept | |
+| `guide_check.gd` | a | The sample check of the desktop's `shift.js` (`core/sample.rs`); three samples, nothing read or changed, at most 12 kept | **ported** `guide_check.rs`: three fixed samples, twelve checks, only the sample and the chosen guide are saved; a patch is a text, no file is written |
 | `guide_check_panel.gd` | c | Its screen | |
-| `guide_flow.gd` | a | `core/workflow_graph.rs`; only for the sample checks, 5 to 12 steps, at most 20 recipes | not yet where it differs |
+| `guide_flow.gd` | a | `core/workflow_graph.rs`; only for the sample checks, 5 to 12 steps, at most 20 recipes | **ported** `guide_flow.rs`: only the samples run, 5 to 12 steps, 20 recipes, a run keeps the decision alone; a draft is a text |
 | `guide_flow_panel.gd` | c | Its screen | |
-| `guide_night.gd` | a | The night shift of `shift.js`; only while the app is open, a night more than 15 minutes late is missed | not yet where it differs |
+| `guide_night.gd` | a | The night shift of `shift.js`; only while the app is open, a night more than 15 minutes late is missed | **ported** `guide_night.rs`: only while the app is open, a late night is missed and not made up for, twelve wait and twelve are kept |
 | `guide_night_panel.gd` | c | Its screen | |
-| `hand_down.gd` | b | A lead passes a queued task to somebody who reports to them | not yet |
+| `hand_down.gd` | b | A lead passes a queued task to somebody who reports to them | **ported** `hand_down.rs` |
 | `liminal_core.gd` | d | Holds the profile, queue and requests for the life of the app; its rules are in the files above | |
-| `local_report.gd` | b | Writes one reviewed report into a new folder | not yet; the native edition would save through its own file window |
+| `local_report.gd` | b | Writes one reviewed report into a new folder | left out: it only writes a file; the reviewed text comes from `afterhours.rs`, `team_report.rs` and the others |
 | `map.gd` | c | The district map | |
 | `multiverse.gd` | b | Where each traveler is, rides, the journal of three SOMNIA sites; keeps what a newer build wrote | **ported** `multiverse.rs` |
 | `offline_worker.gd` | d | Command line: runs one fixed check | |
 | `painted_text.gd` | d | Writes a line on a canvas and notes it for the contrast check | |
-| `poolnet.gd` | b | Focus sessions by the clock, a desk and a volume | not yet |
+| `poolnet.gd` | b | Focus sessions by the clock, a desk and a volume | **ported** `poolnet.rs` |
 | `poolnet_panel.gd` | c | Its screen and sounds | |
 | `portraits.gd` | c | Crew portraits | |
 | `profile.gd` | b | The profile file and its safety rules | **ported** `profile.rs`; reads a copy, keeps the text it would write |
 | `profile_lease.gd` | b | One writer at a time | **partly**: whether a profile is in use; taking and stopping a lease are left out |
 | `providers.gd` | a | `harness/providers.rs`; five fixed addresses, one request form each | |
-| `rail_desk.gd` | b | A desk on the train: a page of words for each traveler | not yet |
-| `recovery_check.gd` | b | Says whether a chosen file is a paused recovery copy | not yet; it needs `workbench.gd` |
-| `reply_wait.gd` | b | Four limits for one reply: 2, 5, 10 or 30 minutes | not yet |
-| `research.gd` | a | `core/colony_research.rs`; kept inside the profile | |
+| `rail_desk.gd` | b | A desk on the train: a page of words for each traveler | **ported** `rail_desk.rs` |
+| `recovery_check.gd` | b | Says whether a chosen file is a paused recovery copy | **ported** `recovery_check.rs`; it only reads the chosen file |
+| `reply_wait.gd` | b | Four limits for one reply: 2, 5, 10 or 30 minutes | **ported** `reply_wait.rs`; how long the app waits, never sent |
+| `research.gd` | a | `core/colony_research.rs`; kept inside the profile | **ported** `research.rs`: only which result was made and kept is saved, no time is measured |
 | `research_panel.gd` | c | Its screen | |
 | `runtime_status.gd` | d | Command line: prints a summary | |
-| `scoped_text.gd` | b | Reads one chosen file or the names in one chosen folder, and says why not | not yet |
-| `server_room.gd` | b | Numbers measured when the page is opened; nothing saved | not yet |
-| `session_capture.gd` | a | `core/session_import.rs`; counts only, not attached to a staff session | not yet where it differs |
+| `scoped_text.gd` | b | Reads one chosen file or the names in one chosen folder, and says why not | **ported** `scoped_text.rs`: one file, a file in parts, one folder, the folders below it, and the search |
+| `server_room.gd` | b | Numbers measured when the page is opened; nothing saved | **ported** `server_room.rs`: the page's words and the saved counts; the machine's numbers are given by whoever draws the page |
+| `session_capture.gd` | a | `core/session_import.rs`; counts only, not attached to a staff session | **ported** `session_capture.rs`: the same counts as the desktop's, held to the shared `capture-parity.json` |
 | `session_capture_panel.gd` | c | Its screen | |
-| `somnia.gd` | b | Outposts planned from a seed, and who was put where by hand | not yet |
-| `somnia_life.gd` | b | A made-up day at the outpost: a routine for each room and three supplies | not yet |
+| `somnia.gd` | b | Outposts planned from a seed, and who was put where by hand | **ported** `somnia.rs` |
+| `somnia_life.gd` | b | A made-up day at the outpost: a routine for each room and three supplies | **ported** `somnia_life.rs` |
 | `somnia_panel.gd` | c | Its screen | |
 | `spoken.gd` | d | What a screen reader is told of a painted view | |
 | `station.gd` | c | Every page and the window | |
-| `team_report.gd` | b | What each lead's team has on the board, counted | not yet |
+| `team_report.gd` | b | What each lead's team has on the board, counted | **ported** `team_report.rs`; the report is a text, no file is written |
 | `told_scroll.gd` | d | A scrolled panel that a screen reader gets whole | |
-| `typed_expenses.gd` | b | Costs typed in from bills, exact decimals, one currency at a time | not yet |
-| `usage_ledger.gd` | b | Requests a day for each provider and the tokens they reported | not yet |
-| `wing_buildings.gd` | a | `core/construction.rs`; one building in a wing, at most 64 | |
-| `wings.gd` | a | `crates/station`; one seed, one wing at a time, at most 256 nooks | |
+| `typed_expenses.gd` | b | Costs typed in from bills, exact decimals, one currency at a time | **ported** `typed_expenses.rs` |
+| `usage_ledger.gd` | b | Requests a day for each provider and the tokens they reported | **ported** `usage_ledger.rs` |
+| `wing_buildings.gd` | a | `core/construction.rs`; one building in a wing, at most 64 | **ported** `wing_buildings.rs`: six kinds, no price or material, one in a wing, 64 in all |
+| `wings.gd` | a | `crates/station`; one seed, one wing at a time, at most 256 nooks | **ported** `wings.rs`, drawn by `crates/station`: one seed, 256 nooks inside the profile, bulk changes with one undo; the drawing is left out |
 | `wings_panel.gd` | c | Its screen | |
-| `workbench.gd` | b | The task board: at most 64 tasks, fixed recipes, an approval for each run | not yet; six files above need it |
+| `workbench.gd` | b | The task board: at most 64 tasks, fixed recipes, an approval for each run | **ported** `workbench.rs`; a model task only changes its state, no request is made |
 | `worker_once.gd` | d | Command line: starts `worker_run.gd` from the source tree | |
 | `worker_run.gd` | d | Runs one approved task without a window | |
 | `world_art.gd` | c | The seven worlds | |
@@ -122,26 +122,29 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `world_window.gd` | c | The picture of the world somebody is in | |
 | `../addons/sealed_export/plugin.gd`, `seal.gd` | d | Seals what an export of the app contains | |
 
-The files under `editions/godot/tests` are all **d**. What they assert is in `crates/worlds/tests/by_hand.rs` for the ported files, each with its source.
+The files under `editions/godot/tests` are all **d**. What they assert of the ported files is in `crates/worlds/tests/*_by_hand.rs` and `by_hand.rs`, each with its source; where the desktop and that edition share recorded answers (`tests/fixtures/*-parity.json`), the port is held to the same file.
 
 ## 3D: `editions/godot-3d`
 
 | File | Kind | What it is | In Rust |
 |---|---|---|---|
-| `archive.gd` | c | The first room, its panels and the notebook; the rules of the note (8 KiB, an explicit save) are **b** | not yet |
+| `archive.gd` | c | The first room, its panels and the notebook; the rules of the note (8 KiB, an explicit save) are **b** | the note: **ported** `preview_note.rs`, which returns the text it would save; the words of the traveler card are in `traveler.rs`; the room, and asking a running desktop for its counts, are left out |
 | `atrium.gd` | c | The mall concourse | |
 | `city.gd` | c | The Infinite City as it is walked | |
-| `city_furniture.gd` | a | `city/furnish.rs`; checks one room when it is entered | |
-| `city_gen.gd` | a | `city/generate.rs`; reads a `liminal-city/1` layout and never writes one | |
-| `core_snapshot.gd` | b | Reads a task summary or trace that a runtime wrote, version 1, and refuses anything else | not yet |
-| `freight.gd` | b | Roofline Express: a cargo ride over the roofs; cargo and time last for the visit | not yet |
+| `city_furniture.gd` | a | `city/furnish.rs`; checks one room when it is entered | **ported** in `city_gen.rs`: `crates/city` does it; an arrangement that does not work leaves the whole room as it was |
+| `city_gen.gd` | a | `city/generate.rs`; reads a `liminal-city/1` layout and never writes one | **ported** `city_gen.rs`: which layouts it takes and why not, and a room that stays as it was; blocks, rooms, stations and skies are `crates/city`'s |
+| `core_snapshot.gd` | b | Reads a task summary or trace that a runtime wrote, version 1, and refuses anything else | **ported** `core_snapshot.rs` |
+| `freight.gd` | b | Roofline Express: a cargo ride over the roofs; cargo and time last for the visit | **ported** `freight.rs`: how the shuttle moves and lands, and what is told; the drawing and the keys are left out |
 | `motor_court.gd` | c | A courtyard with its own camera | |
 | `road_weather.gd` | b | One weather request at a time, only when turned on for this visit | not yet; nearest is `core/weather.rs` |
-| `traveler.gd` | b | Signs in one traveler from a crew file: the ID and the name | not yet |
+| `traveler.gd` | b | Signs in one traveler from a crew file: the ID and the name | **ported** `traveler.rs`; the kept card is read, and its text is made and not written |
 | `smoke.gd`, `smoke_atrium.gd`, `smoke_city.gd`, `smoke_core_live.gd`, `smoke_core_snapshot.gd`, `smoke_traveler.gd` | d | Checks | |
+
+What the checks assert of the ported rules is in `crates/worlds/tests/preview_by_hand.rs`. `record_preview.gd` loads three of these files from beside the 2D project, since they need nothing else of theirs.
 
 ## What the port changed
 
 - `profile.gd`: nothing is written. `Profile::saved` is the exact text that edition would have saved.
+- A report, a copy, a patch, a draft or an export is a text that is returned, or a check named `may_save…`; saving it as a file is left out, and so is everything that would send, run or start something.
 - A number too large for a decimal is refused; the engine reads it as infinite.
 - `gd.rs` holds what the engine does with numbers, JSON, sorting and texts, and `classes.rs` its Unicode classes. Both are written from knowledge of the engine, not from its source in this repository, until `cases/godot-engine.json` is recorded.

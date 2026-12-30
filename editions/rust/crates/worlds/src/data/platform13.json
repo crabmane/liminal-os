@@ -1,0 +1,232 @@
+{
+ "about": "The optional case of the missing Platform 13, word for word from src/core/casebook.js; test/casebook.test.js holds the two together. src/casebook.gd reads it.",
+ "places": {
+  "nexus": [
+   "01",
+   "The Nexus"
+  ],
+  "mall": [
+   "02",
+   "Infinite Mall"
+  ],
+  "engineering": [
+   "03",
+   "Engineering District"
+  ],
+  "archive": [
+   "04",
+   "The Archive"
+  ],
+  "observatory": [
+   "05",
+   "The Observatory"
+  ],
+  "industrial": [
+   "06",
+   "Industrial District"
+  ],
+  "residential": [
+   "07",
+   "Residential District"
+  ],
+  "botanical": [
+   "08",
+   "Botanical District"
+  ],
+  "midnight": [
+   "09",
+   "Midnight District"
+  ],
+  "dreamscape": [
+   "10",
+   "The Dreamscape"
+  ],
+  "backrooms": [
+   "11",
+   "Backrooms Sandbox"
+  ],
+  "hypernet": [
+   "12",
+   "Hypernet Transit Hub"
+  ]
+ },
+ "leads": [
+  {
+   "id": "where",
+   "name": "Where",
+   "item": [
+    "Map fragment",
+    "A platform fits behind the retaining wall between 08 and 12."
+   ],
+   "steps": [
+    {
+     "at": "residential",
+     "label": "Ask the resident on the stoop",
+     "prompt": "A resident is watering a window box and has lived here longer than the directory.",
+     "found": "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+     "options": null,
+     "answer": null
+    },
+    {
+     "at": "midnight",
+     "label": "Match a poster",
+     "prompt": "Three posters are pasted by the ticket booth. Which one belongs to a cinema opposite a station?",
+     "found": "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+     "options": [
+      {
+       "id": "comet",
+       "label": "COMET SALE: everything must glow"
+      },
+      {
+       "id": "train",
+       "label": "LAST TRAIN HOME: tonight, opposite the station"
+      },
+      {
+       "id": "dolphin",
+       "label": "DOLPHIN SUMMER: matinee only"
+      }
+     ],
+     "answer": "train"
+    },
+    {
+     "at": "backrooms",
+     "label": "Find the door in the yellow maze",
+     "prompt": "Every door in the maze is yellow. Which one is on the poster?",
+     "found": "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+     "options": [
+      {
+       "id": "letterbox",
+       "label": "A yellow door with a brass letterbox"
+      },
+      {
+       "id": "window",
+       "label": "A yellow door with a round window"
+      },
+      {
+       "id": "blank",
+       "label": "A yellow door with no handle"
+      }
+     ],
+     "answer": "window"
+    },
+    {
+     "at": "archive",
+     "label": "Lay the torn plan over the Archive map",
+     "prompt": "The Archive keeps the printed map of the mall under glass. The torn plan is the same scale.",
+     "found": "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12.",
+     "options": null,
+     "answer": null
+    }
+   ]
+  },
+  {
+   "id": "when",
+   "name": "When",
+   "item": [
+    "Time stamp",
+    "00:13, and a stop of 47 seconds."
+   ],
+   "steps": [
+    {
+     "at": "mall",
+     "label": "Watch the dolphin billboard",
+     "prompt": "The dolphin billboard loops above the fountain court.",
+     "found": "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+     "options": null,
+     "answer": null
+    },
+    {
+     "at": "industrial",
+     "label": "Match the reflection to a clock",
+     "prompt": "Three clocks ride the freight belt. Which one matches the billboard’s reflection?",
+     "found": "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+     "options": [
+      {
+       "id": "fast",
+       "label": "A wall clock running a minute fast"
+      },
+      {
+       "id": "mirror",
+       "label": "A stopped clock with a backwards face"
+      },
+      {
+       "id": "pallet",
+       "label": "A counter that numbers pallets"
+      }
+     ],
+     "answer": "mirror"
+    },
+    {
+     "at": "observatory",
+     "label": "Scrub the night recording",
+     "prompt": "The Observatory keeps one fictional night on tape: a prop, not this device’s clock or logs. Where does the tape stop?",
+     "found": "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened.",
+     "options": [
+      {
+       "id": "2347",
+       "label": "23:47"
+      },
+      {
+       "id": "0013",
+       "label": "00:13"
+      },
+      {
+       "id": "0130",
+       "label": "01:30"
+      }
+     ],
+     "answer": "0013"
+    }
+   ]
+  },
+  {
+   "id": "how",
+   "name": "How",
+   "item": [
+    "Punched ticket",
+    "“Board where it rains indoors.”"
+   ],
+   "steps": [
+    {
+     "at": "engineering",
+     "label": "Reassemble the brass ticket punch",
+     "prompt": "Four brass pieces sit in a tray on the bench, with a screw to spare.",
+     "found": "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+     "options": null,
+     "answer": null
+    },
+    {
+     "at": "dreamscape",
+     "label": "Read the marks in the mirrored model",
+     "prompt": "In the Dreamscape’s mirrored model the punch marks line up as letters: .sroodni sniar ti erehw draoB",
+     "found": "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District.",
+     "options": [
+      {
+       "id": "gap",
+       "label": "“Mind the gap between the hours.”"
+      },
+      {
+       "id": "board",
+       "label": "“Board where it rains indoors.”"
+      },
+      {
+       "id": "shuttle",
+       "label": "“Change here for the Glass Shuttle.”"
+      }
+     ],
+     "answer": "board"
+    }
+   ]
+  }
+ ],
+ "endings": {
+  "market": [
+   "Restore the stop as a night market",
+   "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+  ],
+  "garden": [
+   "Keep it a quiet garden",
+   "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+  ]
+ }
+}

@@ -2156,6 +2156,9 @@ name = "liminal-worlds"
 version = "0.1.0"
 dependencies = [
  "liminal-base",
+ "liminal-city",
+ "liminal-station",
+ "unicode-ident",
 ]
 
 [[package]]

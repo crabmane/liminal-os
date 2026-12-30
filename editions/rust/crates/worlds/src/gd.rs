@@ -37,8 +37,10 @@ fn quote(s: &str, out: &mut String) {
     out.push('"');
 }
 /// `JSON.stringify(value, indent)`: keys in the order of their code points.
-pub fn stringify(value: &Value, indent: &str) -> String {
-    fn write(v: &Value, indent: &str, depth: usize, out: &mut String) {
+pub fn stringify(value: &Value, indent: &str) -> String { written(value, indent, true) }
+/// `JSON.stringify(value, indent, sort_keys)`.
+pub fn written(value: &Value, indent: &str, sorted: bool) -> String {
+    fn write(v: &Value, indent: &str, sorted: bool, depth: usize, out: &mut String) {
         let (line, pad) = if indent.is_empty() { ("", String::new()) } else { ("\n", indent.repeat(depth + 1)) };
         match v {
             Value::Null => out.push_str("null"),
@@ -49,23 +51,23 @@ pub fn stringify(value: &Value, indent: &str) -> String {
             Value::Object(m) if m.is_empty() => out.push_str("{}"),
             Value::Array(l) => {
                 out.push('[');
-                for (i, v) in l.iter().enumerate() { if i > 0 { out.push(','); } out.push_str(line); out.push_str(&pad); write(v, indent, depth + 1, out); }
+                for (i, v) in l.iter().enumerate() { if i > 0 { out.push(','); } out.push_str(line); out.push_str(&pad); write(v, indent, sorted, depth + 1, out); }
                 out.push_str(line); out.push_str(&indent.repeat(depth)); out.push(']');
             }
             Value::Object(m) => {
                 let mut rows: Vec<_> = m.iter().collect();
-                rows.sort_by_key(|(k, _)| *k);
+                if sorted { rows.sort_by_key(|(k, _)| *k); }
                 out.push('{');
                 for (i, (k, v)) in rows.into_iter().enumerate() {
                     if i > 0 { out.push(','); }
-                    out.push_str(line); out.push_str(&pad); quote(k, out); out.push_str(if indent.is_empty() { ":" } else { ": " }); write(v, indent, depth + 1, out);
+                    out.push_str(line); out.push_str(&pad); quote(k, out); out.push_str(if indent.is_empty() { ":" } else { ": " }); write(v, indent, sorted, depth + 1, out);
                 }
                 out.push_str(line); out.push_str(&indent.repeat(depth)); out.push('}');
             }
         }
     }
     let mut out = String::new();
-    write(value, indent, 0, &mut out);
+    write(value, indent, sorted, 0, &mut out);
     out
 }
 
@@ -194,10 +196,40 @@ impl Reader {
     }
 }
 
+/// A saved number without a fraction between the two, whole or decimal.
+pub fn whole(v: Option<&Value>, low: i64, high: i64) -> Option<i64> {
+    v.and_then(Value::as_f64).filter(|f| f.fract() == 0.0 && *f >= low as f64 && *f <= high as f64).map(|f| f as i64)
+}
+/// `int(value)` of a number that was checked before.
+pub fn int(v: &Value) -> i64 { v.as_i64().unwrap_or_else(|| v.as_f64().unwrap_or(0.0) as i64) }
+/// `value in [1, 2]`: a list finds only its own kind of number, so the decimal 1.0 is not in it.
+pub fn among(v: Option<&Value>, list: &[i64]) -> bool { v.is_some_and(|v| v.as_i64().is_some_and(|n| list.contains(&n))) }
+/// `a == b` of two single values: 1 and 1.0 are the same number there.
+pub fn same(a: Option<&Value>, b: Option<&Value>) -> bool {
+    match (a.and_then(Value::as_f64), b.and_then(Value::as_f64)) { (Some(a), Some(b)) => a == b, _ => a.unwrap_or(&Value::Null) == b.unwrap_or(&Value::Null) }
+}
+
 /// `strip_edges`: everything up to the space goes, a no-break space stays.
 pub fn strip(s: &str) -> &str { s.trim_matches(|c: char| c <= ' ') }
 /// `length()` counts code points.
 pub fn len(s: &str) -> usize { s.chars().count() }
+/// The upper case of one letter, as the engine has it: one for one, so ß stays.
+pub fn upper(c: char) -> char { let mut up = c.to_uppercase(); match (up.next(), up.next()) { (Some(u), None) => u, _ => c } }
+/// `to_lower()`, one for one as well.
+pub fn lower(c: char) -> char { c.to_lowercase().next().unwrap_or(c) }
+/// `a.nocasecmp_to(b) == 0`.
+pub fn same_name(a: &str, b: &str) -> bool { a.chars().map(upper).eq(b.chars().map(upper)) }
+/// `findn`: where a text stands in another one, whatever the case, counted in characters.
+pub fn findn(text: &[char], wanted: &[char]) -> Option<usize> {
+    let low = |c: &char| lower(*c);
+    (!wanted.is_empty()).then(|| text.windows(wanted.len()).position(|w| w.iter().map(low).eq(wanted.iter().map(low)))).flatten()
+}
+/// The text of bytes that `get_string_from_utf8` gives back whole. It drops the mark some editors put
+/// first, so bytes with that mark are not such a text.
+pub fn utf8(bytes: &[u8]) -> Option<&str> { if bytes.starts_with(b"\xef\xbb\xbf") { None } else { std::str::from_utf8(bytes).ok() } }
+/// Bytes as the engine makes a text of them when it does not ask: a BOM is dropped, and what is no UTF-8
+/// has a mark in its place.
+pub fn shown(bytes: &[u8]) -> String { String::from_utf8_lossy(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)).into_owned() }
 /// `sha256_text()`.
 pub fn sha256(s: &str) -> String { js::sha256(s) }
 /// A field of a dictionary as text, or nothing.
