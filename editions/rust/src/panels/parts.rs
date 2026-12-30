@@ -6,7 +6,7 @@ use liminal_station::sprites::{Avatar, Sprite};
 
 pub fn title(ui: &mut Ui, t: &str) { ui.label(RichText::new(t).strong().size(18.0).color(ink(0xffc999))); }
 pub fn heading(ui: &mut Ui, t: &str) { ui.add_space(8.0); ui.label(RichText::new(t).strong().size(15.0).color(ink(0xffc999))); }
-pub fn quiet(ui: &mut Ui, t: impl Into<String>) { ui.label(RichText::new(t).small().color(ink(QUIET))); }
+pub fn quiet(ui: &mut Ui, t: impl Into<String>) { ui.label(RichText::new(t).size(12.0).color(ink(QUIET))); }
 pub fn card<T>(ui: &mut Ui, draw: impl FnOnce(&mut Ui) -> T) -> T {
     egui::Frame::group(ui.style()).fill(ink(0x1f1b38)).show(ui, |ui| { ui.set_width(ui.available_width()); draw(ui) }).inner
 }
@@ -38,8 +38,11 @@ pub fn options<A: AsRef<str>, B: AsRef<str>>(list: impl IntoIterator<Item = (A, 
 /// A labelled line of text.
 pub fn line(ui: &mut Ui, can: bool, label: &str, text: &mut String, max: usize, hint: &str) -> Response { typed(ui, can, label, egui::TextEdit::singleline(text).char_limit(max).hint_text(hint).desired_width(f32::INFINITY)) }
 pub fn paragraph(ui: &mut Ui, can: bool, label: &str, text: &mut String, max: usize, hint: &str, rows: usize) -> Response { typed(ui, can, label, egui::TextEdit::multiline(text).char_limit(max).hint_text(hint).desired_rows(rows).desired_width(f32::INFINITY)) }
-fn typed(ui: &mut Ui, can: bool, label: &str, edit: egui::TextEdit<'_>) -> Response {
+fn typed(ui: &mut Ui, can: bool, label: &str, edit: egui::TextEdit<'_>) -> Response { ui.scope(|ui| field(ui, can, label, edit)).inner }
+fn field(ui: &mut Ui, can: bool, label: &str, edit: egui::TextEdit<'_>) -> Response {
     let name = ui.label(label);
+    // An outline shows where a field is before anything is typed in it.
+    ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, ink(0x6f678f));
     ui.add_enabled(can, edit).labelled_by(name.id)
 }
 /// A small portrait; it says nothing the words beside it do not.

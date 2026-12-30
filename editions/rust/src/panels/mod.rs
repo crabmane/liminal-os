@@ -12,7 +12,7 @@ mod rooms;
 mod settings;
 mod staff;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod worlds;
 use crate::app::ink;
 use crate::session::{Desk, LOOK_ONLY};

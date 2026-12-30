@@ -27,6 +27,10 @@ impl Glass {
         self.draw(id, Some(desk), vec![egui::Event::AccessKitActionRequest(ask)]);
     }
 }
+/// A control a screen reader would have no name for. Text can be selected, so it takes a press too; what it says is its name.
+pub(crate) fn unnamed(t: &TreeUpdate) -> Option<String> {
+    t.nodes.iter().map(|n| &n.1).find(|n| n.role() != egui::Role::Label && (n.supports_action(Action::Click) || n.supports_action(Action::Focus)) && n.label().is_none_or(|l| l.trim().is_empty()) && n.labelled_by().is_empty()).map(|n| format!("{n:?}"))
+}
 fn named(t: &TreeUpdate, heard: &str) -> Option<NodeId> { t.nodes.iter().find(|(_, n)| n.label() == Some(heard) && n.supports_action(Action::Click)).map(|n| n.0) }
 fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
 fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
@@ -81,10 +85,7 @@ fn every_tool_draws_on_an_empty_and_on_a_busy_world_and_every_control_has_a_name
             g.draw(id, Some(&mut d), vec![]);
             let t = g.draw(id, Some(&mut d), vec![]);
             assert!(t.nodes.len() > 5, "{id} drew nothing on the {kind} world");
-            for (_, n) in &t.nodes {
-                // Text can be selected, so it takes a press too; what it says is its name.
-                if n.role() != egui::Role::Label && (n.supports_action(Action::Click) || n.supports_action(Action::Focus)) { assert!(n.label().is_some_and(|l| !l.trim().is_empty()) || !n.labelled_by().is_empty(), "{id} on the {kind} world has a control without a name: {n:?}"); }
-            }
+            assert_eq!(unnamed(&t), None, "{id} on the {kind} world has a control without a name");
             assert_eq!(g.say, "", "{id} did something by being drawn");
         }
         assert_eq!(waiting(&d) > 0, before);

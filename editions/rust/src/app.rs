@@ -65,7 +65,7 @@ impl App {
         let own = if self.start.shot.is_some() && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else { Place::usual().and_then(|p| Desk::open(&p, Clock::system())) };
         match own {
             Ok(d) => { panels::apply_display(ctx, &display::load(&d.root)); self.why.clear(); self.desk = Some(d); }
-            Err(e) => { self.why = format!("Your native profile is not open, so no tool can work. {e}"); self.say = self.why.clone(); }
+            Err(e) => self.why = format!("Your native profile is not open, so no tool can work. {e}"),
         }
         self.shown = 0;
     }
@@ -127,13 +127,14 @@ impl App {
     fn top(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("LIMINAL OS").strong().size(17.0).color(ink(0xffc999)));
-            ui.label(RichText::new("native preview").small().color(ink(QUIET)));
+            ui.label(RichText::new("native preview").size(12.0).color(ink(QUIET)));
             ui.separator();
             for (v, name) in [(View::Flat, "2D mall"), (View::Solid, "3D mall"), (View::Walk, "Walk in 3D")] { if ui.selectable_label(self.view == v, name).clicked() { self.view = v; } }
             ui.separator();
             let mut want = None;
             if let Some(r) = &self.reading {
-                egui::ComboBox::from_id_salt("world").selected_text(&r.label).show_ui(ui, |ui| for (id, label, archived) in &r.worlds { if ui.selectable_label(*id == r.world, if *archived { format!("{label} (archived)") } else { label.clone() }).clicked() { want = Some(id.clone()); } });
+                let list = egui::ComboBox::from_id_salt("world").selected_text(&r.label).show_ui(ui, |ui| for (id, label, archived) in &r.worlds { if ui.selectable_label(*id == r.world, if *archived { format!("{label} (archived)") } else { label.clone() }).clicked() { want = Some(id.clone()); } });
+                list.response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, format!("Current world: {}", r.label)));
                 if r.paused { ui.colored_label(ink(0xffd69f), "Paused"); }
             } else { ui.label(RichText::new("Default station, no profile open").color(ink(QUIET))); }
             if let Some(id) = want {
@@ -157,6 +158,7 @@ impl App {
             if self.desk.as_ref().map(|d| d.world().to_owned()) != world { self.panels.clear(); }
             return;
         }
+        if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(ink(0xffd69f))); }
         let at = self.scene.selected;
         let facts = describe(&self.scene, at.0, at.1);
         heading(ui, &facts.title);
@@ -186,11 +188,13 @@ impl App {
             else if let Some(d) = &mut self.desk { d.project = Some(p); d.touched(); }
         }
         heading(ui, "Open a saved profile");
-        ui.label(RichText::new("It is copied first and only the copy is opened. Close the desktop edition before you do this.").small().color(ink(QUIET)));
-        ui.add(egui::TextEdit::singleline(&mut self.path).hint_text("Profile folder, or drop it on the window").desired_width(f32::INFINITY));
+        ui.label(RichText::new("It is copied first and only the copy is opened. Close the desktop edition before you do this.").size(12.0).color(ink(QUIET)));
+        let name = ui.label("Profile folder, or drop it on the window");
+        ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(f32::INFINITY)).labelled_by(name.id);
         if ui.add_enabled(!self.path.trim().is_empty(), egui::Button::new("Open a copy")).clicked() { let p = PathBuf::from(self.path.trim()); self.open(p, None); }
         heading(ui, "Tools");
-        ui.add(egui::TextEdit::singleline(&mut self.find).hint_text("Find a tool").desired_width(f32::INFINITY));
+        let name = ui.label("Find a tool");
+        ui.add(egui::TextEdit::singleline(&mut self.find).desired_width(f32::INFINITY)).labelled_by(name.id);
         for (id, code, name) in find_panels(&self.find) { if ui.button(format!("{code}  {name}")).clicked() { self.panel = Some((*id).into()); } }
     }
     /// What can be done with the profile as a whole.
@@ -198,7 +202,7 @@ impl App {
         if self.copy.is_some() {
             ui.add_space(8.0);
             ui.label(RichText::new("This copy").strong().color(ink(0xffc999)));
-            ui.label(RichText::new("Bring it in to work in it here. Your native profile must still be empty. What was approved, waiting or running is not carried on.").small().color(ink(QUIET)));
+            ui.label(RichText::new("Bring it in to work in it here. Your native profile must still be empty. What was approved, waiting or running is not carried on.").size(12.0).color(ink(QUIET)));
             if ui.button("Bring this copy in").clicked() { let ctx = ui.ctx().clone(); self.bring_in(&ctx, Place::usual()); }
             if ui.button("Back to my native profile").clicked() { let ctx = ui.ctx().clone(); self.say.clear(); self.home(&ctx); }
         } else if self.desk.is_none() && ui.button("Try to open my native profile again").clicked() { let ctx = ui.ctx().clone(); self.say.clear(); self.home(&ctx); }
@@ -262,5 +266,45 @@ impl eframe::App for App {
         egui::Panel::right(place).default_size(size).show(ui, |ui| egui::ScrollArea::vertical().id_salt(self.panel.clone()).auto_shrink(false).show(ui, |ui| self.desk_side(ui)));
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(ink(0x0c1226))).show(ui, |ui| if self.view == View::Flat { self.flat(ui) } else { self.solid(ui, frame) });
         self.picture(ui);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::profile::tests::Saved;
+
+    fn drawn(app: &mut App, ctx: &egui::Context) {
+        let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1180.0, 760.0))), ..Default::default() }, |ui| { app.refresh(); app.top(ui); app.desk_side(ui); });
+        out.textures_delta.clear();
+        assert_eq!(crate::panels::tests::unnamed(&out.platform_output.accesskit_update.unwrap()), None);
+    }
+    #[test]
+    fn a_copy_is_looked_at_then_brought_in_and_a_second_one_is_not() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let (saved, other) = (Saved::new(), Saved::new());
+        let before = saved.prints();
+        let at = std::env::temp_dir().join(format!("liminal-app-{}", liminal_base::ids::uuid()));
+        let place = || Ok(Place::at(at.join("closing-shift")));
+        let mut app = App::with(&ctx, Start { profile: Some(saved.at.clone()), panel: Some("command".into()), ..Default::default() });
+        assert!(app.desk.as_ref().is_some_and(|d| d.look) && app.copy.is_some());
+        drawn(&mut app, &ctx);
+        app.panel = None;
+        drawn(&mut app, &ctx);
+        app.bring_in(&ctx, place());
+        assert!(app.say.starts_with("The copy is now your native profile."), "{}", app.say);
+        assert!(app.desk.as_ref().is_some_and(|d| !d.look) && app.copy.is_none());
+        drawn(&mut app, &ctx);
+        assert_eq!(app.reading.as_ref().unwrap().label, "Night Annex", "the world that was open stays open");
+        // Another copy is only looked at: the folder holds work now, and the refusal keeps the copy on the desk.
+        app.open(other.at.clone(), None);
+        app.bring_in(&ctx, place());
+        assert!(app.say.starts_with("Your native profile already holds work of its own"), "{}", app.say);
+        assert!(app.desk.as_ref().is_some_and(|d| d.look) && app.copy.is_some());
+        drawn(&mut app, &ctx);
+        drop(app);
+        assert_eq!(saved.prints(), before);
+        std::fs::remove_dir_all(at).unwrap();
     }
 }

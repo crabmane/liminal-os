@@ -73,7 +73,7 @@ pub fn asked_for(tool: &str) -> String { tool.replace('_', " ") }
 
 pub struct View {
     pub agents: Vec<Agent>, pub names: HashMap<String, String>, pub projects: Vec<Project>, pub departments: Vec<(String, String)>, pub tasks: usize, pub titles: HashMap<String, String>, pub heard: HashMap<String, String>,
-    pub approvals: Vec<Approval>, pub board: Vec<(&'static str, Vec<Task>)>, pub usage: Value, pub events: Vec<Event>, pub open: Option<Detail>, pub scripted_tasks: HashMap<String, bool>,
+    pub approvals: Vec<Approval>, pub board: Vec<(&'static str, Vec<Task>)>, pub usage: Value, pub events: Vec<Event>, pub open: Option<Detail>, pub scripted_tasks: HashMap<String, bool>, /** Requests of tasks that no model works on. */ pub scripted_asks: Vec<String>,
 }
 pub struct Detail { pub task: Task, pub scripted: bool, pub messages: Vec<Value>, pub calls: Vec<ToolCall>, pub given: Vec<String>, pub events: Vec<Event> }
 
@@ -98,11 +98,14 @@ pub fn view(d: &Desk, project: &str, department: &str, open: Option<&str>) -> Re
     let heard = pairs.iter().map(|(id, t)| (id.clone(), if seen[t.as_str()] > 1 { format!("{t} ({})", short(id)) } else { t.clone() })).collect();
     let board = h.board(Some(project).filter(|p| !p.is_empty()), Some(department).filter(|p| !p.is_empty()))?;
     let scripted_tasks = board.iter().flat_map(|c| c.1.iter().take(12)).map(|t| Ok((t.id.clone(), h.scripted_task(&t.id)?))).collect::<Res<_>>()?;
+    let approvals = h.approvals("pending")?;
+    let mut scripted_asks = Vec::new();
+    for a in &approvals { if h.scripted_task(&a.task_id)? { scripted_asks.push(a.id.clone()); } }
     let last = h.db().int("SELECT COALESCE(MAX(id),0) n FROM events", &[])?;
     let mut events = h.events.list((last - 12).max(0), 12, None)?;
     events.reverse();
     Ok(View { agents: h.agents()?, names, projects: h.projects()?, departments: h.departments()?.iter().map(|x| (s(x, "id").into(), s(x, "name").into())).collect(), tasks: pairs.len(), heard, titles: pairs.into_iter().collect(),
-        approvals: h.approvals("pending")?, board, usage: h.usage()?, events, open: open.map(|id| detail(d, id)).transpose()?, scripted_tasks })
+        approvals, board, usage: h.usage()?, events, open: open.map(|id| detail(d, id)).transpose()?, scripted_tasks, scripted_asks })
 }
 /// One recorded event in words. Rooms that are not here yet have theirs named by their kind only.
 pub fn event_text(e: &Event, v: &View) -> String {
@@ -171,7 +174,7 @@ impl Tool for Command {
             let asks = names(alike.iter().copied());
             for a in &v.approvals {
                 card(ui, |ui| {
-                    ui.strong(format!("{} wants to {}", name(&a.agent_id), asked_for(&a.tool)));
+                    ui.strong(format!("{}{} wants to {}", name(&a.agent_id), if v.scripted_asks.contains(&a.id) { " (scripted, not AI)" } else { "" }, asked_for(&a.tool)));
                     exact(ui, &a.summary);
                     ui.horizontal_wrapped(|ui| {
                         if main_button(ui, can, "Approve this write", &format!("Approve this write: {}", asks[&a.id])) { c.act(|d| decide(d, &a.id, true).map(|()| "Write approved. The agent goes on.".into())); }

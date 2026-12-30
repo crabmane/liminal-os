@@ -51,7 +51,7 @@ impl Tool for Approvals {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
         ui.label("Everything that waits for you, longest wait first. An approval is for one exact call: it cannot be reused, and it grants nothing beyond it.");
-        quiet(ui, "An agent’s autonomy level decides what it may ask for at all. Nothing here is decided for you. Workflow steps and proposals of outside clients have not been moved into the native edition yet, so none can wait here.");
+        quiet(ui, "An agent’s autonomy level decides what it may ask for at all. Nothing here is decided for you. Workflow steps and proposals of outside clients have not been moved into the native edition yet, so they are not listed here.");
         let o = match self.kept.get(c.desk.stamp, || office(c.desk)) { Ok(o) => o, Err(e) => { ui.label(format!("The queue could not be read. {e}")); return; } };
         if c.desk.paused().unwrap_or(false) { ui.label("Dispatch is stopped, so agents wait until you resume it. You can still decide."); }
         heading(ui, &format!("Waiting for you ({})", o.items.len()));
