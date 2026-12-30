@@ -29,11 +29,13 @@ pub fn hold(ctx: &egui::Context, still: &mut bool, held: &mut bool) -> bool {
     if !less && *held { (*still, *held) = (false, false); }
     less
 }
+/// Whether less motion was chosen here.
+pub fn less_motion(ctx: &egui::Context) -> bool { follow(ctx).less }
 pub fn change(d: &mut Desk, what: &Value) -> Res<Value> { d.may()?; display::save(&d.root, &display::merge(&display::load(&d.root), what, false)) }
 
 const KEYS: [(&str, &str); 7] = [("Tab and Shift+Tab", "Move between controls"), ("Space or Enter", "Press the control that has focus"), ("Arrows or W A S D", "Move over the map, or walk in 3D"), ("+ and -", "Zoom"), ("V", "Change the view: 2D, 3D, walk"), ("Q and E", "Turn the 3D views"), ("Enter on a doorway", "Open that room")];
 #[derive(Default)]
-pub struct Comfort { kept: Kept<Value> }
+pub struct Comfort { kept: Kept<Value>, journey: Kept<Value> }
 pub fn set_tasks(d: &mut Desk, tasks: i64) -> Res<String> { d.set_tasks(tasks)?; Ok(format!("Agent tasks at once: {tasks}.")) }
 impl Tool for Comfort {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
@@ -73,8 +75,21 @@ impl Tool for Comfort {
             ui.label("A profile sets effects, the colony map, the city’s graphics and street scenery, and agent tasks at once. This window follows only the number of agent tasks so far, so no profile can be put to work here. Set that number above.");
             for p in &profiles::PROFILES { ui.strong(p.name); quiet(ui, p.line); }
         });
+        heading(ui, "Arrival, orientation and departure");
+        if let Ok(j) = self.journey.get(c.desk.stamp, || Ok(liminal_core::cinematic::load(&c.desk.root))) {
+            for (field, label) in [("opening", "Play the full arrival on first launch"), ("closing", "Play the departure when you choose End shift and quit"), ("tutorial", "Offer Employee Orientation"), ("shortened", "Use the shortened, low-motion arrival and departure")] {
+                let mut on = j[field] == true;
+                if ui.add_enabled(can, egui::Checkbox::new(&mut on, label)).changed() { c.act(|d| { crate::arrival::choose(d, &json!({ field: on }))?; Ok("Arrival preferences saved.".into()) }); }
+            }
+            ui.horizontal_wrapped(|ui| {
+                if button(ui, can, "Replay arrival", "Replay arrival at the next start") { c.act(|d| { let p = crate::arrival::choose(d, &json!({ "openingSeen": false }))?; Ok(if p["opening"] == true { "Arrival reset. Restart LIMINAL OS to play it again." } else { "Arrival reset. Enable first-launch arrival and restart to play it again." }.into()) }); }
+                for (words, to) in [("Resume Employee Orientation", "arrival:orientation"), ("End shift and quit", "arrival:leave"), ("Replay departure", "arrival:departure")] { if button(ui, true, words, words) { *c.open = Some(to.into()); } }
+            });
+        }
+        quiet(ui, "End shift and quit closes the app. The departure takes about four seconds, can be cut short, and never runs past five. Closing the window or quitting from the system is always immediate. Text you typed but did not save is not kept, and running tasks stop.");
+        quiet(ui, "Cinematic presentation is fictional atmosphere. Operational status lines are read from the local application and remain clearly labelled.");
         heading(ui, "Not honoured in this window yet");
-        ui.label("Effects, the colony map in 3D as the first one, OLED mode, the Palm Court screensaver, sounds, drawing without the graphics card, arrival scenes and Discord are saved by the desktop edition. The native window does not follow them yet, so they are not offered here. It makes no sound, also when something waits for you, and shares nothing.");
+        ui.label("Effects, the colony map in 3D as the first one, OLED mode, the Palm Court screensaver, sounds, drawing without the graphics card and Discord are saved by the desktop edition. The native window does not follow them yet, so they are not offered here. It makes no sound, also when something waits for you, and shares nothing.");
         heading(ui, "Keyboard");
         egui::Grid::new("keys").num_columns(2).show(ui, |ui| for (k, what) in KEYS { ui.strong(k); ui.label(what); ui.end_row(); });
     }

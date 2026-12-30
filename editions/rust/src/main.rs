@@ -1,6 +1,7 @@
 //! LIMINAL OS as one native program: the 2D mall, the 3D mall and the desktop tools in one window.
 #![forbid(unsafe_code)]
 mod app;
+mod arrival;
 mod cine;
 mod city;
 mod city_life;

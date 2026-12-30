@@ -37,7 +37,7 @@ pub struct App {
     pub(crate) flat: Option<(TextureHandle, Vec<Label>, Camera, usize, (f64, f64), [usize; 2])>, pub(crate) revision: usize,
     pub(crate) gpu: Option<Gpu>, pub(crate) set: Set, pub(crate) built: Option<(usize, i32, i32)>, pub(crate) names: Vec<([f32; 3], String, u32)>,
     pub(crate) colony: Option<crate::maps::Colony>,
-    pub(crate) city: Option<crate::city_view::CityView>,
+    pub(crate) city: Option<crate::city_view::CityView>, pub(crate) arrival: crate::arrival::Arrival,
     pub(crate) room_view: Option<crate::home::Home>,
     pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
@@ -51,7 +51,7 @@ impl App {
         let mut app = Self {
             desk: None, why: String::new(), shown: 0, panels: Panels::default(), copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
             picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start,
-            colony: None, city: None,
+            colony: None, city: None, arrival: Default::default(),
             room_view: None,
         };
         let world = app.start.world.clone();
@@ -166,7 +166,7 @@ impl App {
             let world = self.desk.as_ref().map(|d| d.world().to_owned());
             let mut open = None;
             if !self.panels.show(ui, &id, self.desk.as_mut(), &self.why, &mut self.say, &mut open) { self.panel = None; }
-            if open.as_deref().is_some_and(|w| self.to_room(w) || self.to_city(w)) { open = None; }
+            if open.as_deref().is_some_and(|w| self.to_room(w) || self.to_city(w) || self.to_arrival(ui.ctx(), w)) { open = None; }
             if open.is_some() { self.panel = open; }
             if self.desk.as_ref().map(|d| d.world().to_owned()) != world { self.panels.clear(); }
             return;
@@ -277,6 +277,7 @@ impl eframe::App for App {
         self.refresh();
         // Agents record from a thread of their own, so the window looks again while they work.
         if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { ui.ctx().request_repaint_after(std::time::Duration::from_millis(if d.busy() { 200 } else { 1500 })); }
+        if self.arrive(ui) { return; }
         self.keys(ui);
         egui::Panel::top("top").show(ui, |ui| self.top(ui));
         // An open tool gets a wider place of its own; the map stays beside it.

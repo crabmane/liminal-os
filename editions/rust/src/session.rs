@@ -281,6 +281,12 @@ impl Desk {
     pub fn mall(&mut self) -> Res<&Mall> { let id = self.stores.id.clone(); self.worlds.get(&id) }
     /// The mall and the other stores together, for a store that reads the mall.
     pub fn both(&mut self) -> Res<(&Mall, &Stores)> { Ok((self.worlds.get(&self.stores.id)?, &self.stores)) }
+    /// Night shifts still to come, in every world that is not archived.
+    pub fn queued_shifts(&mut self) -> Res<i64> {
+        let mut n = 0;
+        for (id, _, archived) in self.reading()?.worlds { if !archived { n += self.worlds.get(&id)?.jobs()?.iter().filter(|j| reading::text(j, "status") == "queued").count() as i64; } }
+        Ok(n)
+    }
     pub fn worlds(&self) -> &Multiverse { &self.worlds }
     pub fn world(&self) -> &str { &self.stores.id }
     pub fn paused(&mut self) -> Res<bool> { self.mall()?.is_paused() }
