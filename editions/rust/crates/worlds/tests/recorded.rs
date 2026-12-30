@@ -4,6 +4,7 @@ use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, json, Fail, Res, Value};
 use liminal_worlds::multiverse::{self, Multiverse};
 use liminal_worlds::workbench::Workbench;
+use liminal_worlds::{afterhours as floor, board_clearing as clearing, hand_down, rail_desk as desk, team_report, typed_expenses as costs, usage_ledger as usage};
 use liminal_worlds::{agent_policy as policy, crew_memory as memory, demo_check as demo, poolnet, somnia, somnia_life as life};
 use liminal_worlds::{atlas::Atlas, classes, community_layout as layout, custom_crew as crew, exact_text as exact, gd, profile::{Kept, Profile}, world_bundle as bundle, world_packages as packages, world_registry::Registry};
 
@@ -21,6 +22,7 @@ fn replay_with<S: Subject>(group: &str) {
 #[test] fn crew_as_recorded() { replay("crew"); }
 #[test] fn transit_as_recorded() { replay("transit"); }
 #[test] fn packages_as_recorded() { replay("packages"); }
+#[test] fn office_as_recorded() { replay_with::<Records>("office"); }
 #[test] fn outpost_as_recorded() { replay_with::<Records>("outpost"); }
 
 struct Godot { p: Profile, file: Option<String>, rail: Option<Multiverse>, pending: Vec<(&'static str, Value)> }
@@ -144,7 +146,7 @@ impl Subject for Godot {
 
 /// The records a profile keeps, with the task board as it was opened. The recorders write a time of day
 /// and what is drawn at random as fixed words, and fields in the order of their names; so does this.
-struct Records { p: Profile, file: Option<String>, board: Workbench, stamp: i64 }
+struct Records { p: Profile, file: Option<String>, board: Workbench, stamp: i64, rail: Multiverse }
 const NOW: &str = "2026-12-30T12:00:00";
 fn sorted(v: Value) -> Value {
     match v {
@@ -162,10 +164,10 @@ fn masked(text: &str) -> String {
 }
 fn count(r: Res<i64>) -> Res<Value> { r.map(|id| json!({"ok": true, "id": id})) }
 impl Records {
-    fn opened(&mut self) -> Value { self.board = Workbench::open(&mut self.p, true, NOW); json!(self.p.load_error) }
+    fn opened(&mut self) -> Value { self.board = Workbench::open(&mut self.p, true, NOW); self.rail = Multiverse::new(&self.p); json!(self.p.load_error) }
 }
 impl Subject for Records {
-    fn open(_: &Stage) -> Res<Self> { let mut p = Profile::new(); let board = Workbench::open(&mut p, true, NOW); Ok(Self { p, file: None, board, stamp: 1000 }) }
+    fn open(_: &Stage) -> Res<Self> { let mut p = Profile::new(); let board = Workbench::open(&mut p, true, NOW); let rail = Multiverse::new(&p); Ok(Self { p, file: None, board, stamp: 1000, rail }) }
     fn call(&mut self, op: &str, args: &[Value]) -> Res<Value> { self.told(op, args).map(sorted) }
 }
 impl Records {
@@ -175,7 +177,10 @@ impl Records {
         let yes = |i: usize| args[i] == true;
         let parsed = |i: usize| gd::parse(s(i)).expect("JSON");
         let time = Some(self.stamp);
-        let (p, b) = (&mut self.p, &mut self.board);
+        let numbers = |i: usize| args[i].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as i64).collect::<Vec<_>>();
+        let unproved = |mut v: Value| { v.as_object_mut().unwrap().shift_remove("proof"); v };
+        let proof = |r: Res<Value>| r.ok().and_then(|v| v["proof"].as_str().map(String::from)).unwrap_or_default();
+        let (p, b, t) = (&mut self.p, &mut self.board, &mut self.rail);
         Ok(match op {
             "load" => { self.file = Some(s(0).into()); self.p = Profile::of(s(0)); self.opened() }
             "reopen" => { self.p = self.p.saved().or(self.file.as_deref()).map_or_else(Profile::new, Profile::of); self.opened() }
@@ -233,6 +238,53 @@ impl Records {
             "life.view" => life::view(p)?,
             "life.pass" => done(life::pass_day(p, s(0)))?,
             "life.start" => done(life::start_here(p))?,
+            // Departments, their expenses and counted requests.
+            "costs.add" => done(costs::add(p, s(0), s(1), s(2), s(3), s(4), s(5), "2026-12-30"))?,
+            "costs.remove" => { let mut row = parsed(0); row["id"] = json!(gd::int(&row["id"])); done(costs::remove(p, &row))? }
+            "costs.rows" => json!(costs::rows(p)),
+            "costs.totals" => costs::totals(p).unwrap_or(json!({})),
+            "costs.unreadable" => json!(costs::unreadable(p)),
+            "usage.reserve" => done(usage::reserve(p, s(0), s(1)))?,
+            "usage.report" => done(usage::report(p, s(0), s(1), &parsed(2)))?,
+            "usage.set_limit" => done(usage::set_limit(p, s(0), n(1)))?,
+            "usage.snapshot" => usage::snapshot(p, s(0)),
+            "usage.retained" => usage::retained_report(p),
+            "usage.states" => json!([usage::unreadable(p), usage::whole(p)]),
+            "floor.assign" => done(floor::assign(p, s(0), s(1)))?,
+            "floor.link" => done(floor::link_task(p, b, s(0), n(1)))?,
+            "floor.unlink" => done(floor::unlink_task(p, b, s(0), n(1)))?,
+            "floor.save_brief" => done(floor::save_brief(p, s(0), s(1)))?,
+            "floor.brief" => json!(floor::brief(p, s(0))),
+            "floor.preview_handoff" => { let r = floor::preview_handoff(p, b, s(0), s(1), n(2))?; json!({"title": r.title, "revision": r.revision, "proof": r.proof}) }
+            "floor.handoff" => done(floor::create_handoff(p, b, s(0), s(1), n(2), s(3)))?,
+            "floor.receive" => done(floor::receive_handoff(p, b, s(0), n(1), s(2), NOW))?,
+            "floor.preview_followup" => { let (title, proof) = floor::preview_followup(p, b, s(0), n(1), s(2))?; json!({"title": title, "proof": proof}) }
+            "floor.queue" => count(floor::queue_followup(p, b, s(0), n(1), s(2), s(3), NOW))?,
+            "floor.withdraw" => done(floor::withdraw_handoff(p, s(0), n(1)))?,
+            "floor.unreadable" => json!(floor::unreadable(p)),
+            "floor.tasks" => json!(floor::tasks(p, b, s(0))),
+            "floor.handoffs" => json!(floor::handoffs(p, b, s(0))),
+            "floor.metrics" => json!(floor::metrics(p, b, s(0))),
+            "floor.usage" => floor::linked_usage(p, b, s(0)).unwrap_or(json!({})),
+            "floor.crew" => json!([floor::crew_ids(p, false), floor::crew_ids(p, true)]),
+            "floor.ties" => { let t = floor::ties(p, b, n(0)); json!({"linked": t.linked, "handoff": t.handoff, "open": t.open}) }
+            "floor.report" => floor::operations_report(p, b)?,
+            "floor.review_clearing" => unproved(floor::review_clearing(p, b)?),
+            "floor.clear" => { let given = proof(floor::review_clearing(p, b)); json!(floor::clear_handoffs(p, b, &numbers(0), &given)?) }
+            "clearing.review" => unproved(clearing::review(p, b)?),
+            "clearing.confirm" => { let given = proof(clearing::review(p, b)); json!(clearing::confirm(p, b, &numbers(0), &given, NOW)?) }
+            "down.has_team" => json!(hand_down::has_team(p, s(0))),
+            "down.review" => hand_down::review(p, b, n(0))?,
+            "down.confirm" => count(hand_down::confirm(p, b, n(0), s(1), s(2), NOW))?,
+            "teams.report" => team_report::report(p, b)?,
+            // The desks on the train.
+            "desk" => desk::desk(p, s(0)).map_or(json!({}), |d| json!({"mode": d.mode, "notes": d.notes, "task": d.task, "revision": d.revision})),
+            "desk.save" => done(desk::save(p, t, b, s(0), s(1), s(2), n(3), s(4)))?,
+            "desk.states" => json!([desk::unreadable(p, s(0)), desk::accessible(p, t, s(0)), desk::destination(p, t, s(0))]),
+            "desk.preview_plan" => { let r = desk::preview_plan(p, t, s(0), s(1))?; json!({"ok": true, "destination": s(1), "route": r.route, "riding": r.riding, "proof": r.proof}) }
+            "desk.save_plan" => done(desk::save_plan(p, t, s(0), s(1), s(2)))?,
+            "desk.task" => desk::task_for(p, b, s(0), n(1)).unwrap_or(json!({})),
+            "rail.board" => done(t.board(p, s(0), s(1), args[2].as_f64().unwrap(), None))?,
             other => fail!("unknown step {other}"),
         })
     }

@@ -37,11 +37,11 @@ The two editions have separate user folders and share nothing by themselves. Num
 |---|---|---|---|
 | `abyssal.gd` | b | Citations: a line of a chosen note or file with its hash and the person's own judgement | not yet |
 | `abyssal_panel.gd` | c | Its screen; also reads a long file in parts | |
-| `afterhours.gd` | b | Handoffs between departments, linked to tasks; at most 48 rows, reports | not yet |
+| `afterhours.gd` | b | Handoffs between departments, linked to tasks; at most 48 rows, reports | **ported** `afterhours.rs`; a report or a copy is a text, no file is written |
 | `agent_policy.gd` | b | Switches that deny a crew member a provider or a tool, with a log of 48 changes | **ported** `agent_policy.rs` |
 | `approved_handoff.gd` | b | One saved approval for a worker without a window, good for ten minutes | not yet |
 | `atlas.gd` | b | Twelve districts, three services, the way with fewest stops; light of the hour | **ported** `atlas.rs` |
-| `board_clearing.gd` | b | Takes finished tasks off a full board after saving a copy | not yet |
+| `board_clearing.gd` | b | Takes finished tasks off a full board after saving a copy | **ported** `board_clearing.rs`; the copy is a text, no file is written |
 | `brush.gd` | d | Collects shapes into one list for the canvas | |
 | `casebook.gd` | a | `core/casebook.rs`; the scene is shown whole, June always lends the voice, the ending marks no map | |
 | `casebook_panel.gd` | c | Its screen | |
@@ -76,9 +76,9 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `guide_flow_panel.gd` | c | Its screen | |
 | `guide_night.gd` | a | The night shift of `shift.js`; only while the app is open, a night more than 15 minutes late is missed | not yet where it differs |
 | `guide_night_panel.gd` | c | Its screen | |
-| `hand_down.gd` | b | A lead passes a queued task to somebody who reports to them | not yet |
+| `hand_down.gd` | b | A lead passes a queued task to somebody who reports to them | **ported** `hand_down.rs` |
 | `liminal_core.gd` | d | Holds the profile, queue and requests for the life of the app; its rules are in the files above | |
-| `local_report.gd` | b | Writes one reviewed report into a new folder | not yet; the native edition would save through its own file window |
+| `local_report.gd` | b | Writes one reviewed report into a new folder | left out: it only writes a file; the reviewed text comes from `afterhours.rs`, `team_report.rs` and the others |
 | `map.gd` | c | The district map | |
 | `multiverse.gd` | b | Where each traveler is, rides, the journal of three SOMNIA sites; keeps what a newer build wrote | **ported** `multiverse.rs` |
 | `offline_worker.gd` | d | Command line: runs one fixed check | |
@@ -89,7 +89,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `profile.gd` | b | The profile file and its safety rules | **ported** `profile.rs`; reads a copy, keeps the text it would write |
 | `profile_lease.gd` | b | One writer at a time | **partly**: whether a profile is in use; taking and stopping a lease are left out |
 | `providers.gd` | a | `harness/providers.rs`; five fixed addresses, one request form each | |
-| `rail_desk.gd` | b | A desk on the train: a page of words for each traveler | not yet |
+| `rail_desk.gd` | b | A desk on the train: a page of words for each traveler | **ported** `rail_desk.rs` |
 | `recovery_check.gd` | b | Says whether a chosen file is a paused recovery copy | **ported** `recovery_check.rs`; it only reads the chosen file |
 | `reply_wait.gd` | b | Four limits for one reply: 2, 5, 10 or 30 minutes | not yet |
 | `research.gd` | a | `core/colony_research.rs`; kept inside the profile | |
@@ -104,10 +104,10 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `somnia_panel.gd` | c | Its screen | |
 | `spoken.gd` | d | What a screen reader is told of a painted view | |
 | `station.gd` | c | Every page and the window | |
-| `team_report.gd` | b | What each lead's team has on the board, counted | not yet |
+| `team_report.gd` | b | What each lead's team has on the board, counted | **ported** `team_report.rs`; the report is a text, no file is written |
 | `told_scroll.gd` | d | A scrolled panel that a screen reader gets whole | |
-| `typed_expenses.gd` | b | Costs typed in from bills, exact decimals, one currency at a time | not yet |
-| `usage_ledger.gd` | b | Requests a day for each provider and the tokens they reported | not yet |
+| `typed_expenses.gd` | b | Costs typed in from bills, exact decimals, one currency at a time | **ported** `typed_expenses.rs` |
+| `usage_ledger.gd` | b | Requests a day for each provider and the tokens they reported | **ported** `usage_ledger.rs` |
 | `wing_buildings.gd` | a | `core/construction.rs`; one building in a wing, at most 64 | |
 | `wings.gd` | a | `crates/station`; one seed, one wing at a time, at most 256 nooks | |
 | `wings_panel.gd` | c | Its screen | |

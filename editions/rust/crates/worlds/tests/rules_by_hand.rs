@@ -3,6 +3,8 @@
 //! so every hash in them is the engine's own.
 use liminal_base::{js, json, Value};
 use liminal_worlds::workbench::Workbench;
+use liminal_worlds::multiverse::Multiverse;
+use liminal_worlds::{afterhours as floor, board_clearing as clearing, exact_text as exact, hand_down, rail_desk as desk, team_report, typed_expenses as costs, usage_ledger as usage};
 use liminal_worlds::{agent_policy as policy, crew_memory as memory, custom_crew as crew, demo_check as demo, gd, poolnet, profile::Profile, recovery_check, somnia, somnia_life as life};
 use std::path::PathBuf;
 
@@ -277,4 +279,340 @@ fn a_recovery_copy_is_told_from_another_file() {
     assert_eq!(no(recovery_check::inspect(&file)), "The recovery copy's Workbench records could not be read.");
     assert!(recovery_check::inspect(&dir).is_err() && recovery_check::inspect(std::path::Path::new("profile.json")).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+struct Office { p: Profile, b: Workbench }
+impl Office {
+    fn new() -> Self { let mut p = Profile::new(); let b = Workbench::open(&mut p, true, NOW); Self { p, b } }
+    fn add(&mut self, title: &str, recipe: &str, who: &str, after: i64) -> i64 { self.b.add(&mut self.p, title, recipe, who, "", after, &NONE, NOW).unwrap() }
+    fn done(&mut self, title: &str, who: &str, after: i64) -> i64 { let id = self.add(title, "fixture", who, after); let f = self.b.preview(&self.p, id).unwrap().fingerprint; self.b.run(&mut self.p, id, &f, NOW).unwrap() }
+    fn answer(&mut self, who: &str, reply: Value) -> i64 { let id = self.add("TITLE_MARKER model", "local_model", who, 0); let f = self.b.preview(&self.p, id).unwrap().fingerprint; self.b.start_model(&mut self.p, id, &f, NOW).unwrap(); self.b.finish_model(&mut self.p, id, reply, NOW).unwrap() }
+    fn allow(&mut self, who: &str, keys: &[&str]) { for k in keys { policy::set_permission(&mut self.p, who, k, true, NOW).unwrap(); } }
+    fn send(&mut self, id: i64) -> liminal_base::Res<()> { let proof = floor::preview_handoff(&self.p, &self.b, "engineering", "research", id)?.proof; floor::create_handoff(&mut self.p, &self.b, "engineering", "research", id, &proof) }
+    fn receive(&mut self, id: i64) { let r = floor::handoffs(&self.p, &self.b, "research").into_iter().find(|r| r["id"] == id).unwrap(); floor::receive_handoff(&mut self.p, &self.b, "research", id, r["revision"].as_str().unwrap(), NOW).unwrap(); }
+    fn lead(&mut self, who: &str, to: &str) { let rev = crew::members(&self.p).iter().find(|m| m["id"] == who).unwrap()["revision"].as_str().unwrap().to_owned(); crew::change_lead(&mut self.p, who, &rev, to).unwrap(); }
+}
+fn str<'a>(v: &'a Value, k: &str) -> &'a str { v[k].as_str().unwrap() }
+fn ids(rows: &Value) -> Vec<i64> { rows.as_array().unwrap().iter().map(|r| r["id"].as_i64().unwrap()).collect() }
+
+/// typed_expenses_smoke.gd
+#[test]
+fn a_typed_cost_is_exact_and_never_measured() {
+    let day = "2026-12-30";
+    let mut o = Office::new();
+    let p = &mut o.p;
+    for (date, amount, currency, note, part) in [("2026-02-29", "1", "USD", "", "date"), ("2025-2-1", "1", "USD", "", "date"), ("1999-12-31", "1", "USD", "", "date"), ("2026-12-31", "1", "USD", "", "not come yet"), ("2026-01-01", "", "USD", "", "amount"), ("2026-01-01", "0", "USD", "", "amount"), ("2026-01-01", "0.0000", "USD", "", "amount"), ("2026-01-01", "-1", "USD", "", "amount"),
+        ("2026-01-01", "12,50", "USD", "", "amount"), ("2026-01-01", "1e3", "USD", "", "amount"), ("2026-01-01", "1.23456", "USD", "", "amount"), ("2026-01-01", "12345678", "USD", "", "amount"), ("2026-01-01", ".5", "USD", "", "amount"), ("2026-01-01", "5.", "USD", "", "amount"), ("2026-01-01", "١٢", "USD", "", "amount"), ("2026-01-01", "$5", "USD", "", "amount"),
+        ("2026-01-01", "1", "US", "", "currency"), ("2026-01-01", "1", "U5D", "", "currency"), ("2026-01-01", "1", "€", "", "currency"), ("2026-01-01", "1", "uß", "", "currency"), ("2026-01-01", "1", "USD", "hid\u{200b}den", "note"), ("2026-01-01", "1", "USD", &"n".repeat(81), "note"), ("2026-01-01", "1", "USD", "two\nlines", "note")] {
+        let why = no(costs::add(p, date, amount, currency, "ollama", "", note, day)).to_lowercase();
+        assert!(why.contains(part), "{date} {amount} {currency}: {why}");
+    }
+    for (from, dept) in [("gemini", "research"), ("claude", "sales"), ("", "")] { assert!(costs::add(p, "2026-01-01", "1", "USD", from, dept, "", day).is_err()); }
+    assert!(p.saved().is_none() && costs::totals(p).is_none());
+    for (date, amount, currency, from, dept, note) in [("2026-02-28", "12.50", "usd", "claude", "research", "February invoice"), ("2026-03-01", "0.1", "USD", "openai", "", ""), ("2024-02-29", " 0.2 ", "USD", "openai", "engineering", ""), ("2026-03-01", "0007.0305", "EUR", "other", "operations", "Desk lamp · Lampe für nachts"), ("2026-03-01", "9999999", "JPY", "ollama", "creative", "")] { costs::add(p, date, amount, currency, from, dept, note, day).unwrap(); }
+    assert_eq!(costs::rows(p).iter().map(|r| str(r, "amount").to_owned()).collect::<Vec<_>>(), ["9999999", "7.0305", "0.10", "12.50", "0.20"]);
+    let want = json!({"entries": 5, "first_date": "2024-02-29", "last_date": "2026-03-01", "totals": {"JPY": "9999999", "EUR": "7.0305", "USD": "12.80"},
+        "by_month": {"2026-03": {"JPY": "9999999", "EUR": "7.0305", "USD": "0.10"}, "2026-02": {"USD": "12.50"}, "2024-02": {"USD": "0.20"}},
+        "by_source": {"ollama": {"JPY": "9999999"}, "other": {"EUR": "7.0305"}, "openai": {"USD": "0.30"}, "claude": {"USD": "12.50"}},
+        "by_department": {"creative": {"JPY": "9999999"}, "operations": {"EUR": "7.0305"}, "none": {"USD": "0.10"}, "research": {"USD": "12.50"}, "engineering": {"USD": "0.20"}}, "coverage": costs::COVERAGE});
+    assert_eq!(costs::totals(p).unwrap(), want);
+    let report = floor::operations_report(p, &o.b).unwrap();
+    assert!(report["typed_expenses"] == want && str(&report, "expenses").starts_with("unavailable") && !report.to_string().contains("Lampe"));
+    let text = exact::json(&report, "  ");
+    assert_eq!(floor::reviewed_report(p, &o.b, &text).unwrap(), text);
+    let mut kept = again(p);
+    assert!(costs::rows(&kept) == costs::rows(p) && !costs::unreadable(&kept));
+    costs::add(p, "2026-03-02", "1", "USD", "other", "", "Late", day).unwrap();
+    assert_eq!(no(floor::reviewed_report(p, &o.b, &text)), "The records changed. Review a fresh report.");
+    let late = costs::rows(p)[0].clone();
+    costs::remove(p, &late).unwrap();
+    assert!(costs::remove(p, &late).is_err());
+    costs::add(p, "2026-03-02", "1", "USD", "other", "", "", day).unwrap();
+    assert_eq!(costs::rows(p)[0]["id"], 7, "a number is never given out again");
+    // Saved in another form: nothing is saved over it and no report is made from it.
+    let good = kept.state["expenses"].clone();
+    let broken = |f: &dyn Fn(&mut Value)| { let mut d = good.clone(); f(&mut d); d };
+    for bad in [broken(&|d| d["more"] = json!(1)), broken(&|d| d["next"] = json!(5)), broken(&|d| d["next"] = json!("9")), broken(&|d| d["next"] = json!(99.5)), broken(&|d| d["rows"] = json!({})), broken(&|d| d["rows"][0]["id"] = d["rows"][1]["id"].clone()), broken(&|d| d["rows"][0]["amount"] = json!(12.5)), broken(&|d| d["rows"][0]["amount"] = json!("12.5")),
+        broken(&|d| d["rows"][0]["currency"] = json!("usd")), broken(&|d| d["rows"][0]["source"] = json!("gemini")), broken(&|d| d["rows"][0]["date"] = json!("2026-02-30")), broken(&|d| d["rows"][0]["tax"] = json!("1")), broken(&|d| d["rows"][0]["note"] = json!("a\u{202e}b")), broken(&|d| d["rows"][0] = json!("x")), json!(["a list"]), json!(5)] {
+        kept.state["expenses"] = bad.clone();
+        assert!(costs::unreadable(&kept) && costs::add(&mut kept, "2026-01-01", "1", "USD", "other", "", "", day).is_err() && costs::remove(&mut kept, &json!({})).is_err() && kept.state["expenses"] == bad, "{bad}");
+        assert!(no(floor::operations_report(&kept, &o.b)).contains("saved expenses"));
+    }
+    kept.state["expenses"] = good.clone();
+    kept.state["expenses"]["next"] = json!(9007199254740991_i64);
+    assert!(no(costs::add(&mut kept, "2026-01-01", "1", "USD", "other", "", "", day)).contains("no more numbers"));
+    kept.state["expenses"] = good;
+    while costs::rows(&kept).len() < costs::LIMIT { costs::add(&mut kept, "2025-01-01", "1", "USD", "other", "", "", day).unwrap(); }
+    assert!(no(costs::add(&mut kept, "2025-01-01", "1", "USD", "other", "", "", day)).contains("full"));
+    kept.read_only = true;
+    assert_eq!(no(costs::remove(&mut kept, &NONE)), "This instance is read-only.");
+}
+
+/// clear_handoffs_smoke.gd
+#[test]
+fn received_handoffs_leave_the_ledger_with_a_copy() {
+    let mut o = Office::new();
+    policy::set_permission(&mut o.p, "Moss", "offline_fixture", false, NOW).unwrap();
+    let mut sent = vec![];
+    for title in ["Open one", "Followed one", "Unlinked one", "Gone one", "abc\u{202e}def", "Waiting one"] {
+        let id = o.done(title, "Kit", 0);
+        assert_eq!(no(o.send(id)), "Only a linked, completed task can be handed off.");
+        floor::link_task(&mut o.p, &o.b, "engineering", id).unwrap();
+        o.send(id).unwrap();
+        sent.push(id);
+    }
+    assert_eq!(floor::review_clearing(&o.p, &o.b).unwrap()["handoffs"], json!([]));
+    for id in &sent[..5] { o.receive(*id); }
+    let (title, proof) = floor::preview_followup(&o.p, &o.b, "research", sent[1], "June").unwrap();
+    assert_eq!(title, format!("Arcade follow-up for #{}", sent[1]));
+    let follow = floor::queue_followup(&mut o.p, &mut o.b, "research", sent[1], "June", &proof, NOW).unwrap();
+    assert!(o.p.state["afterhours"]["handoffs"][&sent[1].to_string()]["followup"] == follow && floor::queue_followup(&mut o.p, &mut o.b, "research", sent[1], "June", &proof, NOW).is_err());
+    floor::unlink_task(&mut o.p, &o.b, "engineering", sent[2]).unwrap();
+    let proof = str(&clearing::review(&o.p, &o.b).unwrap(), "proof").to_owned();
+    clearing::confirm(&mut o.p, &mut o.b, &[sent[3]], &proof, NOW).unwrap();
+    while floor::review_clearing(&o.p, &o.b).unwrap()["held"] != 48 { let id = o.done("Filler", "Kit", 0); floor::link_task(&mut o.p, &o.b, "engineering", id).unwrap(); o.send(id).unwrap(); }
+    let extra = o.done("One more", "Kit", 0);
+    floor::link_task(&mut o.p, &o.b, "engineering", extra).unwrap();
+    assert_eq!(no(o.send(extra)), "The handoff ledger is full: 48 handoffs. Withdraw one that is waiting, or clear acknowledged ones off it first.");
+    let review = floor::review_clearing(&o.p, &o.b).unwrap();
+    assert_eq!(ids(&review["handoffs"]), sent[..5]);
+    let none = "No follow-up was queued for it, and none can be afterwards unless its task is handed off again.";
+    let still = "Its task is still on the board and can be handed off again afterwards.";
+    assert_eq!(review["handoffs"].as_array().unwrap().iter().map(|r| r["notes"].clone()).collect::<Vec<_>>(), [json!([none, still]), json!([still]), json!([none, still]), json!([]), json!([none, still])]);
+    let proof = str(&review, "proof").to_owned();
+    let before = o.p.state.clone();
+    for wrong in [vec![], vec![sent[5]], vec![sent[0], sent[5]], vec![extra], vec![9999]] { assert_eq!(no(floor::clear_handoffs(&mut o.p, &o.b, &wrong, &proof)), "Choose at least one of the listed handoffs."); }
+    assert!(no(floor::clear_handoffs(&mut o.p, &o.b, &[sent[0]], "")).starts_with("The records changed."));
+    assert_eq!(o.p.state, before);
+    let copy = js::parse(&floor::clear_handoffs(&mut o.p, &o.b, &[sent[0], sent[1], sent[3]], &proof).unwrap()).unwrap();
+    assert_eq!(copy["handoffs"].as_array().unwrap().iter().map(|r| r["task"].as_f64().unwrap() as i64).collect::<Vec<_>>(), [sent[0], sent[1], sent[3]]);
+    let mut want = before["afterhours"].clone();
+    for id in [sent[0], sent[1], sent[3]] { want["handoffs"].as_object_mut().unwrap().shift_remove(&id.to_string()); }
+    assert!(o.p.state["afterhours"] == want && !floor::unreadable(&o.p));
+    floor::withdraw_handoff(&mut o.p, "engineering", sent[5]).unwrap();
+    assert!(floor::withdraw_handoff(&mut o.p, "engineering", sent[4]).is_err(), "a received one stays");
+    // After a restart the same handoffs are still current: counts come back as decimals.
+    let p = &mut again(&o.p);
+    let b = Workbench::open(p, true, NOW);
+    assert!(floor::handoffs(p, &b, "engineering").iter().filter(|r| r["id"] != sent[2] && b.task(r["id"].as_i64().unwrap()).is_some()).all(|r| r["current"] == true));
+}
+
+/// clear_finished_smoke.gd
+#[test]
+fn finished_tasks_leave_the_board_with_a_copy() {
+    let mut o = Office::new();
+    let wren = crew::hire(&mut o.p, "wren", "June").unwrap();
+    o.allow(&wren, &["offline_fixture", "local_model"]);
+    let plain = o.done("Plain one", "June", 0);
+    let needed = o.done("Needed one", "Kit", 0);
+    let waiting = o.add("Waiting one", "fixture", "Moss", needed);
+    let answered = o.answer(&wren, json!({"answer": "The whole answer.", "provider": "ollama", "model": "made-up", "usage": {"input": 100, "output": 10}}));
+    let failed = o.answer(&wren, json!({"error": "No answer."}));
+    let off = o.add("Called off", "fixture", "Moss", 0);
+    o.b.cancel(&mut o.p, off, NOW).unwrap();
+    let later = o.done("Later one", "June", plain);
+    let mut sent = vec![];
+    for title in ["Sent one", "Received one", "Followed one"] { let id = o.done(title, "Kit", 0); floor::link_task(&mut o.p, &o.b, "engineering", id).unwrap(); o.send(id).unwrap(); sent.push(id); }
+    for id in &sent[1..] { o.receive(*id); }
+    let (_, proof) = floor::preview_followup(&o.p, &o.b, "research", sent[2], "June").unwrap();
+    let follow = floor::queue_followup(&mut o.p, &mut o.b, "research", sent[2], "June", &proof, NOW).unwrap();
+    let asked = o.add("Asked now", "local_model", &wren, 0);
+    let f = o.b.preview(&o.p, asked).unwrap().fingerprint;
+    o.b.start_model(&mut o.p, asked, &f, NOW).unwrap();
+    let named = o.done(somnia::FOLLOWUP_TITLE, "June", plain);
+    while o.b.tasks().len() < 64 { let id = o.add("Filler", "fixture", "Moss", 0); o.b.cancel(&mut o.p, id, NOW).unwrap(); }
+    assert_eq!(no(o.b.add(&mut o.p, "One more", "fixture", "June", "", 0, &NONE, NOW)), "The board is full: 64 tasks. Clear finished tasks off it first.");
+    let review = clearing::review(&o.p, &o.b).unwrap();
+    let row = |id: i64| review["tasks"].as_array().unwrap().iter().find(|r| r["id"] == id).unwrap_or(&NONE);
+    assert_eq!((str(row(needed), "stays"), str(row(sent[0]), "stays"), str(row(sent[2]), "stays"), str(row(plain), "stays")), (format!("Task #{waiting} waits for it.").as_str(), "Its department handoff is not acknowledged yet.", format!("Task #{follow} waits for it.").as_str(), ""));
+    assert_eq!((&row(sent[1])["notes"], &row(named)["notes"], row(waiting), row(asked)), (&json!(["Its department link goes too.", "No follow-up can be prepared for its department handoff afterwards."]), &json!([format!("SOMNIA can offer another follow-up to task #{plain} afterwards, if that one stays.")]), &NONE, &NONE));
+    let proof = str(&review, "proof").to_owned();
+    for wrong in [vec![], vec![needed], vec![waiting], vec![sent[0]], vec![plain, follow], vec![asked], vec![9999]] { assert_eq!(no(clearing::confirm(&mut o.p, &mut o.b, &wrong, &proof, NOW)), "Choose at least one of the listed tasks."); }
+    let before = o.b.tasks();
+    let logged = o.b.board["events"].as_array().unwrap().len();
+    let picks = [plain, answered, failed, off, sent[1]];
+    let copy = js::parse(&clearing::confirm(&mut o.p, &mut o.b, &picks, &proof, NOW).unwrap()).unwrap();
+    let number = |t: &Value| t["id"].as_f64().unwrap() as i64;
+    assert_eq!(o.b.tasks(), before.iter().filter(|t| !picks.contains(&number(t))).cloned().collect::<Vec<_>>());
+    let events = o.b.board["events"].as_array().unwrap();
+    assert_eq!((events.len(), str(&events[logged], "action")), (logged + 1, "5 finished tasks cleared"));
+    assert_eq!((copy["tasks"].as_array().unwrap().len(), str(&copy["tasks"][1], "owner"), copy["tasks"][1]["activity"].as_array().unwrap().iter().map(|a| str(a, "action")).collect::<Vec<_>>()), (5, "wren", vec!["queued", "model dispatch started", "done"]));
+    assert_eq!((&o.p.state["afterhours"]["links"], o.p.state["afterhours"]["handoffs"].as_object().unwrap().len()), (&json!([sent[0], sent[2], follow]), 3));
+    assert_eq!(o.add("One more", "fixture", "June", 0), 65);
+    assert_eq!(no(clearing::confirm(&mut o.p, &mut o.b, &[later], &proof, NOW)), "The board changed. Review the finished tasks again.");
+    o.p.state["afterhours"] = json!({"links": "none"});
+    assert_eq!(no(clearing::review(&o.p, &o.b)), "The department ledger could not be read, so nothing can be cleared.");
+}
+
+/// hand_down_smoke.gd
+#[test]
+fn a_task_is_handed_down_one_step_and_needs_a_new_approval() {
+    let mut o = Office::new();
+    let [wren, sorrel, finch, linnet] = ["wren", "sorrel", "finch", "linnet"].map(|n| crew::hire(&mut o.p, n, "June").unwrap());
+    o.lead(&sorrel, &wren);
+    for id in [&wren, &sorrel] { o.allow(id, &["offline_fixture"]); }
+    let id = o.add("Sample", "fixture", "June", 0);
+    assert!(hand_down::has_team(&o.p, "June") && !hand_down::has_team(&o.p, "Kit"));
+    let r = hand_down::review(&o.p, &o.b, id).unwrap();
+    assert_eq!(r["team"], json!([{"id": wren, "reason": ""}, {"id": finch, "reason": "is not allowed this kind of task in Crew Permissions"}, {"id": linnet, "reason": "is not allowed this kind of task in Crew Permissions"}]));
+    let old = o.b.preview(&o.p, id).unwrap().fingerprint;
+    let proof = str(&r, "proof").to_owned();
+    for wrong in ["", "June", &sorrel, &finch, "Kit"] { assert!(hand_down::confirm(&mut o.p, &mut o.b, id, wrong, &proof, NOW).is_err()); }
+    assert!(hand_down::confirm(&mut o.p, &mut o.b, id, &wren, "", NOW).is_err());
+    hand_down::confirm(&mut o.p, &mut o.b, id, &wren, &proof, NOW).unwrap();
+    assert!(o.b.run(&mut o.p, id, &old, NOW).is_err() && o.b.task(id).unwrap()["handed"] == json!(["June"]));
+    let proof = str(&hand_down::review(&o.p, &o.b, id).unwrap(), "proof").to_owned();
+    hand_down::confirm(&mut o.p, &mut o.b, id, &sorrel, &proof, NOW).unwrap();
+    let mut kept = again(&o.p);
+    let copy = Workbench::open(&mut kept, true, NOW);
+    assert!(!copy.unreadable && copy.task(id).unwrap()["handed"] == json!(["June", wren]) && copy.task(id).unwrap()["crew"] == sorrel);
+    // What a review rests on: the permission, the team and the task.
+    let kept = o.add("Kept", "fixture", "June", 0);
+    let review = |o: &Office| str(&hand_down::review(&o.p, &o.b, kept).unwrap(), "proof").to_owned();
+    let proof = review(&o);
+    o.allow(&linnet, &["offline_fixture"]);
+    assert_eq!(no(hand_down::confirm(&mut o.p, &mut o.b, kept, &wren, &proof, NOW)), "The task or the team changed. Review it again.");
+    let proof = review(&o);
+    o.lead(&linnet, "Kit");
+    assert!(hand_down::confirm(&mut o.p, &mut o.b, kept, &wren, &proof, NOW).is_err());
+    o.p.set_value("worker_handoff", "", json!({"id": kept})).unwrap();
+    assert!(no(hand_down::review(&o.p, &o.b, kept)).contains("Revoke"));
+    o.p.set_value("worker_handoff", "", json!({})).unwrap();
+    // A task linked to a department stays in it.
+    let proof = review(&o);
+    floor::link_task(&mut o.p, &o.b, "research", kept).unwrap();
+    assert!(hand_down::confirm(&mut o.p, &mut o.b, kept, &wren, &proof, NOW).is_err());
+    assert_eq!(hand_down::review(&o.p, &o.b, kept).unwrap()["team"][0]["reason"], "does not work in the department this task is linked to");
+    floor::assign(&mut o.p, &wren, "research").unwrap();
+    let proof = review(&o);
+    hand_down::confirm(&mut o.p, &mut o.b, kept, &wren, &proof, NOW).unwrap();
+    assert_eq!(floor::tasks(&o.p, &o.b, "research").len(), 1);
+    for section in ["crew_teams", "afterhours", "agent_policy"] {
+        let good = o.p.state[section].clone();
+        o.p.state[section] = json!({"version": 2});
+        assert!(no(hand_down::review(&o.p, &o.b, kept)).contains("could not be read"), "{section}");
+        o.p.state[section] = good;
+    }
+}
+
+/// team_report_smoke.gd
+#[test]
+fn a_team_report_counts_every_task_once() {
+    let mut o = Office::new();
+    let [wren, sorrel, finch] = ["wren", "sorrel", "finch"].map(|n| crew::hire(&mut o.p, n, "June").unwrap());
+    let [linnet, robin] = ["linnet", "robin"].map(|n| crew::hire(&mut o.p, n, "Kit").unwrap());
+    let rowan = crew::create(&mut o.p, "rowan").unwrap();
+    o.lead(&sorrel, &wren);
+    o.lead(&finch, &sorrel);
+    for id in [&wren, &sorrel, &finch, &linnet, &robin, &rowan] { o.allow(id, &["offline_fixture", "local_model"]); }
+    let pass = |o: &mut Office, id: i64, to: &str| { let proof = str(&hand_down::review(&o.p, &o.b, id).unwrap(), "proof").to_owned(); hand_down::confirm(&mut o.p, &mut o.b, id, to, &proof, NOW).unwrap(); };
+    o.done("TITLE_MARKER done", "June", 0);
+    let passed = o.add("TITLE_MARKER passed", "fixture", "June", 0);
+    pass(&mut o, passed, &wren);
+    let reply = |i: i64, t: i64| json!({"answer": "ANSWER_MARKER", "provider": "ollama", "model": "MODEL_MARKER", "usage": {"input": i, "output": t}});
+    o.answer(&wren, reply(100, 10));
+    o.answer(&sorrel, json!({"answer": "ANSWER_MARKER", "provider": "ollama", "model": "MODEL_MARKER"}));
+    o.answer(&sorrel, json!({"error": "No answer.", "usage": {"input": 7000, "output": 700}}));
+    o.answer(&finch, reply(30, 3));
+    let off = o.add("TITLE_MARKER off", "fixture", "Moss", 0);
+    o.b.cancel(&mut o.p, off, NOW).unwrap();
+    o.done("TITLE_MARKER done", &rowan, 0);
+    o.done("TITLE_MARKER done", &linnet, 0);
+    let twice = o.add("TITLE_MARKER twice", "fixture", "June", 0);
+    pass(&mut o, twice, &wren);
+    pass(&mut o, twice, &sorrel);
+    let work = |tasks: Value, handed: i64, model: [i64; 4]| {
+        let mut t = json!({"queued": 0, "running": 0, "done": 0, "failed": 0, "cancelled": 0});
+        for (k, v) in tasks.as_object().unwrap() { t[k] = v.clone(); }
+        json!({"tasks": t, "handed_to_others": handed, "completed_model_tasks": {"completed": model[0], "with_usage": model[1], "without_usage": model[0] - model[1], "providers": if model[1] > 0 { json!({"ollama": {"tasks": model[1], "input": model[2], "output": model[3]}}) } else { json!({}) }}})
+    };
+    let name = |n: &str, id: &str| format!("{n} · {}", &id[29..]);
+    let june = work(json!({"done": 1}), 2, [0; 4]);
+    let w = work(json!({"queued": 1, "done": 1}), 1, [1, 1, 100, 10]);
+    let s = work(json!({"queued": 1, "done": 1, "failed": 1}), 0, [1, 0, 0, 0]);
+    let f = work(json!({"done": 1}), 0, [1, 1, 30, 3]);
+    let r = team_report::report(&o.p, &o.b).unwrap();
+    assert_eq!(r["teams"][0], json!({"lead": "June", "reports_to": "", "lead_work": june, "members": [{"name": name("wren", &wren), "work": w}], "people": 4, "whole_team": work(json!({"queued": 2, "done": 4, "failed": 1}), 0, [3, 2, 130, 13])}));
+    assert_eq!(r["teams"][3], json!({"lead": name("wren", &wren), "reports_to": "June", "lead_work": w, "members": [{"name": name("sorrel", &sorrel), "work": s}], "people": 3, "whole_team": work(json!({"queued": 2, "done": 3, "failed": 1}), 0, [3, 2, 130, 13])}));
+    assert_eq!(r["teams"][4], json!({"lead": name("sorrel", &sorrel), "reports_to": name("wren", &wren), "lead_work": s, "members": [{"name": name("finch", &finch), "work": f}], "people": 2, "whole_team": work(json!({"queued": 1, "done": 2, "failed": 1}), 0, [2, 1, 30, 3])}));
+    assert_eq!((r["teams"].as_array().unwrap().len(), &r["in_no_team"]), (5, &work(json!({"done": 1}), 0, [0; 4])));
+    let sum: i64 = [&r["teams"][0]["whole_team"], &r["teams"][1]["whole_team"], &r["teams"][2]["whole_team"], &r["in_no_team"]].iter().flat_map(|t| t["tasks"].as_object().unwrap().values()).map(|n| n.as_i64().unwrap()).sum();
+    assert_eq!(sum as usize, o.b.tasks().len());
+    let text = exact::json(&r, "  ");
+    assert!(!text.contains("MARKER") && !text.contains(&wren) && team_report::reviewed(&o.p, &o.b, &text).unwrap() == text);
+    o.add("TITLE_MARKER late", "fixture", "Kit", 0);
+    assert_eq!(no(team_report::reviewed(&o.p, &o.b, &text)), "The records changed. Review a fresh report.");
+    o.p.state["crew_teams"] = json!({"version": 2});
+    assert_eq!(no(team_report::report(&o.p, &o.b)), "The saved teams could not be read, so no report can be made from them.");
+}
+
+/// usage_record_guard_stage.gd, and the seven dates that are kept
+#[test]
+fn requests_are_counted_before_they_start() {
+    let mut p = Profile::new();
+    usage::set_limit(&mut p, "claude", 0).unwrap();
+    usage::set_limit(&mut p, "openai", 3).unwrap();
+    assert_eq!((usage::limit(&p, "ollama"), usage::limit(&p, "claude"), usage::limit(&p, "openai"), usage::limit(&p, "gemini")), (50, 0, 3, 0));
+    let day = "2026-12-30";
+    let reached = "This provider’s daily request limit has been reached (UTC).";
+    for _ in 0..3 { usage::reserve(&mut p, "openai", day).unwrap(); }
+    assert_eq!((no(usage::reserve(&mut p, "openai", day)).as_str(), no(usage::reserve(&mut p, "claude", day)).as_str()), (reached, reached));
+    usage::report(&mut p, "openai", day, &json!({"input": 12, "output": 3})).unwrap();
+    usage::report(&mut p, "openai", day, &json!({})).unwrap();
+    p = again(&p);
+    assert_eq!(usage::snapshot(&p, day)["providers"]["openai"], json!({"attempts": 3, "reported": 1, "input": 12, "output": 3, "limit": 3}));
+    for d in 23..30 { usage::reserve(&mut p, "ollama", &format!("2026-12-{d}")).unwrap(); }
+    let days = usage::retained_report(&p)["days"].as_array().unwrap().iter().map(|d| str(d, "utc_day").to_owned()).collect::<Vec<_>>();
+    assert_eq!((days.len(), days[0].as_str(), days[6].as_str(), usage::whole(&p)), (7, "2026-12-24", day, true));
+    assert_eq!(no(usage::reserve(&mut p, "ollama", "2026-01-01")), "The system date is behind the retained usage ledger. Correct the device clock first.");
+    for day in ["2024-02-29", "2000-02-29"] { assert!(usage::calendar_day(day)); }
+    for day in ["2026-02-29", "1900-02-29", "2026-13-01", "2026-04-31", "2026-4-01", "0000-01-01", "２026-01-01"] { assert!(!usage::calendar_day(day), "{day}"); }
+    let mut p = Profile::of(r#"{"version":1,"model_usage":{"version":2,"limits":{"claude":0}}}"#);
+    assert_eq!((usage::unreadable(&p), usage::whole(&p), usage::limit(&p, "ollama")), (true, false, 0));
+    assert_eq!((no(usage::reserve(&mut p, "openai", day)).as_str(), no(usage::set_limit(&mut p, "ollama", 5)).as_str()), (usage::UNREADABLE, usage::UNREADABLE));
+}
+
+/// transit_restart_stage.gd, the desk and the plan
+#[test]
+fn a_carriage_desk_keeps_a_page_and_a_way() {
+    let mut o = Office::new();
+    let [who, namesake] = ["Snow", "Snow"].map(|n| crew::create(&mut o.p, n).unwrap());
+    o.allow(&who, &["offline_fixture"]);
+    o.add("First", "fixture", "June", 0);
+    o.add("Theirs", "fixture", &who, 0);
+    let mut t = Multiverse::new(&o.p);
+    let plan = desk::preview_plan(&o.p, &t, &who, "somnia").unwrap();
+    assert_eq!(plan.route, ["mall", "eternal-transit", "somnia"]);
+    desk::save_plan(&mut o.p, &t, &who, "somnia", &plan.proof).unwrap();
+    assert!(desk::save_plan(&mut o.p, &t, &who, "abyssal", &plan.proof).is_err() && desk::preview_plan(&o.p, &t, &who, "nowhere").is_err());
+    let rev = desk::desk(&o.p, &who).unwrap().revision;
+    desk::save(&mut o.p, &t, &o.b, &who, "Research desk", "Last train manifest", 2, &rev).unwrap();
+    assert!(desk::save(&mut o.p, &t, &o.b, &who, "Research desk", "", 0, &rev).is_err(), "somebody else saved in between");
+    let rev = desk::desk(&o.p, "kit").unwrap().revision;
+    assert!(desk::save(&mut o.p, &t, &o.b, "kit", "Quiet cabin", "", 2, &rev).is_err() && desk::save(&mut o.p, &t, &o.b, "kit", "Quiet cabin", &"é".repeat(601), 0, &rev).is_err());
+    o.p = again(&o.p);
+    assert!(desk::destination(&o.p, &t, &who) == "somnia" && desk::destination(&o.p, &t, &namesake).is_empty() && !desk::accessible(&o.p, &t, &who));
+    let d = desk::desk(&o.p, &who).unwrap();
+    assert_eq!((d.notes.as_str(), d.mode.as_str(), d.task), ("Last train manifest", "Research desk", 2));
+    assert!(desk::task_for(&o.p, &o.b, &who, 2).unwrap()["state"] == "queued" && desk::task_for(&o.p, &o.b, "kit", 2).is_none() && desk::task_for(&o.p, &o.b, "you", 2).is_some());
+    t.board(&mut o.p, &who, "eternal-transit", 1000.0, None).unwrap();
+    assert!(desk::accessible(&o.p, &t, &who) && desk::preview_plan(&o.p, &t, &who, "somnia").unwrap().riding);
+    for bad in [json!(7), json!({"mode": "Attic"}), json!({"notes": "é".repeat(601)}), json!({"task": 1.5}), json!({"destination": 1}), json!({"more": 1})] { o.p.state["rail_desks"]["june"] = bad; assert!(desk::unreadable(&o.p, "june")); }
+}
+
+/// The handoffs of both saved profiles name the hash of a task that the engine wrote.
+#[test]
+fn handoffs_the_engine_wrote_are_still_current() {
+    let mut p = fixture("packaged-upgrade", "earlier");
+    let b = Workbench::open(&mut p, true, NOW);
+    assert!(!floor::unreadable(&p) && usage::whole(&p));
+    let rows = floor::handoffs(&p, &b, "engineering");
+    assert_eq!((rows.len(), rows.iter().find(|r| r["id"] == 8).unwrap()["current"].as_bool()), (2, Some(true)));
+    let r = floor::operations_report(&p, &b).unwrap();
+    assert_eq!(r["provider_requests"]["providers"]["openai"], json!({"attempts": 2, "without_token_report": 1, "input": 12, "output": 3}));
+    let t = Multiverse::new(&p);
+    assert_eq!((desk::destination(&p, &t, "you").as_str(), desk::desk(&p, "june").unwrap().notes.as_str()), ("abyssal", "Keep this note across trips."));
+    let mut p = fixture("saved-work", "profile");
+    let b = Workbench::open(&mut p, true, NOW);
+    assert_eq!((floor::handoffs(&p, &b, "engineering")[0]["current"].as_bool(), floor::brief(&p, "engineering").as_str()), (Some(true), "keep the lamps lit"));
 }
