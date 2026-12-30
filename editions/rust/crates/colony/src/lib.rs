@@ -8,3 +8,4 @@ pub mod landmarks;
 pub mod pen;
 pub mod paint;
 pub mod scene;
+pub mod view;

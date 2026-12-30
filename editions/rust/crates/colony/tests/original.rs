@@ -2,7 +2,7 @@
 //! compared as the 32-bit floats the renderer receives, with anything under a millionth taken as
 //! nothing: a sine may differ in its last bit from the original's library, and that is far below both.
 //! Single places are compared to a millionth of a metre. Everything else is compared exactly.
-use liminal_colony::{data, scene};
+use liminal_colony::{data, scene, view};
 use liminal_station::solid::Solids;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -129,4 +129,83 @@ fn what_moves_matches_the_state_it_is_handed() {
         let named: Vec<Value> = pawns.iter().map(|p| { let v = |i: usize| liminal_colony::js::round(p.at[i] * 1e6) as i64; json!([p.id, v(0), v(1), v(2)]) }).collect();
         assert_eq!(json!([named.len(), sha(serde_json::to_string(&named).unwrap().as_bytes())]), w["pawns"], "{s}");
     }
+}
+fn number(v: &Value) -> f64 { v.as_f64().unwrap() }
+fn state(v: &Value) -> view::State { let n = |k: &str| number(&v[k]); view::State { yaw: n("yaw"), tilt: n("tilt"), zoom: n("zoom"), x: n("x"), z: n("z") } }
+#[test]
+fn the_3d_camera_matches() {
+    let c = &cases()["view"];
+    assert_eq!(view::HOME, state(&c["home"]));
+    near(&json!([[view::TILT.0, view::TILT.1], [view::ZOOM.0, view::ZOOM.1], view::PAN]), &json!([c["limits"]["tilt"], c["limits"]["zoom"], c["limits"]["pan"]]), "limits");
+    let pair = |v: &Value| [number(&v[0]), number(&v[1])];
+    for w in list(&c["cams"]) {
+        let s = view::camera_of(&state(&w["state"]), number(&w["aspect"]), &view::Fit { distance: number(&w["distance"]), centre: pair(&w["centre"]) });
+        let points: Vec<_> = data::DISTRICTS.iter().map(|d| { let p = scene::spot(d.id).unwrap(); view::project(&s.view_proj, [p.x, p.y, p.z]) }).collect();
+        near(&json!([s.eye, s.horizon, s.pitch, points]), &json!([w["eye"], w["horizon"], w["pitch"], w["points"]]), "camera");
+        for (got, want) in s.view_proj.iter().zip(list(&w["viewProj"])) { let want = number(want) as f32; assert!((got - want).abs() <= 2.0 * f32::EPSILON * want.abs().max(1e-6), "{got} for {want}"); }
+    }
+    for w in list(&c["fits"]) {
+        let n = |k: &str| number(&w["free"][k]);
+        let f = view::fit_distance(number(&w["aspect"]), view::Free { x0: n("x0"), x1: n("x1"), y0: n("y0"), y1: n("y1") });
+        near(&json!([f.distance, f.centre]), &json!([w["fit"]["distance"], w["fit"]["centre"]]), "fit");
+    }
+    for w in list(&c["hull"]) { assert_eq!(view::inside(&list(&w["points"]).iter().map(pair).collect::<Vec<_>>(), number(&w["x"]), number(&w["y"])), w["in"].as_bool().unwrap(), "{w}"); }
+}
+#[test]
+fn a_hand_on_the_map_moves_it_as_on_the_original() {
+    let c = cases();
+    let crew: Vec<scene::Person> = list(&c["scenery"]["crew"]).iter().take(13).map(|p| scene::Person { id: words(&p["id"]).unwrap(), district: words(&p["district"]).unwrap(), ..Default::default() }).collect();
+    let pawns = scene::build_live(&scene::Live { crew, ..Default::default() }).1;
+    let named = |h: view::Hit| match h { view::Hit::Crew(id) => json!(["crew", id]), view::Hit::District(id) => json!(["district", id]) };
+    for (k, play) in list(&c["view"]["plays"]).iter().enumerate() {
+        let (mut map, mut now, mut area, mut say, mut chosen) = (view::MapView::new(), 0.0, None, view::Now { wanted: true, still: play["still"] == true, ..Default::default() }, None::<String>);
+        for (i, w) in list(&play["steps"]).iter().enumerate() {
+            let (a, what) = (&w["do"], format!("play {k}, step {i}: {}", w["do"]));
+            let n = |i: usize| number(&a[i]);
+            let mut hits = vec![];
+            match text(&a[0]) {
+                "show" => { map.show(); map.place(1180.0, 720.0, area); map.set(chosen.as_deref()); }
+                "hide" => {}
+                "set" => { if let Some(s) = a[1].get("selected") { chosen = words(s); } if let Some(r) = a[1].get("ride") { say.riding = r.is_object(); } map.set(chosen.as_deref()); }
+                "area" => { let v = |k: &str| number(&a[1][k]); area = Some([v("x0"), v("x1"), v("y0"), v("y1")]); map.place(1180.0, 720.0, area); }
+                "still" => say.still = a[1] == true,
+                "wanted" => say.wanted = a[1] == true,
+                "turn" => map.turn(n(1)), "tilt" => map.tilt(n(1)), "reset" => map.reset(), "slide" => map.slide(n(1), n(2)),
+                "zoom" => map.zoom(n(1), a.get(2).map(|_| [n(2), n(3)])),
+                "wheel" => map.wheel(n(1) < 0.0, n(2), n(3)),
+                "down" => map.grab(n(1), n(2), a[3]["shiftKey"] == true || a[3]["button"] == 2, false),
+                "move" => { map.drag(n(1), n(2)); }
+                "up" => hits.extend(map.release(&pawns, n(1), n(2)).map(named)),
+                "cancel" => map.let_go(),
+                "under" => assert_eq!(json!(map.under(&pawns, n(1), n(2)).map(|h| match h { view::Hit::Crew(id) => json!({ "crew": id }), view::Hit::District(id) => json!({ "district": id }) })), w["under"], "{what}"),
+                "way" => near(&json!(map.way(n(1), n(2))), &w["way"], &what),
+                "tick" => {
+                    now += n(1);
+                    let got = map.tick(now, say);
+                    assert_eq!(got.is_some(), w["drew"].is_object(), "{what}");
+                    if let Some(p) = got { let d = &w["drew"]; near(&json!([p.sharp, p.seconds, p.shot.pitch, p.shot.eye]), &json!([d["sharp"], d["time"], d["pitch"], d["eye"]]), &what); }
+                    if w["tags"].is_array() { names_match(&map, w, &what); }
+                }
+                other => panic!("{other}"),
+            }
+            assert_eq!(hits, w["hits"].as_array().cloned().unwrap_or_default(), "{what}");
+            let g = map.camera();
+            near(&json!([g.yaw, g.tilt, g.zoom, g.x, g.z]), &w["camera"], &what);
+            if w["level"].is_number() { assert_eq!(json!([map.level(), map.rough()]), json!([w["level"], w["rough"]]), "{what}"); }
+        }
+    }
+}
+/// The page writes places to a tenth of a point.
+fn names_match(map: &view::MapView, w: &Value, what: &str) {
+    let close = |at: [f64; 2], want: &Value| for i in 0..2 { assert!((at[i] - number(&want[i])).abs() < 0.0501, "{what}: {at:?} for {want}"); };
+    let tags = map.tags(|_| (120.0, 29.0));
+    for t in list(&w["tags"]) {
+        match tags.iter().find(|g| g.id == text(&t[0])) {
+            None => assert!(t[1].is_null(), "{what}: {t}"),
+            Some(g) => { close(g.at, &t[1]); assert_eq!(json!(g.behind), t[2], "{what}: {t}"); assert_eq!((2000.0 - liminal_colony::js::round(g.far)).max(1.0), number(&t[3]), "{what}: {t}"); }
+        }
+    }
+    let signs = map.signs(true);
+    for t in list(&w["signs"]) { match signs.iter().find(|g| g.id == text(&t[0])) { None => assert!(t[1].is_null(), "{what}: {t}"), Some(g) => close(g.at, &t[1]) } }
+    assert_eq!(json!(map.near()), w["near"], "{what}");
 }
