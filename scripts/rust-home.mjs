@@ -81,6 +81,14 @@ const letters = TEXTS.flatMap((text) => [[1, 0.4], [0.6, 0.9]].map(([w, h]) => {
 const cut = (file, from, to, give) => { const text = fs.readFileSync(new URL('../src/ui/home/' + file, import.meta.url), 'utf8'), a = text.indexOf(from), b = text.indexOf(to, a); if (a < 0 || b < 0) throw new Error(file + ' has changed: ' + from + ' is not there'); return new Function(text.slice(a, b) + '; return ' + give)(); };
 const icons = cut('pc.mjs', 'const NOTE_ICON', '// A square of dots', '{ note: NOTE_ICON, leave: LEAVE_ICON }'), PAINT = cut('pc.mjs', 'const rng', 'const MOVES', 'PAINT');
 const web = cut('apps/hypernet.mjs', '// Dark page', 'function start', '{ SCHEMES, hash, people, address }');
+// The banner of a homepage, whose page is only a list of the colours its squares were given.
+function banner(seed) {
+  const text = fs.readFileSync(new URL('../src/ui/home/apps/hypernet.mjs', import.meta.url), 'utf8'), a = text.indexOf('function banner('), b = text.indexOf('const PAGES', a), out = [];
+  if (a < 0 || b < 0) throw new Error('hypernet.mjs has changed: its banner is not there');
+  const add = (_, tag) => (tag === 'i' ? { style: { set background(c) { out.push(c === 'transparent' ? null : c); } } } : { setAttribute() {} });
+  new Function('hash', 'add', text.slice(a, b) + '; return banner')(web.hash, add)({}, seed, [0, 1, 2, 3]);
+  return out;
+}
 // A canvas small enough for a wallpaper: it only knows how to fill a rectangle.
 function paper(id, W, H, tick) {
   const px = new Uint8Array(W * H * 3), g = { fillStyle: '#000000', fillRect(x, y, w, h) {
@@ -99,6 +107,7 @@ const everyone = [{ id: 'a', label: 'Ada  Byte' }, { id: 'b', label: 'ada/byte' 
 const desktop = {
   strokes, sizes: [24, 32, 16].map((n) => ({ from: 16, to: n, dots: resize(drawn, 16, n) })).concat([{ from: 24, to: 16, dots: resize(resize(drawn, 16, 24), 24, 16) }]), boards,
   hashes: ['', 'a', 'Ada Byte', 'h:12', '🙂'].map((t) => [t, web.hash(t), web.hash(t) % web.SCHEMES.length]), people: web.people(everyone).map((p) => p.slug), everyone,
+  banners: ['', 'a', 'h:12', 'station'].map((t) => [t, banner(t)]),
   addresses: ['', 'crew', ' HYPER://Crew/Ada Byte/ ', 'hyper:/help', 'http://example.com'].map((t) => [t, web.address(t)]),
   papers: R.PAPERS.flatMap((p) => [[220, 160, 0], [97, 71, 5]].map(([w, h, tick]) => ({ id: p.id, w, h, tick, sha: paper(p.id, w, h, tick) }))),
 };

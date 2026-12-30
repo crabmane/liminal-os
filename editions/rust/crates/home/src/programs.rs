@@ -122,7 +122,7 @@ pub fn address(text: &str) -> String {
 pub fn banner(seed: &str) -> Vec<Option<usize>> {
     let mut n = hash(seed);
     let half: Vec<u32> = (0..36).map(|_| { n = n.wrapping_mul(1_103_515_245).wrapping_add(12_345); (n >> 16) % 5 }).collect();
-    (0..72).map(|i: usize| { let (x, y) = (i % 24, i / 24); let v = half[y * 12 + x.min(23 - x)]; (v > 2).then_some(v as usize - 1) }).collect()
+    (0..72).map(|i: usize| { let (x, y) = (i % 24, i / 24); let v = half[y * 12 + x.min(23 - x)]; (v > 2).then(|| v as usize - 1) }).collect()
 }
 
 // ---- wallpapers: painted small and shown large and hard-edged

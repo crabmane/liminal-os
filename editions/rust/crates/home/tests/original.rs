@@ -198,6 +198,7 @@ fn what_the_programs_of_the_pc_work_out() {
     }
     for h in list(&c["hashes"]) { assert_eq!(u64::from(p::hash(s(&h[0]))), h[1].as_u64().unwrap()); }
     assert_eq!(p::slugs(list(&c["everyone"]).iter().map(|e| s(&e["label"]))), list(&c["people"]).iter().map(s).collect::<Vec<_>>());
+    for b in list(&c["banners"]) { assert_eq!(p::banner(s(&b[0])), list(&b[1]).iter().map(|v| v.as_u64().map(|v| v as usize)).collect::<Vec<_>>(), "{}", b[0]); }
     for a in list(&c["addresses"]) { assert_eq!(p::address(s(&a[0])), s(&a[1])); }
     for w in list(&c["papers"]) { assert_eq!(sha(&p::wallpaper(s(&w["id"]), w["w"].as_u64().unwrap() as usize, w["h"].as_u64().unwrap() as usize, w["tick"].as_i64().unwrap()).concat()), s(&w["sha"]), "{} {}", w["id"], w["w"]); }
 }
