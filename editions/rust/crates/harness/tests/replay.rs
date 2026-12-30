@@ -3,7 +3,7 @@ use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, js, json, Clock, Db, Map, Res, Value};
 use liminal_harness::db::{migrate, open_harness_db, MIGRATIONS};
 use liminal_harness::{library::Shelf, memory::Find};
-use liminal_harness::{avatar, providers, tools, Harness, How, Runner};
+use liminal_harness::{avatar, crm, providers, tools, Harness, How, Runner};
 use liminal_harness::events::{check, About, EventLog, Kind, TYPES};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -321,7 +321,46 @@ impl World {
             "ledger.setPrice" => h.set_model_price(&a[0], v(a, 1))?,
             "ledger.removePrice" => h.remove_model_price(&a[0], &a[1], v(a, 2))?.into(),
             "ledger.modelCosts" => h.model_costs(&a[0])?,
+            "models.route" => h.route(s(a, 0))?,
+            "models.routes" => h.routes()?.into(),
+            "models.moved" => h.moved_calls(a.first().and_then(Value::as_i64).unwrap_or(20))?.into(),
+            "models.setFallbacks" => h.set_fallbacks(s(a, 0), &a[1], v(a, 2), v(a, 3)["allowOffDevice"] == true)?,
+            "crm.list" => h.contacts(&a[0])?,
+            "crm.get" => h.contact(&a[0])?,
+            "crm.summary" => h.sales_summary()?,
+            "crm.add" => h.add_contact(&a[0])?,
+            "crm.update" => h.update_contact(&a[0], &a[1], v(a, 2))?,
+            "crm.move" => h.move_contact(&a[0], &a[1], v(a, 2))?,
+            "crm.setConsent" => h.set_contact_consent(&a[0], &a[1], v(a, 2))?,
+            "crm.log" => h.log_contact(&a[0], &a[1])?,
+            "crm.archive" => h.archive_contact(&a[0], v(a, 1), true)?,
+            "crm.restore" => h.archive_contact(&a[0], v(a, 1), false)?,
+            "crm.remove" => h.remove_contact(&a[0], v(a, 1))?,
+            "crm.draft" => h.draft_for_contact(&a[0], &a[1])?,
+            "crm.exportCsv" => { let (csv, count) = h.export_contacts(v(a, 0)["archived"] == true)?; json!({ "csv": csv, "count": count }) }
+            "crm.importCsv" => h.import_contacts(&a[0])?,
+            "csv" => { let hex = s(a, 0); json!(crm::parse_csv(&crm::decode_csv(&(0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex")).collect::<Vec<_>>())?)?) }
+            "parseDay" => json!(crm::parse_day(s(a, 0))),
+            "campaigns.list" => h.campaigns()?.into(),
+            "campaigns.get" => h.campaign(&a[0])?,
+            "campaigns.calendar" => h.campaign_calendar(&a[0])?,
+            "campaigns.create" => h.create_campaign(&a[0])?,
+            "campaigns.update" => h.update_campaign(&a[0], &a[1], v(a, 2))?,
+            "campaigns.remove" => json!({ "removed": true, "cancelled": h.remove_campaign(&a[0], v(a, 1))? }),
+            "campaigns.addPiece" => h.add_piece(&a[0], &a[1])?,
+            "campaigns.updatePiece" => h.update_piece(&a[0], &a[1], v(a, 2))?,
+            "campaigns.removePiece" => json!({ "removed": true, "cancelled": h.remove_piece(&a[0], v(a, 1))? }),
+            "campaigns.reopen" => h.reopen_piece(&a[0], v(a, 1))?,
+            "campaigns.submit" => h.submit_piece(&a[0], v(a, 1))?,
+            "campaigns.approve" => h.approve_piece(&a[0], v(a, 1))?,
+            "campaigns.sendBack" => h.send_piece_back(&a[0], &a[1], v(a, 2))?,
+            "campaigns.recordPublished" => { let files: Vec<(String, String)> = v(a, 3)["files"].as_array().into_iter().flatten().map(|f| (s1(f, "assetId"), s1(f, "sha256"))).collect(); h.record_published(&a[0], &a[1], v(a, 2), &files)? }
+            "campaigns.askDraft" => h.ask_piece_draft(&a[0], &a[1], v(a, 2))?,
+            "campaigns.useProposal" => h.use_piece_proposal(&a[0], v(a, 1))?,
+            "campaigns.dropProposal" => h.drop_piece_proposal(&a[0], v(a, 1))?,
             "restore" => match s(a, 1) {
+                "restoreCampaigns" => { liminal_harness::campaigns::restore_campaigns(h.db())?; Value::Null }
+                "restoreModels" => { liminal_harness::models::restore_models(h.db())?; Value::Null }
                 "restoreLedger" => { liminal_harness::ledger::restore_ledger(h.db())?; Value::Null }
                 "restorePlanning" => { liminal_harness::planning::restore_planning(h.db())?; Value::Null }
                 "restoreAcademy" => liminal_harness::academy::restore_academy(h.db())?,
@@ -354,3 +393,8 @@ impl Subject for World {
 #[test] fn the_planning_room_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-planning.json")), 8); }
 #[test] fn the_approval_office_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-approvals.json")), 1); }
 #[test] fn the_ledger_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-ledger.json")), 5); }
+#[test] fn the_model_lab_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-models.json")), 3); }
+#[test] fn the_sales_floor_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-crm.json")), 4); }
+#[test] fn contact_drafts_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-drafts.json")), 5); }
+#[test] fn the_campaign_desk_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-campaigns.json")), 3); }
+#[test] fn campaign_proposals_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-proposals.json")), 5); }

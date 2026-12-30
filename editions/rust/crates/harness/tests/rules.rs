@@ -29,11 +29,11 @@ fn a_task_of_a_room_that_has_not_moved_is_left_alone() {
     let f = Folder::new("rooms");
     let h = f.open();
     let (a, t) = task(&h, script(json!([{ "say": "done" }])), json!({}));
-    h.events.db.run("INSERT INTO crm_draft_tasks VALUES(?,0)", &[t.as_str().into()]).expect("draft");
+    h.events.db.run("INSERT INTO workflow_tasks VALUES(?,'r','s')", &[t.as_str().into()]).expect("run");
     let before = kinds(&h).len();
     work(&h);
     assert_eq!((h.task(&t).expect("task").status.as_str(), kinds(&h).len()), ("queued", before));
-    let why = "This task belongs to the Sales Floor, which has not been moved to the native edition yet. Open this world in the desktop edition to go on with it.";
+    let why = "This task belongs to the Automation Bay, which has not been moved to the native edition yet. Open this world in the desktop edition to go on with it.";
     assert_eq!(h.cancel_task(&t).expect_err("left alone").0, why);
     let p = h.task(&t).expect("task").project_id;
     assert_eq!(h.create_task(&json!({ "projectId": p, "agentId": a, "title": "S", "goal": "G", "parentId": t })).expect_err("left alone").0, why);
@@ -161,4 +161,33 @@ fn stopping_from_another_thread_puts_the_task_back() {
     other.join().expect("joined");
     let t = h.task(&t).expect("task");
     assert_eq!((t.status.as_str(), t.usage.steps, t.result), ("queued", 0, None));
+}
+#[test]
+fn a_draft_about_a_contact_starts_no_workflow_and_none_is_said_to_be_skipped() {
+    let f = Folder::new("draft");
+    let h = f.open();
+    let (a, t) = task(&h, script(json!([{ "say": "done" }])), json!({}));
+    h.cancel_task(&t).expect("cancelled");
+    let p = h.task(&t).expect("task").project_id;
+    h.events.db.run("INSERT INTO workflows VALUES('w','Nightly',?,'{}',1,NULL,'{\"on\":\"task.done\"}',1,NULL,1,1)", &[p.as_str().into()]).expect("workflow");
+    let c = h.add_contact(&json!({ "name": "Mara Voss" })).expect("contact");
+    let asked = h.draft_for_contact(&c["id"], &json!({ "agentId": a, "projectId": p, "ask": "A hello." })).expect("asked");
+    work(&h);
+    assert_eq!(h.task(asked["taskId"].as_str().expect("id")).expect("task").status, "done");
+    assert_eq!(h.contact(&c["id"]).expect("contact")["entries"][0]["body"], "done");
+    assert!(!kinds(&h).contains(&"workflow.skipped".into()));
+}
+#[test]
+fn a_model_that_must_be_asked_over_the_network_is_not_said_to_be_checked() {
+    let f = Folder::new("check");
+    let h = f.open();
+    let agent = |name: &str, provider: Value| h.create_agent(&json!({ "name": name, "provider": provider })).expect("agent").id;
+    let (code, near) = (agent("Ada", json!({ "kind": "claude-code", "model": "sonnet" })), agent("Bea", json!({ "kind": "ollama", "model": "m" })));
+    let remote = agent("Cy", json!({ "kind": "openai-compatible", "model": "m", "endpoint": "https://api.example.com/v1", "keyEnv": "LIMINAL_TEST_KEY_NEVER_SET", "remote": true }));
+    let said = |id: &str| h.check_models(id).expect("checked")["primary"]["health"].clone();
+    assert_eq!((said(&code)["ok"].clone(), said(&code)["message"].as_str()), (Value::Null, Some("Not asked here. It is tried when a task uses it.")));
+    assert_eq!((said(&remote)["ok"].clone(), said(&remote)["message"].as_str()), (false.into(), Some("The environment variable LIMINAL_TEST_KEY_NEVER_SET is not set, so nothing was sent.")));
+    let before = kinds(&h).len();
+    assert!(h.check_models(&near).expect_err("not asked").0.contains("has not been moved to the native edition yet"));
+    assert_eq!(kinds(&h).len(), before, "nothing was recorded for it");
 }

@@ -1,0 +1,6844 @@
+{
+ "source": "scripts/rust-cases/harness-crm.mjs",
+ "cases": [
+  {
+   "name": "what a contact may be",
+   "now": 1799074800000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1799074800000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      null
+     ],
+     "error": "A contact is a set of named fields."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      []
+     ],
+     "error": "A contact is a set of named fields."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {}
+     ],
+     "error": "Enter the name."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": " "
+      }
+     ],
+     "error": "Enter the name."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The name is one line of at most 120 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": 5
+      }
+     ],
+     "error": "The name is one line of at most 120 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A\u0000B"
+      }
+     ],
+     "error": "The name is one line of at most 120 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A\nB"
+      }
+     ],
+     "error": "The name is one line of at most 120 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "company": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The company is one line of at most 120 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "email": "not an address"
+      }
+     ],
+     "error": "That e-mail address is not one address."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "email": "a@b@c"
+      }
+     ],
+     "error": "That e-mail address is not one address."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "email": "a b@c"
+      }
+     ],
+     "error": "That e-mail address is not one address."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "email": "@b"
+      }
+     ],
+     "error": "That e-mail address is not one address."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "phone": "call me"
+      }
+     ],
+     "error": "A phone number is digits, spaces and + ( ) - . only."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "phone": "11111111111111111111111111111111111111111"
+      }
+     ],
+     "error": "The phone number is one line of at most 40 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "value": 12.5,
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the value as a whole number, 0 or more, in whole units of its currency."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "value": -1
+      }
+     ],
+     "error": "Give the value as a whole number, 0 or more, in whole units of its currency."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "value": 1000000000001,
+       "currency": "EUR"
+      }
+     ],
+     "error": "Give the value as a whole number, 0 or more, in whole units of its currency."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "value": "5"
+      }
+     ],
+     "error": "Give the value as a whole number, 0 or more, in whole units of its currency."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "value": 100
+      }
+     ],
+     "error": "A value needs its currency, like EUR."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "currency": "euro"
+      }
+     ],
+     "error": "A currency is three capital letters, like EUR."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "currency": "xxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The currency is one line of at most 12 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "tags": "x"
+      }
+     ],
+     "error": "A contact has up to 12 tags."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "tags": [
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t",
+        "t"
+       ]
+      }
+     ],
+     "error": "A contact has up to 12 tags."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "tags": [
+        "a,b"
+       ]
+      }
+     ],
+     "error": "A tag has no comma or semicolon."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "tags": [
+        ""
+       ]
+      }
+     ],
+     "error": "Enter the tag."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "tags": [
+        5
+       ]
+      }
+     ],
+     "error": "The tag is one line of at most 32 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "tags": [
+        "ttttttttttttttttttttttttttttttttt"
+       ]
+      }
+     ],
+     "error": "The tag is one line of at most 32 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "followUpAt": 1799074800000
+      }
+     ],
+     "error": "A follow-up is a date."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "followUpAt": 0
+      }
+     ],
+     "error": "A follow-up is a date."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "followUpAt": "x"
+      }
+     ],
+     "error": "A follow-up is a date."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "followUpAt": 32535216000000
+      }
+     ],
+     "error": "A follow-up is a date."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The notes is text of at most 4000 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "notes": "\u0007"
+      }
+     ],
+     "error": "The notes is text of at most 4000 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "stage": "maybe"
+      }
+     ],
+     "error": "A stage is one of: lead, contacted, qualified, proposal, won, lost."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "stage": null
+      }
+     ],
+     "error": "A stage is one of: lead, contacted, qualified, proposal, won, lost."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "consent": "yes"
+      }
+     ],
+     "error": "Consent is one of: unknown, granted, refused."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "consentNote": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The consent note is one line of at most 200 characters."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "ownerAgentId": "nobody"
+      }
+     ],
+     "error": "Choose an agent of this organization, or no one."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "ownerAgentId": 4
+      }
+     ],
+     "error": "Choose an agent of this organization, or no one."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "A",
+       "secret": 1
+      }
+     ],
+     "error": "A contact has no field “secret”."
+    },
+    {
+     "op": "crm.summary",
+     "want": {
+      "total": 0,
+      "archived": 0,
+      "open": 0,
+      "byStage": {
+       "lead": 0,
+       "contacted": 0,
+       "qualified": 0,
+       "proposal": 0,
+       "won": 0,
+       "lost": 0
+      },
+      "byConsent": {
+       "unknown": 0,
+       "granted": 0,
+       "refused": 0
+      },
+      "value": [],
+      "due": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Mara Voss",
+       "company": "Harbour Charts",
+       "email": "mara@example.com",
+       "phone": "+1 555 0100",
+       "value": 1200,
+       "currency": "EUR",
+       "tags": [
+        "charts",
+        "north"
+       ],
+       "notes": "Met at the fair.\nWants tide tables.",
+       "followUpAt": 1799020800000,
+       "ownerAgentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "save": "m",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts",
+      "email": "mara@example.com",
+      "phone": "+1 555 0100",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": 1200,
+      "currency": "EUR",
+      "tags": [
+       "charts",
+       "north"
+      ],
+      "followUpAt": 1799020800000,
+      "ownerAgentId": "00000000-0000-4000-8000-000000000001",
+      "ownerName": "Ada",
+      "notes": "Met at the fair.\nWants tide tables.",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": true,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": " Ilse Brandt ",
+       "consent": "granted",
+       "consentNote": "said so at the fair",
+       "value": 300,
+       "currency": "EUR",
+       "stage": "won",
+       "notes": "\r\none\r\ntwo\rthree "
+      }
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ilse Brandt",
+      "company": "",
+      "email": "",
+      "phone": "",
+      "stage": "won",
+      "consent": "granted",
+      "consentAt": 1799074800000,
+      "consentNote": "said so at the fair",
+      "value": 300,
+      "currency": "EUR",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "one\ntwo\nthree",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: said so at the fair",
+        "at": 1799074800000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 1
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Kit",
+       "value": "",
+       "currency": null,
+       "tags": null,
+       "ownerAgentId": "",
+       "followUpAt": "",
+       "consent": "refused"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Kit",
+      "company": "",
+      "email": "",
+      "phone": "",
+      "stage": "lead",
+      "consent": "refused",
+      "consentAt": 1799074800000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074800000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 1
+     }
+    },
+    {
+     "op": "crm.summary",
+     "want": {
+      "total": 3,
+      "archived": 0,
+      "open": 2,
+      "byStage": {
+       "lead": 2,
+       "contacted": 0,
+       "qualified": 0,
+       "proposal": 0,
+       "won": 1,
+       "lost": 0
+      },
+      "byConsent": {
+       "unknown": 1,
+       "granted": 1,
+       "refused": 1
+      },
+      "value": [
+       {
+        "currency": "EUR",
+        "open": 1200,
+        "won": 300
+       }
+      ],
+      "due": 1
+     }
+    },
+    {
+     "op": "crm.get",
+     "args": [
+      "x"
+     ],
+     "error": "Unknown contact."
+    },
+    {
+     "op": "crm.get",
+     "args": [
+      "00000000-0000-4000-9000-000000000001"
+     ],
+     "error": "Unknown contact."
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1799074800000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "name": "Ada",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "added"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000003",
+        "state": "added"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000005",
+        "state": "added"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "1 c72ab9e0aad1bcff386d6fed4b5185d48ac920e355d05d4e9a49205d8478cd86",
+      "crm_contacts": "3 dd8ab87ea580b78c6607d6c83810e937433a6a9ce823e9d338f2dc6680a69f0a",
+      "crm_entries": "2 3a420b7d755b5e175a0adfcd1c149a3032bf22c22da72fa0e5874313cf379612",
+      "events": "4 3863582f4fe9e381fea2b47246e303887fbe862ee9b15e402799b91af0acdd3f"
+     }
+    }
+   ]
+  },
+  {
+   "name": "changed, moved, put away and deleted",
+   "now": 1799074800000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1799074800000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Mara Voss",
+       "company": "Harbour Charts",
+       "email": "mara@example.com",
+       "phone": "+1 555 0100",
+       "value": 1200,
+       "currency": "EUR",
+       "tags": [
+        "charts",
+        "north"
+       ],
+       "notes": "Met at the fair.\nWants tide tables.",
+       "followUpAt": 1799020800000,
+       "ownerAgentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "save": "m",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts",
+      "email": "mara@example.com",
+      "phone": "+1 555 0100",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": 1200,
+      "currency": "EUR",
+      "tags": [
+       "charts",
+       "north"
+      ],
+      "followUpAt": 1799020800000,
+      "ownerAgentId": "00000000-0000-4000-8000-000000000001",
+      "ownerName": "Ada",
+      "notes": "Met at the fair.\nWants tide tables.",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": true,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "company": "X"
+      },
+      7
+     ],
+     "error": "This contact changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "company": "X"
+      }
+     ],
+     "error": "This contact changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "company": "Harbour Charts"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts",
+      "email": "mara@example.com",
+      "phone": "+1 555 0100",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": 1200,
+      "currency": "EUR",
+      "tags": [
+       "charts",
+       "north"
+      ],
+      "followUpAt": 1799020800000,
+      "ownerAgentId": "00000000-0000-4000-8000-000000000001",
+      "ownerName": "Ada",
+      "notes": "Met at the fair.\nWants tide tables.",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": true,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "stage": "won"
+      },
+      1
+     ],
+     "error": "A change to a contact has no field “stage”."
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      null,
+      1
+     ],
+     "error": "A change to a contact is a set of named fields."
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "company": "Harbour Charts Ltd",
+       "tags": [
+        "charts",
+        "Charts",
+        "south"
+       ],
+       "followUpAt": null
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "+1 555 0100",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": 1200,
+      "currency": "EUR",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": "00000000-0000-4000-8000-000000000001",
+      "ownerName": "Ada",
+      "notes": "Met at the fair.\nWants tide tables.",
+      "revision": 2,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "value": 5,
+       "currency": ""
+      },
+      2
+     ],
+     "error": "A value needs its currency, like EUR."
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "name": ""
+      },
+      2
+     ],
+     "error": "Enter the name."
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "ownerAgentId": "x"
+      },
+      2
+     ],
+     "error": "Choose an agent of this organization, or no one."
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "ownerAgentId": null,
+       "value": null,
+       "currency": "",
+       "phone": "",
+       "notes": "n"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 3,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.update",
+     "args": [
+      "x",
+      {},
+      1
+     ],
+     "error": "Unknown contact."
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1799074860000
+     ],
+     "want": null
+    },
+    {
+     "op": "crm.move",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      "maybe",
+      3
+     ],
+     "error": "A stage is one of: lead, contacted, qualified, proposal, won, lost."
+    },
+    {
+     "op": "crm.move",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      "qualified",
+      2
+     ],
+     "error": "This contact changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "crm.move",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      "qualified",
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 4,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 1
+     }
+    },
+    {
+     "op": "crm.move",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      "qualified",
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 4,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 1
+     }
+    },
+    {
+     "op": "crm.setConsent",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "state": "granted",
+       "note": "by phone"
+      },
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "granted",
+      "consentAt": 1799074860000,
+      "consentNote": "by phone",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 5,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 2
+     }
+    },
+    {
+     "op": "crm.setConsent",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "state": "granted",
+       "note": "by phone"
+      },
+      5
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "granted",
+      "consentAt": 1799074860000,
+      "consentNote": "by phone",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 5,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 2
+     }
+    },
+    {
+     "op": "crm.setConsent",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "state": "maybe",
+       "note": ""
+      },
+      5
+     ],
+     "error": "Consent is one of: unknown, granted, refused."
+    },
+    {
+     "op": "crm.setConsent",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "state": "unknown",
+       "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      5
+     ],
+     "error": "The consent note is one line of at most 200 characters."
+    },
+    {
+     "op": "crm.setConsent",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "state": "unknown"
+      },
+      5
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 6,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 3
+     }
+    },
+    {
+     "op": "crm.setConsent",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "why": 1
+      },
+      6
+     ],
+     "error": "A consent record has no field “why”."
+    },
+    {
+     "op": "crm.setConsent",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "state": "refused"
+      },
+      6
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 7,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 4
+     }
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "call",
+       "body": "Asked for a quote by Friday."
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 7,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "call",
+        "body": "Asked for a quote by Friday.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 5
+     }
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "draft",
+       "body": "x"
+      }
+     ],
+     "error": "An entry is one of: note, call, meeting, message."
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "note",
+       "body": "  "
+      }
+     ],
+     "error": "Write the entry."
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "note",
+       "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The entry is text of at most 4000 characters."
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "note",
+       "body": 4
+      }
+     ],
+     "error": "The entry is text of at most 4000 characters."
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "message",
+       "body": "Said\r\nhello."
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 7,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "kind": "message",
+        "body": "Said\nhello.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "call",
+        "body": "Asked for a quote by Friday.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 6
+     }
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      null
+     ],
+     "error": "A history entry is a set of named fields."
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      "x",
+      {
+       "kind": "note",
+       "body": "x"
+      }
+     ],
+     "error": "Unknown contact."
+    },
+    {
+     "op": "crm.archive",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      1
+     ],
+     "error": "This contact changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "crm.archive",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      7
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 8,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": 1799074860000,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "kind": "message",
+        "body": "Said\nhello.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "call",
+        "body": "Asked for a quote by Friday.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 6
+     }
+    },
+    {
+     "op": "crm.archive",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      8
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 8,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": 1799074860000,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "kind": "message",
+        "body": "Said\nhello.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "call",
+        "body": "Asked for a quote by Friday.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 6
+     }
+    },
+    {
+     "op": "crm.move",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      "won",
+      8
+     ],
+     "error": "This contact is put away. Restore it first."
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "note",
+       "body": "x"
+      }
+     ],
+     "error": "This contact is put away. Restore it first."
+    },
+    {
+     "op": "crm.summary",
+     "want": {
+      "total": 0,
+      "archived": 1,
+      "open": 0,
+      "byStage": {
+       "lead": 0,
+       "contacted": 0,
+       "qualified": 0,
+       "proposal": 0,
+       "won": 0,
+       "lost": 0
+      },
+      "byConsent": {
+       "unknown": 0,
+       "granted": 0,
+       "refused": 0
+      },
+      "value": [],
+      "due": 0
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {}
+     ],
+     "want": {
+      "contacts": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "archived": true
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Mara Voss",
+        "company": "Harbour Charts Ltd",
+        "email": "mara@example.com",
+        "phone": "",
+        "stage": "qualified",
+        "consent": "refused",
+        "consentAt": 1799074860000,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "charts",
+         "south"
+        ],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "n",
+        "revision": 8,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074860000,
+        "archivedAt": 1799074860000,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.restore",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      8
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 9,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "kind": "message",
+        "body": "Said\nhello.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "call",
+        "body": "Asked for a quote by Friday.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 6
+     }
+    },
+    {
+     "op": "crm.restore",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      9
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 9,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "kind": "message",
+        "body": "Said\nhello.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "call",
+        "body": "Asked for a quote by Friday.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 6
+     }
+    },
+    {
+     "op": "crm.remove",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      8
+     ],
+     "error": "This contact changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "INSERT INTO crm_entries(id,contact_id,kind,body,at) WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<493) SELECT 'n'||i,(SELECT id FROM crm_contacts),'note','x',1 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "note",
+       "body": "the last that fits"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Mara Voss",
+      "company": "Harbour Charts Ltd",
+      "email": "mara@example.com",
+      "phone": "",
+      "stage": "qualified",
+      "consent": "refused",
+      "consentAt": 1799074860000,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "charts",
+       "south"
+      ],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "n",
+      "revision": 9,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074860000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "kind": "note",
+        "body": "the last that fits",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "kind": "message",
+        "body": "Said\nhello.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "kind": "call",
+        "body": "Asked for a quote by Friday.",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "kind": "consent",
+        "body": "refused",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "kind": "consent",
+        "body": "unknown",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "kind": "consent",
+        "body": "granted: by phone",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "kind": "stage",
+        "body": "lead → qualified",
+        "at": 1799074860000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n493",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n492",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n491",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n490",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n489",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n488",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n487",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n486",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n485",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n484",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n483",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n482",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n481",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n480",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n479",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n478",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n477",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n476",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n475",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n474",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n473",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n472",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n471",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n470",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n469",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n468",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n467",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n466",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n465",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n464",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n463",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n462",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n461",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n460",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n459",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n458",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n457",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n456",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n455",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n454",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n453",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n452",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n451",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n450",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n449",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n448",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n447",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n446",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n445",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n444",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n443",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n442",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n441",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n440",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n439",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n438",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n437",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n436",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n435",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n434",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n433",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n432",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n431",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n430",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n429",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n428",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n427",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n426",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n425",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n424",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n423",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n422",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n421",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n420",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n419",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n418",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n417",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n416",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n415",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n414",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n413",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n412",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n411",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n410",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n409",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n408",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n407",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n406",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n405",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n404",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n403",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n402",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n401",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n400",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n399",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n398",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n397",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n396",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n395",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n394",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n393",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n392",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n391",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n390",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n389",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n388",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n387",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n386",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n385",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n384",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n383",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n382",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n381",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n380",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n379",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n378",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n377",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n376",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n375",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n374",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n373",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n372",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n371",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n370",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n369",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n368",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n367",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n366",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n365",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n364",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n363",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n362",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n361",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n360",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n359",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n358",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n357",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n356",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n355",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n354",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n353",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n352",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n351",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n350",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n349",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n348",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n347",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n346",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n345",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n344",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n343",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n342",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n341",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n340",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n339",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n338",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n337",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n336",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n335",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n334",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n333",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n332",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n331",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n330",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n329",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n328",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n327",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n326",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n325",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n324",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n323",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n322",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n321",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n320",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n319",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n318",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n317",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n316",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n315",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n314",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n313",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n312",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n311",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n310",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n309",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n308",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n307",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n306",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n305",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n304",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n303",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n302",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       },
+       {
+        "id": "n301",
+        "kind": "note",
+        "body": "x",
+        "at": 1,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 500
+     }
+    },
+    {
+     "op": "crm.log",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "kind": "note",
+       "body": "x"
+      }
+     ],
+     "error": "This contact's history is full (500 entries)."
+    },
+    {
+     "op": "crm.remove",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      9
+     ],
+     "want": {
+      "removed": true,
+      "tasks": [],
+      "cancelled": []
+     }
+    },
+    {
+     "op": "crm.remove",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      9
+     ],
+     "error": "Unknown contact."
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1799074800000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "name": "Ada",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "added"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "changed"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "changed"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.stage",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "from": "lead",
+        "to": "qualified"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.consent",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "granted"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.consent",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "unknown"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.consent",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "refused"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.entry",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "kind": "call"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.entry",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "kind": "message"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "archived"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "restored"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.entry",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "kind": "note"
+       }
+      ],
+      [
+       1799074860000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000002",
+        "state": "removed"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "1 c72ab9e0aad1bcff386d6fed4b5185d48ac920e355d05d4e9a49205d8478cd86",
+      "events": "14 dcd47c427ebe8eb9f2705a34d32b781f67b6e2e18b5893f5c6100b4e49d47e2b"
+     }
+    }
+   ]
+  },
+  {
+   "name": "found by name, address and tag, in any case",
+   "now": 1799074800000,
+   "steps": [
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Mara Voss",
+       "company": "Harbour Charts",
+       "email": "mara@example.com",
+       "phone": "+1 555 0100",
+       "value": 1200,
+       "currency": "EUR",
+       "tags": [
+        "charts",
+        "north"
+       ],
+       "notes": "Met at the fair.\nWants tide tables.",
+       "followUpAt": 1799452800000
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Mara Voss",
+      "company": "Harbour Charts",
+      "email": "mara@example.com",
+      "phone": "+1 555 0100",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": 1200,
+      "currency": "EUR",
+      "tags": [
+       "charts",
+       "north"
+      ],
+      "followUpAt": 1799452800000,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "Met at the fair.\nWants tide tables.",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Jörg Öl",
+       "email": "JÖRG@Example.com",
+       "tags": [
+        "north"
+       ],
+       "followUpAt": 1799020800000
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Jörg Öl",
+      "company": "",
+      "email": "JÖRG@Example.com",
+      "phone": "",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [
+       "north"
+      ],
+      "followUpAt": 1799020800000,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": true,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Özgür Łuk Δάφνη Йож",
+       "stage": "won",
+       "followUpAt": 1798761600000
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Özgür Łuk Δάφνη Йож",
+      "company": "",
+      "email": "",
+      "phone": "",
+      "stage": "won",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [],
+      "followUpAt": 1798761600000,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Wide ＡＢＣ ﬁn",
+       "stage": "lost"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Wide ＡＢＣ ﬁn",
+      "company": "",
+      "email": "",
+      "phone": "",
+      "stage": "lost",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "\"Q\" 100%"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "\"Q\" 100%",
+      "company": "",
+      "email": "",
+      "phone": "",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "harbour"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Mara Voss",
+        "company": "Harbour Charts",
+        "email": "mara@example.com",
+        "phone": "+1 555 0100",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": 1200,
+        "currency": "EUR",
+        "tags": [
+         "charts",
+         "north"
+        ],
+        "followUpAt": 1799452800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "Met at the fair.\nWants tide tables.",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "JÖRG"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "jörg"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "öl"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "ÖZ"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "özg"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "łUK"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "δάΦ"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "йОЖ"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "abc"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "Wide ＡＢＣ ﬁn",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lost",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "FIN"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "Wide ＡＢＣ ﬁn",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lost",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "NORTH"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Mara Voss",
+        "company": "Harbour Charts",
+        "email": "mara@example.com",
+        "phone": "+1 555 0100",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": 1200,
+        "currency": "EUR",
+        "tags": [
+         "charts",
+         "north"
+        ],
+        "followUpAt": 1799452800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "Met at the fair.\nWants tide tables.",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "]"
+      }
+     ],
+     "want": {
+      "contacts": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "%"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "name": "\"Q\" 100%",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "_"
+      }
+     ],
+     "want": {
+      "contacts": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "\""
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "name": "\"Q\" 100%",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "  "
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Mara Voss",
+        "company": "Harbour Charts",
+        "email": "mara@example.com",
+        "phone": "+1 555 0100",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": 1200,
+        "currency": "EUR",
+        "tags": [
+         "charts",
+         "north"
+        ],
+        "followUpAt": 1799452800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "Met at the fair.\nWants tide tables.",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "name": "\"Q\" 100%",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "Wide ＡＢＣ ﬁn",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lost",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": 5
+      }
+     ],
+     "want": {
+      "contacts": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The search is one line of at most 100 characters."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "a\nb"
+      }
+     ],
+     "error": "The search is one line of at most 100 characters."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "stage": "won"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "stage": "x"
+      }
+     ],
+     "error": "A stage is one of: lead, contacted, qualified, proposal, won, lost."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "stage": ""
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Mara Voss",
+        "company": "Harbour Charts",
+        "email": "mara@example.com",
+        "phone": "+1 555 0100",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": 1200,
+        "currency": "EUR",
+        "tags": [
+         "charts",
+         "north"
+        ],
+        "followUpAt": 1799452800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "Met at the fair.\nWants tide tables.",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "name": "\"Q\" 100%",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "name": "Wide ＡＢＣ ﬁn",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lost",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "due": true
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "due": true,
+       "stage": "won"
+      }
+     ],
+     "want": {
+      "contacts": [],
+      "total": 0
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "limit": 0
+      }
+     ],
+     "error": "A list holds 1 to 500 contacts."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "limit": 501
+      }
+     ],
+     "error": "A list holds 1 to 500 contacts."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "limit": "2"
+      }
+     ],
+     "error": "A list holds 1 to 500 contacts."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "limit": 2
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Özgür Łuk Δάφνη Йож",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "won",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": 1798761600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 5
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "limit": 1,
+       "q": "o"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "of": 1
+      }
+     ],
+     "error": "A contact filter has no field “of”."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      null
+     ],
+     "error": "A contact filter is a set of named fields."
+    },
+    {
+     "op": "crm.summary",
+     "want": {
+      "total": 5,
+      "archived": 0,
+      "open": 3,
+      "byStage": {
+       "lead": 3,
+       "contacted": 0,
+       "qualified": 0,
+       "proposal": 0,
+       "won": 1,
+       "lost": 1
+      },
+      "byConsent": {
+       "unknown": 5,
+       "granted": 0,
+       "refused": 0
+      },
+      "value": [
+       {
+        "currency": "EUR",
+        "open": 1200,
+        "won": 0
+       }
+      ],
+      "due": 1
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1799470800000
+     ],
+     "want": null
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "due": true
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1799474400000
+     ],
+     "want": null
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "due": true
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Jörg Öl",
+        "company": "",
+        "email": "JÖRG@Example.com",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [
+         "north"
+        ],
+        "followUpAt": 1799020800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Mara Voss",
+        "company": "Harbour Charts",
+        "email": "mara@example.com",
+        "phone": "+1 555 0100",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": 1200,
+        "currency": "EUR",
+        "tags": [
+         "charts",
+         "north"
+        ],
+        "followUpAt": 1799452800000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "Met at the fair.\nWants tide tables.",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": true
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "op": "tables",
+     "want": {
+      "crm_contacts": "5 c11230f50a7a096e5cec692cd72eb72fa42a0360d33701a6e8d92c534c5429b0",
+      "events": "5 dae67dcc31bfaccfc114097ec111c64840479952bc9c5831e3aa88ca0d4bcc0f"
+     }
+    }
+   ]
+  },
+  {
+   "name": "files in and out",
+   "now": 1799074800000,
+   "steps": [
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Mara Voss",
+       "company": "Harbour Charts",
+       "email": "mara@example.com",
+       "phone": "+1 555 0100",
+       "value": 1200,
+       "currency": "EUR",
+       "tags": [
+        "charts",
+        "north"
+       ],
+       "notes": "Met at the fair.\nWants tide tables.",
+       "followUpAt": 1806451200000,
+       "consent": "granted",
+       "consentNote": "at the fair"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Mara Voss",
+      "company": "Harbour Charts",
+      "email": "mara@example.com",
+      "phone": "+1 555 0100",
+      "stage": "lead",
+      "consent": "granted",
+      "consentAt": 1799074800000,
+      "consentNote": "at the fair",
+      "value": 1200,
+      "currency": "EUR",
+      "tags": [
+       "charts",
+       "north"
+      ],
+      "followUpAt": 1806451200000,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "Met at the fair.\nWants tide tables.",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "kind": "consent",
+        "body": "granted: at the fair",
+        "at": 1799074800000,
+        "taskId": null,
+        "taskStatus": null,
+        "agentId": null,
+        "agentName": null
+       }
+      ],
+      "entryCount": 1
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "=HYPERLINK(\"http://x\",\"y\")",
+       "company": "Voss, Ilse & \"Co\"",
+       "notes": "line one\nline two",
+       "value": 0,
+       "currency": "USD"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "=HYPERLINK(\"http://x\",\"y\")",
+      "company": "Voss, Ilse & \"Co\"",
+      "email": "",
+      "phone": "",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": 0,
+      "currency": "USD",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "line one\nline two",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "Put Away",
+       "email": "put@example.com"
+      }
+     ],
+     "save": "u",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Put Away",
+      "company": "",
+      "email": "put@example.com",
+      "phone": "",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.archive",
+     "args": [
+      {
+       "$": "u.id"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Put Away",
+      "company": "",
+      "email": "put@example.com",
+      "phone": "",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 2,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": 1799074800000,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.exportCsv",
+     "want": {
+      "csv": "name,company,email,phone,stage,consent,consent_note,value,currency,tags,follow_up,notes\r\nMara Voss,Harbour Charts,mara@example.com,'+1 555 0100,lead,granted,at the fair,1200,EUR,charts; north,2027-03-31,\"Met at the fair.\nWants tide tables.\"\r\n\"'=HYPERLINK(\"\"http://x\"\",\"\"y\"\")\",\"Voss, Ilse & \"\"Co\"\"\",,,lead,unknown,,0,USD,,,\"line one\nline two\"\r\n",
+      "count": 2
+     }
+    },
+    {
+     "op": "crm.exportCsv",
+     "args": [
+      {
+       "archived": true
+      }
+     ],
+     "want": {
+      "csv": "name,company,email,phone,stage,consent,consent_note,value,currency,tags,follow_up,notes\r\nPut Away,,put@example.com,,lead,unknown,,,,,,\r\n",
+      "count": 1
+     }
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "﻿Name,E-mail,Follow up,Shoe size,Shoe Size,CONSENT NOTE,Consent,Stage,Tags,Phone,Value,Currency\nKit Reed,KIT@example.com,2027-04-01,43,x,ok,Granted,WON,a; b ;;A,'+1 5,0007,EUR\n\n,,,\nNo Mail\r\n'=x\r"
+     ],
+     "want": {
+      "added": 3,
+      "skipped": 0,
+      "ignored": [
+       "shoe size"
+      ]
+     }
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {
+       "q": "kit"
+      }
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "name": "Kit Reed",
+        "company": "",
+        "email": "KIT@example.com",
+        "phone": "+1 5",
+        "stage": "won",
+        "consent": "granted",
+        "consentAt": 1799074800000,
+        "consentNote": "ok",
+        "value": 7,
+        "currency": "EUR",
+        "tags": [
+         "a",
+         "b"
+        ],
+        "followUpAt": 1806537600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,email\nKit again,kit@example.com\nJörg,Ö@x\nJorg,ö@X\n"
+     ],
+     "want": {
+      "added": 1,
+      "skipped": 2,
+      "ignored": []
+     }
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,stage\nGood One,lead\nBad One,maybe\n"
+     ],
+     "error": "Row 3: A stage is one of: lead, contacted, qualified, proposal, won, lost. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,consent\nA,maybe"
+     ],
+     "error": "Row 2: Consent is one of: unknown, granted, refused. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,value,currency\nA,12.5,EUR\n"
+     ],
+     "error": "Row 2: Give the value as a whole number. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,value\nA,5\n"
+     ],
+     "error": "Row 2: A value needs its currency, like EUR. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,value,currency\nA,9999999999999,EUR\n"
+     ],
+     "error": "Row 2: Give the value as a whole number, 0 or more, in whole units of its currency. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,value,currency\nA,12345678901234,EUR\n"
+     ],
+     "error": "Row 2: Give the value as a whole number. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,follow_up\nA,next week\n"
+     ],
+     "error": "Row 2: Give the follow-up as a day of the calendar, like 2027-03-31. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,follow_up\nFeb Person,2027-02-31\n"
+     ],
+     "error": "Row 2: Give the follow-up as a day of the calendar, like 2027-03-31. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,follow_up\nA,1970-01-01\n"
+     ],
+     "error": "Row 2: A follow-up is a date. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name\nJ�rg\n"
+     ],
+     "error": "Row 2: It has a letter that could not be read. Save the file as “CSV UTF-8”. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,company\n,No Name\n"
+     ],
+     "error": "Row 2: Enter the name. Nothing was added."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "company\nNo Names Ltd\n"
+     ],
+     "error": "The first row names the columns, and one of them is “name”."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,Name\nA,B\n"
+     ],
+     "error": "A column is named twice."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name\n\"unfinished"
+     ],
+     "error": "That file ends inside a quoted cell."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      ""
+     ],
+     "error": "That file has no rows."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "\n\n"
+     ],
+     "error": "That file has no rows."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name"
+     ],
+     "want": {
+      "added": 0,
+      "skipped": 0,
+      "ignored": []
+     }
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name\n\"a\"\"b\", c \"d\" e\n"
+     ],
+     "want": {
+      "added": 1,
+      "skipped": 0,
+      "ignored": []
+     }
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name,shoe\n\"q\"x,1,2,3\n"
+     ],
+     "want": {
+      "added": 1,
+      "skipped": 0,
+      "ignored": [
+       "shoe"
+      ]
+     }
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\nA\n"
+     ],
+     "error": "A file holds at most 2000 contacts."
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      5
+     ],
+     "error": "Choose a CSV file of at most 256 KB."
+    },
+    {
+     "op": "crm.list",
+     "args": [
+      {}
+     ],
+     "want": {
+      "contacts": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Mara Voss",
+        "company": "Harbour Charts",
+        "email": "mara@example.com",
+        "phone": "+1 555 0100",
+        "stage": "lead",
+        "consent": "granted",
+        "consentAt": 1799074800000,
+        "consentNote": "at the fair",
+        "value": 1200,
+        "currency": "EUR",
+        "tags": [
+         "charts",
+         "north"
+        ],
+        "followUpAt": 1806451200000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "Met at the fair.\nWants tide tables.",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "name": "Kit Reed",
+        "company": "",
+        "email": "KIT@example.com",
+        "phone": "+1 5",
+        "stage": "won",
+        "consent": "granted",
+        "consentAt": 1799074800000,
+        "consentNote": "ok",
+        "value": 7,
+        "currency": "EUR",
+        "tags": [
+         "a",
+         "b"
+        ],
+        "followUpAt": 1806537600000,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000c",
+        "name": "qx",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "name": "a\"b",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "name": "Jörg",
+        "company": "",
+        "email": "Ö@x",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "name": "=x",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "name": "No Mail",
+        "company": "",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": null,
+        "currency": "",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "=HYPERLINK(\"http://x\",\"y\")",
+        "company": "Voss, Ilse & \"Co\"",
+        "email": "",
+        "phone": "",
+        "stage": "lead",
+        "consent": "unknown",
+        "consentAt": null,
+        "consentNote": "",
+        "value": 0,
+        "currency": "USD",
+        "tags": [],
+        "followUpAt": null,
+        "ownerAgentId": null,
+        "ownerName": null,
+        "notes": "line one\nline two",
+        "revision": 1,
+        "createdAt": 1799074800000,
+        "updatedAt": 1799074800000,
+        "archivedAt": null,
+        "due": false
+       }
+      ],
+      "total": 8
+     }
+    },
+    {
+     "op": "parseDay",
+     "args": [
+      "2027-02-28"
+     ],
+     "want": 1803772800000
+    },
+    {
+     "op": "parseDay",
+     "args": [
+      "2027-02-31"
+     ],
+     "want": null
+    },
+    {
+     "op": "parseDay",
+     "args": [
+      "27-1-1"
+     ],
+     "want": null
+    },
+    {
+     "op": "csv",
+     "args": [
+      "6e616d652c636f6d70616e790a4af672672c436166e90a"
+     ],
+     "error": "That file is not UTF-8 text. Save it as “CSV UTF-8” and choose it again. Nothing was added."
+    },
+    {
+     "op": "csv",
+     "args": [
+      "efbbbf6e616d652c780a4ac3b672672c22612c0d0a62220d0a0d0a2c0a"
+     ],
+     "want": [
+      [
+       "name",
+       "x"
+      ],
+      [
+       "Jörg",
+       "a,\r\nb"
+      ],
+      [
+       "",
+       ""
+      ]
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<4990) INSERT INTO crm_contacts(id,name,stage,consent,revision,created_at,updated_at) SELECT 'n'||i,'n','lead','unknown',1,1,1 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "crm.importCsv",
+     "args": [
+      "name\nA\nA\nA\nA\nA\n"
+     ],
+     "error": "Row 3: The Sales Floor keeps up to 5000 contacts. Nothing was added."
+    },
+    {
+     "op": "crm.add",
+     "args": [
+      {
+       "name": "One too many"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000e",
+      "name": "One too many",
+      "company": "",
+      "email": "",
+      "phone": "",
+      "stage": "lead",
+      "consent": "unknown",
+      "consentAt": null,
+      "consentNote": "",
+      "value": null,
+      "currency": "",
+      "tags": [],
+      "followUpAt": null,
+      "ownerAgentId": null,
+      "ownerName": null,
+      "notes": "",
+      "revision": 1,
+      "createdAt": 1799074800000,
+      "updatedAt": 1799074800000,
+      "archivedAt": null,
+      "due": false,
+      "entries": [],
+      "entryCount": 0
+     }
+    },
+    {
+     "op": "crm.summary",
+     "want": {
+      "total": 4999,
+      "archived": 1,
+      "open": 4998,
+      "byStage": {
+       "lead": 4998,
+       "contacted": 0,
+       "qualified": 0,
+       "proposal": 0,
+       "won": 1,
+       "lost": 0
+      },
+      "byConsent": {
+       "unknown": 4997,
+       "granted": 2,
+       "refused": 0
+      },
+      "value": [
+       {
+        "currency": "EUR",
+        "open": 1200,
+        "won": 7
+       },
+       {
+        "currency": "USD",
+        "open": 0,
+        "won": 0
+       }
+      ],
+      "due": 0
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000001",
+        "state": "added"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000003",
+        "state": "added"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000004",
+        "state": "added"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-000000000004",
+        "state": "archived"
+       }
+      ],
+      [
+       1799074800000,
+       "crm.imported",
+       null,
+       null,
+       {
+        "added": 3,
+        "skipped": 0
+       }
+      ],
+      [
+       1799074800000,
+       "crm.imported",
+       null,
+       null,
+       {
+        "added": 1,
+        "skipped": 2
+       }
+      ],
+      [
+       1799074800000,
+       "crm.imported",
+       null,
+       null,
+       {
+        "added": 0,
+        "skipped": 0
+       }
+      ],
+      [
+       1799074800000,
+       "crm.imported",
+       null,
+       null,
+       {
+        "added": 1,
+        "skipped": 0
+       }
+      ],
+      [
+       1799074800000,
+       "crm.imported",
+       null,
+       null,
+       {
+        "added": 1,
+        "skipped": 0
+       }
+      ],
+      [
+       1799074800000,
+       "crm.contact",
+       null,
+       null,
+       {
+        "contactId": "00000000-0000-4000-8000-00000000000e",
+        "state": "added"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "crm_contacts": "5000 64ecaf8f4a479c8abdf2ddd6e31645f0d1111f29219cc4bb4fdadeb804afcd0e",
+      "crm_entries": "2 0bfed980ce69631a18d874d432a1202fc6f165fd66189e7b9fb5691254121bfd",
+      "events": "10 f3118370195400c1161eeafcd2437b6b6190da5dc6a272c0c32ad4e0a906b99e"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js');
+const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js'), crm = require('../../../src/harness/crm.js');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const NOT_MOVED = ['git_status', 'git_diff', 'git_log', 'git_commit', 'run_check'];
 
@@ -57,6 +57,9 @@ class World {
       // What a restored backup does to a room's rows: 'treasury', 'restoreTreasury'.
       case 'restore': return require('../../../src/harness/' + a[0] + '.js')[a[1]](h.db) ?? null;
       case 'library.large': { h.library.add({ scope: 'colony', name: a[0], text: a[1].repeat(a[2]) }); return null; }
+      // A file's bytes, in hexadecimal, as its rows.
+      case 'csv': return crm.parseCsv(crm.decodeCsv(Buffer.from(a[0], 'hex')));
+      case 'parseDay': { const d = crm.parseDay(a[0]); return Number.isNaN(d) ? null : d; }
       case 'append': { h.events.append(...a); return null; }
       default: { const [room, f] = op.split('.'); return f ? h[room][f](...a) : h[op](...a); }
     }

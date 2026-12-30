@@ -2,8 +2,8 @@
 //! approvals) and its rules. runner.rs drives tasks through it. Rust counterpart of
 //! `src/harness/index.js`.
 //!
-//! The rooms built on top (the Sales Floor, the Campaign Desk, workflows, plans and the others) have
-//! not been moved. A task that belongs to one is left exactly as it is here (`elsewhere`), because
+//! Some of the rooms built on top (workflows, the Web Studio and the Media Studio) have not been
+//! moved. A task that belongs to one is left exactly as it is here (`elsewhere`), because
 //! what must happen when it runs or ends, and what of it must stay private, is that room's rule.
 use crate::events::{About, EventLog, TERMINAL};
 use crate::providers::{self, Reply};
@@ -52,6 +52,9 @@ impl Usage {
     }
     pub fn to_json(&self) -> Value { json!({ "steps": self.steps, "tokensIn": self.tokens_in, "tokensOut": self.tokens_out, "estimated": self.estimated, "ms": self.ms }) }
 }
+
+/// A task that writes a draft for the owner: the draft it belongs to, and whether it was handed a contact's record.
+pub(crate) struct Private { pub task: String, pub contact: bool }
 
 #[derive(Clone, Debug)]
 pub struct Agent {
@@ -179,8 +182,8 @@ impl Harness {
     /// The room of the desktop edition that a task, or a task above it, belongs to; nothing for a
     /// task that is run here.
     pub fn elsewhere(&self, task_id: &str) -> Res<Option<&'static str>> {
-        const ROOMS: &[(&str, &str)] = &[("the Sales Floor", "SELECT 1 FROM crm_draft_tasks WHERE task_id=?1"), ("the Automation Bay", "SELECT 1 FROM workflow_tasks WHERE task_id=?1"),
-            ("the Campaign Desk", "SELECT 1 FROM campaign_pieces WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='campaign.proposal'"), ("the Web Studio", "SELECT 1 FROM sites WHERE task_id=?1"),
+        const ROOMS: &[(&str, &str)] = &[("the Automation Bay", "SELECT 1 FROM workflow_tasks WHERE task_id=?1"),
+            ("the Web Studio", "SELECT 1 FROM sites WHERE task_id=?1"),
             ("the Media Studio", "SELECT 1 FROM productions WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='media.proposal'")];
         let mut at = Some(task_id.to_owned());
         for _ in 0..=MAX_DEPTH {
@@ -339,16 +342,28 @@ impl Harness {
             // Recheck availability under the same write lock as the new task.
             let agent = self.active_agent(id_of("agentId"))?;
             if let Some(held) = self.task_refusal(&agent.id)? { fail!("{held}"); }
+            // A sub-task of a draft about a contact stays with models on this computer unless the owner allowed otherwise.
+            if let Some(p) = &parent { if let Some(kept) = self.hand_off_refusal(&p.id, &agent)? { fail!("{kept}"); } }
             self.run("INSERT INTO tasks(id,project_id,agent_id,parent_id,depth,title,goal,status,budget,usage,created_at,updated_at,priority) VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?)",
                 &[id.as_str().into(), project.id.as_str().into(), agent.id.as_str().into(), parent_id.clone(), depth.into(), title.as_str().into(), goal.as_str().into(), js::stringify(&limits.to_json()).into(), js::stringify(&Usage::default().to_json()).into(), at.into(), at.into(), priority.into()])?;
             self.add_message(&id, &json!({ "role": "system", "content": self.system_prompt(&agent, &project)? }))?;
             self.add_message(&id, &json!({ "role": "user", "content": goal }))?;
             self.brief(&id, &agent, &project, &format!("{title}\n{goal}"))?;
             self.apply_instructions(&id, &agent, &project)?;
-            self.events.append("task.created", json!({ "title": title, "parentId": parent_id, "scripted": agent.scripted, "priority": PRIORITIES[priority] }), About::task(&agent.id, &id))
+            // A sub-task of a draft is named by its model, which was handed a contact's record or what the
+            // owner is writing. The task keeps that title; the event log names the draft it belongs to.
+            let said = match &parent { Some(p) => self.private(&p.id)?.map(|d| format!("Sub-task of draft {}", js::head(&d.task, 8))), None => None }.unwrap_or_else(|| title.clone());
+            self.events.append("task.created", json!({ "title": said, "parentId": parent_id, "scripted": agent.scripted, "priority": PRIORITIES[priority] }), About::task(&agent.id, &id))
         })?;
         self.changed();
         self.task(&id)
+    }
+    /// The draft for the owner that a task writes, itself or through the task that handed it off. The
+    /// owner may drop such a text, so its words stay in the task: no event carries them, nothing of
+    /// it goes to memory, and no workflow starts on it.
+    pub(crate) fn private(&self, id: &str) -> Res<Option<Private>> {
+        if let Some(d) = self.contact_held(id)? { return Ok(Some(Private { task: d.task, contact: true })); }
+        Ok(self.piece_held(id)?.map(|task| Private { task, contact: false }))
     }
     /// Whether what a task wrote is a script's line (scripted, not AI). The task's own record
     /// decides, not what its agent runs today.
@@ -401,18 +416,22 @@ impl Harness {
                 self.run("UPDATE approvals SET status='void', decided_at=? WHERE id=?", &[self.now().into(), a["id"].clone()])?;
                 self.events.append("approval.decided", json!({ "approvalId": a["id"], "decision": "void" }), about)?;
             }
-            if status == "done" { self.archive_task(&t, result.unwrap_or(""), &self.agent(&t.agent_id)?)?; }
+            // A private task's report is filed on its contact or kept beside its piece, not where other tasks would be handed it.
+            let kept = self.private(id)?.is_some();
+            if status == "done" && !kept { self.archive_task(&t, result.unwrap_or(""), &self.agent(&t.agent_id)?)?; }
             self.expire_memories()?; // after every task that ends, whether or not it left a report
             self.agent_state(&t.agent_id, match status { "done" => "completed", "failed" => "failed", _ => "idle" }, Some(id), None)?;
             let mut woke = false;
             if let Some(p) = &t.parent_id { if self.task(p)?.status == "waiting" { self.set_status(p, "queued", Some("A sub-task finished."))?; woke = true; } }
             // A workflow that starts on finished tasks cannot start here yet. It is said, not passed over.
-            if status == "done" && t.parent_id.is_none() {
+            if status == "done" && t.parent_id.is_none() && !kept {
                 for w in self.rows("SELECT name FROM workflows WHERE enabled=1 AND json_extract(trigger,'$.on')='task.done' AND project_id=?", &[t.project_id.as_str().into()])? {
                     self.events.append("workflow.skipped", json!({ "workflow": w["name"], "trigger": "event", "reason": "Workflows have not been moved to the native edition yet, so this one was not started." }), About::default())?;
                 }
             }
             self.plan_task_finished(id, status)?;
+            self.contact_task_finished(id, &t.agent_id, status, result)?;
+            self.piece_task_finished(id, &t.agent_id, status, result)?;
             Ok(woke)
         })?;
         self.changed();
@@ -493,10 +512,12 @@ impl Harness {
         let masked = tools::redact(output);
         let out = js::head(&masked, tools::OUT_MAX + 64);
         let agent = self.task(&call.task_id)?.agent_id;
+        // In a task that writes a draft for the owner, a result's words stay in the task.
+        let said = if self.private(&call.task_id)?.is_some() { format!("{} characters, kept in the task", js::len(out)) } else { js::head(out, 200).into() };
         self.events.transaction(|| {
             self.run("UPDATE tool_calls SET state=?, output=?, updated_at=? WHERE id=?", &[state.into(), out.into(), self.now().into(), call.id.as_str().into()])?;
             self.add_message(&call.task_id, &json!({ "role": "tool", "content": out, "toolCallId": call.ref_id, "toolName": call.tool }))?;
-            self.events.append("step.tool", json!({ "seq": call.seq, "callId": call.id, "tool": call.tool, "risk": call.risk, "outcome": outcome, "summary": js::head(out, 200) }), About::task(&agent, &call.task_id)).map(|_| ())
+            self.events.append("step.tool", json!({ "seq": call.seq, "callId": call.id, "tool": call.tool, "risk": call.risk, "outcome": outcome, "summary": said }), About::task(&agent, &call.task_id)).map(|_| ())
         })
     }
 
@@ -510,7 +531,12 @@ impl Harness {
                 None => {
                     let (id, summary) = (ids::uuid(), tools::summary(&call.tool, &call.args));
                     self.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", &[id.as_str().into(), call.id.as_str().into(), call.task_id.as_str().into(), call.digest.as_str().into(), summary.as_str().into(), self.now().into()])?;
-                    let mut data = json!({ "approvalId": id, "callId": call.id, "tool": call.tool, "summary": js::head(&summary, 700) });
+                    // The request is kept whole for the owner to read; for a private task the log says only that one waits.
+                    let said = match self.private(&t.id)? {
+                        Some(d) => format!("{} in a task that {}. Read the request in the Approval Office.", call.tool.replace('_', " "), if d.contact { "holds a contact's record" } else { "writes a draft for you" }),
+                        None => js::head(&summary, 700).into(),
+                    };
+                    let mut data = json!({ "approvalId": id, "callId": call.id, "tool": call.tool, "summary": said });
                     if call.tool == "write_file" { if let Some(target) = tools::file_state(call.args["path"].as_str().unwrap_or(""), &self.project(&t.project_id)?.workspace) { data["target"] = target.into(); } }
                     self.events.append("approval.requested", data, About::task(&t.agent_id, &t.id))?;
                     id

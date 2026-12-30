@@ -9,6 +9,7 @@
 use crate::db::refused_write;
 use crate::events::{About, TERMINAL};
 use crate::index::{text, Agent, Harness, Row, Task, ToolCall, Usage};
+use crate::models::place;
 use crate::providers::{self, Reply, Request, Stop, Trouble};
 use crate::tools;
 use liminal_base::{fail, files, js, json, Db, Fail, Res, Value};
@@ -184,7 +185,9 @@ impl<'h> Runner<'h> {
         let department = self.department_of(&agent.id)?;
         let started = h.now();
         let messages = h.messages(id)?;
-        let offered = h.offered(&agent.id, tools::definitions().into_iter().filter(|d| !ELSEWHERE_TOOLS.iter().any(|n| d["function"]["name"] == *n)).collect())?;
+        let mut offered = h.offered(&agent.id, tools::definitions().into_iter().filter(|d| !ELSEWHERE_TOOLS.iter().any(|n| d["function"]["name"] == *n)).collect())?;
+        // A task that writes a draft for the owner saves nothing to memory.
+        if h.private(id)?.is_some() { offered.retain(|d| d["function"]["name"] != "remember"); }
         // What is left after this input is the most the reply may use. The input size is an estimate.
         let mut cap = None;
         if !agent.scripted {
@@ -219,7 +222,11 @@ impl<'h> Runner<'h> {
         let h = self.h;
         let mut route = vec![agent.provider.clone()];
         if !agent.scripted { route.extend(h.fallbacks(&agent.id)?); }
-        let named = |i: usize| if i == 0 { agent.provider_label.clone() } else { providers::validate(&route[i]).map_or_else(|_| "a setting this build refuses".into(), |c| providers::label(&c)) };
+        // A contact's record handed over for models on this computer only goes to no other model,
+        // whatever the route says now: one elsewhere, or one that cannot be placed, is left out.
+        if h.contact_held(&t.id)?.is_some_and(|d| !d.off_device) { route.retain(|c| providers::validate(c).is_ok_and(|v| place(&v) == "here")); }
+        if route.is_empty() { return Err(Fail(format!("This task was handed a contact's record for models on this computer only, and {} has no model here.", agent.name)).into()); }
+        let named = |i: usize| if route[i] == agent.provider { agent.provider_label.clone() } else { providers::validate(&route[i]).map_or_else(|_| "a setting this build refuses".into(), |c| providers::label(&c)) };
         for (i, setting) in route.iter().enumerate() {
             // Checked again on every turn, not only when the agent was saved: a stored setting (say,
             // from a restored backup) never reaches a model this app would refuse to set up.
@@ -274,6 +281,14 @@ impl<'h> Runner<'h> {
                 Ok(())
             })?;
             return end("error", &why, "refused");
+        }
+        // A draft for the owner saves nothing to memory, where later tasks would be handed what the
+        // owner may drop. Refused before any approval is asked.
+        if call.tool == "remember" {
+            if let Some(d) = h.private(&t.id)? {
+                return end("error", if d.contact { "This task was handed a contact's record, so it saves nothing to memory. Put what matters in your reply: it is filed on the contact." }
+                    else { "This task writes a draft for the owner, so it saves nothing to memory. Put what matters in your reply: the owner reads it as a proposal." }, "refused");
+            }
         }
         match call.risk.as_str() {
             "write" if fresh => return ask(),
