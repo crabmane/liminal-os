@@ -97,3 +97,7 @@ pub fn open_with(file: &Path, steps: &[&str]) -> Res<Db> {
     };
     open().map_err(damaged)
 }
+
+/// The database did not take a write, and may take the same one later: another process holds it, it
+/// cannot be written now, the disk failed or is full. Whatever was refused has not happened.
+pub fn refused_write(e: &Fail) -> bool { ["database is locked", "attempt to write a readonly database", "disk I/O error", "database or disk is full"].contains(&e.0.as_str()) }

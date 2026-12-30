@@ -188,7 +188,7 @@ impl Pattern {
         out
     }
 }
-fn matches(ops: &[Op], s: &[char], at: usize, slots: &mut Vec<Option<usize>>) -> Option<usize> {
+fn matches(ops: &[Op], s: &[char], at: usize, slots: &mut [Option<usize>]) -> Option<usize> {
     let (mut pc, mut i) = (0, at);
     let mut undo: Vec<Undo> = Vec::new();
     let go = |pc: usize, by: isize| (pc as isize + by) as usize;
@@ -210,7 +210,7 @@ fn matches(ops: &[Op], s: &[char], at: usize, slots: &mut Vec<Option<usize>>) ->
             Op::End => { pc += 1; i == s.len() }
             Op::Word => { pc += 1; (i > 0 && word(s[i - 1])) != s.get(i).is_some_and(|c| word(*c)) }
             Op::Behind(set) => { pc += 1; i > 0 && set.has(s[i - 1]) }
-            Op::Ahead(want, inner) => { pc += 1; matches(inner, s, i, &mut slots.clone()).is_some() == *want }
+            Op::Ahead(want, inner) => { pc += 1; matches(inner, s, i, &mut slots.to_vec()).is_some() == *want }
             Op::Back(n) => {
                 pc += 1;
                 let said = slots[n * 2].zip(slots[n * 2 + 1]).map_or(&s[..0], |(a, b)| &s[a..b]);

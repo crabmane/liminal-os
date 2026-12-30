@@ -2,8 +2,10 @@
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, js, json, Clock, Db, Map, Res, Value};
 use liminal_harness::db::{migrate, open_harness_db, MIGRATIONS};
-use liminal_harness::{avatar, providers, tools};
+use liminal_harness::{avatar, providers, tools, Harness, How, Runner};
 use liminal_harness::events::{check, About, EventLog, Kind, TYPES};
+use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -97,6 +99,10 @@ impl Subject for Store {
 }
 #[test] fn database_answers_as_recorded() { assert_eq!(run::<Store>(include_str!("../../../cases/harness-db.json")), 31); }
 
+#[cfg(unix)]
+fn link(to: &str, at: &std::path::Path) -> std::io::Result<()> { std::os::unix::fs::symlink(to, at) }
+#[cfg(not(unix))]
+fn link(_: &str, _: &std::path::Path) -> std::io::Result<()> { unreachable!("the case with links runs on Unix") }
 /// Avatars, provider settings, the scripted provider and the file tools, which need no database.
 struct Bench { dir: PathBuf, work: PathBuf }
 impl Subject for Bench {
@@ -135,7 +141,7 @@ impl Bench {
             "summary" => tools::summary(s(a, 0), &a[1]).into(),
             "redact" => tools::redact(s(a, 0)).into(),
             "unmark" => tools::unmark(s(a, 0)).into(),
-            "link" => { std::os::unix::fs::symlink(s(a, 0), self.dir.join(s(a, 1)))?; Value::Null }
+            "link" => { link(s(a, 0), &self.dir.join(s(a, 1)))?; Value::Null }
             "hard" => { std::fs::hard_link(self.dir.join(s(a, 0)), self.dir.join(s(a, 1)))?; Value::Null }
             "many" => { for i in 0..a[1].as_u64().expect("count") { std::fs::write(self.work.join(format!("{}{i}.txt", s(a, 0))), s(a, 2))?; } Value::Null }
             "big" => { std::fs::write(self.work.join(s(a, 0)), s(a, 1).repeat(a[2].as_u64().expect("count") as usize))?; Value::Null }
@@ -146,3 +152,83 @@ impl Bench {
 }
 #[cfg(unix)] // links are made with the names Unix has for them
 #[test] fn tools_answer_as_recorded() { assert_eq!(run::<Bench>(include_str!("../../../cases/harness-tools.json")), 9); }
+
+/// One world with its runner. A model is a script, or the replies a case has queued.
+struct World { dir: PathBuf, clock: Clock, h: Harness, replies: RefCell<VecDeque<Value>>, seen: i64 }
+impl World {
+    fn open(x: &Stage, how: How) -> Res<Self> { Ok(Self { dir: x.dir.clone(), clock: x.clock.clone(), h: Harness::open(&x.dir.join("world"), x.clock.clone(), how)?, replies: RefCell::default(), seen: 0 }) }
+    fn work(&self) -> Res<Value> {
+        let asked = RefCell::new(Vec::new());
+        let r = Runner::with(&self.h, |q| {
+            if q.config["kind"] == "scripted" { return providers::chat(q); }
+            asked.borrow_mut().push(json!({ "to": providers::label(q.config), "tools": q.tools.iter().map(|t| t["function"]["name"].clone()).collect::<Vec<_>>(), "messages": q.messages.len() }));
+            let next = self.replies.borrow_mut().pop_front().unwrap_or_else(|| json!({ "error": "Nothing was queued." }));
+            if next["stop"] == true { q.stop.stop(); self.h.events.append("harness.stop", json!({ "stopped": true }), About::default())?; }
+            if let Some(t) = next["cancel"].as_str() { self.h.cancel_task(t)?; }
+            if let Some(e) = next["error"].as_str() { return Err(providers::Trouble { text: e.into(), unreachable: next["unreachable"] == true, aborted: false }); }
+            let u = |k: &str, or: i64| next["usage"][k].as_i64().unwrap_or(or);
+            let calls = next["calls"].as_array().into_iter().flatten().map(|c| providers::Asked { id: s1(c, "id"), name: s1(c, "name"), arguments: Some(c["arguments"].clone()).filter(|a| !a.is_null()) }).collect();
+            Ok(providers::Reply { text: s1(&next, "text"), calls, model: next["model"].as_str().unwrap_or("m").into(), usage: providers::Tokens { input: u("input", 10), output: u("output", 5), estimated: next["usage"]["estimated"] == true }, truncated: false, protocol_error: next["protocolError"].as_str().map(Into::into) })
+        });
+        if !r.start()? { return Ok("held elsewhere".into()); }
+        r.run_ready()?;
+        drop(r);
+        Ok(asked.into_inner().into())
+    }
+    /// A project with its workspace named as the recording names it, on any system.
+    fn placed(&self, p: liminal_harness::index::Project) -> Value {
+        let mut v = p.to_json();
+        v["workspace"] = format!("<profile>/{}", p.workspace.strip_prefix(&self.dir).expect("inside").to_string_lossy().replace('\\', "/")).into();
+        v
+    }
+    fn answer(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        let h = &self.h;
+        let list = |l: Vec<Value>| -> Res<Value> { Ok(l.into()) };
+        Ok(match op {
+            "work" => self.work()?,
+            "queue" => { self.replies.borrow_mut().extend(a.iter().cloned()); Value::Null }
+            "attach" => { let how = How { attach: true, ..How::default() }; self.h = Harness::open(&self.dir.join("world"), self.clock.clone(), how)?; Value::Null }
+            "news" => { let e = h.events.list(self.seen, 1000, None)?; self.seen = e.last().map_or(self.seen, |e| e.id); e.iter().map(|e| json!([e.at, e.kind, e.agent_id, e.task_id, e.data])).collect() }
+            "tables" => digest(h.db())?["rows"].clone(),
+            "rows" => rows(h.db().all(s(a, 0), &[])?),
+            "usage" => h.usage()?,
+            "level" => h.autonomy(s(a, 0))?.to_json(),
+            "setLevel" => h.set_autonomy(s(a, 0), &a[1], &a[2])?.to_json(),
+            "suspend" => h.suspend(s(a, 0), &a[1], a[2] == true)?.to_json(),
+            "classes" => h.classes()?,
+            "assignClass" => h.assign_class(&a[0])?,
+            "createAgent" => h.create_agent(&a[0])?.to_json(),
+            "updateAgent" => h.update_agent(s(a, 0), &a[1])?.to_json(),
+            "agent" => h.agent(s(a, 0))?.to_json(),
+            "agents" => list(h.agents()?.iter().map(|x| x.to_json()).collect())?,
+            "createProject" => self.placed(h.create_project(&a[0])?),
+            "project" => self.placed(h.project(s(a, 0))?),
+            "projects" => list(h.projects()?.into_iter().map(|x| self.placed(x)).collect())?,
+            "createTask" => h.create_task(&a[0])?.to_json(),
+            "task" => h.task(s(a, 0))?.to_json(),
+            "tasks" => list(h.tasks(a.first().and_then(|o| o["limit"].as_i64()).unwrap_or(100))?.iter().map(|x| x.to_json()).collect())?,
+            "messages" => h.messages(s(a, 0))?.into(),
+            "scriptedTask" => h.scripted_task(s(a, 0))?.into(),
+            "tokenBudget" => { let b = h.token_budget(s(a, 0))?; json!({ "used": b.used, "max": b.max, "left": b.left }) }
+            "cancelTask" => json!(h.cancel_task(s(a, 0))?),
+            "approvals" => list(h.approvals(a.first().and_then(|o| o["status"].as_str()).unwrap_or("pending"))?.iter().map(|x| x.to_json()).collect())?,
+            "approval" => h.approval(s(a, 0))?.to_json(),
+            "decide" => h.decide(s(a, 0), s(a, 1))?.to_json(),
+            "createDepartment" => h.create_department(&a[0])?,
+            "departments" => h.departments()?.into(),
+            "assignDepartment" => h.assign_department(s(a, 0), a[1].as_str())?.to_json(),
+            "removeDepartment" => { h.remove_department(s(a, 0))?; Value::Null }
+            "setPriority" => h.set_priority(s(a, 0), &a[1])?.to_json(),
+            "board" => { let o = a.first().cloned().unwrap_or_default(); Value::Object(h.board(o["projectId"].as_str(), o["departmentId"].as_str())?.into_iter().map(|(k, l)| (k.into(), l.iter().map(|t| t.to_json()).collect())).collect()) }
+            _ => panic!("no call {op}"),
+        })
+    }
+}
+fn s1(v: &Value, k: &str) -> String { v[k].as_str().unwrap_or("").into() }
+impl Subject for World {
+    fn open(x: &Stage) -> Res<Self> { World::open(x, How::default()) }
+    fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> { let dir = self.dir.clone(); settled(&dir, self.answer(op, a)) }
+}
+#[test] fn the_record_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-record.json")), 7); }
+#[test] fn the_runner_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-runner.json")), 11); }
+#[test] fn memory_and_recovery_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-memory.json")), 5); }

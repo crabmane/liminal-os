@@ -60,9 +60,9 @@ pub fn endpoint_url(raw: &str, remote: bool) -> Res<(String, bool)> {
     let plain = name == "[::1]" || if numeric { labels.len() == 4 && labels.iter().all(|l| l.parse::<u8>().is_ok_and(|n| n.to_string() == *l)) } else { labels.iter().all(|l| !l.is_empty() && l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) };
     let port = if port.is_empty() { None } else { match port.parse::<u16>() { Ok(n) if port.chars().all(|c| c.is_ascii_digit()) => Some(n), _ => fail!("{ASK}") } };
     if !plain { fail!("{ASK}"); }
-    if authority.rsplit_once('@').is_some_and(|(who, _)| who != "" && who != ":") { fail!("Put no user name or password in the endpoint URL; use a key variable instead."); }
+    if authority.rsplit_once('@').is_some_and(|(who, _)| !who.is_empty() && who != ":") { fail!("Put no user name or password in the endpoint URL; use a key variable instead."); }
     let (path, extra) = tail.split_at(tail.find(['?', '#']).unwrap_or(tail.len()));
-    if extra.trim_start_matches(['?', '#']) != "" { fail!("The endpoint URL takes no query or fragment."); }
+    if !extra.trim_start_matches(['?', '#']).is_empty() { fail!("The endpoint URL takes no query or fragment."); }
     let here = ["127.0.0.1", "localhost", "[::1]"].contains(&name.as_str());
     if scheme == "http" && !here { fail!("Plain http is only allowed for this computer (127.0.0.1). Use https for a remote endpoint."); }
     if !here && !remote { fail!("This endpoint is on another machine. Turn on \"allow remote endpoint\" to use it."); }
@@ -158,11 +158,12 @@ pub fn is_scripted(c: &Value) -> bool { kind(base(c)) == "scripted" }
 /// About how many tokens a text takes: a quarter of its bytes.
 pub fn estimate(text: &str) -> i64 { text.len().div_ceil(4) as i64 }
 
-/// Set once to stop a model call. Clones share it.
+/// Stops the work of a runner, from any thread. Clones share it.
 #[derive(Clone, Default)]
 pub struct Stop(Arc<AtomicBool>);
 impl Stop {
     pub fn stop(&self) { self.0.store(true, Ordering::SeqCst); }
+    pub(crate) fn reset(&self) { self.0.store(false, Ordering::SeqCst); }
     pub fn stopped(&self) -> bool { self.0.load(Ordering::SeqCst) }
 }
 /// One tool a model asked for. No arguments means that they were not valid JSON.
