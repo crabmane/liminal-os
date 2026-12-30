@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 // Files the owner names
 
-fn whole(path: &str) -> Res<PathBuf> {
+pub fn whole(path: &str) -> Res<PathBuf> {
     let t = path.trim();
     let p = Path::new(t);
     if t.is_empty() || !p.is_absolute() || p.file_name().is_none() { fail!("Type the whole path of the file, from the top folder down to its name."); }
@@ -24,10 +24,10 @@ pub fn read(path: &str, max: u64, refusal: &str) -> Res<Vec<u8>> {
     Ok(out)
 }
 /// Writes a file that is not there yet, for its owner's eyes only. Nothing is ever overwritten.
-pub fn save(path: &str, text: &str, what: &str) -> Res<()> {
+pub fn save(path: &str, text: impl AsRef<[u8]>, what: &str) -> Res<()> {
     let p = whole(path)?;
     if std::fs::symlink_metadata(&p).is_ok() { fail!("Choose a new file name; nothing was overwritten."); }
-    let made = files::create_private(&p).and_then(|()| Ok(std::fs::OpenOptions::new().append(true).open(&p)?.write_all(text.as_bytes())?));
+    let made = files::create_private(&p).and_then(|()| Ok(std::fs::OpenOptions::new().append(true).open(&p)?.write_all(text.as_ref())?));
     if made.is_err() { fail!("Could not {what}."); }
     Ok(())
 }

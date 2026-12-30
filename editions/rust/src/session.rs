@@ -1,6 +1,7 @@
 //! The profile a window works in: the native edition's own, or a private copy that is only looked at.
 //! Every store of the open world is held here, and the agents of an own world run on a thread beside
 //! it. The desktop edition's own folder is never opened from here, whatever path or link leads to it.
+use crate::health::Health;
 use crate::keep::Keep;
 use liminal_base::{fail, files, ids, js, json, Clock, Fail, Res, Value};
 use liminal_core::colony::Colony;
@@ -9,6 +10,7 @@ use liminal_core::ecosystem::Ecosystem;
 use liminal_core::home_store::HomeStore;
 use liminal_core::layout::LayoutStore;
 use liminal_core::mall::Mall;
+use liminal_core::profiles;
 use liminal_core::multiverse::{Multiverse, DEFAULT};
 use liminal_core::reading::{self, Reading};
 use liminal_core::staff::StaffDesk;
@@ -126,13 +128,13 @@ fn prepare(root: &Path) -> Res<()> {
 
 // The agents' thread
 
-enum Word { Wake, Stop, Resume, End }
+enum Word { Wake, Stop, Resume, /** How many tasks may run at once. */ Tasks(i64), End }
 /// What the thread that runs the agents last said about itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Working { pub active: bool, pub owner: Option<i64>, pub problem: Option<String> }
 struct Engine { tell: Sender<Word>, stop: Stop, seen: Arc<Mutex<Working>>, thread: Option<std::thread::JoinHandle<()>> }
 impl Engine {
-    fn start(folder: PathBuf, clock: Clock, paused: bool) -> Res<Self> {
+    fn start(folder: PathBuf, clock: Clock, paused: bool, tasks: i64) -> Res<Self> {
         let (tell, hear) = mpsc::channel();
         let (up, ready) = mpsc::channel();
         let seen = Arc::new(Mutex::new(Working::default()));
@@ -144,6 +146,8 @@ impl Engine {
             // The runner knows of the stop itself, so even while paused it is driven: what was already
             // done, such as an answer that was paid for, is saved, and nothing new starts.
             if paused { runner.hold(); }
+            let at_once = |n: i64| runner.set_concurrency(usize::try_from(n).unwrap_or(1));
+            at_once(tasks);
             let mut trouble = None;
             loop {
                 match runner.start() {
@@ -157,6 +161,7 @@ impl Engine {
                     Ok(Word::Wake) | Err(RecvTimeoutError::Timeout) => {}
                     Ok(Word::Stop) => trouble = runner.stop_all().err().map(|e| e.0),
                     Ok(Word::Resume) => trouble = runner.resume().err().map(|e| e.0),
+                    Ok(Word::Tasks(n)) => at_once(n),
                     Ok(Word::End) | Err(RecvTimeoutError::Disconnected) => break,
                 }
             }
@@ -204,7 +209,7 @@ pub fn log_connections(place: &Place) -> Res<Arc<NetLog>> {
 }
 pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
-    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep,
+    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health,
     /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
     errands: Vec<Errand>, lock: Option<Arc<Lock>>, throwaway: Option<Gone>,
 }
@@ -230,14 +235,14 @@ impl Desk {
         let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| e.error)?;
         let id = worlds.active_id().to_owned();
         let stores = Stores::open(&id, worlds.folder(&id), &clock)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, log: None, keep: Keep::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, log: None, keep: Keep::default(), health: Health::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
     fn settle_in(&mut self) -> Res<()> {
         self.project = self.mall()?.projects()?.first().and_then(|p| p["id"].as_str()).map(str::to_owned);
         self.events = 0;
-        if !self.look { let paused = self.paused()?; self.engine = Some(Engine::start(self.stores.folder.join("harness"), self.clock.clone(), paused)?); }
+        if !self.look { let paused = self.paused()?; self.engine = Some(Engine::start(self.stores.folder.join("harness"), self.clock.clone(), paused, profiles::load_tasks(&self.root).tasks)?); }
         self.touched();
         Ok(())
     }
@@ -286,6 +291,14 @@ impl Desk {
     }
     pub fn reading(&self) -> Res<Reading> { reading::read(&self.root, Some(&self.stores.id), self.project.as_deref()) }
 
+    /// How many tasks of agents may run at once, in every world of this profile.
+    pub fn set_tasks(&mut self, tasks: i64) -> Res<()> {
+        self.may()?;
+        profiles::save_tasks(&self.root, &tasks.into())?;
+        if let Some(e) = &self.engine { let _ = e.tell.send(Word::Tasks(tasks)); }
+        self.touched();
+        Ok(())
+    }
     /// Stops or resumes everything in this world: checks, night work and agents.
     pub fn pause(&mut self, paused: bool) -> Res<()> {
         self.may()?;

@@ -41,8 +41,8 @@ pub fn choose(d: &mut Desk, receipt: i64, guide: &str) -> Res<i64> {
 }
 fn id_of(r: &liminal_base::Map<String, Value>) -> Res<i64> { r["id"].as_i64().ok_or_else(|| Fail::new("The receipt was not saved.")) }
 
-pub enum Room { Atrium, Shop, Arcade, Outbox { open: Option<i64>, kept: Kept<Value> } }
-impl Room { pub fn outbox() -> Self { Self::Outbox { open: None, kept: Kept::default() } } }
+pub enum Room { Atrium, Shop, Arcade, Outbox { open: Option<i64>, kept: Kept<Value>, seal: super::sealed::Source } }
+impl Room { pub fn outbox() -> Self { Self::Outbox { open: None, kept: Kept::default(), seal: Default::default() } } }
 fn check_line(ui: &mut Ui, state: &str, what: &str) { ui.label(format!("{state}: {what}")); }
 fn evidence(ui: &mut Ui, label: &str, links: &Value) {
     ui.strong(label);
@@ -89,14 +89,15 @@ impl Tool for Room {
                 if paused { quiet(ui, format!("{stopped} No check can run until then.")); if button(ui, can, "Resume dispatch", "Resume dispatch") { c.act(|d| d.pause(false).map(|()| "Dispatch resumed.".into())); } }
                 quiet(ui, "Local models and Night Shift have not been moved into the native edition yet.");
             }
-            Room::Outbox { open, kept } => {
+            Room::Outbox { open, kept, seal } => {
                 quiet(ui, "Outbox receipts are local and persist after closing the app.");
                 if receipts.is_empty() { ui.label("The Outbox is empty."); c.door(ui, "Go to Arcade QA", "arcade"); return; }
                 let all = options(receipts.iter().map(|r| (n(r, "id").to_string(), format!("#{} · {}", n(r, "id"), status(s(r, "status"))))));
                 if !receipts.iter().any(|r| Some(n(r, "id")) == *open) { *open = None; }
                 let id = open.unwrap_or(n(&receipts[0], "id")); // the latest, until another is chosen
                 if let Some(x) = pick(ui, true, "Saved receipts", &all, &id.to_string()) { *open = x.parse().ok(); kept.forget(); return; }
-                let r = match kept.get(c.desk.stamp ^ (id as u64) << 32, || c.desk.mall()?.receipt(id).map(Value::Object)) { Ok(r) => r, Err(e) => { ui.label(&e.0); return; } };
+                let r = match kept.get(c.desk.stamp ^ (id as u64) << 32, || c.desk.mall()?.receipt(id).map(Value::Object)) { Ok(r) => r.clone(), Err(e) => { ui.label(&e.0); return; } };
+                let r = &r;
                 heading(ui, status(s(r, "status")));
                 quiet(ui, format!("#{id} · {} · {} · {} ms · $0 cloud", shop(s(r, "project")), when(&c.desk.clock, n(r, "created")), js::stringify(&r["elapsedMs"])));
                 let (before, after) = (list(r, "before"), list(r, "after"));
@@ -122,7 +123,8 @@ impl Tool for Room {
                     exact(ui, p);
                     if ui.button("Copy patch").clicked() { ui.ctx().copy_text(p.to_owned()); *c.say = "Patch copied.".into(); }
                     if r["worktree"].is_object() { quiet(ui, "Checked in a disposable Git worktree by the desktop edition."); }
-                    quiet(ui, "Exporting to a file, cross-world summaries, the MCP check and the Git worktree check have not been moved into the native edition yet.");
+                    seal.draw(ui, c, r);
+                    quiet(ui, "Exporting the patch to a file, cross-world summaries, the MCP check and the Git worktree check have not been moved into the native edition yet.");
                 }
             }
         }

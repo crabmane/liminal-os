@@ -24,12 +24,14 @@ mod lab;
 mod layout;
 mod ledger;
 mod library;
+mod maintenance;
 mod memory;
 mod models;
 mod office;
 mod parts;
 mod planning;
 mod rooms;
+mod sealed;
 mod security;
 mod settings;
 mod shared;
@@ -85,6 +87,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "lab" => Box::<lab::Lab>::default(),
         "security" => Box::<security::Security>::default(),
         "timemachine" => Box::<timemachine::Machine>::default(),
+        "maintenance" => Box::<maintenance::Maintenance>::default(),
         "staff" => Box::<staff::Staff>::default(),
         "colony" => Box::<colony::ColonyDesk>::default(),
         "worlds" => Box::<worlds::Worlds>::default(),
@@ -123,7 +126,7 @@ pub fn has(id: &str) -> bool { make(id).is_some() }
 
 /// The tools that were opened, with what was typed in them.
 #[derive(Default)]
-pub struct Panels { made: HashMap<String, Box<dyn Tool>>, hand: HashMap<String, Value> }
+pub struct Panels { /** The world the tools below were opened in. */ world: String, made: HashMap<String, Box<dyn Tool>>, hand: HashMap<String, Value> }
 impl Panels {
     /// Draws one tool. Without a desk, `why` says what keeps it closed. Answers false to go back.
     pub fn show(&mut self, ui: &mut Ui, id: &str, desk: Option<&mut Desk>, why: &str, say: &mut String, open: &mut Option<String>) -> bool {
@@ -131,6 +134,8 @@ impl Panels {
         parts::title(ui, known(id).unwrap_or(id));
         if ui.button("Back to the desk").clicked() { stay = false; }
         ui.add_space(4.0);
+        // What was typed or opened in one world, a passphrase or a code above all, is not carried into another.
+        if let Some(d) = &desk { if d.world() != self.world { self.clear(); self.world = d.world().into(); } }
         if !self.made.contains_key(id) { if let Some(t) = make(id) { self.made.insert(id.into(), t); } }
         match (self.made.get_mut(id), desk) {
             (None, _) => { ui.label("This tool has not been moved into the native edition yet. It still works in the desktop edition."); }
@@ -146,5 +151,7 @@ impl Panels {
     /// Another profile or world was opened: nothing typed or chosen before belongs to it.
     pub fn clear(&mut self) { self.made.clear(); self.hand.clear(); }
 }
+pub use shared::save as save_new;
+pub use station::seal_reading;
 /// The size chosen in Comfort and display.
 pub fn apply_display(ctx: &egui::Context, prefs: &liminal_base::Value) { settings::apply(ctx, prefs); }

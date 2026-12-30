@@ -113,7 +113,7 @@ impl App {
     /// Reads the map again when something recorded changed.
     fn refresh(&mut self) {
         let Some(d) = &mut self.desk else { return };
-        if !d.look { d.pulse(); crate::keep::tend(d); }
+        if !d.look { d.pulse(); crate::keep::tend(d); crate::health::tend(d); }
         if d.stamp == self.shown { return; }
         self.shown = d.stamp;
         match d.reading() { Ok(r) => { let picked = self.picked.take(); self.show(r); self.picked = picked.filter(|p| self.scene.crew.iter().any(|m| m.id == *p)); } Err(e) => self.say = format!("This world could not be read. {e}") }

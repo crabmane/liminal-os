@@ -12,7 +12,7 @@ pub fn restore(d: &mut Desk, id: &str, label: &str) -> Res<String> { d.restore_w
 pub fn stop_all(d: &mut Desk) -> Res<String> { d.stop_all_worlds()?; Ok("All worlds paused. Queued jobs remain queued until resumed or their window closes.".into()) }
 
 #[derive(Default)]
-pub struct Worlds { name: String }
+pub struct Worlds { name: String, inbox: super::sealed::Inbox }
 impl Tool for Worlds {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
@@ -38,5 +38,6 @@ impl Tool for Worlds {
                 if button(ui, can, word, &format!("{word} {}", w.label)) { c.act(|d| if w.archived { restore(d, &w.id, &w.label) } else { archive(d, &w.id, &w.label) }); }
             });
         }
+        self.inbox.draw(ui, c);
     }
 }

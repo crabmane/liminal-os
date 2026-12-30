@@ -132,6 +132,13 @@ pub fn seal_facts(d: &Desk) -> Value {
     let broken = match seals::verify(d.harness().db(), &seal, &mut || Ok(())) { Ok(Some(_)) => json!({ "foundAt": d.clock.now() }), _ => Value::Null };
     json!({ "broken": broken, "breaks": seal.breaks })
 }
+/// The same for the health checks: whether the record was compared, and what came of it.
+pub fn seal_reading(d: &Desk) -> Value {
+    let mut k = Keeper::default();
+    k.load(d);
+    let Some(seal) = &k.seal else { return json!({ "damaged": k.damaged, "checkedAt": null }) };
+    match seals::verify(d.harness().db(), seal, &mut || Ok(())) { Ok(bad) => json!({ "damaged": false, "broken": bad.is_some(), "checkedAt": d.clock.now() }), Err(_) => json!({ "trouble": true }) }
+}
 /// What this run knows about the seal of the open world. The record is compared with its seal once
 /// before anything new is sealed, and a record that does not match is never sealed over.
 #[derive(Default)]

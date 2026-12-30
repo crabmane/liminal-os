@@ -48,7 +48,7 @@ fn who(d: &Desk) -> Res<Vec<Value>> {
     let agents = h.agents()?.iter().map(|a| Ok(json!({ "id": a.id, "name": a.name, "provider": a.provider, "fallbacks": list(&h.route(&a.id)?, "fallbacks").iter().map(|f| f["config"].clone()).collect::<Vec<_>>(), "level": h.autonomy(&a.id)?.to_json(), "tools": h.offered_names(&a.id)? }))).collect::<Res<Vec<Value>>>()?;
     let mut rows = reach(&json!({ "agents": agents }));
     rows.retain(|r| r["kind"] != "service" && r["kind"] != "window");
-    rows.insert(0, json!({ "id": "window", "kind": "window", "name": "LIMINAL OS", "on": true, "narrow": null, "can": ["Reads and writes its own profile folder", "Reads or writes any other file only at a path you type", "Connects only to the models your agents are set to use, and to Ollama when you ask what it has"] }));
+    rows.insert(0, json!({ "id": "window", "kind": "window", "name": "LIMINAL OS", "on": true, "narrow": null, "can": ["Reads and writes its own profile folder", "Reads or writes any other file only at a path you type", "Connects only to the models your agents are set to use, and to Ollama when you ask what it has or check this computer in Maintenance"] }));
     Ok(rows)
 }
 pub fn suspend(d: &mut Desk, row: &Value) -> Res<String> {

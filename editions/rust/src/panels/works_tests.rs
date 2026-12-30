@@ -103,6 +103,9 @@ pub fn fill(d: &mut Desk) {
     let plan = graph::preview(d, v).unwrap();
     graph::start(d, &plan).unwrap();
     for (name, args) in [("test", "test"), ("lint", "run\nlint all\n--quiet")] { lab::save_check(d, &p, &lab::Check { name: name.into(), args: args.into(), ..Default::default() }, true).unwrap(); }
+    crate::health::run(d, false).unwrap();
+    while crate::health::running(d) { crate::health::tend(d); std::thread::sleep(Duration::from_millis(20)); }
+    crate::health::finished(d).unwrap().unwrap();
     keep::make(d, &keep::Ask { label: "Before winter".into(), ..Default::default() }).unwrap();
     worked(d).unwrap();
     let _ = lab::start_repo(d, &p); // where Git is missing the page says so
@@ -387,4 +390,63 @@ fn a_world_is_backed_up_checked_compared_and_brought_back_with_nothing_running()
     keep::open(&mut d, &copy.to_string_lossy()).unwrap();
     keep::look(&mut d, keep::OUTSIDE, "").unwrap();
     assert_eq!(worked(&mut d).unwrap()["counts"]["projects"], 1);
+}
+
+#[test]
+fn a_receipt_leaves_sealed_and_comes_in_only_with_its_code_and_a_second_yes() {
+    use liminal_core::sealed_receipt::ReceiptInbox;
+    let (mut d, room) = (new(), Room::new());
+    rooms::claim(&mut d, "single").unwrap();
+    let r = rooms::run(&mut d).unwrap();
+    let file = room.0.join("one.liminalreceipt").to_string_lossy().into_owned();
+    let code = sealed::export(&mut d, r, &file).unwrap();
+    assert_eq!(no(sealed::export(&mut d, r, &file)), "Choose a new name; the existing file was not overwritten.");
+    assert!(!String::from_utf8_lossy(&std::fs::read(&file).unwrap()).contains(&code), "the file does not hold its code");
+    let mut inbox = ReceiptInbox::new(d.clock.clone());
+    let p = d.project.clone().unwrap();
+    let mut open = |d: &mut Desk, code: &str| sealed::preview(d, &mut inbox, &p, &file, code);
+    assert_eq!(open(&mut d, " ").unwrap_err().0, "Enter the receipt code from the sender.");
+    assert_eq!(open(&mut d, "short").unwrap_err().0, "Enter the 43-character receipt code.");
+    assert!(open(&mut d, &"A".repeat(43)).is_err());
+    let plan = open(&mut d, &code).unwrap();
+    assert_eq!(plan["summary"]["receipt"], r);
+    assert_eq!(sealed::import(&mut d, &mut inbox, &p, &plan).unwrap(), "External summary saved in this project.");
+    assert!(sealed::import(&mut d, &mut inbox, &p, &plan).is_err(), "one preview is for one import");
+    // The same through the window: the code is shown once, in its own field, never in a message.
+    let mut g = Glass::new();
+    let t = g.draw("outbox", Some(&mut d), vec![]);
+    assert!(words(&t).contains("Before: 1 missing of ") && !words(&t).contains(&code));
+    assert!(words(&g.draw("worlds", Some(&mut d), vec![])).contains(&format!("Imported external summary · receipt #{r} · review")));
+}
+#[test]
+fn health_says_what_was_read_and_what_was_not_and_mends_only_what_was_confirmed() {
+    let (mut d, room) = (new(), Room::new());
+    let settle = |d: &mut Desk| { let end = std::time::Instant::now() + Duration::from_secs(60); while crate::health::running(d) { assert!(std::time::Instant::now() < end); crate::health::tend(d); std::thread::sleep(Duration::from_millis(20)); } crate::health::finished(d).unwrap().unwrap(); };
+    let of = |d: &Desk, id: &str| { let v = crate::health::state(d); list(&v["last"], "checks").iter().find(|c| s(c, "id") == id).unwrap().clone() };
+    assert_eq!(crate::health::state(&d)["last"], Value::Null);
+    crate::health::run(&mut d, false).unwrap();
+    settle(&mut d);
+    for (id, state) in [("databases", "good"), ("settings", "good"), ("disk", "not-checked"), ("worker-link", "not-checked"), ("backup", "attention"), ("record", "not-checked")] { assert_eq!(s(&of(&d, id), "state"), state, "{id}: {}", of(&d, id)); }
+    // A damaged settings file is named, kept and set aside after a confirmation.
+    std::fs::write(d.root.join("agent-tasks.json"), "{").unwrap();
+    assert!(no(settings::set_tasks(&mut d, 3)).contains("is damaged and was left alone"));
+    crate::health::run(&mut d, true).unwrap();
+    settle(&mut d);
+    let mut g = Glass::new();
+    assert!(words(&g.draw("maintenance", Some(&mut d), vec![])).contains("Damaged: agent-tasks.json."));
+    g.press("maintenance", &mut d, "Set aside damaged settings…");
+    assert!(d.root.join("agent-tasks.json").exists(), "nothing is done before the confirmation");
+    g.press("maintenance", &mut d, "Confirm: Set aside damaged settings");
+    assert_eq!(g.say, "Set aside: agent-tasks.json.");
+    settle(&mut d);
+    assert_eq!(s(&of(&d, "settings"), "state"), "good");
+    assert!(std::fs::read_dir(&d.root).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with("agent-tasks.json.damaged-")));
+    assert_eq!(settings::set_tasks(&mut d, 3).unwrap(), "Agent tasks at once: 3.");
+    assert_eq!(no(settings::set_tasks(&mut d, 9)), "Agent tasks at once must be a whole number from 1 to 8.");
+    assert_eq!(no(crate::health::repair(&mut d, "clear-cache")), "Unknown repair.");
+    let file = room.0.join("report.md");
+    crate::health::save_report(&mut d, &file.to_string_lossy()).unwrap();
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(text.starts_with("# LIMINAL OS diagnostic report\n") && text.contains("- agent tasks at once: 3") && !text.contains(&*d.root.to_string_lossy()), "{text}");
+    assert!(crate::health::save_report(&mut d, &file.to_string_lossy()).is_err(), "never overwritten");
 }
