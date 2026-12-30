@@ -58,12 +58,18 @@ fn checked(input: &Value) -> Res<Vec<(String, String)>> {
     Ok(std::iter::once(("README.md".into(), readme.into())).chain(docs.iter().map(|(k, v)| ((*k).into(), v.unwrap_or("").into()))).collect())
 }
 
+const NO_GIT: &str = "Git is unavailable. Install Git to use worktree staging.";
 struct Git<'a> { hooks: PathBuf, env: Vec<(OsString, OsString)>, base: &'a Path }
 impl Git<'_> {
     fn run(&self, cwd: &Path, args: &[&str], stage: &str, input: Option<&str>) -> Res<String> {
         let mut hooks = OsString::from("core.hooksPath=");
         hooks.push(&self.hooks);
-        let mut c = Command::new("git");
+        // Windows would go on to look in this app's own PATH when the one given here holds no Git.
+        let exe = if cfg!(windows) {
+            let env = self.env.iter().map(|(k, v)| (k.to_string_lossy().into_owned(), v.to_string_lossy().into_owned())).collect();
+            crate::devtools::resolve_program("git.exe", &env, self.base).ok_or_else(|| Fail::new(NO_GIT))?
+        } else { "git".into() };
+        let mut c = Command::new(exe);
         c.arg("-c").arg(hooks);
         for set in ["core.autocrlf=false", "core.safecrlf=false", "commit.gpgsign=false", "core.fsmonitor=false", "protocol.allow=never"] { c.args(["-c", set]); }
         c.args(args).current_dir(cwd).env_clear().envs(self.env.iter().map(|(k, v)| (k, v)));
@@ -73,7 +79,7 @@ impl Git<'_> {
             ("GIT_COMMITTER_NAME", "Liminal Fixture"), ("GIT_COMMITTER_EMAIL", "fixture@local.invalid"), ("LC_ALL", "C")] { c.env(name, v); }
         match run_program(&mut c, input, 10_000, 262_144) {
             Ok(r) if r.code == Some(0) => Ok(r.out),
-            Err(e) if e.0.contains("(os error 2)") => fail!("Git is unavailable. Install Git to use worktree staging."),
+            Err(e) if e.0.contains("(os error 2)") => fail!("{NO_GIT}"),
             _ => fail!("Git fixture worktree could not {stage}."),
         }
     }

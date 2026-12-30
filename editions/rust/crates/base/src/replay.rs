@@ -51,7 +51,7 @@ pub fn run<S: Subject>(recorded: &str) -> usize {
     for case in cases {
         let name = case["name"].as_str().unwrap_or("?");
         // What the system itself answers differs there, for the original as well.
-        if case["only"] == "unix" && !cfg!(unix) { continue; }
+        if case["only"] == "unix" && !cfg!(unix) || case["only"] == "linux" && !cfg!(target_os = "linux") { continue; }
         let dir = std::env::temp_dir().join(format!("liminal-replay-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("temp folder");
         let stage = Stage { dir: crate::files::real(&dir).expect("temp folder"), clock: Clock::fixed(case["now"].as_i64().unwrap_or(0)) };
@@ -84,7 +84,10 @@ pub fn run<S: Subject>(recorded: &str) -> usize {
                     let got = js::pretty(&v, 1).replace(&js::quote(&stage.dir.to_string_lossy()).trim_matches('"').to_owned(), "<profile>");
                     if want != got {
                         let line = want.lines().zip(got.lines()).position(|(a, b)| a != b).unwrap_or(want.lines().count().min(got.lines().count()));
-                        let near = |t: &str| t.lines().skip(line.saturating_sub(3)).take(8).collect::<Vec<_>>().join("\n");
+                        // A long line is cut to the place where the two part.
+                        let (a, b): (Vec<char>, Vec<char>) = (want.lines().nth(line).unwrap_or("").chars().collect(), got.lines().nth(line).unwrap_or("").chars().collect());
+                        let part = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+                        let near = |t: &str| t.lines().enumerate().skip(line.saturating_sub(3)).take(8).map(|(i, l)| if l.chars().count() <= 400 { l.to_owned() } else { l.chars().skip(if i == line { part.saturating_sub(120) } else { 0 }).take(300).collect() }).collect::<Vec<_>>().join("\n");
                         panic!("{at}: different at line {line}\n--- original\n{}\n--- port\n{}", near(&want), near(&got));
                     }
                     if let Some(k) = step["save"].as_str() { saved.insert(k.into(), v); }

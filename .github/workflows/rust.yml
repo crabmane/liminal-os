@@ -65,6 +65,7 @@ jobs:
         run: |
           node scripts/rust-station.mjs --check
           node scripts/rust-city.mjs --check
+          node scripts/rust-city-life.mjs --check
           node scripts/rust-colony-map.mjs --check
           node scripts/rust-home.mjs --check
           node scripts/rust-parity.mjs --check
@@ -82,7 +83,7 @@ jobs:
         run: cargo fetch --locked
       - name: Compile and test every crate (offline from here)
         working-directory: editions/rust
-        run: cargo test --offline --locked --workspace --all-targets
+        run: cargo test --offline --locked --workspace --all-targets --no-fail-fast
       - name: Build optimized native executable
         working-directory: editions/rust
         run: cargo build --offline --locked --release
@@ -156,7 +157,7 @@ jobs:
           stale=0
           for made in "$RUNNER_TEMP"/godot-cases/*.json; do
             name="$(basename "$made")"
-            if ! cmp "$made" "editions/rust/cases/$name"; then
+            if ! cmp -s "$made" "editions/rust/cases/$name"; then
               stale=1
               echo "BEGIN $name"; gzip -9 -c "$made" | base64 -w 1000; echo "END $name"
             fi

@@ -212,7 +212,8 @@ impl Records {
         let s = |i: usize| args[i].as_str().unwrap_or_else(|| panic!("{op}: text argument {i}"));
         let n = |i: usize| args[i].as_f64().expect("number") as i64;
         let yes = |i: usize| args[i] == true;
-        let parsed = |i: usize| gd::parse(s(i)).expect("JSON");
+        // The recorder wrote these with the engine's own words, where a whole number and a decimal differ (7 and 7.0): each stays what it was.
+        let parsed = |i: usize| s(i).parse::<Value>().unwrap_or_else(|e| panic!("{op}: {e}: {}", s(i)));
         let time = Some(self.stamp);
         let numbers = |i: usize| args[i].as_array().unwrap().iter().map(|v| v.as_f64().unwrap() as i64).collect::<Vec<_>>();
         let named = |l: Vec<(i64, String)>, key: &str| json!(l.into_iter().map(|(id, n)| json!({"id": id, key: n})).collect::<Vec<_>>());
@@ -226,7 +227,8 @@ impl Records {
             "reopen" => { self.p = self.p.saved().or(self.file.as_deref()).map_or_else(Profile::new, Profile::of); self.opened() }
             "read_only" => { p.read_only = yes(0); Value::Null }
             "saved" => json!(p.saved().or(self.file.as_deref()).map(masked)),
-            "set" => told(p.set_value(s(0), s(1), parsed(2))),
+            // What is set went through the engine's reader first, which gives nothing for a \v of its own writing.
+            "set" => told(p.set_value(s(0), s(1), gd::parse(s(2)).unwrap_or_default())),
             "section" => json!(p.section(s(0))),
             "clock" => { self.stamp = n(0); Value::Null }
             "adopt" => { crew::adopt(p, s(0), s(1))?; json!({"ok": true, "id": s(0)}) }

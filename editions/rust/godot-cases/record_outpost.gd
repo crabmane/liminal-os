@@ -11,12 +11,13 @@ const PATH := "user://godot-cases/colony-v1.json"
 var cases: Array = []
 var steps: Array = []
 var profile: RefCounted
+var began := Time.get_datetime_string_from_system(true)
 var clock := RegEx.create_from_string("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d")
 var epoch := RegEx.create_from_string("(\"worker_epoch\":\")[0-9a-f]{32}")
 
 ## One call and what came of it. A refusal is kept as its words alone. Places are kept as the engine prints them, and fields in the order of their names.
 func step(op: String, args: Array, result: Variant) -> Variant:
-	var row := {"op":op,"args":args.duplicate(true)}
+	var row := {"op":op,"args":taken(args)}
 	if result is Dictionary and result.get("error") is String and not str(result.error).is_empty(): row["error"] = result.error
 	else: row["want"] = plain(result)
 	steps.append(row)
@@ -39,7 +40,26 @@ func plain(value: Variant) -> Variant:
 	if value is String: return masked(value)
 	return value
 
-func masked(text: String) -> String: return epoch.sub(clock.sub(text,"2026-12-30T12:00:00",true),"$1" + "e".repeat(32),true)
+## Only a time of this very run is made the same for every run. One that a case brings with it stays what it is.
+func masked(text: String) -> String:
+	var now := Time.get_datetime_string_from_system(true)
+	var out := ""
+	var at := 0
+	for hit: RegExMatch in clock.search_all(text):
+		if hit.get_string() < began or hit.get_string() > now: continue
+		out += text.substr(at,hit.get_start() - at) + "2026-12-30T12:00:00"
+		at = hit.get_end()
+	return epoch.sub(out + text.substr(at),"$1" + "e".repeat(32),true)
+
+## What a call is given may hold what an earlier one answered.
+func taken(value: Variant) -> Variant:
+	if value is String: return masked(value)
+	if value is Array: return value.map(taken)
+	if value is Dictionary:
+		var copy := {}
+		for key: Variant in value: copy[key] = taken(value[key])
+		return copy
+	return value
 
 func begin(name: String) -> void:
 	steps = []
