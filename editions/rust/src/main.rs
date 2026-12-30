@@ -13,6 +13,7 @@ mod health;
 mod keep;
 mod panels;
 mod maps;
+mod measured;
 mod profile;
 mod session;
 mod stage;

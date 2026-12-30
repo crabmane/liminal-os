@@ -28,8 +28,8 @@ use std::time::{Duration, Instant};
 
 /// How long one frame may spend on building blocks. At least one is built, so the city always arrives.
 const BUILD: Duration = Duration::from_millis(6);
-pub struct CityView { city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, pub waiting: usize }
-impl Default for CityView { fn default() -> Self { Self { city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, waiting: 1 } } }
+pub struct CityView { city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, measured: crate::measured::Measured, /** The PCI number of the maker of the card this window draws with. */ maker: Option<u32>, pub waiting: usize }
+impl Default for CityView { fn default() -> Self { Self { city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, measured: Default::default(), maker: None, waiting: 1 } } }
 
 impl CityView { pub fn here(&self) -> crate::panels::Here { self.city.here() } }
 /// The models that stand in the saved city. Each is read and checked again from the stored file; one that
@@ -69,6 +69,7 @@ fn record(r: &Reading) -> Value {
 impl App {
     pub(crate) fn city(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let mut v = self.city.take().unwrap_or_default();
+        v.maker = frame.wgpu_render_state().map(|s| s.adapter.get_info().vendor);
         self.city_read(&mut v);
         let seconds = ui.input(|i| i.time);
         if let Some(change) = bar(ui, &mut v.city) { self.city_choose(&mut v.city, &change); }
@@ -90,7 +91,9 @@ impl App {
     /// Reads the saved choices, the saved city and the record again when something may have changed.
     fn city_read(&mut self, v: &mut CityView) {
         let stamp = (self.revision, self.desk.as_ref().map_or(0, |d| d.stamp));
-        if v.read == Some(stamp) { return; }
+        // The record is read when it changed, and with the computer's own numbers every quarter minute.
+        let due = v.measured.due();
+        if v.read == Some(stamp) && !due { return; }
         v.read = Some(stamp);
         if let Some(d) = &self.desk {
             let prefs = city_prefs::load(&d.root);
@@ -102,7 +105,8 @@ impl App {
         }
         let state = match &self.desk { Some(d) => whole_record(d).unwrap_or(Value::Null), None => self.reading.as_ref().map_or(Value::Null, record) };
         let was = pulse_key(v.city.record.pulse.as_ref());
-        v.city.read(state, &Value::Null, now_ms());
+        let machine = v.measured.take(self.desk.as_ref(), now_ms() as i64, v.maker);
+        v.city.read(state, &machine, now_ms());
         if pulse_key(v.city.record.pulse.as_ref()) != was { v.set.drop_blocks(|_| false); } // windows are lit by what was recorded
         v.about = None;
     }

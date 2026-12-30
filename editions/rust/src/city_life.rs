@@ -50,7 +50,7 @@ impl City {
     pub fn read(&mut self, state: Value, machine: &Value, now: f64) {
         let edits = self.world.edits.as_ref();
         let all = directory(&self.world.seed, edits);
-        let pulse = pulse_of(&state, machine, &Value::Null);
+        let pulse = pulse_of(&state, machine, machine); // the graphics cards are part of the machine's reading
         let people = if pulse.is_some() { people_of(&state, &all, edits) } else { vec![] };
         let (life, mut places) = (&mut self.life, HashMap::new());
         for p in &people {
