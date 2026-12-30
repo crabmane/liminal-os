@@ -177,10 +177,7 @@ if (process.argv.includes('--check')) {
     // Diagnostic only: the byte-for-byte check remains the pass/fail gate.
     // Print a bounded set of JSON paths instead of dumping the entire fixture.
     const differences = [];
-    const compare = (a, b, path = '
-  console.log('colony-map.json is current');
-} else { fs.writeFileSync(FILE, body); console.log(body.length + ' bytes'); }
-) => {
+    const compare = (a, b, path = '$') => {
       if (differences.length >= 12 || Object.is(a, b)) return;
       if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)) {
         for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
