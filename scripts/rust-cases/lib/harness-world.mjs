@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js');
+const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 const NOT_MOVED = ['git_status', 'git_diff', 'git_log', 'git_commit', 'run_check'];
 
@@ -49,7 +49,15 @@ class World {
       case 'suspend': return h.autonomy.suspend(...a);
       case 'classes': return classes.classView(h);
       case 'assignClass': return classes.assignClass(h, a[0]);
-      default: return h[op](...a);
+      case 'historicalLedger': return h.usage().historicalLedger;
+      case 'hire': return h.hr.hire(a[0], (p) => { if (a[1]) throw Error(a[1]); return p; });
+      case 'office': return office.officeView(h);
+      case 'assignOffice': return office.assignOffice(h, a[0]);
+      case 'officeRecord': return office.officeBackupRecord(h.db);
+      // What a restored backup does to a room's rows: 'treasury', 'restoreTreasury'.
+      case 'restore': return require('../../../src/harness/' + a[0] + '.js')[a[1]](h.db) ?? null;
+      case 'append': { h.events.append(...a); return null; }
+      default: { const [room, f] = op.split('.'); return f ? h[room][f](...a) : h[op](...a); }
     }
   }
 }

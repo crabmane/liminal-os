@@ -60,17 +60,34 @@ fn a_network_model_is_refused_plainly_and_nothing_stands_in_for_it() {
     assert!(t.error.expect("a reason").contains("has not been moved to the native edition yet, so nothing was sent to it"));
 }
 #[test]
-fn a_world_with_spending_limits_asks_no_model() {
+fn a_model_at_a_spending_limit_is_not_asked() {
     let f = Folder::new("limits");
     let h = f.open();
     let (_, t) = task(&h, json!({ "kind": "ollama", "model": "m" }), json!({}));
-    h.events.db.exec("INSERT INTO spend_limits VALUES('l','organization',NULL,'day',1000,1,NULL,1,1)").expect("limit");
-    let r = Runner::with(&h, |_| panic!("no model may be asked"));
+    let limit = h.set_spend_limit(&json!({ "scope": "organization", "period": "day", "tokens": 0 }), &Value::Null).expect("limit");
+    let asked = RefCell::new(0);
+    let r = Runner::with(&h, |_| { *asked.borrow_mut() += 1; Ok(Reply { text: "Done.".into(), calls: vec![], model: "m".into(), usage: Tokens { input: 1, output: 1, estimated: false }, truncated: false, protocol_error: None }) });
     assert!(r.start().expect("lock"));
     r.run_ready().expect("runs");
     r.run_ready().expect("runs");
-    assert_eq!(h.task(&t).expect("task").status, "queued");
+    assert_eq!((h.task(&t).expect("task").status.as_str(), *asked.borrow()), ("queued", 0));
     assert_eq!(kinds(&h).iter().filter(|k| *k == "agent.state").count(), 1, "said once");
+    h.set_spend_limit(&json!({ "scope": "organization", "period": "day", "tokens": 9 }), &limit["revision"]).expect("raised");
+    r.run_ready().expect("runs");
+    assert_eq!((h.task(&t).expect("task").status.as_str(), *asked.borrow()), ("done", 1));
+}
+#[test]
+fn a_dismissal_that_would_touch_a_workflow_is_refused_whole() {
+    let f = Folder::new("dismissal");
+    let h = f.open();
+    let (a, _) = task(&h, script(json!([{ "say": "ok" }])), json!({}));
+    let sub = h.hire(&json!({ "leadId": a, "name": "Sub", "profession": "Engineer" }), |p| Ok(p.clone())).expect("hired").id;
+    h.events.db.exec(&format!("INSERT INTO workflows SELECT 'w','Nightly',id,'{{\"name\":\"Nightly\",\"steps\":[{{\"id\":\"s\",\"kind\":\"agent\",\"agentId\":\"{sub}\"}}]}}',1,NULL,NULL,1,NULL,1,1 FROM projects")).expect("workflow");
+    let review = h.dismissal(&sub.as_str().into()).expect("review");
+    assert_eq!(review["workflows"][0]["name"], "Nightly");
+    let before = kinds(&h).len();
+    assert_eq!(h.dismiss(&review).expect_err("refused").0, "Sub still has steps in a workflow. The Automation Bay has not been moved to the native edition yet. Open this world in the desktop edition to dismiss them.");
+    assert!(h.agent(&sub).expect("agent").fired_at.is_none() && kinds(&h).len() == before);
 }
 #[test]
 fn a_reply_cut_off_at_the_budget_runs_nothing() {

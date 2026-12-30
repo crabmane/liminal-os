@@ -191,7 +191,9 @@ impl World {
             "news" => { let e = h.events.list(self.seen, 1000, None)?; self.seen = e.last().map_or(self.seen, |e| e.id); e.iter().map(|e| json!([e.at, e.kind, e.agent_id, e.task_id, e.data])).collect() }
             "tables" => digest(h.db())?["rows"].clone(),
             "rows" => rows(h.db().all(s(a, 0), &[])?),
-            "usage" => h.usage()?,
+            "usage" => { let mut u = h.usage()?; u.as_object_mut().expect("usage").shift_remove("historicalLedger"); u }
+            "historicalLedger" => h.usage()?["historicalLedger"].clone(),
+            "append" => { h.events.append(s(a, 0), a[1].clone(), About { agent: a.get(2).and_then(|w| w["agentId"].as_str()), task: a.get(2).and_then(|w| w["taskId"].as_str()) })?; Value::Null }
             "level" => h.autonomy(s(a, 0))?.to_json(),
             "setLevel" => h.set_autonomy(s(a, 0), &a[1], &a[2])?.to_json(),
             "suspend" => h.suspend(s(a, 0), &a[1], a[2] == true)?.to_json(),
@@ -220,10 +222,50 @@ impl World {
             "removeDepartment" => { h.remove_department(s(a, 0))?; Value::Null }
             "setPriority" => h.set_priority(s(a, 0), &a[1])?.to_json(),
             "board" => { let o = a.first().cloned().unwrap_or_default(); Value::Object(h.board(o["projectId"].as_str(), o["departmentId"].as_str())?.into_iter().map(|(k, l)| (k.into(), l.iter().map(|t| t.to_json()).collect())).collect()) }
+            "treasury.limits" => h.spend_limits()?.into(),
+            "treasury.setLimit" => h.set_spend_limit(&a[0], v(a, 1))?,
+            "treasury.removeLimit" => h.remove_spend_limit(&a[0], v(a, 1))?.into(),
+            "treasury.usage" => h.spent(s(a, 0), a[1].as_str(), s(a, 2))?,
+            "treasury.gate" => json!(h.spend_gate(s(a, 0))),
+            "treasury.report" => h.treasury_report()?,
+            "org.view" => h.organization()?,
+            "org.found" => h.found_organization(&a[0])?,
+            "org.update" => h.update_organization(&a[0], v(a, 1))?,
+            "org.records" => { let o = v(a, 0); h.org_records(o["kind"].as_str(), o["archived"] == true)?.into() }
+            "org.record" => h.org_record(&a[0])?,
+            "org.addRecord" => h.add_org_record(&a[0])?,
+            "org.updateRecord" => h.update_org_record(&a[0], &a[1], v(a, 2))?,
+            "org.archiveRecord" => h.archive_org_record(&a[0], v(a, 1), a.get(2) != Some(&Value::Bool(false)))?,
+            "hire" => h.hire(&a[0], |p| if let Some(no) = a.get(1).and_then(Value::as_str) { fail!("{no}") } else { Ok(p.clone()) })?.to_json(),
+            "hr.former" => h.former_agents()?.into(),
+            "hr.review" => h.dismissal(&a[0])?,
+            "hr.fire" => h.dismiss(&a[0])?,
+            "hr.rehire" => h.rehire(&a[0], v(a, 1))?.to_json(),
+            "personnel.ladder" => h.rank_ladder(),
+            "personnel.file" => h.personnel_file(s(a, 0))?,
+            "personnel.files" => h.personnel_files()?,
+            "personnel.setTitle" => h.set_job_title(s(a, 0), &a[1], v(a, 2))?,
+            "personnel.review" => h.review_agent(s(a, 0), &a[1])?,
+            "personnel.setRank" => h.set_rank(s(a, 0), &a[1], v(a, 2))?,
+            "crew.reviews" => h.crew_reviews()?.into(),
+            "crew.pairings" => h.pairings()?.into(),
+            "crew.partners" => h.partners(s(a, 0))?.into(),
+            "crew.savePairing" => h.save_pairing(&a[0])?,
+            "crew.removePairing" => { h.remove_pairing(&a[0])?; true.into() }
+            "office" => h.office()?,
+            "assignOffice" => h.assign_office(&a[0])?,
+            "officeRecord" => json!(liminal_harness::office::office_backup_record(h.db())?),
+            "restore" => match s(a, 1) {
+                "restoreTreasury" => { liminal_harness::treasury::restore_treasury(h.db())?; Value::Null }
+                "restoreOrganization" => liminal_harness::org::restore_organization(h.db())?,
+                "restorePersonnel" => liminal_harness::personnel::restore_personnel(h.db())?,
+                f => panic!("no {f}"),
+            },
             _ => panic!("no call {op}"),
         })
     }
 }
+fn v(a: &[Value], i: usize) -> &Value { a.get(i).unwrap_or(&Value::Null) }
 fn s1(v: &Value, k: &str) -> String { v[k].as_str().unwrap_or("").into() }
 impl Subject for World {
     fn open(x: &Stage) -> Res<Self> { World::open(x, How::default()) }
@@ -232,3 +274,6 @@ impl Subject for World {
 #[test] fn the_record_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-record.json")), 7); }
 #[test] fn the_runner_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-runner.json")), 11); }
 #[test] fn memory_and_recovery_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-memory.json")), 5); }
+#[test] fn the_treasury_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-treasury.json")), 9); }
+#[test] fn the_staff_rooms_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-people.json")), 8); }
+#[test] fn the_organization_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-org.json")), 4); }

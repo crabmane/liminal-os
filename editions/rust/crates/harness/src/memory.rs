@@ -47,7 +47,7 @@ impl Harness {
         Ok(self.row(&format!("SELECT name FROM {table} WHERE id=?"), &[id.into()])?.map(|r| text(&r, "name")))
     }
     /// One line saying where a memory came from, for people and for models alike.
-    fn attribution(&self, r: &Row) -> Res<String> {
+    pub(crate) fn attribution(&self, r: &Row) -> Res<String> {
         let layer = match r["scope"].as_str() { Some("agent") => "agent memory", Some("department") => "department memory", Some("project") => "project memory", _ => "colony knowledge" };
         let owner = self.owner_name(&text(r, "scope"), maybe(r, "owner_id"))?.map_or(String::new(), |n| format!(" ({n})"));
         let who = match maybe(r, "agent_id") { Some(id) => self.owner_name("agent", Some(id))?, None => None }.unwrap_or_else(|| "an agent".into());

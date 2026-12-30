@@ -3,15 +3,23 @@
 #![forbid(unsafe_code)]
 pub mod autonomy;
 pub mod avatar;
+mod check;
 pub mod classes;
+pub mod crew;
 pub mod db;
+pub mod economy;
 pub mod events;
+pub mod hr;
 pub mod index;
 mod memory;
+pub mod office;
+pub mod org;
 mod pattern;
+pub mod personnel;
 pub mod providers;
 pub mod runner;
 pub mod tools;
+pub mod treasury;
 
 pub use index::{Harness, How};
 pub use runner::Runner;

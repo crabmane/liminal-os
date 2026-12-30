@@ -8,7 +8,7 @@
 //! under way is taken up again on the next one, as after a restart.
 use crate::db::refused_write;
 use crate::events::{About, TERMINAL};
-use crate::index::{maybe, text, Agent, Harness, Row, Task, ToolCall, Usage};
+use crate::index::{text, Agent, Harness, Row, Task, ToolCall, Usage};
 use crate::providers::{self, Reply, Request, Stop, Trouble};
 use crate::tools;
 use liminal_base::{fail, files, js, json, Db, Fail, Res, Value};
@@ -121,11 +121,11 @@ impl<'h> Runner<'h> {
         }
         Ok(None)
     }
-    /// Why an agent's model may not be asked now, or nothing. The Treasury, which counts what the
-    /// owner's spending limits allow, has not been moved, so a world with limits asks no model here.
+    /// Why an agent's model may not be asked now, or nothing: a spending limit the owner set holds a
+    /// model's task in the queue. A script uses no tokens.
     fn gate(&self, agent: &str) -> Res<Option<String>> {
-        if self.h.agent(agent)?.scripted || !self.h.has("SELECT 1 FROM spend_limits", &[])? { return Ok(None); }
-        Ok(Some("This world has spending limits, and they cannot be counted in the native edition yet, so no model is asked.".into()))
+        if self.h.agent(agent)?.scripted { return Ok(None); }
+        Ok(self.h.spend_gate(agent).map(|stop| stop["reason"].as_str().unwrap_or("").to_owned()))
     }
 
     fn work(&self, id: &str) -> Res<()> {
@@ -237,12 +237,11 @@ impl<'h> Runner<'h> {
         }
         Err(Fail::new("No model answered.").into())
     }
-    /// The agent's department as it is now, for the step's own record. A malformed relation stays
+    /// The agent's department as it is now, for the step's own record (`departmentSnapshot` of economy.js). A malformed relation stays
     /// unknown, not falsely unassigned.
     fn department_of(&self, agent: &str) -> Res<Row> {
         let Some(r) = self.h.row("SELECT a.department_id AS assigned, d.id AS id, d.name AS name FROM agents a LEFT JOIN departments d ON d.id=a.department_id WHERE a.id=?", &[agent.into()])? else { fail!("No such agent.") };
-        let name = text(&r, "name");
-        let known = maybe(&r, "id").is_some_and(|id| crate::classes::uuid(&id)) && !name.is_empty() && js::trim(&name) == name && js::len(&name) <= 40 && !name.chars().any(|c| c < ' ' || c == '\u{7f}');
+        let known = crate::economy::valid_department(&r["id"], &r["name"]);
         if !r["assigned"].is_null() && !known { return Ok(Row::new()); }
         Ok([("departmentId".to_owned(), r["id"].clone()), ("departmentName".to_owned(), r["name"].clone())].into_iter().collect())
     }

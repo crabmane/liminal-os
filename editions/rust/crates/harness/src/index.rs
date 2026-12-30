@@ -433,10 +433,11 @@ impl Harness {
         Ok(out)
     }
     /// Cancels a task and every open sub-task under it. Returns the ids cancelled.
-    pub fn cancel_task(&self, id: &str) -> Res<Vec<String>> {
+    pub fn cancel_task(&self, id: &str) -> Res<Vec<String>> { self.cancel_for(id, "Cancelled by the user.") }
+    pub(crate) fn cancel_for(&self, id: &str, reason: &str) -> Res<Vec<String>> {
         let tree = self.open_tree(id)?;
         if tree.is_empty() { fail!("That task has already finished."); }
-        for t in &tree { self.finish(t, "cancelled", None, Some(if t == id { "Cancelled by the user." } else { "Its parent task was cancelled." }))?; }
+        for t in &tree { self.finish(t, "cancelled", None, Some(if t == id { reason } else { "Its parent task was cancelled." }))?; }
         Ok(tree)
     }
 
@@ -642,6 +643,6 @@ impl Harness {
             Ok(Value::Object(out.into_iter().map(|(k, n, u)| (k, json!({ "tasks": n[0], "done": n[1], "failed": n[2], "open": n[3], "tokensIn": u.tokens_in, "tokensOut": u.tokens_out,
                 "modelSeconds": js::num(js::round(u.ms as f64 / 100.0) / 10.0), "steps": u.steps, "estimated": u.estimated }))).collect()))
         };
-        Ok(json!({ "agents": sum("agent_id")?, "departments": sum("department_id")?, "projects": sum("project_id")? }))
+        Ok(json!({ "agents": sum("agent_id")?, "departments": sum("department_id")?, "projects": sum("project_id")?, "historicalLedger": self.historical_ledger()? }))
     }
 }
