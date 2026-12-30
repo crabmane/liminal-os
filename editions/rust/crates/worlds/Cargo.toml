@@ -1,0 +1,13 @@
+[package]
+name = "liminal-worlds"
+description = "What only the Godot editions have: their profile, the stations and travelers, community rooms, ported from editions/godot/src and editions/godot-3d"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+
+[dependencies]
+liminal-base.workspace = true
+
+[dev-dependencies]
+liminal-base = { workspace = true, features = ["replay"] }
