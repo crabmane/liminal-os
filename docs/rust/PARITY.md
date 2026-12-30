@@ -4,21 +4,21 @@
 
 Compared with commit `df0991a`. **Ported** means its answers, refusals included, match the original on recorded cases or the original's own fixtures. **Partial** says what is still missing. Everything else has not been started. A file is the unit, so this counts work, not value.
 
-**136 ported, 70 partial, 170 not started, of 376 source files.**
+**166 ported, 113 partial, 97 not started, of 376 source files.**
 
 | Part | Ported | Partial | Not started |
 | --- | --- | --- | --- |
-| Desktop: stores and logic | 46 | 11 | 2 |
-| Desktop: the city | 17 | 2 | 9 |
+| Desktop: stores and logic | 47 | 11 | 1 |
+| Desktop: the city | 28 | 0 | 0 |
 | Desktop: the owner's room | 6 | 0 | 0 |
-| Desktop: agents, tasks and approvals | 33 | 9 | 8 |
-| Desktop: main process | 0 | 3 | 13 |
-| Desktop: panels and the 2D mall | 23 | 23 | 26 |
-| Desktop: the 3D city view | 3 | 6 | 20 |
+| Desktop: agents, tasks and approvals | 38 | 9 | 3 |
+| Desktop: main process | 0 | 4 | 12 |
+| Desktop: panels and the 2D mall | 31 | 24 | 17 |
+| Desktop: the 3D city view | 8 | 8 | 13 |
 | Desktop: the owner's room on screen | 7 | 6 | 0 |
 | Desktop: the 3D colony map | 1 | 1 | 0 |
-| Godot 2D | 0 | 9 | 76 |
-| Godot 3D | 0 | 0 | 16 |
+| Godot 2D | 0 | 44 | 41 |
+| Godot 3D | 0 | 6 | 10 |
 
 ## Desktop: stores and logic
 
@@ -59,7 +59,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `core/ollama.js` | ported | liminal-harness, answers as recorded |
 | `core/post-office.js` | ported | liminal-core, answers as recorded |
 | `core/presence.js` | not started | Discord status (Rich Presence) |
-| `core/private-worker.js` | not started |  |
+| `core/private-worker.js` | ported | liminal-harness, answers as recorded |
 | `core/profiles.js` | ported | liminal-core, answers as recorded |
 | `core/quest-board.js` | ported | liminal-core, answers as recorded |
 | `core/record-seal.js` | ported | liminal-core, answers as recorded |
@@ -89,33 +89,33 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
 | `core/city/atmosphere.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/brakes.mjs` | not started | Traffic that gives way. |
-| `core/city/controls.mjs` | not started | The city view's choices for this computer |
+| `core/city/brakes.mjs` | ported | liminal-city, against recorded answers |
+| `core/city/controls.mjs` | ported | liminal-core city_prefs, answers as recorded |
 | `core/city/depths.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/districts.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/folk.mjs` | not started | Street folk |
+| `core/city/folk.mjs` | ported | liminal-city, against recorded answers |
 | `core/city/furnish.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/game.mjs` | not started | Lamp Round |
+| `core/city/game.mjs` | ported | liminal-city, against recorded answers |
 | `core/city/generate.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/glb.mjs` | partial | reading a model file; missing: writing one |
-| `core/city/index.mjs` | not started | The Infinite City's shared core |
+| `core/city/glb.mjs` | ported | liminal-city, against recorded answers |
+| `core/city/index.mjs` | ported | liminal-city, against recorded answers |
 | `core/city/interior.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/kit.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/live.mjs` | partial | what buildings show from recorded state; missing: the pulse key |
+| `core/city/live.mjs` | ported | liminal-city, against recorded answers |
 | `core/city/looks.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/meshes.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/people.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/records.mjs` | not started | What the app has on record about one agent, as lines for the character's card (M17) |
+| `core/city/records.mjs` | ported | liminal-city, against recorded answers |
 | `core/city/registry.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/rides.mjs` | not started | Rides you can watch. |
+| `core/city/rides.mjs` | ported | liminal-city, against recorded answers |
 | `core/city/rng.mjs` | ported | liminal-city, against the shared city contract |
-| `core/city/scenes.mjs` | not started | The city at work. |
+| `core/city/scenes.mjs` | ported | liminal-city, against recorded answers |
 | `core/city/schema.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/spaces.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/templates.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/transit.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/types.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/walks.mjs` | not started | How a character gets from where it was to where its recorded state puts it now. |
+| `core/city/walks.mjs` | ported | liminal-city, against recorded answers |
 
 ## Desktop: the owner's room
 
@@ -133,14 +133,14 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
 | `harness/academy.js` | ported | liminal-harness, answers as recorded |
-| `harness/api.js` | not started | Routes of the headless API over one world's Harness and Runner. |
+| `harness/api.js` | partial | every address but one; missing: a worker joining |
 | `harness/approval-office.js` | ported | liminal-harness, answers as recorded |
 | `harness/auth.js` | ported | liminal-harness, answers as recorded through the local server and its hooks |
 | `harness/automation.js` | ported | liminal-harness, answers as recorded |
-| `harness/autonomy.js` | partial | levels, limits and what a restored backup may bring; missing: plugin tools |
-| `harness/avatar.js` | partial | avatars; missing: looks added by plugins |
+| `harness/autonomy.js` | ported | liminal-harness, answers as recorded |
+| `harness/avatar.js` | ported | liminal-harness, answers as recorded |
 | `harness/campaigns.js` | ported | liminal-harness, answers as recorded |
-| `harness/classes.js` | partial | professional classes, and what a restored backup may bring; missing: classes added by plugins |
+| `harness/classes.js` | ported | liminal-harness, answers as recorded |
 | `harness/cli.js` | not started | Headless control of a Dream Colony world |
 | `harness/comms-text.js` | ported | liminal-harness, answers as recorded through the tower, the watches and the proposals |
 | `harness/comms.js` | ported | liminal-harness, answers as recorded |
@@ -152,7 +152,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `harness/economy.js` | ported | liminal-harness, answers as recorded |
 | `harness/events.js` | ported | liminal-harness, against recorded events |
 | `harness/hr.js` | ported | liminal-harness, answers as recorded |
-| `harness/index.js` | partial | agents, projects, tasks, approvals, budgets, restart recovery and the state summary as recorded; missing: identity cards and crew files, plugin professions |
+| `harness/index.js` | partial | agents, projects, tasks, approvals, budgets, restart recovery, the state summary, identity cards and crew files as recorded; missing: work given to other computers |
 | `harness/integrations.js` | partial | the list with honest states; missing: every integration itself |
 | `harness/ledger.js` | ported | liminal-harness, answers as recorded |
 | `harness/library.js` | ported | liminal-harness, answers as recorded |
@@ -166,11 +166,11 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `harness/org.js` | ported | liminal-harness, answers as recorded |
 | `harness/personnel.js` | ported | liminal-harness, answers as recorded |
 | `harness/planning.js` | ported | liminal-harness, answers as recorded |
-| `harness/plugin-host.js` | not started | Exactly the launch the harness makes |
-| `harness/plugins.js` | not started | M9 · The plugin ecosystem. |
+| `harness/plugin-host.js` | ported | liminal-harness, answers as recorded; interpreted on a thread of this program, not in a process of its own |
+| `harness/plugins.js` | ported | liminal-harness, answers as recorded |
 | `harness/proposals.js` | ported | liminal-harness, answers as recorded |
 | `harness/providers.js` | partial | Ollama and OpenAI-compatible models over http and https; missing: Claude Code, Magnitude and worker models |
-| `harness/runner.js` | partial | several tasks at once, retries, fallbacks and stops; missing: plugin tools and worker machines |
+| `harness/runner.js` | partial | several tasks at once, retries, fallbacks, stops and plugin tools; missing: worker machines |
 | `harness/sandbox.js` | ported | liminal-harness, answers as recorded |
 | `harness/server.js` | ported | liminal-harness, answers as recorded |
 | `harness/site-files.js` | ported | liminal-harness, answers as recorded |
@@ -180,8 +180,8 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `harness/watch.js` | ported | liminal-harness, answers as recorded |
 | `harness/web-studio.js` | ported | liminal-harness, answers as recorded |
 | `harness/worker-cli.js` | not started | LIMINAL worker |
-| `harness/worker.js` | not started | The worker side of a distributed colony (M10) |
-| `harness/workers.js` | not started | Distributed workers (M10) |
+| `harness/worker.js` | partial | what a worker checks of itself; missing: joining, connecting and being found |
+| `harness/workers.js` | partial | records, revoking and forgetting; missing: the link itself, joining over it, leases and heartbeats |
 
 ## Desktop: main process
 
@@ -195,7 +195,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `desktop/preload.js` | not started |  |
 | `desktop/profile-api.js` | not started | The window's four profile actions. |
 | `desktop/safe-start.js` | not started | Safe mode and the marks that say whether a start finished, and what to do when a window or the |
-| `desktop/scout-api.js` | not started |  |
+| `desktop/scout-api.js` | partial | what the page calls; missing: the rest of its calls, which no screen here uses |
 | `desktop/seal-api.js` | partial | the seal while the Station Board is open; missing: sealing in the background |
 | `desktop/sealed-receipt-api.js` | not started |  |
 | `desktop/security-api.js` | not started | The Security Center's actions. |
@@ -210,18 +210,18 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | --- | --- | --- |
 | `ui/academy-panel.mjs` | ported | works in the native window |
 | `ui/app.mjs` | partial | the window: worlds, inspect card, rooms, tool finder, and the storefront, arcade and customer service basics; missing: the tools listed as not started here |
-| `ui/approvals-panel.mjs` | partial | tool calls with the whole call shown, and workflow steps; missing: outside requests |
+| `ui/approvals-panel.mjs` | ported | tool calls, workflow steps and what other programs propose |
 | `ui/automation-panel.mjs` | partial | the line of stations, making, starting and stopping workflows; missing: calls from outside are not answered while only the window runs |
-| `ui/calculator.mjs` | not started | Arithmetic shared with the staged local calculator (5ba5931). |
-| `ui/campaigns-panel.mjs` | partial | missing: pieces that carry files, which need the Media Studio tool |
+| `ui/calculator.mjs` | ported | sums and units, against recorded answers |
+| `ui/campaigns-panel.mjs` | ported | campaigns, their pieces and the files these carry |
 | `ui/case-panel.mjs` | partial | steps are taken on the page; missing: steps on the map |
-| `ui/chat-panel.mjs` | not started | Crew chat |
+| `ui/chat-panel.mjs` | partial | the crew’s replies by a local model; missing: Claude Code |
 | `ui/cinematic.mjs` | not started | Arrival / Orientation presentation for the Electron edition. |
 | `ui/colony-map.mjs` | partial | on screen with every district, route, ride and card; missing: animation and off-duty places |
 | `ui/colony-panel.mjs` | ported | works in the native window |
-| `ui/comfort.mjs` | not started | Comfort and display choices applied to the page, and the colony's sound cues. |
+| `ui/comfort.mjs` | partial | motion, and light on the 3D colony map; missing: sound, effects and the OLED look |
 | `ui/command-panel.mjs` | partial | agents and their model, projects, tasks, board, usage, territories, pairings and events; missing: crew files |
-| `ui/comms-panel.mjs` | not started | Communications Center |
+| `ui/comms-panel.mjs` | ported | accesses for other programs, their calls and proposals |
 | `ui/construction.mjs` | partial | saved buildings are drawn in both views; missing: building, moving and claiming |
 | `ui/crew-panel.mjs` | ported | works in the native window |
 | `ui/crew-routines.mjs` | not started | Off-duty routines |
@@ -259,19 +259,19 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/professional-class.mjs` | ported | works in the native window |
 | `ui/profile-section.mjs` | not started | "Performance profile" at the top of Comfort and display. |
 | `ui/relay-panel.mjs` | not started | Relay Tower |
-| `ui/research-panel.mjs` | not started |  |
+| `ui/research-panel.mjs` | ported | the overview and its changes |
 | `ui/retro-workspace.mjs` | not started | Native dialog focus containment. |
-| `ui/scout-panel.mjs` | not started | Scout panel — one surface for the six Feature Scout core modules. |
+| `ui/scout-panel.mjs` | ported | every tool of the page |
 | `ui/sealed-receipt-panel.mjs` | ported | sealed export and import with a code shown once |
-| `ui/security-panel.mjs` | partial | alerts, who may do what, the connection log and both checks; missing: plugins, workers and connected services are not listed |
+| `ui/security-panel.mjs` | partial | alerts, who may do what, plugins, the connection log and both checks; missing: workers and connected services are not listed |
 | `ui/server-panel.mjs` | not started | The Server Room |
 | `ui/settings-panel.mjs` | partial | size; the other choices say they are not followed yet |
-| `ui/sites-panel.mjs` | not started | Web Studio |
+| `ui/sites-panel.mjs` | partial | sites, checks, approval and copying out; missing: pictures of pages, this edition has no web view |
 | `ui/sprites.mjs` | ported | liminal-station sprites, against recorded sprite hashes |
 | `ui/staff-panel.mjs` | partial | profiles, sessions, hand-offs and the PATH check; missing: version checks and transcript import |
-| `ui/station-finder.mjs` | not started | Navigation only. |
+| `ui/station-finder.mjs` | ported | finding tools, districts and crew, against recorded answers |
 | `ui/station-panel.mjs` | partial | missing: notices on this computer, and sealing while the tool is closed |
-| `ui/studio-panel.mjs` | not started | Media Studio |
+| `ui/studio-panel.mjs` | ported | productions, their files, review and approval |
 | `ui/territories.mjs` | not started | A territory selects existing project records. |
 | `ui/time-machine-panel.mjs` | partial | the archive, the schedule, comparing and bringing back; missing: a backup before an update, and the check of free space |
 | `ui/treasury-panel.mjs` | ported | works in the native window |
@@ -286,7 +286,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
 | `ui/city/ambience.mjs` | not started | The city's ambient sound |
-| `ui/city/build.mjs` | not started | City Hall's building tools |
+| `ui/city/build.mjs` | partial | theme, renaming, workplace and home; missing: placing, landscaping, furniture, models and layout files |
 | `ui/city/camera.mjs` | ported | all five cameras |
 | `ui/city/cine/bake.mjs` | not started | The surfaces of the Cinematic look, made on this device when the look is first drawn |
 | `ui/city/cine/build.mjs` | not started | Turns a city block, a room and what moves into the Cinematic look's instances. |
@@ -299,21 +299,21 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/city/cine/passes.mjs` | not started | The Cinematic look's light |
 | `ui/city/cine/pipeline.mjs` | not started | The Cinematic look's renderer |
 | `ui/city/cull.mjs` | ported | liminal-city, against recorded cases |
-| `ui/city/figure.mjs` | not started | A blocky low-poly person made of six boxes. |
-| `ui/city/folk.mjs` | not started | Draws the folk of the streets (src/core/city/folk.mjs) in the look in use |
-| `ui/city/game.mjs` | not started | Lamp Round in the window |
+| `ui/city/figure.mjs` | ported | on screen in the native city |
+| `ui/city/folk.mjs` | partial | on screen; missing: the Cinematic figures and hand lamps |
+| `ui/city/game.mjs` | ported | on screen in the native city |
 | `ui/city/gl.mjs` | partial | solids, shading, fog, hour, weather, wet streets, dither and windows; missing: the cinematic lamps and imported models |
-| `ui/city/hud.mjs` | partial | fast travel and the building card; missing: the camera menu |
-| `ui/city/map2d.mjs` | partial | the flat city map and minimap; missing: overlay colours |
+| `ui/city/hud.mjs` | partial | fast travel, the camera menu, building and agent cards; missing: what an agent wears |
+| `ui/city/map2d.mjs` | ported | on screen in the native city |
 | `ui/city/math.mjs` | not started | Small column-major 4x4 matrix helpers for the city renderer. |
 | `ui/city/pad.mjs` | not started | A game controller as city input. |
-| `ui/city/panel.mjs` | not started | City Hall's conventional screen |
+| `ui/city/panel.mjs` | partial | City Hall with the owner’s choices and records; missing: most building tools |
 | `ui/city/scene.mjs` | partial | blocks, rooms and props on screen; missing: joining buffers, which the native renderer does not need, and automatic labels |
-| `ui/city/settings.mjs` | not started | City Hall's settings for the 3D view on this computer |
-| `ui/city/street-stop.mjs` | not started | Use the same street-stop rules for the interaction prompt and landing at a lift. |
-| `ui/city/view.mjs` | partial | walking, five cameras, names, doors, rooms, lifts, subway, bus, monorail, weather, traffic and passers-by; missing: watched rides, agent cards, scenes, sound, controller, key settings, the arcade game |
+| `ui/city/settings.mjs` | partial | City Hall and the row over the picture; missing: sound, controller and strange hours |
+| `ui/city/street-stop.mjs` | ported | on screen in the native city |
+| `ui/city/view.mjs` | partial | walking, five cameras, names, doors, rooms, lifts, transit, watched rides, weather, traffic, passers-by, agents and the game; missing: sound, controller, strange hours, imported models and machine readings |
 | `ui/city/walk.mjs` | ported | liminal-city, against recorded walks |
-| `ui/city/world.mjs` | partial | blocks load around you and drop behind, within a budget each frame; missing: windows lit by recorded work |
+| `ui/city/world.mjs` | ported | on screen in the native city |
 
 ## Desktop: the owner's room on screen
 
@@ -344,83 +344,83 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
-| `godot/src/abyssal.gd` | not started | Local citation snapshot receipts. |
+| `godot/src/abyssal.gd` | partial | rules, held to the Godot tests by hand; missing: saving a file, and the comparison with the engine |
 | `godot/src/abyssal_panel.gd` | not started | A file in more parts than this is too long to look through one button at a time, so its parts can be |
-| `godot/src/afterhours.gd` | not started | Local AFTERHOURS ledger. |
-| `godot/src/agent_policy.gd` | not started | Local deny switches, independent of the world, model defaults, and transient consent. |
-| `godot/src/approved_handoff.gd` | not started | One expiring request, stored with the local profile and consumed before any HTTP. |
+| `godot/src/afterhours.gd` | partial | rules, held to the Godot tests by hand; missing: saving a file, and the comparison with the engine |
+| `godot/src/agent_policy.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/approved_handoff.gd` | partial | rules; missing: carrying an approval out |
 | `godot/src/atlas.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
-| `godot/src/board_clearing.gd` | not started | Takes finished tasks off the board, which holds sixty-four. |
+| `godot/src/board_clearing.gd` | partial | rules, held to the Godot tests by hand; missing: saving a file, and the comparison with the engine |
 | `godot/src/brush.gd` | not started | Collects solid shapes and hands them to the canvas as one list of triangles, in the order they |
-| `godot/src/casebook.gd` | not started | The optional case of the missing Platform 13 |
+| `godot/src/casebook.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/casebook_panel.gd` | not started | The casebook's screen, opened from the colony simulation. |
-| `godot/src/colony.gd` | not started | Greenhouse colony simulation |
+| `godot/src/colony.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/colony_art.gd` | not started | Original isometric art for the colony map |
 | `godot/src/colony_panel.gd` | not started | The Greenhouse screen for the colony simulation. |
 | `godot/src/community_art.gd` | not started | Original isometric art for a community room |
 | `godot/src/community_layout.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/community_room.gd` | not started | An approved community room as a place to walk, drawn from its map with a fixed kit of pieces. |
-| `godot/src/concourse.gd` | not started | Platform 13 · Service Concourse |
+| `godot/src/concourse.gd` | partial | rules; missing: the drawing, and the comparison with the engine |
 | `godot/src/concourse_art.gd` | not started | Original isometric art for the proposed Service Concourse |
-| `godot/src/crew_card.gd` | not started | Reads a crew file written by the Electron edition (`agent export`) |
+| `godot/src/crew_card.gd` | partial | rules, held to the Godot tests by hand; missing: saving a file, and the comparison with the engine |
 | `godot/src/crew_chat.gd` | not started |  |
-| `godot/src/crew_life.gd` | not started | The story around the crew |
+| `godot/src/crew_life.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/crew_life_panel.gd` | not started | The crew's story, opened from the colony simulation. |
-| `godot/src/crew_memory.gd` | not started | Reference-only, local per-agent memories. |
-| `godot/src/crossroads.gd` | not started | CROSSROADS is a local writing notebook. |
+| `godot/src/crew_memory.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/crossroads.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/crossroads_panel.gd` | not started |  |
 | `godot/src/custom_crew.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
-| `godot/src/dead_signal.gd` | not started | Review one selected Archive note, or one or several snapshots the person chose, offline. |
+| `godot/src/dead_signal.gd` | partial | rules; missing: choosing the files, and the comparison with the engine |
 | `godot/src/dead_signal_panel.gd` | not started | DEAD SIGNAL screens for a review of several files, for where each thing was counted, for |
-| `godot/src/demo_check.gd` | not started | This fixture deliberately never touches a user's files. |
+| `godot/src/demo_check.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/discord_status.gd` | not started | Discord status (Rich Presence) |
 | `godot/src/electron_memory.gd` | not started |  |
 | `godot/src/exact_text.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
-| `godot/src/factions.gd` | not started | The factions of the colony simulation, a port of the Electron edition's (src/core/colony.js). |
+| `godot/src/factions.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/floor.gd` | not started |  |
 | `godot/src/floor_art.gd` | not started | Original isometric art for the walkable mall floor |
-| `godot/src/guide_check.gd` | not started | Closing Shift's sample documentation check, as in the Electron edition's src/core/shift.js |
+| `godot/src/guide_check.gd` | partial | rules, held to the Godot tests by hand; missing: saving a file, and the comparison with the engine |
 | `godot/src/guide_check_panel.gd` | not started | The screen of the sample guide checks, opened from Arcade QA. |
-| `godot/src/guide_flow.gd` | not started | Workflows for the sample guide checks |
+| `godot/src/guide_flow.gd` | partial | rules, held to the Godot tests by hand; missing: saving a file, and the comparison with the engine |
 | `godot/src/guide_flow_panel.gd` | not started | The screen of the workflows for the sample guide checks |
-| `godot/src/guide_night.gd` | not started | Night Shift for the sample guide checks, as in Electron's src/core/shift.js |
+| `godot/src/guide_night.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/guide_night_panel.gd` | not started | The screen of Night Shift, opened from the sample guide checks. |
-| `godot/src/hand_down.gd` | not started | A lead passing a queued task to somebody who reports to them. |
+| `godot/src/hand_down.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/liminal_core.gd` | not started | Application-lifetime runtime. |
 | `godot/src/local_report.gd` | not started | Writes one reviewed report beside the local profile. |
 | `godot/src/map.gd` | not started |  |
 | `godot/src/multiverse.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/offline_worker.gd` | not started | Fixed operation for source clients. |
 | `godot/src/painted_text.gd` | not started | Paints one line of text on a canvas and writes down what was painted and where, so a |
-| `godot/src/poolnet.gd` | not started | Explicit local focus sessions |
+| `godot/src/poolnet.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/poolnet_panel.gd` | not started |  |
 | `godot/src/portraits.gd` | not started |  |
 | `godot/src/profile.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/profile_lease.gd` | not started | An exclusive directory creation elects a single profile writer. |
 | `godot/src/providers.gd` | not started | Whether the provider is a server on this computer. |
-| `godot/src/rail_desk.gd` | not started | Persistent local workspace independent of the train's motion. |
-| `godot/src/recovery_check.gd` | not started | Selected-file inspection only. |
-| `godot/src/reply_wait.gd` | not started | How long one approved model request may wait for its reply, in seconds. |
-| `godot/src/research.gd` | not started | The Research Lab |
+| `godot/src/rail_desk.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/recovery_check.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/reply_wait.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/research.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/research_panel.gd` | not started | The Research Lab's screen, opened from the colony simulation. |
 | `godot/src/runtime_status.gd` | not started | Read-only CLI entry point. |
-| `godot/src/scoped_text.gd` | not started |  |
-| `godot/src/server_room.gd` | not started | The Server Room of the generated wings |
-| `godot/src/session_capture.gd` | not started | Counts what is in one exported capture of Claude Code or Codex |
+| `godot/src/scoped_text.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/server_room.gd` | partial | rules; missing: measuring the machine |
+| `godot/src/session_capture.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/session_capture_panel.gd` | not started | The page that counts one exported session file. |
-| `godot/src/somnia.gd` | not started | Procedural SOMNIA outpost planner. |
-| `godot/src/somnia_life.gd` | not started | Made-up daily life for the SOMNIA outpost |
+| `godot/src/somnia.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/somnia_life.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
 | `godot/src/somnia_panel.gd` | not started |  |
 | `godot/src/spoken.gd` | not started | What a screen reader is told about a view that is only painted. |
 | `godot/src/station.gd` | not started |  |
-| `godot/src/team_report.gd` | not started | What each lead's team has on the task board, counted from the records of this profile. |
+| `godot/src/team_report.gd` | partial | rules, held to the Godot tests by hand; missing: saving a file, and the comparison with the engine |
 | `godot/src/told_scroll.gd` | not started | A scrolled panel that is told whole. |
-| `godot/src/typed_expenses.gd` | not started | Costs the person using this app types in, from a bill or a receipt. |
-| `godot/src/usage_ledger.gd` | not started |  |
-| `godot/src/wing_buildings.gd` | not started | One building in a generated wing |
-| `godot/src/wings.gd` | not started | Passage Gate wings |
+| `godot/src/typed_expenses.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/usage_ledger.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/wing_buildings.gd` | partial | rules and saved data, held to the Godot tests by hand; missing: the comparison with what the engine itself answers |
+| `godot/src/wings.gd` | partial | rules; missing: the drawing, and the comparison with the engine |
 | `godot/src/wings_panel.gd` | not started | The Passage Gate screen for the generated wings. |
-| `godot/src/workbench.gd` | not started |  |
+| `godot/src/workbench.gd` | partial | rules; missing: model requests, and the comparison with the engine |
 | `godot/src/worker_once.gd` | not started | Explicitly run one already-approved model task outside the desktop, from the source tree. |
 | `godot/src/worker_run.gd` | not started | Runs one already-approved model task without a window, or asks a running worker to stop. |
 | `godot/src/world_art.gd` | not started | Original isometric art for the seven worlds the train goes to |
@@ -434,13 +434,13 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 
 | File | State | What it is, or what is missing |
 | --- | --- | --- |
-| `godot-3d/archive.gd` | not started |  |
+| `godot-3d/archive.gd` | partial | the rules of the note and the cards; missing: the room |
 | `godot-3d/atrium.gd` | not started | Original, static geometry for a small mall concourse. |
 | `godot-3d/city.gd` | not started | The Infinite City in the 3D edition |
-| `godot-3d/city_furniture.gd` | not started | Read-only projection of a room edit, after CityGen.read_layout checked the file. |
-| `godot-3d/city_gen.gd` | not started | The Infinite City's block generator, mirrored from src/core/city (rng.mjs, generate.mjs). |
-| `godot-3d/core_snapshot.gd` | not started | Read-only, explicit JSON handoff from the existing LIMINAL CORE summary/trace |
-| `godot-3d/freight.gd` | not started | Roofline Express. |
+| `godot-3d/city_furniture.gd` | partial | rules, held to the Godot tests by hand; missing: the comparison with the engine |
+| `godot-3d/city_gen.gd` | partial | rules, held to the Godot tests by hand; missing: the comparison with the engine |
+| `godot-3d/core_snapshot.gd` | partial | rules, held to the Godot tests by hand; missing: the comparison with the engine |
+| `godot-3d/freight.gd` | partial | the flight and its rules; missing: the drawing and keys |
 | `godot-3d/motor_court.gd` | not started | A separate camera keeps the visitor and any notebook draft in place. |
 | `godot-3d/road_weather.gd` | not started | One request at a time, only while the operator has opted in on this visit. |
 | `godot-3d/smoke.gd` | not started |  |
@@ -449,4 +449,4 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `godot-3d/smoke_core_live.gd` | not started |  |
 | `godot-3d/smoke_core_snapshot.gd` | not started |  |
 | `godot-3d/smoke_traveler.gd` | not started | Plays a list of steps on the real 3D scene and prints what it showed after each one. |
-| `godot-3d/traveler.gd` | not started | Reads a crew file (`liminal-identity/1`) written by the Electron edition or by the 2D Godot |
+| `godot-3d/traveler.gd` | partial | rules; missing: saving |
