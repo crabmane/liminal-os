@@ -18,6 +18,8 @@ impl Clock {
             None => SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64),
         }
     }
+    /// Whether time passes by itself: a fixed clock stands still.
+    pub fn ticking(&self) -> bool { self.0.is_none() }
     /// Moves a fixed clock. The system clock is left alone.
     pub fn set(&self, ms: i64) { if let Some(at) = &self.0 { at.store(ms, Ordering::SeqCst); } }
     /// A moment as this computer's calendar and wall clock show it.

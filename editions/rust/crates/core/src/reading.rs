@@ -27,8 +27,8 @@ fn world(from: &Path, to: &Path) -> Res<()> {
             fs::copy(&source, &target)?;
         }
     }
-    // What the owner wrote on the Station Board, and the seal over the record. One too large to be read is left out.
-    for (name, most) in [("station.json", 256 * 1024), ("seal.json", 16 * 1024 * 1024)] {
+    // What the owner wrote on the Station Board, the seal over the record, and the worlds of the railway. One too large to be read is left out.
+    for (name, most) in [("station.json", 256 * 1024), ("seal.json", 16 * 1024 * 1024), ("railway.json", 1024 * 1024)] {
         if plain(&from.join(name))? && fs::metadata(from.join(name))?.len() <= most { fs::copy(from.join(name), to.join(name))?; }
     }
     Ok(())
