@@ -6,24 +6,31 @@
 mod approvals;
 mod colony;
 mod command;
+mod hq;
+mod hr;
 mod layout;
+mod ledger;
 mod parts;
+mod planning;
 mod rooms;
 mod settings;
 mod staff;
 #[cfg(test)]
+mod office_tests;
+#[cfg(test)]
 pub(crate) mod tests;
+mod treasury;
 mod worlds;
 use crate::app::ink;
 use crate::session::{Desk, LOOK_ONLY};
 use eframe::egui::{self, RichText, Ui};
-use liminal_base::Res;
+use liminal_base::{Res, Value};
 use liminal_city::PANELS;
 use liminal_station::geo;
 use std::collections::HashMap;
 
 /// What a tool may use while it draws.
-pub struct Ctx<'a> { pub desk: &'a mut Desk, /** The line shown above the desk: what was just done, or why not. */ pub say: &'a mut String, /** Set to open another tool. */ pub open: &'a mut Option<String> }
+pub struct Ctx<'a> { pub desk: &'a mut Desk, /** The line shown above the desk: what was just done, or why not. */ pub say: &'a mut String, /** Set to open another tool. */ pub open: &'a mut Option<String>, /** What one tool leaves for another to begin with, by its id. */ pub hand: &'a mut HashMap<String, Value> }
 impl Ctx<'_> {
     /// Does one thing and says how it went. True when it was done.
     pub fn act(&mut self, work: impl FnOnce(&mut Desk) -> Res<String>) -> bool {
@@ -38,6 +45,10 @@ impl Ctx<'_> {
     /// A button that opens another tool.
     pub fn door(&mut self, ui: &mut Ui, label: &str, id: &str) { if ui.button(label).clicked() { *self.open = Some(id.into()); } }
 }
+impl Ctx<'_> {
+    /// Opens another tool with something to begin with.
+    pub fn send(&mut self, id: &str, what: Value) { self.hand.insert(id.into(), what); *self.open = Some(id.into()); }
+}
 pub trait Tool { fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>); }
 
 fn make(id: &str) -> Option<Box<dyn Tool>> {
@@ -49,6 +60,11 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "worlds" => Box::<worlds::Worlds>::default(),
         "layout" => Box::<layout::Studio>::default(),
         "settings" => Box::<settings::Comfort>::default(),
+        "hq" => Box::<hq::Hq>::default(),
+        "hr" => Box::<hr::Hr>::default(),
+        "planning" => Box::<planning::Planning>::default(),
+        "treasury" => Box::<treasury::Treasury>::default(),
+        "ledger" => Box::<ledger::Ledger>::default(),
         "atrium" => Box::new(rooms::Room::Atrium),
         "shop" => Box::new(rooms::Room::Shop),
         "arcade" => Box::new(rooms::Room::Arcade),
@@ -63,7 +79,7 @@ pub fn has(id: &str) -> bool { make(id).is_some() }
 
 /// The tools that were opened, with what was typed in them.
 #[derive(Default)]
-pub struct Panels { made: HashMap<String, Box<dyn Tool>> }
+pub struct Panels { made: HashMap<String, Box<dyn Tool>>, hand: HashMap<String, Value> }
 impl Panels {
     /// Draws one tool. Without a desk, `why` says what keeps it closed. Answers false to go back.
     pub fn show(&mut self, ui: &mut Ui, id: &str, desk: Option<&mut Desk>, why: &str, say: &mut String, open: &mut Option<String>) -> bool {
@@ -78,13 +94,13 @@ impl Panels {
             (Some(t), Some(desk)) => {
                 if desk.look { ui.label(RichText::new(LOOK_ONLY).color(ink(0xffd69f))); }
                 ui.spacing_mut().item_spacing.y = 5.0;
-                t.draw(ui, &mut Ctx { desk, say, open });
+                t.draw(ui, &mut Ctx { desk, say, open, hand: &mut self.hand });
             }
         }
         stay
     }
     /// Another profile or world was opened: nothing typed or chosen before belongs to it.
-    pub fn clear(&mut self) { self.made.clear(); }
+    pub fn clear(&mut self) { self.made.clear(); self.hand.clear(); }
 }
 /// The size chosen in Comfort and display.
 pub fn apply_display(ctx: &egui::Context, prefs: &liminal_base::Value) { settings::apply(ctx, prefs); }

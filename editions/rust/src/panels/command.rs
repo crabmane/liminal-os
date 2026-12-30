@@ -139,19 +139,18 @@ pub fn event_text(e: &Event, v: &View) -> String {
         k => format!("{} · {task}", k.replace('.', " · ")).trim_end_matches(" · a task").to_owned(),
     }
 }
-fn table(ui: &mut Ui, id: &str, head: &[&str], rows: &[Vec<String>]) {
-    egui::ScrollArea::horizontal().id_salt(id).show(ui, |ui| egui::Grid::new(id).striped(true).show(ui, |ui| {
-        for h in head { ui.strong(*h); }
-        ui.end_row();
-        for r in rows { for c in r { ui.label(c); } ui.end_row(); }
-    }));
-}
 
 #[derive(Default)]
 pub struct Command { kept: Kept<View>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String) }
 impl Tool for Command {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
+        // Another tool may name an agent or hand over a draft. It only fills the form; Queue task stays the owner's.
+        if let Some(x) = c.hand.remove("command") {
+            if let Some(a) = x["agent"].as_str() { self.agent = Some(a.into()); self.look = None; self.draft.agent = a.into(); }
+            if let Some(p) = x["project"].as_str() { self.draft.project = p.into(); }
+            if let (Some(t), Some(g)) = (x["title"].as_str(), x["goal"].as_str()) { (self.draft.title, self.draft.goal, self.draft.priority) = (t.into(), g.into(), "normal".into()); }
+        }
         quiet(ui, "Command Mode drives the colony’s agents. In the native edition they run the scripted demo and nothing else: fixed steps, no model (not AI). Model connections have not been moved yet. Agents can only list, read and search files in their project folder inside this world, hand work to each other, and propose writes. Every write waits for your approval here.");
         let stamp = c.desk.stamp;
         let (board, open) = (self.board.clone(), self.task.clone());

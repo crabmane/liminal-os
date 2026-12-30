@@ -7,20 +7,29 @@ use liminal_base::{ids, json, Clock};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-const TOOLS: [&str; 11] = ["command", "approvals", "staff", "colony", "worlds", "layout", "settings", "atrium", "shop", "arcade", "outbox"];
+thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+/// The tools of the business offices.
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger"];
+const TOOLS: [&str; 11 + NEW.len()] = {
+    let mut all = [""; 11 + NEW.len()];
+    let mut i = 0;
+    while i < all.len() { all[i] = if i < 11 { OLD[i] } else { NEW[i - 11] }; i += 1; }
+    all
+};
+const OLD: [&str; 11] = ["command", "approvals", "staff", "colony", "worlds", "layout", "settings", "atrium", "shop", "arcade", "outbox"];
 
 /// A window without a window: draws one tool and tells what a screen reader would be given.
-struct Glass { ctx: egui::Context, panels: Panels, say: String, open: Option<String> }
+pub(super) struct Glass { pub ctx: egui::Context, pub panels: Panels, pub say: String, pub open: Option<String> }
 impl Glass {
-    fn new() -> Self { let ctx = egui::Context::default(); ctx.enable_accesskit(); Self { ctx, panels: Panels::default(), say: String::new(), open: None } }
-    fn draw(&mut self, id: &str, desk: Option<&mut Desk>, events: Vec<egui::Event>) -> TreeUpdate {
+    pub fn new() -> Self { let ctx = egui::Context::default(); ctx.enable_accesskit(); Self { ctx, panels: Panels::default(), say: String::new(), open: None } }
+    pub fn draw(&mut self, id: &str, desk: Option<&mut Desk>, events: Vec<egui::Event>) -> TreeUpdate {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(620.0, 9000.0))), events, focused: true, ..Default::default() };
         let (ctx, mut desk) = (self.ctx.clone(), desk);
         let mut out = ctx.run_ui(input, |ui| { egui::CentralPanel::default().show(ui, |ui| { self.panels.show(ui, id, desk.as_deref_mut(), "No profile is open.", &mut self.say, &mut self.open); }); });
         out.textures_delta.clear(); // no window takes them
         out.platform_output.accesskit_update.expect("a tree for screen readers")
     }
-    fn press(&mut self, id: &str, desk: &mut Desk, heard: &str) {
+    pub fn press(&mut self, id: &str, desk: &mut Desk, heard: &str) {
         let tree = self.draw(id, Some(desk), vec![]);
         let node = named(&tree, heard).unwrap_or_else(|| panic!("no control is heard as {heard:?} in {id}"));
         let ask = egui::accesskit::ActionRequest { action: Action::Click, target_tree: egui::accesskit::TreeId::ROOT, target_node: node, data: None };
@@ -32,7 +41,12 @@ pub(crate) fn unnamed(t: &TreeUpdate) -> Option<String> {
     t.nodes.iter().map(|n| &n.1).find(|n| n.role() != egui::Role::Label && (n.supports_action(Action::Click) || n.supports_action(Action::Focus)) && n.label().is_none_or(|l| l.trim().is_empty()) && n.labelled_by().is_empty()).map(|n| format!("{n:?}"))
 }
 fn named(t: &TreeUpdate, heard: &str) -> Option<NodeId> { t.nodes.iter().find(|(_, n)| n.label() == Some(heard) && n.supports_action(Action::Click)).map(|n| n.0) }
-fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
+fn twins(t: &TreeUpdate) -> Option<String> {
+    let mut heard: Vec<&str> = t.nodes.iter().filter(|(_, n)| n.role() != egui::Role::Label && n.supports_action(Action::Click)).filter_map(|(_, n)| n.label()).collect();
+    heard.sort_unstable();
+    heard.windows(2).find(|w| w[0] == w[1]).map(|w| w[0].to_owned())
+}
+pub(super) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
 fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
     while !done(d) { assert!(Instant::now() < end, "waited too long for {what}"); std::thread::sleep(Duration::from_millis(30)); }
@@ -47,8 +61,12 @@ fn queue(d: &mut Desk, title: &str) -> String {
     id
 }
 /// A world with something in every tool.
-fn busy() -> Desk {
-    let mut d = Desk::throwaway(Clock::system()).unwrap();
+fn busy() -> Desk { fill(Desk::throwaway(Clock::system()).unwrap()) }
+/// Makes a busy world to take pictures of: LIMINAL_NATIVE_PROFILE=<new folder> cargo test -- --ignored a_busy_world
+#[test]
+#[ignore = "only for pictures"]
+fn a_busy_world_is_kept_for_pictures() { fill(Desk::open(&Place::at(std::env::var_os("LIMINAL_NATIVE_PROFILE").expect("a folder").into()), Clock::system()).unwrap()); }
+fn fill(mut d: Desk) -> Desk {
     assert_eq!(command::starter_crew(&mut d).unwrap(), "3 agents joined the colony.");
     assert_eq!(command::starter_crew(&mut d).unwrap(), "0 agents joined the colony.");
     command::create_project(&mut d, "Night log").unwrap();
@@ -65,6 +83,8 @@ fn busy() -> Desk {
     staff::assign(&mut d, &who, "Review the guide", "Patch only", Some(next)).unwrap();
     layout::set(&mut d, "a", "plant").unwrap();
     worlds::create(&mut d, "Night Annex").unwrap();
+    super::office_tests::fill(&mut d);
+    d.touched();
     let t = queue(&mut d, "Write the log");
     wait(&mut d, "the first write to be asked for", |d| waiting(d) == 1);
     let id = d.harness().approvals("pending").unwrap()[0].id.clone();
@@ -86,6 +106,14 @@ fn every_tool_draws_on_an_empty_and_on_a_busy_world_and_every_control_has_a_name
             let t = g.draw(id, Some(&mut d), vec![]);
             assert!(t.nodes.len() > 5, "{id} drew nothing on the {kind} world");
             assert_eq!(unnamed(&t), None, "{id} on the {kind} world has a control without a name");
+            // And with every part that folds away open.
+            ALL_OPEN.with(|o| o.set(true));
+            let mut wide = Glass::new();
+            wide.draw(id, Some(&mut d), vec![]);
+            let t = wide.draw(id, Some(&mut d), vec![]);
+            ALL_OPEN.with(|o| o.set(false));
+            assert_eq!(unnamed(&t), None, "{id} on the {kind} world has a control without a name when opened");
+            if NEW.contains(&id) { assert_eq!(twins(&t), None, "{id} on the {kind} world has two controls with one name"); }
             assert_eq!(g.say, "", "{id} did something by being drawn");
         }
         assert_eq!(waiting(&d) > 0, before);
@@ -184,7 +212,7 @@ fn worlds_are_apart_and_archiving_the_open_one_goes_home() {
     d.enter(&annex).unwrap();
     assert!(d.paused().unwrap() && d.harness().agents().unwrap().is_empty() && d.project.is_none());
     assert_eq!(worlds::archive(&mut d, &annex, "Night Annex").unwrap(), "Archived Night Annex. Its files and jobs are preserved.");
-    assert_eq!((d.world(), d.harness().agents().unwrap().len()), ("default", 3));
+    assert_eq!((d.world(), d.harness().agents().unwrap().len()), ("default", 4)); // the starter crew and Ren
     assert_eq!(d.enter(&annex).unwrap_err().0, "Restore this archived world before opening it.");
     worlds::restore(&mut d, &annex, "Night Annex").unwrap();
     worlds::stop_all(&mut d).unwrap();
@@ -271,7 +299,7 @@ fn what_was_approved_waiting_or_running_is_not_carried_on() {
     assert_eq!(n("SELECT COUNT(*) n FROM tasks WHERE status IN ('queued','running','approval','waiting')"), 0);
     assert_eq!((n("SELECT COUNT(*) n FROM mcp_grants"), n("SELECT COUNT(*) n FROM mcp_grants WHERE status='active' OR secret_hash IS NOT NULL")), (1, 0));
     assert!(own.harness().task(&more).unwrap().error.unwrap().contains("It was not carried on"));
-    assert_eq!(own.harness().agents().unwrap().len(), 3);
+    assert_eq!(own.harness().agents().unwrap().len(), 4);
     assert!(own.harness().agents().unwrap().iter().all(|a| ["idle", "completed"].contains(&a.state.as_str())));
     let folder = own.harness().projects().unwrap()[0].workspace.clone();
     assert!(folder.is_dir() && std::fs::read_dir(&folder).unwrap().next().is_none(), "agents' files do not come with the records");
