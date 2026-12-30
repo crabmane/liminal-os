@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/base", "crates/city", "crates/core", "crates/station"]
+members = [".", "crates/base", "crates/city", "crates/colony", "crates/core", "crates/station"]
 resolver = "2"
 
 [workspace.package]
@@ -12,6 +12,7 @@ liminal-base = { path = "crates/base" }
 liminal-core = { path = "crates/core" }
 liminal-station = { path = "crates/station" }
 liminal-city = { path = "crates/city" }
+liminal-colony = { path = "crates/colony" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 sha2 = "0.11"

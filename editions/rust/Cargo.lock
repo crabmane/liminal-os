@@ -1873,6 +1873,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "liminal-colony"
+version = "0.1.0"
+dependencies = [
+ "liminal-station",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "liminal-core"
 version = "0.1.0"
 dependencies = [
