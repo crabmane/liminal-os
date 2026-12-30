@@ -1,0 +1,17 @@
+//! What only the Godot editions of LIMINAL OS have, ported from editions/godot/src and
+//! editions/godot-3d. Rules and saved data, no screens. docs/rust/GODOT.md says what every file of
+//! those editions is and what became of it.
+//! A Godot profile is read from a copy and never written: `profile::Profile` holds what that edition
+//! would save as text, and nothing in this crate opens a file for writing.
+#![forbid(unsafe_code)]
+pub mod atlas;
+pub mod classes;
+pub mod community_layout;
+pub mod custom_crew;
+pub mod exact_text;
+pub mod gd;
+pub mod multiverse;
+pub mod profile;
+pub mod world_bundle;
+pub mod world_packages;
+pub mod world_registry;

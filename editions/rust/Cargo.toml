@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/base", "crates/city", "crates/colony", "crates/core", "crates/harness", "crates/home", "crates/station"]
+members = [".", "crates/base", "crates/city", "crates/colony", "crates/core", "crates/harness", "crates/home", "crates/station", "crates/worlds"]
 resolver = "2"
 
 [workspace.package]

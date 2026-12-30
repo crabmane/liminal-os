@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "manifest": {
+    "schema": 1,
+    "id": "community-rain-glass",
+    "title": "Rain Glass Pavilion",
+    "version": 1,
+    "description": "A quiet glass walkway beyond a closed food court.",
+    "accent": "#79AAB1",
+    "dependencies": {}
+  },
+  "layout": {
+    "schema": 3,
+    "id": "community-rain-glass",
+    "version": 1,
+    "rows": [
+      "############",
+      "#PK1KL..WWW#",
+      "#S....R.WWW#",
+      "#..TB.R..aP#",
+      "#..B..R....#",
+      "#P....R.CC.#",
+      "##.######..#",
+      "#L..B......E",
+      "############"
+    ],
+    "doors": {"1": "community-night-kiosk"},
+    "notices": {"a": "Rain is collected here. Please do not ask from where."}
+  }
+}
