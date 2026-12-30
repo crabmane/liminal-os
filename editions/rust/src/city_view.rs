@@ -1,6 +1,6 @@
 //! The city in the window (src/ui/city/view.mjs, hud.mjs and map2d.mjs): its picture, its flat map,
 //! names, the button for what is within reach, the travel list and a building's card. What happens on
-//! a key or a press is decided in `city.rs`; a building's tool is opened by `App::open_tool` alone.
+//! a key or a press is decided in `city.rs` and `city_life.rs`; a building's tool is opened by `App::open_tool` alone.
 use crate::app::{ink, App, PAPER, QUIET};
 use crate::city::{chunk_of, closed_reason, flat_map, label_clear, missing, At, City, Goal, Mode};
 use crate::gpu::{picture_size, Air, Gpu, Look, Set};
@@ -8,8 +8,14 @@ use crate::maps::{edged, no_card};
 use crate::view3d::city_eye;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense};
 use liminal_city::atmosphere::{CLOCKS, WEATHERS};
+use liminal_city::live::pulse_key;
+use liminal_city::records::{record_of, Record, Sources};
+use liminal_city::scenes::OVERLAYS;
+use liminal_core::city_prefs;
+use liminal_core::city_store::CityStore;
+use crate::city_life::now_ms;
+use crate::session::Desk;
 use liminal_city::districts::{district_bounds, districts, CHUNK};
-use liminal_city::people::people_of;
 use liminal_city::scene::{build_room, presets};
 use liminal_city::spaces::Space;
 use liminal_city::transit::{monorail_stops, route_to, MONORAIL};
@@ -21,9 +27,25 @@ use std::time::{Duration, Instant};
 
 /// How long one frame may spend on building blocks. At least one is built, so the city always arrives.
 const BUILD: Duration = Duration::from_millis(6);
-pub struct CityView { city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<usize>, pub waiting: usize }
-impl Default for CityView { fn default() -> Self { Self { city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, waiting: 1 } } }
+pub struct CityView { city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, pub waiting: usize }
+impl Default for CityView { fn default() -> Self { Self { city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, about: None, waiting: 1 } } }
 
+/// The world's own record as the city reads it: the harness state, with what the original adds to it.
+pub(crate) fn whole_record(d: &Desk) -> liminal_base::Res<Value> {
+    let h = d.harness();
+    let mut state = h.state()?;
+    state["professions"] = Value::Object(liminal_harness::avatar::PROFESSIONS.iter().map(|p| (p.0.to_owned(), json!(p.1))).collect());
+    let off = h.db().all("SELECT id FROM agents WHERE suspended_at IS NOT NULL", &[])?;
+    for a in state["agents"].as_array_mut().into_iter().flatten() { a["suspended"] = json!(off.iter().any(|o| o["id"] == a["id"])); }
+    Ok(state)
+}
+/// What the card of an agent is read from. A part that could not be read is left null, and the card says so.
+fn about(d: Option<&Desk>, state: &Value, id: &str) -> Option<Record> {
+    let part = |f: fn(&liminal_harness::Harness) -> liminal_base::Res<Value>| d.and_then(|d| f(d.harness()).ok()).unwrap_or(Value::Null);
+    let (personnel, classes) = (part(|h| Ok(json!({ "files": h.personnel_files()? }))), part(liminal_harness::Harness::classes));
+    let treasury = part(|h| Ok(json!({ "limits": h.spend_limits()?, "report": h.treasury_report()? })));
+    record_of(id, Sources { state, personnel: &personnel, classes: &classes, treasury: &treasury })
+}
 /// The agents of a reading as the city's own record of them. Nothing is added that is not in it.
 fn record(r: &Reading) -> Value {
     let parsed = |s: &str| serde_json::from_str::<Value>(s).unwrap_or(Value::Null);
@@ -36,29 +58,77 @@ fn record(r: &Reading) -> Value {
 impl App {
     pub(crate) fn city(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let mut v = self.city.take().unwrap_or_default();
-        if v.read != Some(self.revision) {
-            v.city.people = self.reading.as_ref().map_or(vec![], |r| people_of(&record(r), &liminal_city::generate::directory(&v.city.world.seed, None), None));
-            v.read = Some(self.revision);
-        }
+        self.city_read(&mut v);
         let seconds = ui.input(|i| i.time);
-        bar(ui, &mut v.city);
+        if let Some(change) = bar(ui, &mut v.city) { self.city_choose(&mut v.city, &change); }
         let (rect, r) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         keys(ui, &mut v.city);
         if v.city.air_due(seconds) { v.set.drop_blocks(|_| false); }
+        let focus = v.city.camera(1.0).1;
+        v.city.live(ui.input(|i| f64::from(i.stable_dt.min(0.1))), focus, seconds);
         v.city.look_around();
         if v.city.flat { self.city_flat(ui, &mut v, rect, &r); } else { self.city_solid(ui, frame, &mut v, rect, &r, seconds); }
-        hud(ui, &mut v.city, rect);
+        if v.city.who.as_ref() != v.about.as_ref().map(|a| &a.0) { v.about = v.city.who.clone().and_then(|id| Some((id.clone(), about(self.desk.as_ref(), &v.city.record.state, &id)?))); }
+        hud(ui, &mut v, rect);
+        if let Some(id) = v.city.found.take() { if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { if CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.found(&id.into())).is_ok() { v.city.say = Some("You found an unmarked passage. It is kept with this world's city.".into()); } } }
         if let Some(words) = v.city.say.take() { self.say = words; }
         if let Some(id) = v.city.tool.take() { self.open_tool(&id); }
         if let Some(id) = v.city.floor.take() { self.go(&id); self.view = crate::app::View::Flat; }
         self.city = Some(v);
+    }
+    /// Reads the saved choices, the saved city and the record again when something may have changed.
+    fn city_read(&mut self, v: &mut CityView) {
+        let stamp = (self.revision, self.desk.as_ref().map_or(0, |d| d.stamp));
+        if v.read == Some(stamp) { return; }
+        v.read = Some(stamp);
+        if let Some(d) = &self.desk {
+            let prefs = city_prefs::load(&d.root);
+            if v.city.prefs != prefs { let still = v.city.still; v.city.choose(prefs); v.city.still = still; v.set.drop_blocks(|_| false); }
+            match CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.read()) {
+                Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.set.drop_blocks(|_| false); } }
+                Err(e) => if v.saved.is_some() || v.city.world.edits.is_none() { v.city.say = Some(e.0); }
+            }
+        }
+        let state = match &self.desk { Some(d) => whole_record(d).unwrap_or(Value::Null), None => self.reading.as_ref().map_or(Value::Null, record) };
+        let was = pulse_key(v.city.record.pulse.as_ref());
+        v.city.read(state, &Value::Null, now_ms());
+        if pulse_key(v.city.record.pulse.as_ref()) != was { v.set.drop_blocks(|_| false); } // windows are lit by what was recorded
+        v.about = None;
+    }
+    /// A choice made in the view: checked, shown at once and kept for this computer where there is a profile.
+    fn city_choose(&mut self, c: &mut City, change: &Value) {
+        match city_prefs::merge(&c.prefs, change) {
+            Ok(next) => {
+                let kept = match &self.desk { Some(d) if !d.look => city_prefs::save(&d.root, &next).map(|_| ()), _ => Ok(()) };
+                if let Err(e) = kept { c.say = Some(format!("Shown, but not kept: {e}")); }
+                c.choose(next);
+            }
+            Err(e) => c.say = Some(e.0),
+        }
+    }
+    /// Something City Hall asked the view for: "city:go:<building>", "city:open:<building>", "city:agent:<id>", "city:about:<id>", "city:play" or "city:".
+    pub(crate) fn to_city(&mut self, what: &str) -> bool {
+        let Some(what) = what.strip_prefix("city:") else { return false };
+        let mut v = self.city.take().unwrap_or_default();
+        self.city_read(&mut v);
+        match what.split_once(':') {
+            Some(("go", id)) => match liminal_city::generate::building_by_id(&v.city.world.seed, v.city.world.edits.as_ref(), id) { Some(b) => v.city.go(&Goal::Building(b)), None => self.say = "That building is not in this city.".into() },
+            Some(("open", id)) => match liminal_city::generate::building_by_id(&v.city.world.seed, v.city.world.edits.as_ref(), id) { Some(b) => v.city.open(&b), None => self.say = "That building is not in this city.".into() },
+            Some(("agent", id)) => v.city.go_to_agent(id),
+            Some(("about", id)) => v.city.who = Some(id.into()),
+            _ => if what == "play" { v.city.play(); },
+        }
+        if let Some(words) = v.city.say.take() { self.say = words; }
+        self.city = Some(v);
+        self.view = crate::app::View::City;
+        true
     }
     fn city_solid(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame, v: &mut CityView, rect: Rect, r: &egui::Response, seconds: f64) {
         let Some(state) = frame.wgpu_render_state().cloned() else { v.city.flat = true; v.waiting = 0; no_card(ui, rect, "The city's 2D map still works."); return };
         let aspect = rect.width() / rect.height().max(1.0);
         let at = |p: Pos2| ((p.x - rect.center().x) / rect.width() * 2.0, (rect.center().y - p.y) / rect.height() * 2.0);
         let c = &mut v.city;
-        let eye_of = |c: &City| { let (camera, focus, reach) = c.camera(aspect); let far = (reach as f32 + 1.5) * CHUNK as f32; (city_eye(camera, (focus.0 as f32, focus.1 as f32), aspect, if c.room().is_some() { 120.0 } else { far }, 70.0), focus, reach) };
+        let eye_of = |c: &City| { let (camera, focus, reach) = c.camera(aspect); let far = (reach as f32 + 1.5) * CHUNK as f32; (city_eye(camera, (focus.0 as f32, focus.1 as f32), aspect, if c.room().is_some() { 120.0 } else { far }, c.fov as f32), focus, reach) };
         if r.dragged() {
             let d = r.drag_delta();
             if c.mode().from_above() {
@@ -103,12 +173,13 @@ impl App {
             let page = |q: (f32, f32)| pos2(rect.center().x + q.0 * rect.width() / 2.0, rect.center().y - q.1 * rect.height() / 2.0);
             let seen = |q: [f32; 3]| eye.project(q).filter(|q| q.0.abs() < 1.0 && q.1.abs() < 1.0).map(page);
             for (at, words) in c.people_names(focus) { if let Some(q) = seen(at) { edged(&paint, q, Align2::CENTER_BOTTOM, &words, FontId::proportional(12.0), ink(0xbaf4d1)); } }
+            for (at, words, near) in c.words() { if let Some(q) = seen(at) { edged(&paint, q, Align2::CENTER_BOTTOM, &words, FontId::proportional(if near { 15.0 } else { 12.0 }), ink(PAPER)); } }
             if !indoors {
                 let mut taken: Vec<Rect> = vec![];
                 for b in c.world.signs(focus.0, focus.1, if c.mode().from_above() { (half * 2.0).min(400.0) } else { 150.0 }).iter().take(p.labels as usize) {
                     let Some(q) = seen([(b.x as f64 + b.w as f64 / 2.0) as f32, b.h.min(30) as f32 + 3.0, (b.z as f64 + b.d as f64 / 2.0) as f32]) else { continue };
                     if !label_clear(q.x - rect.left(), q.y - rect.top(), rect.height(), true) { continue; }
-                    let words = paint.layout_no_wrap(b.name.clone(), FontId::proportional(12.0), Color32::PLACEHOLDER);
+                    let words = paint.layout_no_wrap(c.scenes(b).into_iter().filter(|s| s.on).find_map(|s| s.short).map_or_else(|| b.name.clone(), |s| format!("{} · {s}", b.name)), FontId::proportional(12.0), Color32::PLACEHOLDER);
                     let plate = Rect::from_center_size(q - vec2(0.0, words.size().y / 2.0), words.size() + vec2(10.0, 4.0));
                     // The nearer name is read; one that would lie over it is left out.
                     if taken.iter().any(|t| t.intersects(plate)) { continue; }
@@ -136,14 +207,14 @@ fn draw_map(p: &egui::Painter, rect: Rect, c: &City, (x, z): (f64, f64), scale: 
     p.rect_filled(rect, 0.0, ink(0x14161c));
     let half = (f64::from(rect.width()) / 2.0 / scale, f64::from(rect.height()) / 2.0 / scale);
     let to = |mx: f64, mz: f64| rect.center() + vec2(((mx - x) * scale) as f32, ((mz - z) * scale) as f32);
-    let Some(tiles) = flat_map(&c.world, (x, z), half, c.card.as_ref().map(|b| b.id.as_str())) else { return };
+    let Some(tiles) = flat_map(&c.world, (x, z), half, c.card.as_ref().map(|b| b.id.as_str()), c.record.overlay.as_ref()) else { return };
     let mut mesh = egui::Mesh::default();
     for ([mx, mz, w, d], ink_) in tiles { let a = to(mx, mz); mesh.add_colored_rect(Rect::from_min_size(a, vec2(((w * scale) as f32).max(1.0), ((d * scale) as f32).max(1.0))), ink(ink_)); }
     let line = to(0.0, MONORAIL.z).y;
     if line > rect.top() - 4.0 && line < rect.bottom() + 4.0 {
         mesh.add_colored_rect(Rect::from_min_max(pos2(rect.left(), line - 1.0), pos2(rect.right(), line + 1.0)), ink(0xc9a7ff));
         let grid = liminal_city::districts::district_at(chunk_of(x), MONORAIL.cz).grid.0;
-        for s in monorail_stops(&c.world.seed, None, grid) { mesh.add_colored_rect(Rect::from_center_size(to(s.x, MONORAIL.z), vec2(6.0, 6.0)), ink(0xc9a7ff)); }
+        for s in monorail_stops(&c.world.seed, c.world.edits.as_ref(), grid) { mesh.add_colored_rect(Rect::from_center_size(to(s.x, MONORAIL.z), vec2(6.0, 6.0)), ink(0xc9a7ff)); }
     }
     p.add(mesh);
     if names { for d in districts() {
@@ -161,60 +232,95 @@ fn draw_map(p: &egui::Painter, rect: Rect, c: &City, (x, z): (f64, f64), scale: 
     let tip = |turn: f32, long: f32| me + vec2((yaw + turn).sin() * long, -(yaw + turn).cos() * long);
     p.add(egui::Shape::convex_polygon(vec![tip(0.0, 7.0), tip(2.5, 5.0), tip(-2.5, 5.0)], ink(0xffe7a8), egui::Stroke::new(1.0, Color32::BLACK)));
 }
+/// A key as the city's key map names it. A letter is its small letter, whatever the shift key does.
+fn name_of(k: Key) -> Option<String> {
+    Some(match k {
+        Key::ArrowUp => "ArrowUp".into(), Key::ArrowDown => "ArrowDown".into(), Key::ArrowLeft => "ArrowLeft".into(), Key::ArrowRight => "ArrowRight".into(), Key::Enter => "Enter".into(), Key::Home => "Home".into(), Key::End => "End".into(), Key::PageUp => "PageUp".into(), Key::PageDown => "PageDown".into(), Key::Backspace => "Backspace".into(), Key::Delete => "Delete".into(), Key::Insert => "Insert".into(), Key::Space => " ".into(),
+        Key::Plus => "+".into(), Key::Equals => "=".into(), Key::Minus => "-".into(), Key::Comma => ",".into(), Key::Period => ".".into(), Key::Slash => "/".into(), Key::Semicolon => ";".into(), Key::Quote => "'".into(), Key::Backslash => "\\".into(), Key::OpenBracket => "[".into(), Key::CloseBracket => "]".into(), Key::Backtick => "`".into(), Key::Colon => ":".into(),
+        k if k.name().chars().count() == 1 => k.name().to_ascii_lowercase(), _ => return None,
+    })
+}
+pub(crate) fn pressed_key(ui: &egui::Ui) -> Option<String> {
+    ui.input(|i| i.events.iter().find_map(|e| match e { egui::Event::Key { key, pressed: true, .. } => name_of(*key), _ => None }).or_else(|| i.modifiers.shift.then(|| "Shift".into())))
+}
 fn keys(ui: &egui::Ui, c: &mut City) {
     if ui.ctx().egui_wants_keyboard_input() { return; }
-    let down = |k: Key| ui.input(|i| i.key_down(k));
-    let hit = |k: Key| ui.input(|i| i.key_pressed(k));
-    let held = Input { forward: down(Key::W) || down(Key::ArrowUp), back: down(Key::S) || down(Key::ArrowDown), left: down(Key::A), right: down(Key::D), turn_left: down(Key::ArrowLeft), turn_right: down(Key::ArrowRight), sprint: ui.input(|i| i.modifiers.shift), rise: down(Key::Space), sink: down(Key::C) };
+    let map = c.prefs["keys"].clone();
+    let action = |k: Key| name_of(k).and_then(|k| city_prefs::action_for(&map, &k));
+    let (mut on, mut hit): (Vec<&str>, Vec<&str>) = ui.input(|i| (i.keys_down.iter().filter_map(|k| action(*k)).collect(), i.events.iter().filter_map(|e| match e { egui::Event::Key { key, pressed: true, repeat: false, .. } => action(*key), _ => None }).collect()));
+    if ui.input(|i| i.modifiers.shift) { on.extend(city_prefs::action_for(&map, "Shift")); }
+    if ui.input(|i| i.key_pressed(Key::Escape)) { c.travel = None; c.rides = None; c.card = None; c.who = None; c.game = None; }
+    if let Some(g) = &mut c.game {
+        // Keys pressed in the game stay in the game: the city under it does not walk.
+        for (k, l, dir) in [(Key::ArrowUp, Key::W, "north"), (Key::ArrowDown, Key::S, "south"), (Key::ArrowLeft, Key::A, "west"), (Key::ArrowRight, Key::D, "east")] { if ui.input(|i| i.key_pressed(k) || i.key_pressed(l)) { g.step(dir); } }
+        on.clear(); hit.clear();
+    }
+    let is = |a: &str| on.contains(&a);
+    if c.sprint_switch { if hit.contains(&"sprint") || ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key, pressed: true, repeat: false, .. } if action(*key) == Some("sprint")))) { c.sprinting = !c.sprinting; } if !is("forward") { c.sprinting = false; } }
+    let held = Input { forward: is("forward"), back: is("back"), left: is("left"), right: is("right"), turn_left: is("turnLeft"), turn_right: is("turnRight"), sprint: if c.sprint_switch { c.sprinting || is("sprint") } else { is("sprint") }, rise: is("rise"), sink: is("sink") };
     if c.step(held, ui.input(|i| f64::from(i.stable_dt.min(0.25)))) { ui.ctx().request_repaint(); }
-    if hit(Key::E) || hit(Key::Enter) { c.look_around(); c.use_near(); }
-    if hit(Key::R) { c.look_around(); c.in_or_out(); }
-    if hit(Key::V) { c.next_camera(); }
-    if hit(Key::M) { c.map(); }
-    if hit(Key::T) { c.travel = if c.travel.is_some() { None } else { Some(String::new()) }; }
-    if hit(Key::Home) { c.home(); }
-    if hit(Key::Escape) { c.travel = None; c.rides = None; c.card = None; }
-    if hit(Key::Plus) || hit(Key::Equals) { c.closer(1.0 / 1.2); }
-    if hit(Key::Minus) { c.closer(1.2); }
+    for a in hit { match a {
+        "use" => { c.look_around(); c.use_near(); }
+        "enter" => if c.ride.is_some() { c.end_ride(); } else { c.look_around(); c.in_or_out(); },
+        "camera" => c.next_camera(), "map" => c.map(), "home" => c.home(),
+        "travel" => c.travel = if c.travel.is_some() { None } else { Some(String::new()) },
+        "zoomIn" => c.closer(1.0 / 1.2), "zoomOut" => c.closer(1.2), _ => {}
+    } }
 }
-/// The row of controls over the picture.
-fn bar(ui: &mut egui::Ui, c: &mut City) {
+/// The key of an action, for a hint.
+fn key(c: &City, action: &str) -> String { c.prefs["keys"][action][0].as_str().map_or(String::new(), city_prefs::key_label) }
+/// The row of controls over the picture. Answers a choice to keep.
+fn bar(ui: &mut egui::Ui, c: &mut City) -> Option<Value> {
+    let mut change = None;
     ui.horizontal_wrapped(|ui| {
-        let steady = c.flat || c.room().is_some();
-        if ui.add_enabled(!steady, egui::Button::new(format!("Camera: {}", c.mode().name()))).on_hover_text("V").clicked() { c.next_camera(); }
-        if ui.button("Map").on_hover_text("M").clicked() { c.map(); }
-        if ui.button("Travel").on_hover_text("T").clicked() { c.travel = Some(String::new()); }
-        let mut soon = false;
+        let steady = c.flat || c.room().is_some() || c.ride.is_some();
+        ui.add_enabled_ui(!steady, |ui| ui.menu_button(format!("Camera: {}", c.mode().name()), |ui| for (id, name) in liminal_city::walk::MODES { if ui.selectable_label(c.mode.id() == id, name).clicked() { for _ in 0..5 { if c.mode.id() != id { c.next_camera(); } } change = Some(json!({ "mode": id })); ui.close(); } })).response.on_hover_text(key(c, "camera"));
+        if ui.button("Map").on_hover_text(key(c, "map")).clicked() { c.map(); }
+        if ui.button("Travel").on_hover_text(key(c, "travel")).clicked() { c.travel = Some(String::new()); }
         egui::ComboBox::from_id_salt("look").selected_text(if c.flat { "2D map" } else { c.preset.label }).show_ui(ui, |ui| {
             // The Cinematic look has a renderer of its own, which has not been moved over.
-            for p in presets().iter().filter(|p| !p.fine) { if ui.selectable_label(!c.flat && c.preset.id == p.id, p.label).clicked() { c.preset = p; c.flat = false; } }
-            if ui.selectable_label(c.flat, "2D map (lightest)").clicked() { c.leave(); c.flat = true; }
+            for p in presets().iter().filter(|p| !p.fine) { if ui.selectable_label(!c.flat && c.preset.id == p.id, p.label).clicked() { change = Some(json!({ "preset": p.id })); } }
+            if ui.selectable_label(c.flat, "2D map (lightest)").clicked() { c.leave(); change = Some(json!({ "preset": "flat" })); }
         });
-        for (id, list, now) in [("hour", &CLOCKS[..], &mut c.clock), ("weather", &WEATHERS[..], &mut c.weather)] {
-            let words = |w: &str| match w { "local" => "Local hour".to_owned(), "auto" => "Weather of the day".into(), w => { let mut s = w.to_owned(); s[..1].make_ascii_uppercase(); s } };
-            egui::ComboBox::from_id_salt(id).selected_text(words(now)).show_ui(ui, |ui| for w in list { soon |= ui.selectable_value(now, *w, words(w)).changed(); });
+        let words = |w: &str| match w { "local" => "Local hour".to_owned(), "auto" => "Weather of the day".into(), "none" => "Map: no question".into(), w => { let mut s = w.to_owned(); s[..1].make_ascii_uppercase(); s } };
+        for (id, list, now) in [("clock", &CLOCKS[..], c.clock), ("weather", &WEATHERS[..], c.weather), ("overlay", &OVERLAYS.map(|o| o.0)[..], c.question.as_str())] {
+            egui::ComboBox::from_id_salt(id).selected_text(words(now)).show_ui(ui, |ui| for w in list { if ui.selectable_label(now == *w, words(w)).clicked() { change = Some(json!({ id: w })); } });
         }
-        if soon { c.air_soon(); }
-        ui.checkbox(&mut c.labels, "Names");
-        ui.checkbox(&mut c.traffic, "Traffic").on_hover_text("Scenery: it carries nobody.");
-        ui.checkbox(&mut c.passers, "Passers-by").on_hover_text(liminal_city::people::PASSERBY_LABEL);
-        ui.checkbox(&mut c.still, "Hold still").on_hover_text("Nothing moves by itself.");
+        for (field, label, on, hint) in [("labels", "Names", c.labels, ""), ("traffic", "Traffic", c.traffic, "Scenery: it carries nobody."), ("passersBy", "Passers-by", c.passers, liminal_city::folk::NOTE)] {
+            let mut on = on;
+            if ui.checkbox(&mut on, label).on_hover_text(hint).changed() { change = Some(json!({ field: on })); }
+        }
+        ui.checkbox(&mut c.still, "Hold still").on_hover_text("Nothing moves by itself, and a ride is a cut.");
     });
+    change
 }
 /// The place and the sky, the small map, what is within reach, and the lists and cards that are open.
-fn hud(ui: &mut egui::Ui, c: &mut City, rect: Rect) {
+fn hud(ui: &mut egui::Ui, v: &mut CityView, rect: Rect) {
+    let (c, about) = (&mut v.city, &v.about);
     let p = ui.painter().with_clip_rect(rect);
     edged(&p, rect.min + vec2(12.0, 10.0), Align2::LEFT_TOP, &c.place_name(), FontId::proportional(18.0), ink(PAPER));
     edged(&p, rect.min + vec2(12.0, 33.0), Align2::LEFT_TOP, &c.sky.words, FontId::proportional(12.0), ink(QUIET));
-    if c.room().is_none() && !c.flat && c.mode() != Mode::Top {
+    if c.minimap && c.ride.is_none() && c.room().is_none() && !c.flat && c.mode() != Mode::Top {
         let small = Rect::from_min_size(rect.min + vec2(12.0, 54.0), vec2(168.0, 168.0));
         draw_map(&p.with_clip_rect(small), small, c, (c.me.x, c.me.z), 0.42, false);
         p.rect_stroke(small, 0.0, egui::Stroke::new(1.0, ink(0x6b6f80)), egui::StrokeKind::Outside);
         if ui.interact(small, egui::Id::unique("minimap"), Sense::click()).on_hover_text("The map from above (M)").clicked() { c.map(); }
     }
-    edged(&p, rect.left_bottom() + vec2(12.0, -8.0), Align2::LEFT_BOTTOM, "W A S D walk · arrow keys turn · Shift sprints · E uses · R goes inside · V camera · M map · T travel · traffic and passers-by are scenery", FontId::proportional(12.0), ink(QUIET));
+    edged(&p, rect.left_bottom() + vec2(12.0, -8.0), Align2::LEFT_BOTTOM, &format!("{} {} {} {} walk · {} {} turn · {} uses · {} goes inside · {} camera · {} map · {} travel · traffic and passers-by are scenery", key(c, "forward"), key(c, "left"), key(c, "back"), key(c, "right"), key(c, "turnLeft"), key(c, "turnRight"), key(c, "use"), key(c, "enter"), key(c, "camera"), key(c, "map"), key(c, "travel")), FontId::proportional(12.0), ink(QUIET));
+    if let Some(o) = &c.record.overlay {
+        let mut y = rect.top() + 12.0;
+        for (colour, words) in std::iter::once((None, o.title.to_owned())).chain(o.legend.iter().map(|l| (l.0, l.1.clone()))) {
+            let galley = p.layout_no_wrap(words, FontId::proportional(12.0), ink(PAPER));
+            let plate = Rect::from_min_size(pos2(rect.right() - galley.size().x - 40.0, y), galley.size() + vec2(28.0, 4.0));
+            p.rect_filled(plate, 0.0, Color32::from_rgba_unmultiplied(10, 12, 18, 210));
+            if let Some(c) = colour { p.rect_filled(Rect::from_min_size(plate.min + vec2(6.0, 5.0), vec2(10.0, 10.0)), 0.0, ink(u32::from_str_radix(c.trim_start_matches('#'), 16).unwrap_or(0))); }
+            p.galley(plate.min + vec2(22.0, 2.0), galley, Color32::WHITE);
+            y += plate.height();
+        }
+    }
+    if c.ride.is_some() { c.near = Some((crate::city::Near::Folk(String::new()), "Skip the ride".into(), true)); }
     if let Some((_, words, can)) = c.near.clone() {
-        let words = if can { format!("E · {words}") } else { words };
+        let words = if can { format!("{} · {words}", key(c, "use")) } else { words };
         let wide = p.layout_no_wrap(words.clone(), FontId::proportional(15.0), Color32::WHITE).size().x + 28.0;
         let at = Rect::from_center_size(pos2(rect.center().x, rect.bottom() - 48.0), vec2(wide, 30.0));
         if ui.put(at, egui::Button::new(RichText::new(words).size(15.0).color(ink(if can { 0xffe7a8 } else { QUIET }))).fill(ink(0x1f1b38))).clicked() && can { c.use_near(); }
@@ -239,14 +345,56 @@ fn hud(ui: &mut egui::Ui, c: &mut City, rect: Rect) {
             if let Some(k) = type_of(&b.kind) { ui.label(RichText::new(format!("{} · {} floors{}", k.label, b.floors, if k.fiction { " · fiction" } else { "" })).color(ink(QUIET))); ui.label(&k.about); }
             let why = closed_reason(&b);
             if let Some(w) = &why { ui.label(w); }
+            for s in c.scenes(&b) { ui.label(&s.line); }
+            if let Some(e) = c.record.overlay.as_ref().and_then(|o| o.entries.iter().find(|e| e.building == b.id)) { ui.label(&e.line); }
             ui.horizontal_wrapped(|ui| {
                 if why.is_none() && ui.button(opens_of(&b).map_or("Open".into(), |o| format!("Open {}", liminal_city::looks::opens_label(&o)))).clicked() { act = Some(0); }
                 if ui.button("Go there").clicked() { act = Some(1); }
                 if ui.add_enabled(!c.flat, egui::Button::new("Go inside")).clicked() { act = Some(2); }
             });
-            ui.label(RichText::new(route_to(&c.world.seed, None, (c.me.x, c.me.z), &b).words).small().color(ink(QUIET)));
+            ui.label(RichText::new(route_to(&c.world.seed, c.world.edits.as_ref(), (c.me.x, c.me.z), &b).words).small().color(ink(QUIET)));
         });
         match act { Some(0) => c.open(&b), Some(1) => go = Some(Goal::Building(b)), Some(2) => { c.leave(); c.enter(&b); } _ => if !open { c.card = None; } }
+    }
+    if let Some(p) = c.who.as_ref().and_then(|id| c.people.iter().find(|p| p.id == *id)).cloned() {
+        let (mut open, mut there) = (true, false);
+        egui::Window::new(if p.profession.is_empty() { p.name.clone() } else { format!("{} · {}", p.name, p.profession) }).id(egui::Id::unique("agent")).default_pos(rect.right_top() + vec2(-332.0, 10.0)).default_width(310.0).constrain_to(rect).open(&mut open).show(ui.ctx(), |ui| {
+            ui.label(format!("Now: {}", p.line));
+            let named = |id: &str| liminal_city::generate::building_by_id(&c.world.seed, c.world.edits.as_ref(), id).map_or("its workplace".into(), |b| b.name);
+            let own = |yes: bool| if yes { " (your choice)" } else { "" };
+            let placed = c.world.edits.as_ref().is_some_and(|e| e.posts.get(&p.id).is_some());
+            ui.label(RichText::new(format!("Works at {}{}. Lives at {}{}.", named(&p.work_id), own(placed), named(&p.home_id), own(p.housed))).color(ink(QUIET)));
+            egui::ScrollArea::vertical().max_height((rect.height() - 190.0).max(120.0)).show(ui, |ui| if let Some((_, r)) = about.as_ref().filter(|a| a.0 == p.id) {
+                for l in &r.lines { ui.label(RichText::new(l.label).small().color(ink(0xffc999))); ui.label(&l.text); }
+                if !r.unread.is_empty() { ui.label(RichText::new(format!("Not read here: {}.", r.unread.join(", "))).small().color(ink(QUIET))); }
+            });
+            ui.horizontal(|ui| { there = ui.button("Go there").clicked(); if ui.button("HR file").clicked() { c.tool = Some("hr".into()); } });
+        });
+        if there { c.go_to_agent(&p.id); } else if !open { c.who = None; }
+    }
+    if let Some(g) = &mut c.game {
+        let (mut open, mut again) = (true, None);
+        let (n, moves) = (g.round.round, g.moves);
+        egui::Window::new("Lamp Round").anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).collapsible(false).resizable(false).open(&mut open).show(ui.ctx(), |ui| {
+            ui.set_width(340.0);
+            ui.label(RichText::new(format!("Round {} of {} · {moves} {}", n + 1, liminal_city::game::LAMP_ROUNDS, if moves == 1 { "move" } else { "moves" })).strong());
+            ui.label(RichText::new("A game. Walk onto a lamp to light it; a lit lamp burns for a number of moves. Light them all at once. It reads and changes nothing in this app, and keeps no score.").small().color(ink(QUIET)));
+            let side = 34.0;
+            let (at, _) = ui.allocate_exact_size(vec2(side * g.round.size as f32, side * g.round.size as f32), Sense::hover());
+            let paint = ui.painter();
+            for (x, y) in (0..g.round.size).flat_map(|y| (0..g.round.size).map(move |x| (x, y))) {
+                let cell = Rect::from_min_size(at.min + vec2(x as f32 * side, y as f32 * side), vec2(side - 3.0, side - 3.0));
+                let (lamp, here) = (g.round.lamps.iter().position(|l| *l == (x, y)), g.at == (x, y));
+                let lit = lamp.is_some_and(|i| g.left[i] > 0);
+                paint.rect_filled(cell, 3.0, ink(if lit { 0x8a6a1f } else if lamp.is_some() { 0x3a3350 } else { 0x1a1730 }));
+                paint.text(cell.center(), Align2::CENTER_CENTER, if here { "@".into() } else { lamp.map_or("·".into(), |i| if lit { g.left[i].min(9).to_string() } else { "o".into() }) }, FontId::monospace(17.0), ink(if here { 0xffe7a8 } else { PAPER }));
+            }
+            ui.label(g.words());
+            ui.horizontal(|ui| for (dir, ..) in liminal_city::game::LAMP_DIRS { let mut w = dir.to_owned(); w[..1].make_ascii_uppercase(); if ui.add_enabled(!g.won, egui::Button::new(w)).clicked() { g.step(dir); } });
+            ui.horizontal(|ui| { if ui.button("Start this round again").clicked() { again = Some(n); } if ui.button("Another round").clicked() { again = Some(n + 1); } });
+        });
+        if let Some(n) = again { c.game = Some(liminal_city::game::Game::start(liminal_city::game::lamp_round(&c.world.seed, n))); }
+        if !open { c.game = None; }
     }
     if let Some(goal) = go { c.go(&goal); ui.ctx().request_repaint(); }
 }
@@ -261,7 +409,7 @@ mod tests {
             row(json!({ "id": "b", "name": "Bo", "profession": "Archivist", "state": "approval", "avatar": "", "provider": "" })),
         ], tasks: vec![row(json!({ "agent_id": "a", "status": "working", "title": "Fix the lift" }))], ..Reading::default() };
         let mut c = City::new();
-        c.people = people_of(&record(&r), &liminal_city::generate::directory(&c.world.seed, None), None);
+        c.read(record(&r), &Value::Null, 0.0);
         let (ada, bo) = (&c.people[0], &c.people[1]);
         assert!(ada.place.inside && ada.line.contains("Fix the lift"), "{}", ada.line);
         assert_eq!((bo.place.inside, bo.pose.words()), (false, "waiting for you"));

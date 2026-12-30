@@ -167,7 +167,7 @@ impl App {
             let world = self.desk.as_ref().map(|d| d.world().to_owned());
             let mut open = None;
             if !self.panels.show(ui, &id, self.desk.as_mut(), &self.why, &mut self.say, &mut open) { self.panel = None; }
-            if open.as_deref().is_some_and(|w| self.to_room(w)) { open = None; }
+            if open.as_deref().is_some_and(|w| self.to_room(w) || self.to_city(w)) { open = None; }
             if open.is_some() { self.panel = open; }
             if self.desk.as_ref().map(|d| d.world().to_owned()) != world { self.panels.clear(); }
             return;

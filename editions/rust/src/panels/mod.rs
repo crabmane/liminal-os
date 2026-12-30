@@ -8,6 +8,7 @@ mod approvals;
 mod automation;
 mod campaigns;
 mod case;
+mod city;
 mod colony;
 mod command;
 mod crew;
@@ -80,6 +81,7 @@ pub trait Tool { fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>); }
 fn make(id: &str) -> Option<Box<dyn Tool>> {
     Some(match id {
         "command" => Box::<command::Command>::default(),
+        "city" => Box::<city::Hall>::default(),
         "approvals" => Box::<approvals::Approvals>::default(),
         "automation" => Box::<automation::Automation>::default(),
         "workflows" => Box::<workflow::Workflow>::default(),

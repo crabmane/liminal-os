@@ -43,7 +43,7 @@ The recorded cases are made by running the original JavaScript, refusals include
 | `crates/base` | files, SQLite, JavaScript-compatible text and JSON, clocks, ids, the replay used by tests |
 | `crates/core` | the mall, its worlds, layout, buildings, crew, colony, the owner's room, and reading a copied profile |
 | `crates/harness` | agents, projects, tasks, approvals, tools and their event log |
-| `crates/city` | the Infinite City: blocks, buildings, rooms, transit, weather and saved layouts |
+| `crates/city` | the Infinite City: blocks, buildings, rooms, transit, weather, street folk, rides, recorded work and saved layouts |
 | `crates/colony` | the colony map, flat and in 3D |
 | `crates/station` | the map: geometry, the 2D painter and the 3D solids, both made from one scene |
 | `src` | the window, the renderer and the command line |
