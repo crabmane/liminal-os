@@ -1,0 +1,1282 @@
+{
+ "source": "scripts/rust-cases/harness-approvals.mjs",
+ "cases": [
+  {
+   "name": "what waits for the owner",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "",
+          "tool": {
+           "name": "write_file",
+           "arguments": {
+            "path": "ab.txt",
+            "content": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+           }
+          }
+         },
+         {
+          "say": "",
+          "tool": {
+           "name": "remember",
+           "arguments": {
+            "title": "T",
+            "body": "B"
+           }
+          }
+         },
+         {
+          "say": "ok"
+         }
+        ]
+       }
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "",
+         "tool": {
+          "name": "write_file",
+          "arguments": {
+           "path": "ab.txt",
+           "content": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+          }
+         }
+        },
+        {
+         "say": "",
+         "tool": {
+          "name": "remember",
+          "arguments": {
+           "title": "T",
+           "body": "B"
+          }
+         }
+        },
+        {
+         "say": "ok"
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Bo",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Bo",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "planning.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "title": "Open the wing",
+       "objective": "Open it."
+      }
+     ],
+     "save": "x",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "projectName": "Tide Tables",
+      "title": "Open the wing",
+      "objective": "Open it.",
+      "risks": "",
+      "budgetTokens": null,
+      "deadline": null,
+      "overdue": false,
+      "status": "draft",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "startedAt": null,
+      "finishedAt": null,
+      "steps": [],
+      "done": 0,
+      "totals": {
+       "estimateTokens": null,
+       "actualTokens": 0,
+       "estimated": false,
+       "approvals": 0,
+       "failed": 0
+      },
+      "proposal": null
+     }
+    },
+    {
+     "op": "planning.addStep",
+     "args": [
+      {
+       "$": "x.id"
+      },
+      {
+       "title": "Write",
+       "goal": "Do it",
+       "agentId": {
+        "$": "b.id"
+       }
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "projectName": "Tide Tables",
+      "title": "Open the wing",
+      "objective": "Open it.",
+      "risks": "",
+      "budgetTokens": null,
+      "deadline": null,
+      "overdue": false,
+      "status": "draft",
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "startedAt": null,
+      "finishedAt": null,
+      "steps": [
+       {
+        "seq": 1,
+        "title": "Write",
+        "goal": "Do it",
+        "agentId": "00000000-0000-4000-8000-000000000002",
+        "agentName": "Bo",
+        "scripted": false,
+        "after": [],
+        "estimateTokens": null,
+        "deadline": null,
+        "overdue": false,
+        "taskId": null,
+        "state": "ready",
+        "attempts": 0,
+        "actualTokens": null,
+        "estimated": false,
+        "approvals": 0,
+        "heldBy": null,
+        "error": null
+       }
+      ],
+      "done": 0,
+      "totals": {
+       "estimateTokens": null,
+       "actualTokens": 0,
+       "estimated": false,
+       "approvals": 0,
+       "failed": 0
+      },
+      "proposal": null
+     }
+    },
+    {
+     "op": "office.queue",
+     "want": {
+      "items": [],
+      "calls": 0,
+      "steps": 0,
+      "requests": 0
+     }
+    },
+    {
+     "op": "office.history",
+     "want": []
+    },
+    {
+     "op": "planning.start",
+     "args": [
+      {
+       "$": "x.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "projectName": "Tide Tables",
+      "title": "Open the wing",
+      "objective": "Open it.",
+      "risks": "",
+      "budgetTokens": null,
+      "deadline": null,
+      "overdue": false,
+      "status": "active",
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "startedAt": 1767000000000,
+      "finishedAt": null,
+      "steps": [
+       {
+        "seq": 1,
+        "title": "Write",
+        "goal": "Do it",
+        "agentId": "00000000-0000-4000-8000-000000000002",
+        "agentName": "Bo",
+        "scripted": false,
+        "after": [],
+        "estimateTokens": null,
+        "deadline": null,
+        "overdue": false,
+        "taskId": "00000000-0000-4000-8000-000000000006",
+        "state": "queued",
+        "attempts": 1,
+        "actualTokens": 0,
+        "estimated": false,
+        "approvals": 0,
+        "heldBy": null,
+        "error": null
+       }
+      ],
+      "done": 0,
+      "totals": {
+       "estimateTokens": null,
+       "actualTokens": 0,
+       "estimated": false,
+       "approvals": 0,
+       "failed": 0
+      },
+      "proposal": null
+     }
+    },
+    {
+     "op": "createTask",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "agentId": {
+        "$": "a.id"
+       },
+       "title": "Tide t",
+       "goal": "Write the tide table for t"
+      }
+     ],
+     "save": "t",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "parentId": null,
+      "depth": 0,
+      "title": "Tide t",
+      "goal": "Write the tide table for t",
+      "status": "queued",
+      "priority": "normal",
+      "budget": {
+       "maxSteps": 12,
+       "maxTokens": 60000,
+       "maxMs": 600000,
+       "callTimeoutMs": 180000
+      },
+      "usage": {
+       "steps": 0,
+       "tokensIn": 0,
+       "tokensOut": 0,
+       "estimated": false,
+       "ms": 0
+      },
+      "result": null,
+      "error": null,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "finishedAt": null
+     }
+    },
+    {
+     "op": "queue",
+     "args": [
+      {
+       "text": "",
+       "calls": [
+        {
+         "id": "c",
+         "name": "write_file",
+         "arguments": {
+          "path": "b.txt",
+          "content": "short"
+         }
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "work",
+     "want": [
+      {
+       "to": "ollama m:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall",
+        "remember"
+       ],
+       "messages": 2
+      }
+     ]
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000005000
+     ],
+     "want": null
+    },
+    {
+     "op": "office.queue",
+     "save": "w",
+     "want": {
+      "items": [
+       {
+        "kind": "call",
+        "id": "00000000-0000-4000-8000-000000000009",
+        "at": 1767000000000,
+        "waitingMs": 5000,
+        "tool": "write_file",
+        "risk": "write",
+        "summary": "Write 5 bytes to b.txt:\nshort",
+        "more": false,
+        "agentId": "00000000-0000-4000-8000-000000000002",
+        "agentName": "Bo",
+        "scripted": false,
+        "level": 5,
+        "taskId": "00000000-0000-4000-8000-000000000006",
+        "taskTitle": "Write",
+        "projectName": "Tide Tables",
+        "plan": {
+         "id": "00000000-0000-4000-8000-000000000004",
+         "title": "Open the wing",
+         "seq": 1
+        }
+       },
+       {
+        "kind": "call",
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "at": 1767000000000,
+        "waitingMs": 5000,
+        "tool": "write_file",
+        "risk": "write",
+        "summary": "Write 2404 bytes to ab.txt:\n🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃\n[These are the first 600 of 601 characters. Read the whole file before you approve: the Approval Office shows it, and so does \"approvals show\".]",
+        "more": true,
+        "agentId": "00000000-0000-4000-8000-000000000001",
+        "agentName": "Ada",
+        "scripted": true,
+        "level": 5,
+        "taskId": "00000000-0000-4000-8000-000000000007",
+        "taskTitle": "Tide t",
+        "projectName": "Tide Tables",
+        "plan": null
+       }
+      ],
+      "calls": 2,
+      "steps": 0,
+      "requests": 0
+     }
+    },
+    {
+     "op": "office.whole",
+     "args": [
+      "x"
+     ],
+     "error": "Unknown approval."
+    },
+    {
+     "op": "office.whole",
+     "args": [
+      {
+       "$": "w.items.0.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "status": "pending",
+      "path": "b.txt",
+      "content": "short",
+      "characters": 5,
+      "bytes": 5
+     }
+    },
+    {
+     "op": "office.whole",
+     "args": [
+      {
+       "$": "w.items.1.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "status": "pending",
+      "path": "ab.txt",
+      "content": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+      "characters": 601,
+      "bytes": 2404
+     }
+    },
+    {
+     "op": "approvals",
+     "save": "q",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "callId": "00000000-0000-4000-8000-000000000008",
+       "taskId": "00000000-0000-4000-8000-000000000006",
+       "agentId": "00000000-0000-4000-8000-000000000002",
+       "tool": "write_file",
+       "digest": "51f0e918610b4350db3429c99bed9152305a554305b46addb5354fef38b01e59",
+       "summary": "Write 5 bytes to b.txt:\nshort",
+       "status": "pending",
+       "createdAt": 1767000000000,
+       "decidedAt": null
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "callId": "00000000-0000-4000-8000-00000000000a",
+       "taskId": "00000000-0000-4000-8000-000000000007",
+       "agentId": "00000000-0000-4000-8000-000000000001",
+       "tool": "write_file",
+       "digest": "1aafbf7eec7889d11929ecf3ee0e68a123b7b00e73b9781e3eccd3f2af1c7490",
+       "summary": "Write 2404 bytes to ab.txt:\n🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃\n[These are the first 600 of 601 characters. Read the whole file before you approve: the Approval Office shows it, and so does \"approvals show\".]",
+       "status": "pending",
+       "createdAt": 1767000000000,
+       "decidedAt": null
+      }
+     ]
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "q.0.id"
+      },
+      "denied"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "callId": "00000000-0000-4000-8000-000000000008",
+      "taskId": "00000000-0000-4000-8000-000000000006",
+      "agentId": "00000000-0000-4000-8000-000000000002",
+      "tool": "write_file",
+      "digest": "51f0e918610b4350db3429c99bed9152305a554305b46addb5354fef38b01e59",
+      "summary": "Write 5 bytes to b.txt:\nshort",
+      "status": "denied",
+      "createdAt": 1767000000000,
+      "decidedAt": 1767000005000
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "q.1.id"
+      },
+      "approved"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "callId": "00000000-0000-4000-8000-00000000000a",
+      "taskId": "00000000-0000-4000-8000-000000000007",
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "tool": "write_file",
+      "digest": "1aafbf7eec7889d11929ecf3ee0e68a123b7b00e73b9781e3eccd3f2af1c7490",
+      "summary": "Write 2404 bytes to ab.txt:\n🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃\n[These are the first 600 of 601 characters. Read the whole file before you approve: the Approval Office shows it, and so does \"approvals show\".]",
+      "status": "approved",
+      "createdAt": 1767000000000,
+      "decidedAt": 1767000005000
+     }
+    },
+    {
+     "op": "queue",
+     "args": [
+      {
+       "text": "Written."
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "work",
+     "want": [
+      {
+       "to": "ollama m:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall",
+        "remember"
+       ],
+       "messages": 4
+      }
+     ]
+    },
+    {
+     "op": "office.queue",
+     "save": "w",
+     "want": {
+      "items": [
+       {
+        "kind": "call",
+        "id": "00000000-0000-4000-8000-00000000000e",
+        "at": 1767000005000,
+        "waitingMs": 0,
+        "tool": "remember",
+        "risk": "write",
+        "summary": "Save to agent memory: “T”\nB",
+        "more": false,
+        "agentId": "00000000-0000-4000-8000-000000000001",
+        "agentName": "Ada",
+        "scripted": true,
+        "level": 5,
+        "taskId": "00000000-0000-4000-8000-000000000007",
+        "taskTitle": "Tide t",
+        "projectName": "Tide Tables",
+        "plan": null
+       }
+      ],
+      "calls": 1,
+      "steps": 0,
+      "requests": 0
+     }
+    },
+    {
+     "op": "office.whole",
+     "args": [
+      {
+       "$": "w.items.0.id"
+      }
+     ],
+     "error": "Only a file write has more text to read."
+    },
+    {
+     "op": "cancelTask",
+     "args": [
+      {
+       "$": "t.id"
+      }
+     ],
+     "want": [
+      "00000000-0000-4000-8000-000000000007"
+     ]
+    },
+    {
+     "op": "office.history",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "status": "denied",
+       "tool": "write_file",
+       "risk": "write",
+       "summary": "Write 5 bytes to b.txt:\nshort",
+       "agentName": "Bo",
+       "scripted": false,
+       "taskId": "00000000-0000-4000-8000-000000000006",
+       "taskTitle": "Write",
+       "at": 1767000005000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "status": "used",
+       "tool": "write_file",
+       "risk": "write",
+       "summary": "Write 2404 bytes to ab.txt:\n🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃\n[These are the first 600 of 601 characters. Read the whole file before you approve: the Approval Office shows it, and so does \"approvals show\".]",
+       "agentName": "Ada",
+       "scripted": true,
+       "taskId": "00000000-0000-4000-8000-000000000007",
+       "taskTitle": "Tide t",
+       "at": 1767000005000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000e",
+       "status": "void",
+       "tool": "remember",
+       "risk": "write",
+       "summary": "Save to agent memory: “T”\nB",
+       "agentName": "Ada",
+       "scripted": true,
+       "taskId": "00000000-0000-4000-8000-000000000007",
+       "taskTitle": "Tide t",
+       "at": 1767000005000
+      }
+     ]
+    },
+    {
+     "op": "office.history",
+     "args": [
+      1
+     ],
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "status": "denied",
+       "tool": "write_file",
+       "risk": "write",
+       "summary": "Write 5 bytes to b.txt:\nshort",
+       "agentName": "Bo",
+       "scripted": false,
+       "taskId": "00000000-0000-4000-8000-000000000006",
+       "taskTitle": "Write",
+       "at": 1767000005000
+      }
+     ]
+    },
+    {
+     "op": "office.history",
+     "args": [
+      0
+     ],
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "status": "denied",
+       "tool": "write_file",
+       "risk": "write",
+       "summary": "Write 5 bytes to b.txt:\nshort",
+       "agentName": "Bo",
+       "scripted": false,
+       "taskId": "00000000-0000-4000-8000-000000000006",
+       "taskTitle": "Write",
+       "at": 1767000005000
+      }
+     ]
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "name": "Ada",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "name": "Bo",
+        "profession": "Engineer",
+        "provider": "ollama m:latest"
+       }
+      ],
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "plan.saved",
+       null,
+       null,
+       {
+        "planId": "00000000-0000-4000-8000-000000000004",
+        "title": "Open the wing",
+        "steps": 0
+       }
+      ],
+      [
+       1767000000000,
+       "plan.saved",
+       null,
+       null,
+       {
+        "planId": "00000000-0000-4000-8000-000000000004",
+        "title": "Open the wing",
+        "steps": 1
+       }
+      ],
+      [
+       1767000000000,
+       "plan.state",
+       null,
+       null,
+       {
+        "planId": "00000000-0000-4000-8000-000000000004",
+        "status": "active"
+       }
+      ],
+      [
+       1767000000000,
+       "task.created",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "title": "Write",
+        "parentId": null,
+        "scripted": false,
+        "priority": "normal"
+       }
+      ],
+      [
+       1767000000000,
+       "plan.step",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "planId": "00000000-0000-4000-8000-000000000004",
+        "seq": 1,
+        "state": "dispatched"
+       }
+      ],
+      [
+       1767000000000,
+       "task.created",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "title": "Tide t",
+        "parentId": null,
+        "scripted": true,
+        "priority": "normal"
+       }
+      ],
+      [
+       1767000000000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1767000000000,
+       "step.model",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "seq": 1,
+        "provider": "ollama",
+        "model": "m",
+        "tokensIn": 10,
+        "tokensOut": 5,
+        "estimated": false,
+        "ms": 0,
+        "toolCalls": 1,
+        "departmentId": null,
+        "departmentName": null
+       }
+      ],
+      [
+       1767000000000,
+       "approval.requested",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "approvalId": "00000000-0000-4000-8000-000000000009",
+        "callId": "00000000-0000-4000-8000-000000000008",
+        "tool": "write_file",
+        "summary": "Write 5 bytes to b.txt:\nshort",
+        "target": "absent"
+       }
+      ],
+      [
+       1767000000000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "status": "approval"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "state": "approval"
+       }
+      ],
+      [
+       1767000000000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1767000000000,
+       "step.model",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "seq": 1,
+        "provider": "scripted",
+        "model": "script",
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "estimated": false,
+        "ms": 0,
+        "toolCalls": 1,
+        "departmentId": null,
+        "departmentName": null
+       }
+      ],
+      [
+       1767000000000,
+       "approval.requested",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "approvalId": "00000000-0000-4000-8000-00000000000b",
+        "callId": "00000000-0000-4000-8000-00000000000a",
+        "tool": "write_file",
+        "summary": "Write 2404 bytes to ab.txt:\n🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+        "target": "absent"
+       }
+      ],
+      [
+       1767000000000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "approval"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "approval"
+       }
+      ],
+      [
+       1767000005000,
+       "approval.decided",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "approvalId": "00000000-0000-4000-8000-000000000009",
+        "decision": "denied"
+       }
+      ],
+      [
+       1767000005000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "status": "queued",
+        "reason": "Denied."
+       }
+      ],
+      [
+       1767000005000,
+       "approval.decided",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "approvalId": "00000000-0000-4000-8000-00000000000b",
+        "decision": "approved"
+       }
+      ],
+      [
+       1767000005000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "queued",
+        "reason": "Approved."
+       }
+      ],
+      [
+       1767000005000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1767000005000,
+       "step.tool",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "seq": 200,
+        "callId": "00000000-0000-4000-8000-000000000008",
+        "tool": "write_file",
+        "risk": "write",
+        "outcome": "denied",
+        "summary": "The user did not approve this action. Do not try it again unless the user asks."
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1767000005000,
+       "step.model",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "seq": 2,
+        "provider": "ollama",
+        "model": "m",
+        "tokensIn": 10,
+        "tokensOut": 5,
+        "estimated": false,
+        "ms": 0,
+        "toolCalls": 0,
+        "departmentId": null,
+        "departmentName": null
+       }
+      ],
+      [
+       1767000005000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "status": "done"
+       }
+      ],
+      [
+       1767000005000,
+       "memory.created",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "scope": "project",
+        "title": "Write",
+        "source": "task",
+        "redacted": false
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "state": "completed"
+       }
+      ],
+      [
+       1767000005000,
+       "plan.step",
+       "00000000-0000-4000-8000-000000000002",
+       "00000000-0000-4000-8000-000000000006",
+       {
+        "planId": "00000000-0000-4000-8000-000000000004",
+        "seq": 1,
+        "state": "done"
+       }
+      ],
+      [
+       1767000005000,
+       "plan.state",
+       null,
+       null,
+       {
+        "planId": "00000000-0000-4000-8000-000000000004",
+        "status": "done"
+       }
+      ],
+      [
+       1767000005000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "tool"
+       }
+      ],
+      [
+       1767000005000,
+       "step.tool",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "seq": 200,
+        "callId": "00000000-0000-4000-8000-00000000000a",
+        "tool": "write_file",
+        "risk": "write",
+        "outcome": "ok",
+        "summary": "Wrote 2404 bytes to ab.txt."
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1767000005000,
+       "step.model",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "seq": 2,
+        "provider": "scripted",
+        "model": "script",
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "estimated": false,
+        "ms": 0,
+        "toolCalls": 1,
+        "departmentId": null,
+        "departmentName": null
+       }
+      ],
+      [
+       1767000005000,
+       "approval.requested",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "approvalId": "00000000-0000-4000-8000-00000000000e",
+        "callId": "00000000-0000-4000-8000-00000000000d",
+        "tool": "remember",
+        "summary": "Save to agent memory: “T”\nB"
+       }
+      ],
+      [
+       1767000005000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "approval"
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "approval"
+       }
+      ],
+      [
+       1767000005000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "cancelled",
+        "reason": "Cancelled by the user."
+       }
+      ],
+      [
+       1767000005000,
+       "approval.decided",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "approvalId": "00000000-0000-4000-8000-00000000000e",
+        "decision": "void"
+       }
+      ],
+      [
+       1767000005000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "idle"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "2 e264c1c2e6d82ef8377cd72e61d758cfbbfee7691338817133c68d562dc2db07",
+      "approvals": "3 dfd205aa67d473aff73b3e8542379825b95228d8ed8080a12b98bc9e8ad3ac57",
+      "events": "49 6df208cab87a566a30c6d403e1c3e822f22aadb6d735eccafb08ff976a44a2ab",
+      "memories": "1 a1d5fa96f408ecded5cf7c82ca391ab58654b8c40da994b18bdde993bf73a5bd",
+      "memory_fts": "1 306b87cf671d0bdd6e63c447e63dd1d05a85ff03e4d584c58adb1f52308dfbfb",
+      "messages": "10 f4d4da490541ca5ea30d1a02ac5be4717c0cee24f87ded41bef3f4de3f7a395c",
+      "plan_steps": "1 1092dc787eae941a20adb2542305047f9731b8387b3a57ccc3b5edf3322c9bec",
+      "plans": "1 fb01fea04d65ee2ff3d9dc20f904c1814e231f6bcb100dbb1e5657160ed50aa5",
+      "projects": "1 dbdfbf9f567480dc206aa8438ab21523a6b509dc481e42dae9e86737fde2e5e8",
+      "tasks": "2 16e82cf20796e41ff7a19b2369afb4255d044ef4dab370fc74c518db275d3215",
+      "tool_calls": "3 b4337fa66e3e14bfd275ffde6da94bd5800f51c9a5bcaefa4afc88c37521ef35"
+     }
+    }
+   ]
+  }
+ ]
+}

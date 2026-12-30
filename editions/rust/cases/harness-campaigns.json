@@ -1,0 +1,4024 @@
+{
+ "source": "scripts/rust-cases/harness-campaigns.mjs",
+ "cases": [
+  {
+   "name": "a campaign and its pieces",
+   "now": 1800468000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      null
+     ],
+     "error": "A campaign is a set of named fields."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": "x"
+      }
+     ],
+     "error": "No such project."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": " "
+      }
+     ],
+     "error": "Enter the name."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The name is one line of at most 120 characters."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "goal": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The goal is text of at most 2000 characters."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "audience": 5
+      }
+     ],
+     "error": "The audience is text of at most 1000 characters."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "audience": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The audience is text of at most 1000 characters."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "startsOn": 5
+      }
+     ],
+     "error": "Give the first day as a date."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "endsOn": "x"
+      }
+     ],
+     "error": "Give the last day as a date."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "startsOn": 1803945600000,
+       "endsOn": 1803859200000
+      }
+     ],
+     "error": "The last day is before the first."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "why": 1
+      }
+     ],
+     "error": "A campaign has no field “why”."
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts",
+       "goal": " Sell\r\ncharts ",
+       "audience": "Sailors",
+       "startsOn": 1803859200000,
+       "endsOn": 1806451200000
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "Sell\ncharts",
+      "audience": "Sailors",
+      "startsOn": 1803859200000,
+      "endsOn": 1806451200000,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Later"
+      }
+     ],
+     "save": "l",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Later",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "name": "X"
+      },
+      9
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "name": "Spring charts"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "Sell\ncharts",
+      "audience": "Sailors",
+      "startsOn": 1803859200000,
+      "endsOn": 1806451200000,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "why": 1
+      },
+      1
+     ],
+     "error": "A change to a campaign has no field “why”."
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "run": "x"
+      },
+      1
+     ],
+     "error": "A campaign is one of: planned, running, finished."
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "name": ""
+      },
+      1
+     ],
+     "error": "Enter the name."
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "endsOn": 1801440000000
+      },
+      1
+     ],
+     "error": "The last day is before the first."
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "run": "running",
+       "goal": "",
+       "endsOn": null
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "Sailors",
+      "startsOn": 1803859200000,
+      "endsOn": null,
+      "run": "running",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "audience": "All"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "All",
+      "startsOn": 1803859200000,
+      "endsOn": null,
+      "run": "running",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 3,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "run": "finished"
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "All",
+      "startsOn": 1803859200000,
+      "endsOn": null,
+      "run": "finished",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 4,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.update",
+     "args": [
+      "x",
+      {},
+      1
+     ],
+     "error": "Unknown campaign."
+    },
+    {
+     "op": "campaigns.list",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000003",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "name": "Later",
+       "goal": "",
+       "audience": "",
+       "startsOn": null,
+       "endsOn": null,
+       "run": "planned",
+       "counts": {
+        "draft": 0,
+        "review": 0,
+        "approved": 0,
+        "published": 0
+       },
+       "pieces": 0,
+       "revision": 1,
+       "createdAt": 1800468000000,
+       "updatedAt": 1800468000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000002",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "name": "Spring charts",
+       "goal": "",
+       "audience": "All",
+       "startsOn": 1803859200000,
+       "endsOn": null,
+       "run": "finished",
+       "counts": {
+        "draft": 0,
+        "review": 0,
+        "approved": 0,
+        "published": 0
+       },
+       "pieces": 0,
+       "revision": 4,
+       "createdAt": 1800468000000,
+       "updatedAt": 1800468000000
+      }
+     ]
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "song",
+       "title": "Tides"
+      }
+     ],
+     "error": "A piece is one of: post, email, article, ad, page, other."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "Tides",
+       "channel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The channel is one line of at most 60 characters."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": ""
+      }
+     ],
+     "error": "Enter the title."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The title is one line of at most 160 characters."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "Tides",
+       "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The text is text of at most 20000 characters."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "Tides",
+       "body": "\u0001"
+      }
+     ],
+     "error": "The text is text of at most 20000 characters."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "Tides",
+       "dueDay": 7
+      }
+     ],
+     "error": "Give the day as a date."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "Tides",
+       "why": 1
+      }
+     ],
+     "error": "A piece has no field “why”."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      "x",
+      {
+       "kind": "post",
+       "title": "x"
+      }
+     ],
+     "error": "Unknown campaign."
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "Tides",
+       "channel": "Harbour board",
+       "body": "Low at six.\r\n",
+       "dueDay": 1804204800000
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "campaignId": "00000000-0000-4000-8000-000000000002",
+      "kind": "post",
+      "channel": "Harbour board",
+      "title": "Tides",
+      "body": "Low at six.",
+      "dueDay": 1804204800000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "email",
+       "title": "No day"
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000002",
+      "kind": "email",
+      "channel": "",
+      "title": "No day",
+      "body": "",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "l.id"
+      },
+      {
+       "kind": "ad",
+       "title": "Tides",
+       "dueDay": 1803859200000
+      }
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "ad",
+      "channel": "",
+      "title": "Tides",
+      "body": "",
+      "dueDay": 1803859200000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.get",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "All",
+      "startsOn": 1803859200000,
+      "endsOn": null,
+      "run": "finished",
+      "counts": {
+       "draft": 2,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 2,
+      "revision": 4,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "kind": "post",
+        "channel": "Harbour board",
+        "title": "Tides",
+        "body": "Low at six.",
+        "dueDay": 1804204800000,
+        "state": "draft",
+        "approvedAt": null,
+        "approvalHolds": false,
+        "publishedAt": null,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 1,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800468000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "kind": "email",
+        "channel": "",
+        "title": "No day",
+        "body": "",
+        "dueDay": null,
+        "state": "draft",
+        "approvedAt": null,
+        "approvalHolds": false,
+        "publishedAt": null,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 1,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800468000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "campaigns.calendar",
+     "args": [
+      {}
+     ],
+     "want": {
+      "pieces": [
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "kind": "ad",
+        "channel": "",
+        "title": "Tides",
+        "body": "",
+        "dueDay": 1803859200000,
+        "state": "draft",
+        "approvedAt": null,
+        "approvalHolds": false,
+        "publishedAt": null,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 1,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800468000000,
+        "campaign": "Later"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "kind": "post",
+        "channel": "Harbour board",
+        "title": "Tides",
+        "body": "Low at six.",
+        "dueDay": 1804204800000,
+        "state": "draft",
+        "approvedAt": null,
+        "approvalHolds": false,
+        "publishedAt": null,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 1,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800468000000,
+        "campaign": "Spring charts"
+       }
+      ],
+      "total": 2
+     }
+    },
+    {
+     "op": "campaigns.calendar",
+     "args": [
+      {
+       "from": 1803945600000
+      }
+     ],
+     "want": {
+      "pieces": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "kind": "post",
+        "channel": "Harbour board",
+        "title": "Tides",
+        "body": "Low at six.",
+        "dueDay": 1804204800000,
+        "state": "draft",
+        "approvedAt": null,
+        "approvalHolds": false,
+        "publishedAt": null,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 1,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800468000000,
+        "campaign": "Spring charts"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "campaigns.calendar",
+     "args": [
+      {
+       "to": 1803945600000
+      }
+     ],
+     "want": {
+      "pieces": [
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "kind": "ad",
+        "channel": "",
+        "title": "Tides",
+        "body": "",
+        "dueDay": 1803859200000,
+        "state": "draft",
+        "approvedAt": null,
+        "approvalHolds": false,
+        "publishedAt": null,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 1,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800468000000,
+        "campaign": "Later"
+       }
+      ],
+      "total": 1
+     }
+    },
+    {
+     "op": "campaigns.calendar",
+     "args": [
+      {
+       "from": 1803945600000,
+       "to": 1803859200000
+      }
+     ],
+     "error": "The last day is before the first."
+    },
+    {
+     "op": "campaigns.calendar",
+     "args": [
+      {
+       "from": 1
+      }
+     ],
+     "error": "Give the first day as a date."
+    },
+    {
+     "op": "campaigns.calendar",
+     "args": [
+      {
+       "of": 1
+      }
+     ],
+     "error": "A calendar query has no field “of”."
+    },
+    {
+     "op": "campaigns.calendar",
+     "args": [
+      null
+     ],
+     "error": "A calendar query is a set of named fields."
+    },
+    {
+     "op": "campaigns.removePiece",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      2
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "campaigns.removePiece",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      1
+     ],
+     "want": {
+      "removed": true,
+      "cancelled": 0
+     }
+    },
+    {
+     "op": "campaigns.removePiece",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      1
+     ],
+     "error": "Unknown piece."
+    },
+    {
+     "op": "campaigns.remove",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      1
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "campaigns.remove",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      4
+     ],
+     "want": {
+      "removed": true,
+      "cancelled": 0
+     }
+    },
+    {
+     "op": "campaigns.get",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "error": "Unknown campaign."
+    },
+    {
+     "op": "campaigns.list",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000003",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "name": "Later",
+       "goal": "",
+       "audience": "",
+       "startsOn": null,
+       "endsOn": null,
+       "run": "planned",
+       "counts": {
+        "draft": 1,
+        "review": 0,
+        "approved": 0,
+        "published": 0
+       },
+       "pieces": 1,
+       "revision": 1,
+       "createdAt": 1800468000000,
+       "updatedAt": 1800468000000
+      }
+     ]
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1800468000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "state": "created"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "state": "created"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "state": "running"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "state": "changed"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "state": "finished"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "pieceId": "00000000-0000-4000-8000-000000000004",
+        "state": "added"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "added"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "added"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "removed"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "state": "removed"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "campaign_pieces": "1 76f033250930eb883770a6f146e84225159fe6c4e92fec4f316ff37ccf17c051",
+      "campaigns": "1 ddc16b56977eb032d62754e97526a4727f234bd60e5137d0dde0e8a1d04417f8",
+      "events": "11 74d8ac4486696dcb3f470f828d98ee2d1b40c50708a1a38e17375424b24b2fe2",
+      "projects": "1 b9f3f1530a5614f455e693dbcf44a6d1eeb25c28b673489caef894abd72c6307"
+     }
+    }
+   ]
+  },
+  {
+   "name": "an approval is for one exact wording",
+   "now": 1800468000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1800468000000
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Gil",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Gil",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1800468000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Bob",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Bob",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1800468000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "article",
+       "title": "Tides"
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "",
+      "title": "Tides",
+      "body": "",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      1
+     ],
+     "error": "Write the text before sending it for review."
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      1
+     ],
+     "error": "This piece is draft, not in review."
+    },
+    {
+     "op": "campaigns.updatePiece",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "body": "Low at six."
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "",
+      "title": "Tides",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      1
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "",
+      "title": "Tides",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      3
+     ],
+     "error": "This piece is in review, not draft."
+    },
+    {
+     "op": "campaigns.sendBack",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "why": 1
+      },
+      3
+     ],
+     "error": "A reason has no field “why”."
+    },
+    {
+     "op": "campaigns.sendBack",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      3
+     ],
+     "error": "The reason is one line of at most 300 characters."
+    },
+    {
+     "op": "campaigns.sendBack",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "note": "Say when."
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "",
+      "title": "Tides",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "Say when.",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "",
+      "title": "Tides",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "Say when.",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      5
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "",
+      "title": "Tides",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "where": 1
+      },
+      6
+     ],
+     "error": "A record of publishing has no field “where”."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": "http://example.com"
+      },
+      6
+     ],
+     "error": "Give the address as a full https link, or leave it empty."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": "example.com"
+      },
+      6
+     ],
+     "error": "Give the address as a full https link, or leave it empty."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": "https://me:pw@example.com"
+      },
+      6
+     ],
+     "error": "Give the address as a full https link, or leave it empty."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      6
+     ],
+     "error": "The address is one line of at most 500 characters."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": "https://a b"
+      },
+      6
+     ],
+     "error": "Give the address as a full https link, or leave it empty."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": 5
+      },
+      6
+     ],
+     "error": "The address is one line of at most 500 characters."
+    },
+    {
+     "op": "campaigns.updatePiece",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "channel": "Board",
+       "dueDay": 1801440000000
+      },
+      6
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides",
+      "body": "Low at six.",
+      "dueDay": 1801440000000,
+      "state": "approved",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 7,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.updatePiece",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "title": "Tides again"
+      },
+      7
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at six.",
+      "dueDay": 1801440000000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 8,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.updatePiece",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "kind": "x"
+      },
+      8
+     ],
+     "error": "A piece is one of: post, email, article, ad, page, other."
+    },
+    {
+     "op": "campaigns.updatePiece",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "body": "Low at seven."
+      },
+      8
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at seven.",
+      "dueDay": 1801440000000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 9,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      9
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at seven.",
+      "dueDay": 1801440000000,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 10,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.updatePiece",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "body": "Low at eight."
+      },
+      10
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 11,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.reopen",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      11
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 12,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      12
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 13,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.reopen",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      13
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 14,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      14
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 15,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      15
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "approved",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 16,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1800554400000
+     ],
+     "want": null
+    },
+    {
+     "op": "campaigns.reopen",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      16
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 17,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      17
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 18,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      18
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "approved",
+      "approvedAt": 1800554400000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 19,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE campaign_pieces SET body='Not approved.'"
+     ],
+     "want": null
+    },
+    {
+     "op": "campaigns.get",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 1,
+       "published": 0
+      },
+      "pieces": 1,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "kind": "article",
+        "channel": "Board",
+        "title": "Tides again",
+        "body": "Not approved.",
+        "dueDay": 1801440000000,
+        "state": "approved",
+        "approvedAt": 1800554400000,
+        "approvalHolds": false,
+        "publishedAt": null,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 19,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800554400000
+       }
+      ]
+     }
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      19
+     ],
+     "error": "The approval is not for this wording. Send it for review again."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE campaign_pieces SET body='Low at eight.'"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "PRAGMA foreign_keys=OFF; INSERT INTO campaign_piece_assets SELECT id,'x1','aa',1 FROM campaign_pieces"
+     ],
+     "want": null
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      19
+     ],
+     "error": "This piece has an attached file that was not read again just now. Record it through the Media Studio, which reads each file first."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "PRAGMA foreign_keys=OFF; INSERT INTO campaign_piece_assets SELECT id,'x2','bb',1 FROM campaign_pieces"
+     ],
+     "want": null
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      19,
+      {
+       "files": [
+        {
+         "assetId": "x1",
+         "sha256": "ab"
+        },
+        {
+         "assetId": "x3",
+         "sha256": "bb"
+        }
+       ]
+      }
+     ],
+     "error": "This piece has 2 attached files that were not read again just now. Record it through the Media Studio, which reads each file first."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      19,
+      {
+       "files": [
+        {
+         "assetId": "x1",
+         "sha256": "aa"
+        }
+       ]
+      }
+     ],
+     "error": "This piece has an attached file that was not read again just now. Record it through the Media Studio, which reads each file first."
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": " HTTPS://Example.com:443/a/../tides 1?q=\"x\"#top "
+      },
+      19,
+      {
+       "files": [
+        {
+         "assetId": "x1",
+         "sha256": "aa"
+        },
+        {
+         "assetId": "x2",
+         "sha256": "bb"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "article",
+      "channel": "Board",
+      "title": "Tides again",
+      "body": "Low at eight.",
+      "dueDay": 1801440000000,
+      "state": "published",
+      "approvedAt": 1800554400000,
+      "approvalHolds": true,
+      "publishedAt": 1800554400000,
+      "publishedUrl": "https://example.com/tides%201?q=%22x%22#top",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 20,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "campaigns.updatePiece",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "body": "x"
+      },
+      20
+     ],
+     "error": "This piece is recorded as published. It is kept as it went out."
+    },
+    {
+     "op": "campaigns.reopen",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      20
+     ],
+     "error": "This piece is recorded as published. It is kept as it went out."
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      20
+     ],
+     "error": "This piece is published, not draft."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "DELETE FROM campaign_piece_assets"
+     ],
+     "want": null
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "Tides",
+       "body": "x"
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "Tides",
+      "body": "x",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800554400000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "Tides",
+      "body": "x",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800554400000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "Tides",
+      "body": "x",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1800554400000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1800554400000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      null,
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "Tides",
+      "body": "x",
+      "dueDay": null,
+      "state": "published",
+      "approvedAt": 1800554400000,
+      "approvalHolds": true,
+      "publishedAt": 1800554400000,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1800554400000,
+      "updatedAt": 1800554400000
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "campaigns.get",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 2
+      },
+      "pieces": 2,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "kind": "article",
+        "channel": "Board",
+        "title": "Tides again",
+        "body": "Low at eight.",
+        "dueDay": 1801440000000,
+        "state": "published",
+        "approvedAt": 1800554400000,
+        "approvalHolds": true,
+        "publishedAt": 1800554400000,
+        "publishedUrl": "https://example.com/tides%201?q=%22x%22#top",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 20,
+        "createdAt": 1800468000000,
+        "updatedAt": 1800554400000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "kind": "post",
+        "channel": "",
+        "title": "Tides",
+        "body": "x",
+        "dueDay": null,
+        "state": "published",
+        "approvedAt": 1800554400000,
+        "approvalHolds": true,
+        "publishedAt": 1800554400000,
+        "publishedUrl": "",
+        "note": "",
+        "proposal": "",
+        "proposalTaskId": null,
+        "proposalTaskStatus": null,
+        "proposalBy": null,
+        "proposalScripted": false,
+        "writingBy": null,
+        "writingScripted": false,
+        "revision": 4,
+        "createdAt": 1800554400000,
+        "updatedAt": 1800554400000
+       }
+      ]
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1800468000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1800468000000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "name": "Gil",
+        "profession": "Engineer",
+        "provider": "ollama m:latest"
+       }
+      ],
+      [
+       1800468000000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000003",
+       null,
+       {
+        "name": "Bob",
+        "profession": "Engineer",
+        "provider": "ollama m:latest"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "state": "created"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "added"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "changed"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "sent_back"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "approved"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "changed"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "reopened"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "changed"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "reopened"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "changed"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "reopened"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1800468000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "approved"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "reopened"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "approved"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "published"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "added"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "submitted"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "approved"
+       }
+      ],
+      [
+       1800554400000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "published"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "2 a2c73827bb43ef161dee13450bc85e16cf7aaaac5a1f49d97cf75be80c1304e3",
+      "campaign_pieces": "2 b25d2918b51bcbf9f47e712272ab57743c15e9ed5bc174cd5fab69feebbdc6ec",
+      "campaigns": "1 e0076e1c24ab3b0fed694acfcc3db77e48690eff79ecaea5da9a104c89c311cc",
+      "events": "28 ffceeb67cf9ac23de669ed250d44c44ccc53ad63f7c44d77939859c7faccae7e",
+      "projects": "1 b9f3f1530a5614f455e693dbcf44a6d1eeb25c28b673489caef894abd72c6307"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a restored backup",
+   "now": 1800468000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1800468000000
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Gil",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Gil",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1800468000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Bob",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Bob",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1800468000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring charts"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring charts",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "a",
+       "body": "a text"
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "a text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "b",
+       "body": "b text"
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "b text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "d",
+       "body": "d text"
+      }
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "d",
+      "body": "d text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "e",
+       "body": "e text"
+      }
+     ],
+     "save": "e",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "e",
+      "body": "e text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "f",
+       "body": "f text"
+      }
+     ],
+     "save": "f",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "f",
+      "body": "f text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "h",
+       "body": "h text"
+      }
+     ],
+     "save": "h",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "h",
+      "body": "h text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "a text",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "a text",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "b text",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "b text",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      {
+       "url": "https://example.com/b"
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "b text",
+      "dueDay": null,
+      "state": "published",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": 1800468000000,
+      "publishedUrl": "https://example.com/b",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "d.id"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "d",
+      "body": "d text",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "d.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "d",
+      "body": "d text",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "d.id"
+      },
+      {
+       "url": "https://example.com/d"
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "d",
+      "body": "d text",
+      "dueDay": null,
+      "state": "published",
+      "approvedAt": 1800468000000,
+      "approvalHolds": true,
+      "publishedAt": 1800468000000,
+      "publishedUrl": "https://example.com/d",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000
+     }
+    },
+    {
+     "op": "campaigns.askDraft",
+     "args": [
+      {
+       "$": "e.id"
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       },
+       "ask": "x"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "e",
+      "body": "e text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": "00000000-0000-4000-8000-00000000000b",
+      "proposalTaskStatus": "queued",
+      "proposalBy": "Gil",
+      "proposalScripted": false,
+      "writingBy": "Gil",
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "taskId": "00000000-0000-4000-8000-00000000000b"
+     }
+    },
+    {
+     "op": "campaigns.askDraft",
+     "args": [
+      {
+       "$": "f.id"
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       },
+       "ask": "x"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "f",
+      "body": "f text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": "00000000-0000-4000-8000-00000000000c",
+      "proposalTaskStatus": "queued",
+      "proposalBy": "Gil",
+      "proposalScripted": false,
+      "writingBy": "Gil",
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "taskId": "00000000-0000-4000-8000-00000000000c"
+     }
+    },
+    {
+     "op": "queue",
+     "args": [
+      {
+       "text": "For e."
+      },
+      {
+       "text": "For f."
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "work",
+     "want": [
+      {
+       "to": "ollama m:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall"
+       ],
+       "messages": 2
+      },
+      {
+       "to": "ollama m:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall"
+       ],
+       "messages": 2
+      }
+     ]
+    },
+    {
+     "op": "campaigns.askDraft",
+     "args": [
+      {
+       "$": "h.id"
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       },
+       "ask": "x"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "h",
+      "body": "h text",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": "00000000-0000-4000-8000-00000000000d",
+      "proposalTaskStatus": "queued",
+      "proposalBy": "Gil",
+      "proposalScripted": false,
+      "writingBy": "Gil",
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1800468000000,
+      "updatedAt": 1800468000000,
+      "taskId": "00000000-0000-4000-8000-00000000000d"
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE campaign_pieces SET body='Not approved.' WHERE title='d'; UPDATE campaign_pieces SET proposal='Forged.' WHERE title='f'; UPDATE campaign_pieces SET revision=5000000000 WHERE title='e'"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "PRAGMA foreign_keys=OFF; PRAGMA ignore_check_constraints=ON; INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT 'x',id,'n',NULL,NULL,'planned',1,1,1 FROM projects;INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT '00000000-0000-4000-9000-000000000001',id,' n',NULL,NULL,'planned',1,1,1 FROM projects;INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT '00000000-0000-4000-9000-000000000002',id,'n',5,NULL,'planned',1,1,1 FROM projects;INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT '00000000-0000-4000-9000-000000000003',id,'n',86400000,0,'planned',1,1,1 FROM projects;INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT '00000000-0000-4000-9000-000000000004',id,'n',NULL,NULL,'gone',1,1,1 FROM projects;INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT '00000000-0000-4000-9000-000000000005',id,'n',NULL,NULL,'planned',0,1,1 FROM projects;INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT '00000000-0000-4000-9000-000000000006',id,'n',NULL,NULL,'planned',1152921504606846976,1,1 FROM projects;INSERT INTO campaigns(id,project_id,name,starts_on,ends_on,run,revision,created_at,updated_at) SELECT '00000000-0000-4000-9000-000000000007',id,'n',0,NULL,'running',2000000000,1,1 FROM projects; INSERT INTO campaigns(id,project_id,name,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000008','gone','n',1,1);\n      INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('x','00000000-0000-4000-9000-000000000007','post','','t','b',NULL,'draft',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000011','00000000-0000-4000-9000-000000000007','song','','t','b',NULL,'draft',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000012','00000000-0000-4000-9000-000000000007','post','a'||char(10),'t','b',NULL,'draft',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000013','00000000-0000-4000-9000-000000000007','post','','','b',NULL,'draft',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000014','00000000-0000-4000-9000-000000000007','post','','t','b'||char(13),NULL,'draft',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000015','00000000-0000-4000-9000-000000000007','post','','t','b',7,'draft',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000016','00000000-0000-4000-9000-000000000007','post','','t','b',NULL,'gone',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000017','00000000-0000-4000-9000-000000000007','post','','t','b',1152921504606846976,'draft',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000018','00000000-0000-4000-9000-000000000007','post','','t','','0','review',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);INSERT INTO campaign_pieces(id,campaign_id,kind,channel,title,body,due_day,state,published_at,published_url,note,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000019','00000000-0000-4000-9000-000000000007','post','','t','b',NULL,'published',5,'https://example.com/','This record came from a restored backup. Its approval cannot be checked here.',1,1);\n      INSERT INTO campaign_pieces(id,campaign_id,kind,title,body,state,published_at,published_url,note,approved_at,created_at,updated_at) VALUES('00000000-0000-4000-9000-000000000020','00000000-0000-4000-9000-000000000007','post','t','b','published',5,'https://EXAMPLE.com/','This record came from a restored backup. Its approval cannot be checked here.',NULL,1,1),('00000000-0000-4000-9000-000000000021','00000000-0000-4000-9000-000000000007','post','t','b','draft',NULL,'','x'||char(10),5,1,1),('00000000-0000-4000-9000-000000000022','00000000-0000-4000-9000-000000000007','post','t','b','published',5,'','This record came from a restored backup. Its approval cannot be checked here.',1152921504606846976,1,1),('00000000-0000-4000-9000-000000000023','00000000-0000-4000-9000-000000000008','post','t','b','draft',NULL,'','',NULL,1,1);\n      INSERT INTO events(at,type,data) VALUES(1,'campaign.proposal','broken'),(1,'campaign.proposal','{\"state\":\"ready\",\"pieceId\":5}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "restore",
+     "args": [
+      "campaigns",
+      "restoreCampaigns"
+     ],
+     "want": null
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id, state, approved_sha, approved_at, published_at, published_url, note, proposal, proposal_task_id, proposal_agent_id, revision FROM campaign_pieces ORDER BY rowid"
+     ],
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000005",
+       "state": "review",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 3
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000006",
+       "state": "published",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": 1800468000000,
+       "published_url": "https://example.com/b",
+       "note": "This record came from a restored backup. Its approval cannot be checked here.",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 4
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000007",
+       "state": "review",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 4
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000008",
+       "state": "draft",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "For e.",
+       "proposal_task_id": "00000000-0000-4000-8000-00000000000b",
+       "proposal_agent_id": "00000000-0000-4000-8000-000000000002",
+       "revision": 1
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "state": "draft",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 3
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "state": "draft",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": "00000000-0000-4000-8000-00000000000d",
+       "proposal_agent_id": "00000000-0000-4000-8000-000000000002",
+       "revision": 2
+      },
+      {
+       "id": "00000000-0000-4000-9000-000000000018",
+       "state": "draft",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 1
+      },
+      {
+       "id": "00000000-0000-4000-9000-000000000019",
+       "state": "published",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": 5,
+       "published_url": "https://example.com/",
+       "note": "This record came from a restored backup. Its approval cannot be checked here.",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 1
+      },
+      {
+       "id": "00000000-0000-4000-9000-000000000020",
+       "state": "review",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 1
+      },
+      {
+       "id": "00000000-0000-4000-9000-000000000021",
+       "state": "draft",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 1
+      },
+      {
+       "id": "00000000-0000-4000-9000-000000000022",
+       "state": "review",
+       "approved_sha": null,
+       "approved_at": null,
+       "published_at": null,
+       "published_url": "",
+       "note": "",
+       "proposal": "",
+       "proposal_task_id": null,
+       "proposal_agent_id": null,
+       "revision": 1
+      }
+     ]
+    },
+    {
+     "op": "campaigns.list",
+     "want": [
+      {
+       "id": "00000000-0000-4000-9000-000000000007",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "name": "n",
+       "goal": "",
+       "audience": "",
+       "startsOn": 0,
+       "endsOn": null,
+       "run": "running",
+       "counts": {
+        "draft": 2,
+        "review": 2,
+        "approved": 0,
+        "published": 1
+       },
+       "pieces": 5,
+       "revision": 1,
+       "createdAt": 1,
+       "updatedAt": 1
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "name": "Spring charts",
+       "goal": "",
+       "audience": "",
+       "startsOn": null,
+       "endsOn": null,
+       "run": "planned",
+       "counts": {
+        "draft": 3,
+        "review": 2,
+        "approved": 0,
+        "published": 1
+       },
+       "pieces": 6,
+       "revision": 1,
+       "createdAt": 1800468000000,
+       "updatedAt": 1800468000000
+      }
+     ]
+    },
+    {
+     "op": "restore",
+     "args": [
+      "campaigns",
+      "restoreCampaigns"
+     ],
+     "want": null
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "2 37a8fd902dcad6b1c1126583f8f08c9515c6c3e9cf5ec1f8513a5c0387109a96",
+      "campaign_pieces": "11 d77ba476e5511688cb8496562f203e82851fc7ff0c79ab80800950080a2cf4ef",
+      "campaigns": "2 e2d825df4ce2bb623a5e1691537370c75cc60862b642b852bc5d2345581537f0",
+      "events": "40 c48b7588da72d2777d0468749e80b108d91f4cc6f4cdf5d3c85357e952523a80",
+      "messages": "8 11d0efd7fcc639145ba87b699b9234df07c69515ce8aadb2a7c47916829584aa",
+      "projects": "1 b9f3f1530a5614f455e693dbcf44a6d1eeb25c28b673489caef894abd72c6307",
+      "tasks": "3 94f87cc37369fd8cf2344e5485b22e289e10cf20ae99d8fd2caf83b0057e4a57"
+     }
+    }
+   ]
+  }
+ ]
+}

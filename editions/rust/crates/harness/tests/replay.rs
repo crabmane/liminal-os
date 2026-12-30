@@ -2,7 +2,8 @@
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, js, json, Clock, Db, Map, Res, Value};
 use liminal_harness::db::{migrate, open_harness_db, MIGRATIONS};
-use liminal_harness::{avatar, providers, tools, Harness, How, Runner};
+use liminal_harness::{library::Shelf, memory::Find};
+use liminal_harness::{avatar, crm, providers, tools, Harness, How, Runner};
 use liminal_harness::events::{check, About, EventLog, Kind, TYPES};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -191,7 +192,9 @@ impl World {
             "news" => { let e = h.events.list(self.seen, 1000, None)?; self.seen = e.last().map_or(self.seen, |e| e.id); e.iter().map(|e| json!([e.at, e.kind, e.agent_id, e.task_id, e.data])).collect() }
             "tables" => digest(h.db())?["rows"].clone(),
             "rows" => rows(h.db().all(s(a, 0), &[])?),
-            "usage" => h.usage()?,
+            "usage" => { let mut u = h.usage()?; u.as_object_mut().expect("usage").shift_remove("historicalLedger"); u }
+            "historicalLedger" => h.usage()?["historicalLedger"].clone(),
+            "append" => { h.events.append(s(a, 0), a[1].clone(), About { agent: a.get(2).and_then(|w| w["agentId"].as_str()), task: a.get(2).and_then(|w| w["taskId"].as_str()) })?; Value::Null }
             "level" => h.autonomy(s(a, 0))?.to_json(),
             "setLevel" => h.set_autonomy(s(a, 0), &a[1], &a[2])?.to_json(),
             "suspend" => h.suspend(s(a, 0), &a[1], a[2] == true)?.to_json(),
@@ -220,10 +223,166 @@ impl World {
             "removeDepartment" => { h.remove_department(s(a, 0))?; Value::Null }
             "setPriority" => h.set_priority(s(a, 0), &a[1])?.to_json(),
             "board" => { let o = a.first().cloned().unwrap_or_default(); Value::Object(h.board(o["projectId"].as_str(), o["departmentId"].as_str())?.into_iter().map(|(k, l)| (k.into(), l.iter().map(|t| t.to_json()).collect())).collect()) }
+            "treasury.limits" => h.spend_limits()?.into(),
+            "treasury.setLimit" => h.set_spend_limit(&a[0], v(a, 1))?,
+            "treasury.removeLimit" => h.remove_spend_limit(&a[0], v(a, 1))?.into(),
+            "treasury.usage" => h.spent(s(a, 0), a[1].as_str(), s(a, 2))?,
+            "treasury.gate" => json!(h.spend_gate(s(a, 0))),
+            "treasury.report" => h.treasury_report()?,
+            "org.view" => h.organization()?,
+            "org.found" => h.found_organization(&a[0])?,
+            "org.update" => h.update_organization(&a[0], v(a, 1))?,
+            "org.records" => { let o = v(a, 0); h.org_records(o["kind"].as_str(), o["archived"] == true)?.into() }
+            "org.record" => h.org_record(&a[0])?,
+            "org.addRecord" => h.add_org_record(&a[0])?,
+            "org.updateRecord" => h.update_org_record(&a[0], &a[1], v(a, 2))?,
+            "org.archiveRecord" => h.archive_org_record(&a[0], v(a, 1), a.get(2) != Some(&Value::Bool(false)))?,
+            "hire" => h.hire(&a[0], |p| if let Some(no) = a.get(1).and_then(Value::as_str) { fail!("{no}") } else { Ok(p.clone()) })?.to_json(),
+            "hr.former" => h.former_agents()?.into(),
+            "hr.review" => h.dismissal(&a[0])?,
+            "hr.fire" => h.dismiss(&a[0])?,
+            "hr.rehire" => h.rehire(&a[0], v(a, 1))?.to_json(),
+            "personnel.ladder" => h.rank_ladder(),
+            "personnel.file" => h.personnel_file(s(a, 0))?,
+            "personnel.files" => h.personnel_files()?,
+            "personnel.setTitle" => h.set_job_title(s(a, 0), &a[1], v(a, 2))?,
+            "personnel.review" => h.review_agent(s(a, 0), &a[1])?,
+            "personnel.setRank" => h.set_rank(s(a, 0), &a[1], v(a, 2))?,
+            "crew.reviews" => h.crew_reviews()?.into(),
+            "crew.pairings" => h.pairings()?.into(),
+            "crew.partners" => h.partners(s(a, 0))?.into(),
+            "crew.savePairing" => h.save_pairing(&a[0])?,
+            "crew.removePairing" => { h.remove_pairing(&a[0])?; true.into() }
+            "office" => h.office()?,
+            "assignOffice" => h.assign_office(&a[0])?,
+            "officeRecord" => json!(liminal_harness::office::office_backup_record(h.db())?),
+            "academy.list" => h.instructions(v(a, 0)["retired"] == true)?.into(),
+            "academy.get" => h.instruction(&a[0])?,
+            "academy.add" => h.add_instruction(&a[0])?,
+            "academy.update" => h.update_instruction(&a[0], &a[1], v(a, 2))?,
+            "academy.retire" => h.retire_instruction(&a[0], v(a, 1), a.get(2) != Some(&Value::Bool(false)))?,
+            "academy.corrections" => h.corrections()?.into(),
+            "academy.fromReview" => h.instruction_from_review(s(a, 0))?,
+            "academy.applied" => h.instructions_applied(s(a, 0))?.into(),
+            "memory.create" => h.create_memory(&a[0])?,
+            "memory.get" => h.memory(s(a, 0))?,
+            "memory.history" => h.memory_history(s(a, 0))?.into(),
+            "memory.update" => h.update_memory(s(a, 0), &a[1])?,
+            "memory.remove" => { h.remove_memory(s(a, 0))?; json!({ "deleted": 1 }) }
+            "memory.clear" => json!({ "deleted": h.clear_memories(a[0]["scope"].as_str(), a[0]["ownerId"].as_str())? }),
+            "memory.list" => { let o = v(a, 0); h.memories(Find { scope: o["scope"].as_str(), owner: o["ownerId"].as_str(), kind: o["kind"].as_str(), words: o["q"].as_str().unwrap_or(""), limit: o["limit"].as_i64(), offset: o["offset"].as_i64().unwrap_or(0) })? }
+            "memory.summarize" => { let (t, n) = h.summarize(&a[0])?; json!({ "task": t.to_json(), "count": n }) }
+            "memory.retention" => h.retention()?,
+            "memory.setRetention" => h.set_retention(&a[0], v(a, 1))?,
+            "memory.removeRetention" => { h.remove_retention(s(a, 0), v(a, 1))?; json!({ "removed": 1 }) }
+            "memory.expire" => json!({ "removed": h.expire_memories()? }),
+            "memory.ingest" => h.ingest(&a[0])?,
+            "memory.duplicates" => h.duplicate_memories()?.into(),
+            "memory.consolidate" => { let ids: Option<Vec<String>> = v(a, 0)["ids"].as_array().map(|l| l.iter().filter_map(Value::as_str).map(Into::into).collect()); json!({ "removed": h.consolidate_memories(ids.as_deref())? }) }
+            "memory.export" => h.export_memories()?,
+            "memory.import" => { let (added, skipped) = h.import_memories(&a[0])?; json!({ "added": added, "skipped": skipped }) }
+            "library.add" => h.add_document(&a[0])?,
+            "library.large" => { h.add_document(&json!({ "scope": "colony", "name": a[0], "text": s(a, 1).repeat(a[2].as_u64().expect("count") as usize) }))?; Value::Null }
+            "library.get" => h.document(s(a, 0))?,
+            "library.wording" => h.document_wording(s(a, 0), &a[1])?,
+            "library.list" => { let o = v(a, 0); h.documents(Shelf { scope: o["scope"].as_str(), owner: o["ownerId"].as_str(), kind: o["kind"].as_str() })? }
+            "library.revise" => h.revise_document(s(a, 0), &a[1])?,
+            "library.file" => h.file_document(&a[0])?,
+            "library.adopt" => { let (filed, left) = h.adopt_documents()?; json!({ "filed": filed, "left": left }) }
+            "library.remove" => json!({ "removed": 1, "parts": h.remove_document(s(a, 0))? }),
+            "library.cited" => h.memories_cited(s(a, 0))?.into(),
+            "library.recent" => h.recent_retrievals(a.first().and_then(Value::as_i64).unwrap_or(20))?.into(),
+            "office.queue" => h.approval_queue()?,
+            "office.history" => h.approval_history(a.first().and_then(Value::as_i64).unwrap_or(30))?.into(),
+            "office.whole" => h.approval_text(s(a, 0))?,
+            "planning.get" => h.plan(s(a, 0))?,
+            "planning.list" => h.plans()?.into(),
+            "planning.create" => h.create_plan(&a[0])?,
+            "planning.update" => h.update_plan(s(a, 0), &a[1], v(a, 2))?,
+            "planning.addStep" => h.add_plan_step(s(a, 0), &a[1], v(a, 2))?,
+            "planning.removeLastStep" => h.remove_last_plan_step(s(a, 0), v(a, 1))?,
+            "planning.setSteps" => h.set_plan_steps(s(a, 0), &a[1], v(a, 2))?,
+            "planning.start" => h.start_plan(s(a, 0), v(a, 1))?,
+            "planning.stop" => h.stop_plan(s(a, 0), v(a, 1))?,
+            "planning.go" => h.go_plan(s(a, 0), v(a, 1))?,
+            "planning.retry" => h.retry_plan_step(s(a, 0), &a[1], v(a, 2))?,
+            "planning.propose" => h.propose_plan(s(a, 0), s(a, 1), v(a, 2))?,
+            "planning.accept" => h.accept_plan_proposal(s(a, 0), v(a, 1))?,
+            "ledger.add" => h.add_ledger_entry(&a[0])?,
+            "ledger.update" => h.update_ledger_entry(&a[0], &a[1], v(a, 2))?,
+            "ledger.remove" => { h.remove_ledger_entry(&a[0], v(a, 1))?; json!({ "removed": true }) }
+            "ledger.list" => h.ledger_entries(&a[0])?,
+            "ledger.summary" => h.ledger_summary(&a[0])?,
+            "ledger.recurring" => h.recurring_items()?.into(),
+            "ledger.addRecurring" => h.add_recurring_item(&a[0])?,
+            "ledger.post" => h.post_recurring_item(&a[0], v(a, 1))?,
+            "ledger.endRecurring" => h.end_recurring_item(&a[0], v(a, 1))?,
+            "ledger.prices" => h.model_prices()?.into(),
+            "ledger.setPrice" => h.set_model_price(&a[0], v(a, 1))?,
+            "ledger.removePrice" => h.remove_model_price(&a[0], &a[1], v(a, 2))?.into(),
+            "ledger.modelCosts" => h.model_costs(&a[0])?,
+            "models.route" => h.route(s(a, 0))?,
+            "models.routes" => h.routes()?.into(),
+            "models.moved" => h.moved_calls(a.first().and_then(Value::as_i64).unwrap_or(20))?.into(),
+            "models.setFallbacks" => h.set_fallbacks(s(a, 0), &a[1], v(a, 2), v(a, 3)["allowOffDevice"] == true)?,
+            "crm.list" => h.contacts(&a[0])?,
+            "crm.get" => h.contact(&a[0])?,
+            "crm.summary" => h.sales_summary()?,
+            "crm.add" => h.add_contact(&a[0])?,
+            "crm.update" => h.update_contact(&a[0], &a[1], v(a, 2))?,
+            "crm.move" => h.move_contact(&a[0], &a[1], v(a, 2))?,
+            "crm.setConsent" => h.set_contact_consent(&a[0], &a[1], v(a, 2))?,
+            "crm.log" => h.log_contact(&a[0], &a[1])?,
+            "crm.archive" => h.archive_contact(&a[0], v(a, 1), true)?,
+            "crm.restore" => h.archive_contact(&a[0], v(a, 1), false)?,
+            "crm.remove" => h.remove_contact(&a[0], v(a, 1))?,
+            "crm.draft" => h.draft_for_contact(&a[0], &a[1])?,
+            "crm.exportCsv" => { let (csv, count) = h.export_contacts(v(a, 0)["archived"] == true)?; json!({ "csv": csv, "count": count }) }
+            "crm.importCsv" => h.import_contacts(&a[0])?,
+            "csv" => { let hex = s(a, 0); json!(crm::parse_csv(&crm::decode_csv(&(0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex")).collect::<Vec<_>>())?)?) }
+            "integrations" => {
+                const LOOKED_UP: &[&str] = &["files", "discord-status", "github", "google-drive", "gmail", "google-calendar", "discord-messages", "notion", "databases"];
+                h.integrations_with(&|k| a[0][k].as_str().is_some_and(|v| !v.is_empty())).into_iter().filter_map(|r| {
+                    let id = r["id"].as_str().expect("an id");
+                    if LOOKED_UP.contains(&id) { Some(r) } else if id.starts_with("models-") { Some(json!([r["id"], r["name"], r["group"], r["now"], r["where"]])) } else { None }
+                }).collect()
+            }
+            "parseDay" => json!(crm::parse_day(s(a, 0))),
+            "campaigns.list" => h.campaigns()?.into(),
+            "campaigns.get" => h.campaign(&a[0])?,
+            "campaigns.calendar" => h.campaign_calendar(&a[0])?,
+            "campaigns.create" => h.create_campaign(&a[0])?,
+            "campaigns.update" => h.update_campaign(&a[0], &a[1], v(a, 2))?,
+            "campaigns.remove" => json!({ "removed": true, "cancelled": h.remove_campaign(&a[0], v(a, 1))? }),
+            "campaigns.addPiece" => h.add_piece(&a[0], &a[1])?,
+            "campaigns.updatePiece" => h.update_piece(&a[0], &a[1], v(a, 2))?,
+            "campaigns.removePiece" => json!({ "removed": true, "cancelled": h.remove_piece(&a[0], v(a, 1))? }),
+            "campaigns.reopen" => h.reopen_piece(&a[0], v(a, 1))?,
+            "campaigns.submit" => h.submit_piece(&a[0], v(a, 1))?,
+            "campaigns.approve" => h.approve_piece(&a[0], v(a, 1))?,
+            "campaigns.sendBack" => h.send_piece_back(&a[0], &a[1], v(a, 2))?,
+            "campaigns.recordPublished" => { let files: Vec<(String, String)> = v(a, 3)["files"].as_array().into_iter().flatten().map(|f| (s1(f, "assetId"), s1(f, "sha256"))).collect(); h.record_published(&a[0], &a[1], v(a, 2), &files)? }
+            "campaigns.askDraft" => h.ask_piece_draft(&a[0], &a[1], v(a, 2))?,
+            "campaigns.useProposal" => h.use_piece_proposal(&a[0], v(a, 1))?,
+            "campaigns.dropProposal" => h.drop_piece_proposal(&a[0], v(a, 1))?,
+            "restore" => match s(a, 1) {
+                "restoreCampaigns" => { liminal_harness::campaigns::restore_campaigns(h.db())?; Value::Null }
+                "restoreModels" => { liminal_harness::models::restore_models(h.db())?; Value::Null }
+                "restoreLedger" => { liminal_harness::ledger::restore_ledger(h.db())?; Value::Null }
+                "restorePlanning" => { liminal_harness::planning::restore_planning(h.db())?; Value::Null }
+                "restoreAcademy" => liminal_harness::academy::restore_academy(h.db())?,
+                "restoreLibrary" => { liminal_harness::library::restore_library(h.db())?; Value::Null }
+                "restoreMemoryBank" => { liminal_harness::memory::restore_memory_bank(h.db())?; Value::Null }
+                "restoreTreasury" => { liminal_harness::treasury::restore_treasury(h.db())?; Value::Null }
+                "restoreOrganization" => liminal_harness::org::restore_organization(h.db())?,
+                "restorePersonnel" => liminal_harness::personnel::restore_personnel(h.db())?,
+                f => panic!("no {f}"),
+            },
             _ => panic!("no call {op}"),
         })
     }
 }
+fn v(a: &[Value], i: usize) -> &Value { a.get(i).unwrap_or(&Value::Null) }
 fn s1(v: &Value, k: &str) -> String { v[k].as_str().unwrap_or("").into() }
 impl Subject for World {
     fn open(x: &Stage) -> Res<Self> { World::open(x, How::default()) }
@@ -232,3 +391,18 @@ impl Subject for World {
 #[test] fn the_record_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-record.json")), 7); }
 #[test] fn the_runner_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-runner.json")), 11); }
 #[test] fn memory_and_recovery_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-memory.json")), 5); }
+#[test] fn the_treasury_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-treasury.json")), 9); }
+#[test] fn the_staff_rooms_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-people.json")), 8); }
+#[test] fn the_organization_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-org.json")), 4); }
+#[test] fn the_memory_archive_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-archive.json")), 8); }
+#[test] fn the_library_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-library.json")), 7); }
+#[test] fn the_academy_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-academy.json")), 4); }
+#[test] fn the_planning_room_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-planning.json")), 8); }
+#[test] fn the_approval_office_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-approvals.json")), 1); }
+#[test] fn the_ledger_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-ledger.json")), 5); }
+#[test] fn the_model_lab_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-models.json")), 3); }
+#[test] fn the_sales_floor_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-crm.json")), 4); }
+#[test] fn contact_drafts_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-drafts.json")), 5); }
+#[test] fn the_campaign_desk_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-campaigns.json")), 3); }
+#[test] fn campaign_proposals_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-proposals.json")), 5); }
+#[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 2); }

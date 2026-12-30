@@ -1,0 +1,17 @@
+// The Model Lab: an agent's route, what the owner may put on it, and what the record says of it. The
+// models are replies a case queues, never a live one. Asking a provider which models it has is not here.
+import { $, DAY, say, scripted, local, agent, project, task, end, mark, suite } from './lib/harness-world.mjs';
+const NOON = Date.UTC(2026, 11, 28, 12);
+const at = (model, more = {}) => ({ kind: 'ollama', model, ...more }), REMOTE = { kind: 'openai-compatible', model: 'big-model', endpoint: 'https://api.example.com/v1', keyEnv: 'EXAMPLE_KEY', remote: true }, HERE = { kind: 'openai-compatible', model: 'own', endpoint: 'http://127.0.0.1:9/v1' };
+const CLOUD = { kind: 'claude-code', model: 'sonnet' }, WORKER = { kind: 'worker', provider: at('m') };
+const set = (who, list, expected, ...more) => ['models.setFallbacks', [$(who + '.id'), list, expected, ...more]], yes = { allowOffDevice: true }, route = (who) => ['models.route', [$(who + '.id')]];
+const start = [agent('g', 'Gil', local), agent('c', 'Cy', REMOTE), agent('s', 'Ivy', scripted(say('Hello.'))), project];
+const health = (who, data) => ['append', ['provider.health', { provider: 'ollama', model: 'm', target: '["ollama","m:latest","http://127.0.0.1:11434"]', ok: 'yes', ms: 4, message: 'It answered.', ...data }, { agentId: $(who + '.id') }]];
+const away = (m) => ({ error: `Could not reach ${m}.`, unreachable: true });
+export default suite([
+  { name: 'what may be on a route', now: NOON, steps: [...start, ['models.routes'], ...[null, 'x', [1, 2, 3, 4]].map((l) => set('g', l, 0)), ['models.setFallbacks', ['nobody', [], 0]], ['models.route', ['nobody']], set('g', []), set('g', [], 4), set('s', [], 0), ...[[{}], [scripted(say('x'))], [{ kind: 'worker', provider: scripted(say('x')) }], [local], [at('a'), at('a:latest')], [REMOTE], [at('a'), CLOUD], [WORKER], [HERE, { ...HERE, keyEnv: 'OWN_KEY' }]].map((l) => set('g', l, 0)),
+    set('g', [at('a'), HERE], 0), set('g', [at('a')], 0), set('g', [REMOTE, CLOUD, WORKER], 1, yes), set('g', [], 2), set('c', [CLOUD, at('m')], 0), ['models.routes'], ['updateAgent', [$('c.id'), { provider: local }]], route('c'), mark("UPDATE agents SET fired_at=5 WHERE name='Cy'"), set('c', [], 2), route('c'), ['models.routes'], ['@reopen'], ['models.routes'], ...end] },
+  { name: 'what the record says of each model', now: NOON, steps: [...start, set('g', [HERE, REMOTE], 0, yes), health('g', {}), health('g', { ok: 'no', message: 'Not pulled.' }), health('g', { target: '["openai-compatible","own","http://127.0.0.1:9/v1"]', ok: 'unknown' }), health('g', { target: '["openai-compatible","own","http://127.0.0.1:8/v1"]' }), health('c', { ms: 9 }), route('g'), route('c'), ...Array.from({ length: 41 }, () => health('g', { target: 'x' })), route('g'),
+    mark(`UPDATE agents SET provider='{"kind":"ollama","model":"x:cloud"}', fallbacks='[{"kind":"openai-compatible","model":"m","endpoint":"http://10.0.0.1/v1"},{"kind":7},null,"a"]' WHERE name='Gil'`), route('g'), mark(`UPDATE agents SET fallbacks='broken' WHERE name='Gil'`), route('g'), ['restore', ['models', 'restoreModels']], ['models.routes'], ['tables']] },
+  { name: 'calls that moved to the next model', now: NOON, steps: [...start, set('g', [at('a'), HERE], 0), ['queue', away('m'), away('a'), { text: 'From here.' }], task('t', 'g'), ['work'], ['models.moved'], ['queue', away('m'), { error: 'It refused.' }], task('u', 'g'), ['work'], ['models.moved', [1]], ['models.moved', [500]], ['models.moved', [-3]], ['task', [$('u.id')]], ['news'], ['tables']] },
+]);

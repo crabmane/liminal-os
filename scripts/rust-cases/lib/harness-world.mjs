@@ -4,8 +4,10 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js');
+const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js'), crm = require('../../../src/harness/crm.js'), { register } = require('../../../src/harness/integrations.js');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
+// What the native edition looks up as the original does. Of a model it says the same sentence, and that it cannot ask one yet.
+const LOOKED_UP = ['files', 'discord-status', 'github', 'google-drive', 'gmail', 'google-calendar', 'discord-messages', 'notion', 'databases'];
 const NOT_MOVED = ['git_status', 'git_diff', 'git_log', 'git_commit', 'run_check'];
 
 class World {
@@ -49,7 +51,20 @@ class World {
       case 'suspend': return h.autonomy.suspend(...a);
       case 'classes': return classes.classView(h);
       case 'assignClass': return classes.assignClass(h, a[0]);
-      default: return h[op](...a);
+      case 'historicalLedger': return h.usage().historicalLedger;
+      case 'hire': return h.hr.hire(a[0], (p) => { if (a[1]) throw Error(a[1]); return p; });
+      case 'office': return office.officeView(h);
+      case 'assignOffice': return office.assignOffice(h, a[0]);
+      case 'officeRecord': return office.officeBackupRecord(h.db);
+      // What a restored backup does to a room's rows: 'treasury', 'restoreTreasury'.
+      case 'restore': return require('../../../src/harness/' + a[0] + '.js')[a[1]](h.db) ?? null;
+      case 'library.large': { h.library.add({ scope: 'colony', name: a[0], text: a[1].repeat(a[2]) }); return null; }
+      // A file's bytes, in hexadecimal, as its rows.
+      case 'csv': return crm.parseCsv(crm.decodeCsv(Buffer.from(a[0], 'hex')));
+      case 'integrations': return register(h, { env: a[0] }).flatMap((r) => (LOOKED_UP.includes(r.id) ? [r] : r.id.startsWith('models-') ? [[r.id, r.name, r.group, r.now, r.where]] : []));
+      case 'parseDay': { const d = crm.parseDay(a[0]); return Number.isNaN(d) ? null : d; }
+      case 'append': { h.events.append(...a); return null; }
+      default: { const [room, f] = op.split('.'); return f ? h[room][f](...a) : h[op](...a); }
     }
   }
 }

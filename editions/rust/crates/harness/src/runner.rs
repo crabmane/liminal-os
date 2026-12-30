@@ -8,7 +8,8 @@
 //! under way is taken up again on the next one, as after a restart.
 use crate::db::refused_write;
 use crate::events::{About, TERMINAL};
-use crate::index::{maybe, text, Agent, Harness, Row, Task, ToolCall, Usage};
+use crate::index::{text, Agent, Harness, Row, Task, ToolCall, Usage};
+use crate::models::place;
 use crate::providers::{self, Reply, Request, Stop, Trouble};
 use crate::tools;
 use liminal_base::{fail, files, js, json, Db, Fail, Res, Value};
@@ -121,11 +122,11 @@ impl<'h> Runner<'h> {
         }
         Ok(None)
     }
-    /// Why an agent's model may not be asked now, or nothing. The Treasury, which counts what the
-    /// owner's spending limits allow, has not been moved, so a world with limits asks no model here.
+    /// Why an agent's model may not be asked now, or nothing: a spending limit the owner set holds a
+    /// model's task in the queue. A script uses no tokens.
     fn gate(&self, agent: &str) -> Res<Option<String>> {
-        if self.h.agent(agent)?.scripted || !self.h.has("SELECT 1 FROM spend_limits", &[])? { return Ok(None); }
-        Ok(Some("This world has spending limits, and they cannot be counted in the native edition yet, so no model is asked.".into()))
+        if self.h.agent(agent)?.scripted { return Ok(None); }
+        Ok(self.h.spend_gate(agent).map(|stop| stop["reason"].as_str().unwrap_or("").to_owned()))
     }
 
     fn work(&self, id: &str) -> Res<()> {
@@ -184,7 +185,9 @@ impl<'h> Runner<'h> {
         let department = self.department_of(&agent.id)?;
         let started = h.now();
         let messages = h.messages(id)?;
-        let offered = h.offered(&agent.id, tools::definitions().into_iter().filter(|d| !ELSEWHERE_TOOLS.iter().any(|n| d["function"]["name"] == *n)).collect())?;
+        let mut offered = h.offered(&agent.id, tools::definitions().into_iter().filter(|d| !ELSEWHERE_TOOLS.iter().any(|n| d["function"]["name"] == *n)).collect())?;
+        // A task that writes a draft for the owner saves nothing to memory.
+        if h.private(id)?.is_some() { offered.retain(|d| d["function"]["name"] != "remember"); }
         // What is left after this input is the most the reply may use. The input size is an estimate.
         let mut cap = None;
         if !agent.scripted {
@@ -219,7 +222,11 @@ impl<'h> Runner<'h> {
         let h = self.h;
         let mut route = vec![agent.provider.clone()];
         if !agent.scripted { route.extend(h.fallbacks(&agent.id)?); }
-        let named = |i: usize| if i == 0 { agent.provider_label.clone() } else { providers::validate(&route[i]).map_or_else(|_| "a setting this build refuses".into(), |c| providers::label(&c)) };
+        // A contact's record handed over for models on this computer only goes to no other model,
+        // whatever the route says now: one elsewhere, or one that cannot be placed, is left out.
+        if h.contact_held(&t.id)?.is_some_and(|d| !d.off_device) { route.retain(|c| providers::validate(c).is_ok_and(|v| place(&v) == "here")); }
+        if route.is_empty() { return Err(Fail(format!("This task was handed a contact's record for models on this computer only, and {} has no model here.", agent.name)).into()); }
+        let named = |i: usize| if route[i] == agent.provider { agent.provider_label.clone() } else { providers::validate(&route[i]).map_or_else(|_| "a setting this build refuses".into(), |c| providers::label(&c)) };
         for (i, setting) in route.iter().enumerate() {
             // Checked again on every turn, not only when the agent was saved: a stored setting (say,
             // from a restored backup) never reaches a model this app would refuse to set up.
@@ -237,12 +244,11 @@ impl<'h> Runner<'h> {
         }
         Err(Fail::new("No model answered.").into())
     }
-    /// The agent's department as it is now, for the step's own record. A malformed relation stays
+    /// The agent's department as it is now, for the step's own record (`departmentSnapshot` of economy.js). A malformed relation stays
     /// unknown, not falsely unassigned.
     fn department_of(&self, agent: &str) -> Res<Row> {
         let Some(r) = self.h.row("SELECT a.department_id AS assigned, d.id AS id, d.name AS name FROM agents a LEFT JOIN departments d ON d.id=a.department_id WHERE a.id=?", &[agent.into()])? else { fail!("No such agent.") };
-        let name = text(&r, "name");
-        let known = maybe(&r, "id").is_some_and(|id| crate::classes::uuid(&id)) && !name.is_empty() && js::trim(&name) == name && js::len(&name) <= 40 && !name.chars().any(|c| c < ' ' || c == '\u{7f}');
+        let known = crate::economy::valid_department(&r["id"], &r["name"]);
         if !r["assigned"].is_null() && !known { return Ok(Row::new()); }
         Ok([("departmentId".to_owned(), r["id"].clone()), ("departmentName".to_owned(), r["name"].clone())].into_iter().collect())
     }
@@ -275,6 +281,14 @@ impl<'h> Runner<'h> {
                 Ok(())
             })?;
             return end("error", &why, "refused");
+        }
+        // A draft for the owner saves nothing to memory, where later tasks would be handed what the
+        // owner may drop. Refused before any approval is asked.
+        if call.tool == "remember" {
+            if let Some(d) = h.private(&t.id)? {
+                return end("error", if d.contact { "This task was handed a contact's record, so it saves nothing to memory. Put what matters in your reply: it is filed on the contact." }
+                    else { "This task writes a draft for the owner, so it saves nothing to memory. Put what matters in your reply: the owner reads it as a proposal." }, "refused");
+            }
         }
         match call.risk.as_str() {
             "write" if fresh => return ask(),

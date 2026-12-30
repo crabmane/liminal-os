@@ -1,0 +1,3587 @@
+{
+ "source": "scripts/rust-cases/harness-models.mjs",
+ "cases": [
+  {
+   "name": "what may be on a route",
+   "now": 1798459200000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Gil",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Cy",
+       "provider": {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       }
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "openai-compatible",
+       "model": "big-model",
+       "endpoint": "https://api.example.com/v1",
+       "keyEnv": "EXAMPLE_KEY",
+       "remote": true
+      },
+      "providerLabel": "openai-compatible big-model",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ivy",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ivy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "models.routes",
+     "want": [
+      {
+       "agentId": "00000000-0000-4000-8000-000000000001",
+       "name": "Gil",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "ollama",
+        "label": "ollama m:latest",
+        "model": "m:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "m:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000002",
+       "name": "Cy",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "openai-compatible",
+        "label": "openai-compatible big-model",
+        "model": "big-model",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "big-model",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "EXAMPLE_KEY",
+         "remote": true
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000003",
+       "name": "Ivy",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "scripted",
+        "label": "scripted (not AI)",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": true,
+        "config": {
+         "kind": "scripted",
+         "script": [
+          {
+           "say": "Hello."
+          }
+         ]
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      }
+     ]
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      null,
+      0
+     ],
+     "error": "An agent has at most 3 fallbacks."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      "x",
+      0
+     ],
+     "error": "An agent has at most 3 fallbacks."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       1,
+       2,
+       3,
+       4
+      ],
+      0
+     ],
+     "error": "An agent has at most 3 fallbacks."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      "nobody",
+      [],
+      0
+     ],
+     "error": "No such agent."
+    },
+    {
+     "op": "models.route",
+     "args": [
+      "nobody"
+     ],
+     "error": "No such agent."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [],
+      null
+     ],
+     "error": "This route changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [],
+      4
+     ],
+     "error": "This route changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      [],
+      0
+     ],
+     "error": "Ivy runs a script, not a model, so it has nothing to fall back from."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {}
+      ],
+      0
+     ],
+     "error": "Choose a provider: ollama, magnitude, openai-compatible, claude-code, scripted, worker."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "x"
+         }
+        ]
+       }
+      ],
+      0
+     ],
+     "error": "A script is not a model. It cannot stand in for one."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "worker",
+        "provider": {
+         "kind": "scripted",
+         "script": [
+          {
+           "say": "x"
+          }
+         ]
+        }
+       }
+      ],
+      0
+     ],
+     "error": "A script is not a model. It cannot stand in for one."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "ollama",
+        "model": "m"
+       }
+      ],
+      0
+     ],
+     "error": "Fallback 1 is the same model as one before it on this route."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "ollama",
+        "model": "a"
+       },
+       {
+        "kind": "ollama",
+        "model": "a:latest"
+       }
+      ],
+      0
+     ],
+     "error": "Fallback 2 is the same model as one before it on this route."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       }
+      ],
+      0
+     ],
+     "error": "Gil's own model runs on this computer. openai-compatible big-model would send the task's text off it. Say that you allow this, or choose a model on this computer."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "ollama",
+        "model": "a"
+       },
+       {
+        "kind": "claude-code",
+        "model": "sonnet"
+       }
+      ],
+      0
+     ],
+     "error": "Gil's own model runs on this computer. Claude Code sonnet would send the task's text off it. Say that you allow this, or choose a model on this computer."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "worker",
+        "provider": {
+         "kind": "ollama",
+         "model": "m"
+        }
+       }
+      ],
+      0
+     ],
+     "error": "Gil's own model runs on this computer. ollama m:latest on any worker would send the task's text off it. Say that you allow this, or choose a model on this computer."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "openai-compatible",
+        "model": "own",
+        "endpoint": "http://127.0.0.1:9/v1"
+       },
+       {
+        "kind": "openai-compatible",
+        "model": "own",
+        "endpoint": "http://127.0.0.1:9/v1",
+        "keyEnv": "OWN_KEY"
+       }
+      ],
+      0
+     ],
+     "error": "Fallback 2 is the same model as one before it on this route."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "ollama",
+        "model": "a"
+       },
+       {
+        "kind": "openai-compatible",
+        "model": "own",
+        "endpoint": "http://127.0.0.1:9/v1"
+       }
+      ],
+      0
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "ollama",
+        "label": "ollama a:latest",
+        "model": "a:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "a:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       },
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible own",
+        "model": "own",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "own",
+         "endpoint": "http://127.0.0.1:9/v1",
+         "keyEnv": null,
+         "remote": false
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "ollama",
+        "model": "a"
+       }
+      ],
+      0
+     ],
+     "error": "This route changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       },
+       {
+        "kind": "claude-code",
+        "model": "sonnet"
+       },
+       {
+        "kind": "worker",
+        "provider": {
+         "kind": "ollama",
+         "model": "m"
+        }
+       }
+      ],
+      1,
+      {
+       "allowOffDevice": true
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 2,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible big-model",
+        "model": "big-model",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "big-model",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "EXAMPLE_KEY",
+         "remote": true
+        },
+        "health": null
+       },
+       {
+        "kind": "claude-code",
+        "label": "Claude Code sonnet",
+        "model": "sonnet",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "claude-code",
+         "model": "sonnet"
+        },
+        "health": null
+       },
+       {
+        "kind": "worker",
+        "label": "ollama m:latest on any worker",
+        "model": "m:latest",
+        "where": "worker",
+        "place": "on another machine of yours",
+        "scripted": false,
+        "config": {
+         "kind": "worker",
+         "worker": null,
+         "provider": {
+          "kind": "ollama",
+          "model": "m:latest",
+          "endpoint": "http://127.0.0.1:11434"
+         }
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [],
+      2
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 3,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [],
+      "max": 3
+     }
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      [
+       {
+        "kind": "claude-code",
+        "model": "sonnet"
+       },
+       {
+        "kind": "ollama",
+        "model": "m"
+       }
+      ],
+      0
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "openai-compatible",
+       "label": "openai-compatible big-model",
+       "model": "big-model",
+       "where": "cloud",
+       "place": "at a service on the internet",
+       "scripted": false,
+       "config": {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       },
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "claude-code",
+        "label": "Claude Code sonnet",
+        "model": "sonnet",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "claude-code",
+         "model": "sonnet"
+        },
+        "health": null
+       },
+       {
+        "kind": "ollama",
+        "label": "ollama m:latest",
+        "model": "m:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "m:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "models.routes",
+     "want": [
+      {
+       "agentId": "00000000-0000-4000-8000-000000000001",
+       "name": "Gil",
+       "onStaff": true,
+       "revision": 3,
+       "primary": {
+        "kind": "ollama",
+        "label": "ollama m:latest",
+        "model": "m:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "m:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000002",
+       "name": "Cy",
+       "onStaff": true,
+       "revision": 1,
+       "primary": {
+        "kind": "openai-compatible",
+        "label": "openai-compatible big-model",
+        "model": "big-model",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "big-model",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "EXAMPLE_KEY",
+         "remote": true
+        },
+        "health": null
+       },
+       "fallbacks": [
+        {
+         "kind": "claude-code",
+         "label": "Claude Code sonnet",
+         "model": "sonnet",
+         "where": "cloud",
+         "place": "at a service on the internet",
+         "scripted": false,
+         "config": {
+          "kind": "claude-code",
+          "model": "sonnet"
+         },
+         "health": null
+        },
+        {
+         "kind": "ollama",
+         "label": "ollama m:latest",
+         "model": "m:latest",
+         "where": "here",
+         "place": "on this computer",
+         "scripted": false,
+         "config": {
+          "kind": "ollama",
+          "model": "m:latest",
+          "endpoint": "http://127.0.0.1:11434"
+         },
+         "health": null
+        }
+       ],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000003",
+       "name": "Ivy",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "scripted",
+        "label": "scripted (not AI)",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": true,
+        "config": {
+         "kind": "scripted",
+         "script": [
+          {
+           "say": "Hello."
+          }
+         ]
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      }
+     ]
+    },
+    {
+     "op": "updateAgent",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "models.route",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "onStaff": true,
+      "revision": 2,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [],
+      "max": 3
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE agents SET fired_at=5 WHERE name='Cy'"
+     ],
+     "want": null
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      [],
+      2
+     ],
+     "error": "This sub-agent is no longer on staff. Rehire them in HR first."
+    },
+    {
+     "op": "models.route",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "onStaff": false,
+      "revision": 2,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [],
+      "max": 3
+     }
+    },
+    {
+     "op": "models.routes",
+     "want": [
+      {
+       "agentId": "00000000-0000-4000-8000-000000000001",
+       "name": "Gil",
+       "onStaff": true,
+       "revision": 3,
+       "primary": {
+        "kind": "ollama",
+        "label": "ollama m:latest",
+        "model": "m:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "m:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000003",
+       "name": "Ivy",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "scripted",
+        "label": "scripted (not AI)",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": true,
+        "config": {
+         "kind": "scripted",
+         "script": [
+          {
+           "say": "Hello."
+          }
+         ]
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "models.routes",
+     "want": [
+      {
+       "agentId": "00000000-0000-4000-8000-000000000001",
+       "name": "Gil",
+       "onStaff": true,
+       "revision": 3,
+       "primary": {
+        "kind": "ollama",
+        "label": "ollama m:latest",
+        "model": "m:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "m:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000003",
+       "name": "Ivy",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "scripted",
+        "label": "scripted (not AI)",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": true,
+        "config": {
+         "kind": "scripted",
+         "script": [
+          {
+           "say": "Hello."
+          }
+         ]
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      }
+     ]
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1798459200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "name": "Gil",
+        "profession": "Engineer",
+        "provider": "ollama m:latest"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "name": "Cy",
+        "profession": "Engineer",
+        "provider": "openai-compatible big-model"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000003",
+       null,
+       {
+        "name": "Ivy",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1798459200000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1798459200000,
+       "route.saved",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "fallbacks": 2,
+        "offDevice": false
+       }
+      ],
+      [
+       1798459200000,
+       "route.saved",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "fallbacks": 3,
+        "offDevice": true
+       }
+      ],
+      [
+       1798459200000,
+       "route.saved",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "fallbacks": 0,
+        "offDevice": false
+       }
+      ],
+      [
+       1798459200000,
+       "route.saved",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "fallbacks": 2,
+        "offDevice": true
+       }
+      ],
+      [
+       1798459200000,
+       "route.saved",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "fallbacks": 0,
+        "offDevice": false
+       }
+      ],
+      [
+       1798459200000,
+       "agent.updated",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "fields": {
+         "provider": "ollama m:latest"
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "3 63d0a76679e6ea06867bdb81dd2017c8a83ff8fdbc00dc9fa85887cd9ae4d747",
+      "events": "10 40af0d913b8ef676b7ad3febd47d254097a8f44af91833c290daac7fb8aa9801",
+      "projects": "1 b85dc5289569c29e9f6bafac01f0c14b27ebe8ae7eca13afb8895a5fd6009273"
+     }
+    }
+   ]
+  },
+  {
+   "name": "what the record says of each model",
+   "now": 1798459200000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Gil",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Cy",
+       "provider": {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       }
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "openai-compatible",
+       "model": "big-model",
+       "endpoint": "https://api.example.com/v1",
+       "keyEnv": "EXAMPLE_KEY",
+       "remote": true
+      },
+      "providerLabel": "openai-compatible big-model",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ivy",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ivy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "openai-compatible",
+        "model": "own",
+        "endpoint": "http://127.0.0.1:9/v1"
+       },
+       {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       }
+      ],
+      0,
+      {
+       "allowOffDevice": true
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible own",
+        "model": "own",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "own",
+         "endpoint": "http://127.0.0.1:9/v1",
+         "keyEnv": null,
+         "remote": false
+        },
+        "health": null
+       },
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible big-model",
+        "model": "big-model",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "big-model",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "EXAMPLE_KEY",
+         "remote": true
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "[\"ollama\",\"m:latest\",\"http://127.0.0.1:11434\"]",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "[\"ollama\",\"m:latest\",\"http://127.0.0.1:11434\"]",
+       "ok": "no",
+       "ms": 4,
+       "message": "Not pulled."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "[\"openai-compatible\",\"own\",\"http://127.0.0.1:9/v1\"]",
+       "ok": "unknown",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "[\"openai-compatible\",\"own\",\"http://127.0.0.1:8/v1\"]",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "[\"ollama\",\"m:latest\",\"http://127.0.0.1:11434\"]",
+       "ok": "yes",
+       "ms": 9,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "c.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "models.route",
+     "args": [
+      {
+       "$": "g.id"
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": {
+        "ok": false,
+        "ms": 4,
+        "message": "Not pulled.",
+        "at": 1798459200000
+       }
+      },
+      "fallbacks": [
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible own",
+        "model": "own",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "own",
+         "endpoint": "http://127.0.0.1:9/v1",
+         "keyEnv": null,
+         "remote": false
+        },
+        "health": {
+         "ok": null,
+         "ms": 4,
+         "message": "It answered.",
+         "at": 1798459200000
+        }
+       },
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible big-model",
+        "model": "big-model",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "big-model",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "EXAMPLE_KEY",
+         "remote": true
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "models.route",
+     "args": [
+      {
+       "$": "c.id"
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "onStaff": true,
+      "revision": 0,
+      "primary": {
+       "kind": "openai-compatible",
+       "label": "openai-compatible big-model",
+       "model": "big-model",
+       "where": "cloud",
+       "place": "at a service on the internet",
+       "scripted": false,
+       "config": {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       },
+       "health": null
+      },
+      "fallbacks": [],
+      "max": 3
+     }
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "ollama",
+       "model": "m",
+       "target": "x",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "models.route",
+     "args": [
+      {
+       "$": "g.id"
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible own",
+        "model": "own",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "own",
+         "endpoint": "http://127.0.0.1:9/v1",
+         "keyEnv": null,
+         "remote": false
+        },
+        "health": null
+       },
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible big-model",
+        "model": "big-model",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "big-model",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "EXAMPLE_KEY",
+         "remote": true
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE agents SET provider='{\"kind\":\"ollama\",\"model\":\"x:cloud\"}', fallbacks='[{\"kind\":\"openai-compatible\",\"model\":\"m\",\"endpoint\":\"http://10.0.0.1/v1\"},{\"kind\":7},null,\"a\"]' WHERE name='Gil'"
+     ],
+     "want": null
+    },
+    {
+     "op": "models.route",
+     "args": [
+      {
+       "$": "g.id"
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "a setting this build refuses",
+       "model": null,
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "problem": "Choose a local Ollama model such as qwen3:8b. Cloud models are not used.",
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "openai-compatible",
+        "label": "a setting this build refuses",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "problem": "Plain http is only allowed for this computer (127.0.0.1). Use https for a remote endpoint.",
+        "health": null
+       },
+       {
+        "kind": "7",
+        "label": "a setting this build refuses",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "problem": "Choose a provider: ollama, magnitude, openai-compatible, claude-code, scripted, worker.",
+        "health": null
+       },
+       {
+        "kind": "?",
+        "label": "a setting this build refuses",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "problem": "Choose a provider.",
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE agents SET fallbacks='broken' WHERE name='Gil'"
+     ],
+     "want": null
+    },
+    {
+     "op": "models.route",
+     "args": [
+      {
+       "$": "g.id"
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "a setting this build refuses",
+       "model": null,
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "problem": "Choose a local Ollama model such as qwen3:8b. Cloud models are not used.",
+       "health": null
+      },
+      "fallbacks": [],
+      "max": 3
+     }
+    },
+    {
+     "op": "restore",
+     "args": [
+      "models",
+      "restoreModels"
+     ],
+     "want": null
+    },
+    {
+     "op": "models.routes",
+     "want": [
+      {
+       "agentId": "00000000-0000-4000-8000-000000000001",
+       "name": "Gil",
+       "onStaff": true,
+       "revision": 1,
+       "primary": {
+        "kind": "ollama",
+        "label": "a setting this build refuses",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "problem": "Choose a local Ollama model such as qwen3:8b. Cloud models are not used.",
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000002",
+       "name": "Cy",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "openai-compatible",
+        "label": "openai-compatible big-model",
+        "model": "big-model",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "big-model",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "EXAMPLE_KEY",
+         "remote": true
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-000000000003",
+       "name": "Ivy",
+       "onStaff": true,
+       "revision": 0,
+       "primary": {
+        "kind": "scripted",
+        "label": "scripted (not AI)",
+        "model": null,
+        "where": "here",
+        "place": "on this computer",
+        "scripted": true,
+        "config": {
+         "kind": "scripted",
+         "script": [
+          {
+           "say": "Hello."
+          }
+         ]
+        },
+        "health": null
+       },
+       "fallbacks": [],
+       "max": 3
+      }
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "3 2259e403916ee5a08e105ffa3f9eba645df971d5cf2f9e3a1d01d0192d1b2d99",
+      "events": "51 eb4c4f472d374aeb79eeb5081cc4a1826621790fa9fbdf5b11d4b4d957e32e0f",
+      "projects": "1 b85dc5289569c29e9f6bafac01f0c14b27ebe8ae7eca13afb8895a5fd6009273"
+     }
+    }
+   ]
+  },
+  {
+   "name": "calls that moved to the next model",
+   "now": 1798459200000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Gil",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Cy",
+       "provider": {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       }
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Cy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "openai-compatible",
+       "model": "big-model",
+       "endpoint": "https://api.example.com/v1",
+       "keyEnv": "EXAMPLE_KEY",
+       "remote": true
+      },
+      "providerLabel": "openai-compatible big-model",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ivy",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Ivy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "ollama",
+        "model": "a"
+       },
+       {
+        "kind": "openai-compatible",
+        "model": "own",
+        "endpoint": "http://127.0.0.1:9/v1"
+       }
+      ],
+      0
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "ollama",
+        "label": "ollama a:latest",
+        "model": "a:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "a:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       },
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible own",
+        "model": "own",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "own",
+         "endpoint": "http://127.0.0.1:9/v1",
+         "keyEnv": null,
+         "remote": false
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "queue",
+     "args": [
+      {
+       "error": "Could not reach m.",
+       "unreachable": true
+      },
+      {
+       "error": "Could not reach a.",
+       "unreachable": true
+      },
+      {
+       "text": "From here."
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "createTask",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "agentId": {
+        "$": "g.id"
+       },
+       "title": "Tide t",
+       "goal": "Write the tide table for t"
+      }
+     ],
+     "save": "t",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "projectId": "00000000-0000-4000-8000-000000000004",
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "parentId": null,
+      "depth": 0,
+      "title": "Tide t",
+      "goal": "Write the tide table for t",
+      "status": "queued",
+      "priority": "normal",
+      "budget": {
+       "maxSteps": 12,
+       "maxTokens": 60000,
+       "maxMs": 600000,
+       "callTimeoutMs": 180000
+      },
+      "usage": {
+       "steps": 0,
+       "tokensIn": 0,
+       "tokensOut": 0,
+       "estimated": false,
+       "ms": 0
+      },
+      "result": null,
+      "error": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "finishedAt": null
+     }
+    },
+    {
+     "op": "work",
+     "want": [
+      {
+       "to": "ollama m:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall",
+        "remember"
+       ],
+       "messages": 2
+      },
+      {
+       "to": "ollama a:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall",
+        "remember"
+       ],
+       "messages": 2
+      },
+      {
+       "to": "openai-compatible own",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall",
+        "remember"
+       ],
+       "messages": 2
+      }
+     ]
+    },
+    {
+     "op": "models.moved",
+     "want": [
+      {
+       "from": "ollama a:latest",
+       "to": "openai-compatible own",
+       "reason": "Could not reach a.",
+       "at": 1798459200000,
+       "agentName": "Gil",
+       "taskId": "00000000-0000-4000-8000-000000000005",
+       "taskTitle": "Tide t"
+      },
+      {
+       "from": "ollama m:latest",
+       "to": "ollama a:latest",
+       "reason": "Could not reach m.",
+       "at": 1798459200000,
+       "agentName": "Gil",
+       "taskId": "00000000-0000-4000-8000-000000000005",
+       "taskTitle": "Tide t"
+      }
+     ]
+    },
+    {
+     "op": "queue",
+     "args": [
+      {
+       "error": "Could not reach m.",
+       "unreachable": true
+      },
+      {
+       "error": "It refused."
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "createTask",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "agentId": {
+        "$": "g.id"
+       },
+       "title": "Tide u",
+       "goal": "Write the tide table for u"
+      }
+     ],
+     "save": "u",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "projectId": "00000000-0000-4000-8000-000000000004",
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "parentId": null,
+      "depth": 0,
+      "title": "Tide u",
+      "goal": "Write the tide table for u",
+      "status": "queued",
+      "priority": "normal",
+      "budget": {
+       "maxSteps": 12,
+       "maxTokens": 60000,
+       "maxMs": 600000,
+       "callTimeoutMs": 180000
+      },
+      "usage": {
+       "steps": 0,
+       "tokensIn": 0,
+       "tokensOut": 0,
+       "estimated": false,
+       "ms": 0
+      },
+      "result": null,
+      "error": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "finishedAt": null
+     }
+    },
+    {
+     "op": "work",
+     "want": [
+      {
+       "to": "ollama m:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall",
+        "remember"
+       ],
+       "messages": 3
+      },
+      {
+       "to": "ollama a:latest",
+       "tools": [
+        "list_files",
+        "read_file",
+        "search_files",
+        "write_file",
+        "delegate",
+        "recall",
+        "remember"
+       ],
+       "messages": 3
+      }
+     ]
+    },
+    {
+     "op": "models.moved",
+     "args": [
+      1
+     ],
+     "want": [
+      {
+       "from": "ollama m:latest",
+       "to": "ollama a:latest",
+       "reason": "Could not reach m.",
+       "at": 1798459200000,
+       "agentName": "Gil",
+       "taskId": "00000000-0000-4000-8000-000000000007",
+       "taskTitle": "Tide u"
+      }
+     ]
+    },
+    {
+     "op": "models.moved",
+     "args": [
+      500
+     ],
+     "want": [
+      {
+       "from": "ollama m:latest",
+       "to": "ollama a:latest",
+       "reason": "Could not reach m.",
+       "at": 1798459200000,
+       "agentName": "Gil",
+       "taskId": "00000000-0000-4000-8000-000000000007",
+       "taskTitle": "Tide u"
+      },
+      {
+       "from": "ollama a:latest",
+       "to": "openai-compatible own",
+       "reason": "Could not reach a.",
+       "at": 1798459200000,
+       "agentName": "Gil",
+       "taskId": "00000000-0000-4000-8000-000000000005",
+       "taskTitle": "Tide t"
+      },
+      {
+       "from": "ollama m:latest",
+       "to": "ollama a:latest",
+       "reason": "Could not reach m.",
+       "at": 1798459200000,
+       "agentName": "Gil",
+       "taskId": "00000000-0000-4000-8000-000000000005",
+       "taskTitle": "Tide t"
+      }
+     ]
+    },
+    {
+     "op": "models.moved",
+     "args": [
+      -3
+     ],
+     "want": [
+      {
+       "from": "ollama m:latest",
+       "to": "ollama a:latest",
+       "reason": "Could not reach m.",
+       "at": 1798459200000,
+       "agentName": "Gil",
+       "taskId": "00000000-0000-4000-8000-000000000007",
+       "taskTitle": "Tide u"
+      }
+     ]
+    },
+    {
+     "op": "task",
+     "args": [
+      {
+       "$": "u.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "projectId": "00000000-0000-4000-8000-000000000004",
+      "agentId": "00000000-0000-4000-8000-000000000001",
+      "parentId": null,
+      "depth": 0,
+      "title": "Tide u",
+      "goal": "Write the tide table for u",
+      "status": "failed",
+      "priority": "normal",
+      "budget": {
+       "maxSteps": 12,
+       "maxTokens": 60000,
+       "maxMs": 600000,
+       "callTimeoutMs": 180000
+      },
+      "usage": {
+       "steps": 0,
+       "tokensIn": 0,
+       "tokensOut": 0,
+       "estimated": false,
+       "ms": 0
+      },
+      "result": null,
+      "error": "It refused.",
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "finishedAt": 1798459200000
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1798459200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "name": "Gil",
+        "profession": "Engineer",
+        "provider": "ollama m:latest"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "name": "Cy",
+        "profession": "Engineer",
+        "provider": "openai-compatible big-model"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000003",
+       null,
+       {
+        "name": "Ivy",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1798459200000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1798459200000,
+       "route.saved",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "fallbacks": 2,
+        "offDevice": false
+       }
+      ],
+      [
+       1798459200000,
+       "task.created",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "title": "Tide t",
+        "parentId": null,
+        "scripted": false,
+        "priority": "normal"
+       }
+      ],
+      [
+       1798459200000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1798459200000,
+       "provider.error",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "provider": "ollama m:latest",
+        "message": "Could not reach m."
+       }
+      ],
+      [
+       1798459200000,
+       "route.fallback",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "from": "ollama m:latest",
+        "to": "ollama a:latest",
+        "reason": "Could not reach m."
+       }
+      ],
+      [
+       1798459200000,
+       "provider.error",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "provider": "ollama a:latest",
+        "message": "Could not reach a."
+       }
+      ],
+      [
+       1798459200000,
+       "route.fallback",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "from": "ollama a:latest",
+        "to": "openai-compatible own",
+        "reason": "Could not reach a."
+       }
+      ],
+      [
+       1798459200000,
+       "step.model",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "seq": 1,
+        "provider": "openai-compatible",
+        "model": "m",
+        "tokensIn": 10,
+        "tokensOut": 5,
+        "estimated": false,
+        "ms": 0,
+        "toolCalls": 0,
+        "departmentId": null,
+        "departmentName": null
+       }
+      ],
+      [
+       1798459200000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "status": "done"
+       }
+      ],
+      [
+       1798459200000,
+       "memory.created",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "scope": "project",
+        "title": "Tide t",
+        "source": "task",
+        "redacted": false
+       }
+      ],
+      [
+       1798459200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000005",
+       {
+        "state": "completed"
+       }
+      ],
+      [
+       1798459200000,
+       "library.retrieved",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "via": "context",
+        "count": 1,
+        "documents": 0
+       }
+      ],
+      [
+       1798459200000,
+       "task.created",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "title": "Tide u",
+        "parentId": null,
+        "scripted": false,
+        "priority": "normal"
+       }
+      ],
+      [
+       1798459200000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1798459200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1798459200000,
+       "provider.error",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "provider": "ollama m:latest",
+        "message": "Could not reach m."
+       }
+      ],
+      [
+       1798459200000,
+       "route.fallback",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "from": "ollama m:latest",
+        "to": "ollama a:latest",
+        "reason": "Could not reach m."
+       }
+      ],
+      [
+       1798459200000,
+       "provider.error",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "provider": "ollama a:latest",
+        "message": "It refused."
+       }
+      ],
+      [
+       1798459200000,
+       "task.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "status": "failed",
+        "reason": "It refused."
+       }
+      ],
+      [
+       1798459200000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000001",
+       "00000000-0000-4000-8000-000000000007",
+       {
+        "state": "failed"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "3 c36c6b2d7428af0eeea3369c8a8317f1bce64db0dee5ab6c28acfb66362b7805",
+      "events": "27 2ecc3bfe0e84f6890b89439da01a3b0ae3d7576bddd4bce97d0ba9cab24429f3",
+      "memories": "1 6470f3f689ad4303f321140109dae2b7752763d23fc7fc564a76742c214627f2",
+      "memory_fts": "1 ef452a5531fcc60389d3afe7bbdc0a2ab0cdaa04410b0d064f36c8b30cc5cd36",
+      "memory_uses": "1 7ed47ecafe56624e816b20d639c90e081f8f5e7f8f7647b6435827896034ec61",
+      "messages": "6 0970e53757b79ca4610a3ee1f1743585ef8f9740bf164f039f46005cff190e22",
+      "projects": "1 b85dc5289569c29e9f6bafac01f0c14b27ebe8ae7eca13afb8895a5fd6009273",
+      "tasks": "2 f183e4379d8cfd4a5f81b6afe2a5a25e49056f99fddaac63f9ebb8658f66fa94"
+     }
+    }
+   ]
+  }
+ ]
+}

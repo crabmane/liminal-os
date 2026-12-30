@@ -1,0 +1,2221 @@
+{
+ "source": "scripts/rust-cases/harness-org.mjs",
+ "cases": [
+  {
+   "name": "founding and editing the organization",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "org.view",
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": false,
+      "id": null,
+      "name": null,
+      "mission": "",
+      "identity": {},
+      "revision": 0,
+      "createdAt": null,
+      "updatedAt": null,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "name": "X"
+      },
+      0
+     ],
+     "error": "Found the organization first."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "P"
+      }
+     ],
+     "error": "Found the organization first."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      null
+     ],
+     "error": "Invalid organization."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      "x"
+     ],
+     "error": "Invalid organization."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "motto": "x"
+      }
+     ],
+     "error": "A organization has no \"motto\"."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {}
+     ],
+     "error": "Enter the organization's name (1–60 characters on one line)."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": " "
+      }
+     ],
+     "error": "Enter the organization's name (1–60 characters on one line)."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "Enter the organization's name (1–60 characters on one line)."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "a‮b"
+      }
+     ],
+     "error": "Enter the organization's name (1–60 characters on one line)."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "mission": 5
+      }
+     ],
+     "error": "The mission can be up to 2000 characters of plain text."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "mission": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The mission can be up to 2000 characters of plain text."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "mission": "a\rb"
+      }
+     ],
+     "error": "The mission can be up to 2000 characters of plain text."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "identity": []
+      }
+     ],
+     "error": "Invalid organization identity."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "identity": {
+        "font": 1
+       }
+      }
+     ],
+     "error": "A organization identity has no \"font\"."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "identity": {
+        "tagline": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      }
+     ],
+     "error": "Enter a tagline (1–120 characters on one line)."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "identity": {
+        "color": "#FFFFFF"
+       }
+      }
+     ],
+     "error": "A colour is written #rrggbb, in lower case."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "A",
+       "identity": {
+        "emblem": "crown"
+       }
+      }
+     ],
+     "error": "An emblem is one of: tower, lantern, gate, anchor, compass, bridge, archive, signal, orchard, forge, harbor, atrium."
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": " Night Mall Works ",
+       "mission": " Keep the lights on.\n\tAlways. ",
+       "identity": {
+        "emblem": "lantern",
+        "color": "#a0b1c2",
+        "tagline": " Open late "
+       }
+      }
+     ],
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Night Mall Works",
+      "mission": "Keep the lights on.\n\tAlways.",
+      "identity": {
+       "tagline": "Open late",
+       "color": "#a0b1c2",
+       "emblem": "lantern"
+      },
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "Again"
+      }
+     ],
+     "error": "This world already has its organization. Edit it instead."
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "name": "Day Mall Works"
+      },
+      1
+     ],
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Day Mall Works",
+      "mission": "Keep the lights on.\n\tAlways.",
+      "identity": {
+       "tagline": "Open late",
+       "color": "#a0b1c2",
+       "emblem": "lantern"
+      },
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "name": "Z"
+      },
+      1
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "name": "Z"
+      },
+      null
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "name": "Day Mall Works",
+       "mission": "Keep the lights on.\n\tAlways."
+      },
+      2
+     ],
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Day Mall Works",
+      "mission": "Keep the lights on.\n\tAlways.",
+      "identity": {
+       "tagline": "Open late",
+       "color": "#a0b1c2",
+       "emblem": "lantern"
+      },
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "identity": null
+      },
+      2
+     ],
+     "error": "Invalid organization identity."
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "name": null
+      },
+      2
+     ],
+     "error": "Enter the organization's name (1–60 characters on one line)."
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "mission": null,
+       "identity": {
+        "emblem": ""
+       }
+      },
+      2
+     ],
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Day Mall Works",
+      "mission": "",
+      "identity": {},
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "org.update",
+     "args": [
+      {
+       "why": 1
+      },
+      3
+     ],
+     "error": "A organization has no \"why\"."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "org.view",
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Day Mall Works",
+      "mission": "",
+      "identity": {},
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "org.created",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000002",
+        "name": "Night Mall Works"
+       }
+      ],
+      [
+       1767000000000,
+       "org.updated",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000002",
+        "name": "Day Mall Works",
+        "fields": {
+         "name": true
+        }
+       }
+      ],
+      [
+       1767000000000,
+       "org.updated",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000002",
+        "name": "Day Mall Works",
+        "fields": {
+         "mission": true,
+         "identity": true
+        }
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "events": "3 40b6bdede4acc65f9b42022401d869a56d608ff8431b9a2a86a18505e3922359",
+      "org_profile": "1 434e324e3be3b4927e007caca7d9b4308fb010f0915ec89e30d00f70021ad2d4"
+     }
+    }
+   ]
+  },
+  {
+   "name": "records of every kind",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "Works"
+      }
+     ],
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Works",
+      "mission": "",
+      "identity": {},
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "createDepartment",
+     "args": [
+      {
+       "name": "Tides"
+      }
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Tides",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "Open the wing",
+       "data": {
+        "due": "2027-02-28"
+       },
+       "body": "By spring.",
+       "departmentId": {
+        "$": "d.id"
+       },
+       "projectId": {
+        "$": "p.id"
+       }
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "objective",
+      "title": "Open the wing",
+      "body": "By spring.",
+      "data": {
+       "state": "open",
+       "due": "2027-02-28"
+      },
+      "departmentId": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "T",
+       "data": {
+        "state": "late"
+       }
+      }
+     ],
+     "error": "An objective is open, met or dropped."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "T",
+       "data": {
+        "due": "2027-02-29"
+       }
+      }
+     ],
+     "error": "The due date is a date written YYYY-MM-DD."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "T",
+       "data": {
+        "due": "2027-2-1"
+       }
+      }
+     ],
+     "error": "The due date is a date written YYYY-MM-DD."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "T",
+       "data": {
+        "due": 5
+       }
+      }
+     ],
+     "error": "The due date is a date written YYYY-MM-DD."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "T",
+       "data": {
+        "why": 1
+       }
+      }
+     ],
+     "error": "A objective has no \"why\"."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "T",
+       "data": []
+      }
+     ],
+     "error": "Invalid objective."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "objective",
+       "title": "T",
+       "data": null
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "kind": "objective",
+      "title": "T",
+      "body": "",
+      "data": {
+       "state": "open"
+      },
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "product",
+       "title": "Lamp",
+       "data": {
+        "type": "service",
+        "price": " 5 a day "
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000c",
+      "kind": "product",
+      "title": "Lamp",
+      "body": "",
+      "data": {
+       "type": "service",
+       "price": "5 a day"
+      },
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "product",
+       "title": "T",
+       "data": {
+        "type": "x"
+       }
+      }
+     ],
+     "error": "Choose product or service."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "product",
+       "title": "T",
+       "data": {
+        "price": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      }
+     ],
+     "error": "Enter a price (1–60 characters on one line)."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "customer",
+       "title": "Night owls",
+       "data": {
+        "segment": "Late"
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000f",
+      "kind": "customer",
+      "title": "Night owls",
+      "body": "",
+      "data": {
+       "segment": "Late"
+      },
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "customer",
+       "title": "T",
+       "data": {
+        "segment": "a\nb"
+       }
+      }
+     ],
+     "error": "Enter a segment (1–120 characters on one line)."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "brand",
+       "title": "Voice",
+       "data": {
+        "aspect": "voice"
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "kind": "brand",
+      "title": "Voice",
+      "body": "",
+      "data": {
+       "aspect": "voice"
+      },
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "brand",
+       "title": "T",
+       "data": {
+        "aspect": "smell"
+       }
+      }
+     ],
+     "error": "A brand guideline covers voice, visual, naming or other."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "brand",
+       "title": "T",
+       "data": {
+        "tone": 1
+       }
+      }
+     ],
+     "error": "A brand guideline has no \"tone\"."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "procedure",
+       "title": "Close up",
+       "data": {}
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "kind": "procedure",
+      "title": "Close up",
+      "body": "",
+      "data": {},
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "procedure",
+       "title": "T",
+       "data": {
+        "a": 1
+       }
+      }
+     ],
+     "error": "A procedure has no \"a\"."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "No running"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "kind": "policy",
+      "title": "No running",
+      "body": "",
+      "data": {},
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "kpi",
+       "title": "Visits",
+       "data": {
+        "target": 12.5,
+        "unit": "a day",
+        "current": -3,
+        "asOf": "2026-12-01"
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "kind": "kpi",
+      "title": "Visits",
+      "body": "",
+      "data": {
+       "target": 12.5,
+       "unit": "a day",
+       "current": -3,
+       "asOf": "2026-12-01"
+      },
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "kpi",
+       "title": "T",
+       "data": {}
+      }
+     ],
+     "error": "The target is a number."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "kpi",
+       "title": "T",
+       "data": {
+        "target": "x"
+       }
+      }
+     ],
+     "error": "The target is a number."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "kpi",
+       "title": "T",
+       "data": {
+        "target": 10000000000000000
+       }
+      }
+     ],
+     "error": "The target is a number."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "kpi",
+       "title": "T",
+       "data": {
+        "target": 1,
+        "current": 2
+       }
+      }
+     ],
+     "error": "Give a current value together with the date it was read."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "kpi",
+       "title": "T",
+       "data": {
+        "target": 1,
+        "asOf": "2026-12-01"
+       }
+      }
+     ],
+     "error": "Give a current value together with the date it was read."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "budget",
+       "title": "Lights",
+       "data": {
+        "tokens": 5000,
+        "amount": 20,
+        "currency": "USD",
+        "period": "year"
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000001d",
+      "kind": "budget",
+      "title": "Lights",
+      "body": "",
+      "data": {
+       "period": "year",
+       "tokens": 5000,
+       "amount": 20,
+       "currency": "USD"
+      },
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "budget",
+       "title": "T",
+       "data": {}
+      }
+     ],
+     "error": "A budget names tokens, an amount, or both."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "budget",
+       "title": "T",
+       "data": {
+        "tokens": -1
+       }
+      }
+     ],
+     "error": "The token budget is a whole number, 0 or more."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "budget",
+       "title": "T",
+       "data": {
+        "amount": 5
+       }
+      }
+     ],
+     "error": "Give an amount together with its currency."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "budget",
+       "title": "T",
+       "data": {
+        "tokens": 5,
+        "currency": "USD"
+       }
+      }
+     ],
+     "error": "Give an amount together with its currency."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "budget",
+       "title": "T",
+       "data": {
+        "amount": 5,
+        "currency": "usd"
+       }
+      }
+     ],
+     "error": "A currency is three capital letters, such as USD."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "budget",
+       "title": "T",
+       "data": {
+        "tokens": 5,
+        "period": "day"
+       }
+      }
+     ],
+     "error": "A budget covers a month, a quarter, a year or the total."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "memo",
+       "title": "T"
+      }
+     ],
+     "error": "A record is one of: objective, product, customer, brand, procedure, policy, kpi, budget."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": ""
+      }
+     ],
+     "error": "Enter a title (1–120 characters on one line)."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "T",
+       "data": {},
+       "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The text can be up to 4000 characters of plain text."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "T",
+       "data": {},
+       "departmentId": "x"
+      }
+     ],
+     "error": "Unknown department."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "T",
+       "data": {},
+       "projectId": 5
+      }
+     ],
+     "error": "Unknown project."
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "T",
+       "data": {},
+       "why": 5
+      }
+     ],
+     "error": "A record has no \"why\"."
+    },
+    {
+     "op": "org.records",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000011",
+       "kind": "brand",
+       "title": "Voice",
+       "body": "",
+       "data": {
+        "aspect": "voice"
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000001d",
+       "kind": "budget",
+       "title": "Lights",
+       "body": "",
+       "data": {
+        "period": "year",
+        "tokens": 5000,
+        "amount": 20,
+        "currency": "USD"
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000f",
+       "kind": "customer",
+       "title": "Night owls",
+       "body": "",
+       "data": {
+        "segment": "Late"
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000017",
+       "kind": "kpi",
+       "title": "Visits",
+       "body": "",
+       "data": {
+        "target": 12.5,
+        "unit": "a day",
+        "current": -3,
+        "asOf": "2026-12-01"
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "kind": "objective",
+       "title": "Open the wing",
+       "body": "By spring.",
+       "data": {
+        "state": "open",
+        "due": "2027-02-28"
+       },
+       "departmentId": "00000000-0000-4000-8000-000000000002",
+       "projectId": "00000000-0000-4000-8000-000000000003",
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "kind": "objective",
+       "title": "T",
+       "body": "",
+       "data": {
+        "state": "open"
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000016",
+       "kind": "policy",
+       "title": "No running",
+       "body": "",
+       "data": {},
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000014",
+       "kind": "procedure",
+       "title": "Close up",
+       "body": "",
+       "data": {},
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000c",
+       "kind": "product",
+       "title": "Lamp",
+       "body": "",
+       "data": {
+        "type": "service",
+        "price": "5 a day"
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "org.records",
+     "args": [
+      {
+       "kind": "kpi"
+      }
+     ],
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000017",
+       "kind": "kpi",
+       "title": "Visits",
+       "body": "",
+       "data": {
+        "target": 12.5,
+        "unit": "a day",
+        "current": -3,
+        "asOf": "2026-12-01"
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "org.records",
+     "args": [
+      {
+       "kind": "memo"
+      }
+     ],
+     "error": "A record is one of: objective, product, customer, brand, procedure, policy, kpi, budget."
+    },
+    {
+     "op": "org.record",
+     "args": [
+      "x"
+     ],
+     "error": "Unknown organization record."
+    },
+    {
+     "op": "org.view",
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Works",
+      "mission": "",
+      "identity": {},
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 1,
+       "projects": 1,
+       "records": {
+        "objective": 2,
+        "product": 1,
+        "customer": 1,
+        "brand": 1,
+        "procedure": 1,
+        "policy": 1,
+        "kpi": 1,
+        "budget": 1
+       }
+      }
+     }
+    },
+    {
+     "op": "org.updateRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      {
+       "title": "Open the east wing",
+       "data": {
+        "state": "met"
+       },
+       "departmentId": null
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "objective",
+      "title": "Open the east wing",
+      "body": "By spring.",
+      "data": {
+       "state": "met"
+      },
+      "departmentId": null,
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "status": "active",
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.updateRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      {
+       "title": "T"
+      },
+      1
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "org.updateRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      {
+       "kind": "kpi"
+      },
+      2
+     ],
+     "error": "A record has no \"kind\"."
+    },
+    {
+     "op": "org.updateRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      {
+       "title": null
+      },
+      2
+     ],
+     "error": "Enter a title (1–120 characters on one line)."
+    },
+    {
+     "op": "org.updateRecord",
+     "args": [
+      "00000000-0000-4000-9000-000000000001",
+      {},
+      2
+     ],
+     "error": "Unknown organization record."
+    },
+    {
+     "op": "org.archiveRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      1
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "org.archiveRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "objective",
+      "title": "Open the east wing",
+      "body": "By spring.",
+      "data": {
+       "state": "met"
+      },
+      "departmentId": null,
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "status": "archived",
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.archiveRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "objective",
+      "title": "Open the east wing",
+      "body": "By spring.",
+      "data": {
+       "state": "met"
+      },
+      "departmentId": null,
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "status": "archived",
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.updateRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      {
+       "title": "T"
+      },
+      3
+     ],
+     "error": "Restore this record before editing it."
+    },
+    {
+     "op": "org.records",
+     "args": [
+      {
+       "archived": true
+      }
+     ],
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000004",
+       "kind": "objective",
+       "title": "Open the east wing",
+       "body": "By spring.",
+       "data": {
+        "state": "met"
+       },
+       "departmentId": null,
+       "projectId": "00000000-0000-4000-8000-000000000003",
+       "status": "archived",
+       "revision": 3,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "org.archiveRecord",
+     "args": [
+      {
+       "$": "o.id"
+      },
+      3,
+      false
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "objective",
+      "title": "Open the east wing",
+      "body": "By spring.",
+      "data": {
+       "state": "met"
+      },
+      "departmentId": null,
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "status": "active",
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "removeDepartment",
+     "args": [
+      {
+       "$": "d.id"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "org.record",
+     "args": [
+      {
+       "$": "o.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "kind": "objective",
+      "title": "Open the east wing",
+      "body": "By spring.",
+      "data": {
+       "state": "met"
+      },
+      "departmentId": null,
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "status": "active",
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "org.created",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "name": "Works"
+       }
+      ],
+      [
+       1767000000000,
+       "department.created",
+       null,
+       null,
+       {
+        "name": "Tides"
+       }
+      ],
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000004",
+        "kind": "objective",
+        "title": "Open the wing",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-00000000000b",
+        "kind": "objective",
+        "title": "T",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-00000000000c",
+        "kind": "product",
+        "title": "Lamp",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-00000000000f",
+        "kind": "customer",
+        "title": "Night owls",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000011",
+        "kind": "brand",
+        "title": "Voice",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000014",
+        "kind": "procedure",
+        "title": "Close up",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000016",
+        "kind": "policy",
+        "title": "No running",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000017",
+        "kind": "kpi",
+        "title": "Visits",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-00000000001d",
+        "kind": "budget",
+        "title": "Lights",
+        "created": true,
+        "revision": 1
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000004",
+        "kind": "objective",
+        "title": "Open the east wing",
+        "created": false,
+        "revision": 2
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.archived",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000004",
+        "kind": "objective",
+        "title": "Open the east wing",
+        "archived": true
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.archived",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000004",
+        "kind": "objective",
+        "title": "Open the east wing",
+        "archived": false
+       }
+      ],
+      [
+       1767000000000,
+       "department.removed",
+       null,
+       null,
+       {
+        "name": "Tides"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "events": "16 e66c6330861d6c9602728a351155d12aee9e8b8099e1f3f3ec06b4ce63d34602",
+      "org_profile": "1 2833012eac2e8c1d5c1e4052cfafbd0d999dd463e67b3da24e6bc378a906c52f",
+      "org_records": "9 c9bad3a9f3b6205a55c427954a9f83912d20d06e66a32f3210c246f447d9a73f",
+      "projects": "1 dbdfbf9f567480dc206aa8438ab21523a6b509dc481e42dae9e86737fde2e5e8"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a full organization",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "Works"
+      }
+     ],
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Works",
+      "mission": "",
+      "identity": {},
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<400) INSERT INTO org_records SELECT 'n'||i,'policy','T','','{}',NULL,NULL,'archived',1,1,1 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "One more"
+      }
+     ],
+     "error": "An organization keeps up to 400 records, archived ones included."
+    },
+    {
+     "op": "restore",
+     "args": [
+      "org",
+      "restoreOrganization"
+     ],
+     "want": {
+      "profile": true,
+      "records": 0
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "One more"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "kind": "policy",
+      "title": "One more",
+      "body": "",
+      "data": {},
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "org.created",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "name": "Works"
+       }
+      ],
+      [
+       1767000000000,
+       "org.record.saved",
+       null,
+       null,
+       {
+        "orgId": "00000000-0000-4000-8000-000000000001",
+        "recordId": "00000000-0000-4000-8000-000000000003",
+        "kind": "policy",
+        "title": "One more",
+        "created": true,
+        "revision": 1
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "events": "2 f5c7a280a078c1aebf202efec841c292c82894326b96e2009d67b5ce94b80111",
+      "org_profile": "1 2833012eac2e8c1d5c1e4052cfafbd0d999dd463e67b3da24e6bc378a906c52f",
+      "org_records": "1 49bdc7c605728af32ea5abdf731a8cb1ca2ec0a03a5fd493e4ea1e7d91d938ad"
+     }
+    }
+   ]
+  },
+  {
+   "name": "an organization of a restored backup",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "org.found",
+     "args": [
+      {
+       "name": "Works",
+       "identity": {
+        "color": "#000000"
+       }
+      }
+     ],
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": true,
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Works",
+      "mission": "",
+      "identity": {
+       "color": "#000000"
+      },
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "kpi",
+       "title": "Visits",
+       "data": {
+        "target": 5
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "kind": "kpi",
+      "title": "Visits",
+      "body": "",
+      "data": {
+       "target": 5
+      },
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "org.addRecord",
+     "args": [
+      {
+       "kind": "policy",
+       "title": "Quiet"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "kind": "policy",
+      "title": "Quiet",
+      "body": "",
+      "data": {},
+      "departmentId": null,
+      "projectId": null,
+      "status": "active",
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "PRAGMA foreign_keys=OFF; INSERT INTO org_records SELECT '00000000-0000-4000-9000-000000000001','policy',' Loose','','{}',NULL,NULL,'active',1,1,1 UNION ALL SELECT '00000000-0000-4000-9000-000000000002','policy','Gone','','{}','00000000-0000-4000-9000-000000000009','00000000-0000-4000-9000-000000000008','active',1,1,1 UNION ALL SELECT '00000000-0000-4000-9000-000000000003','kpi','Bad','','{\"target\":\"x\"}',NULL,NULL,'active',1,1,1 UNION ALL SELECT '00000000-0000-4000-9000-000000000004','policy','Bad','','{',NULL,NULL,'active',1,1,1 UNION ALL SELECT '00000000-0000-4000-9000-000000000005','policy','Bad','','{}',NULL,NULL,'active',1,1152921504606846976,1 UNION ALL SELECT '00000000-0000-4000-9000-000000000006','policy','Bad','','{ }',NULL,NULL,'active',1,1,1"
+     ],
+     "want": null
+    },
+    {
+     "op": "restore",
+     "args": [
+      "org",
+      "restoreOrganization"
+     ],
+     "want": {
+      "profile": true,
+      "records": 3
+     }
+    },
+    {
+     "op": "org.records",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000002",
+       "kind": "kpi",
+       "title": "Visits",
+       "body": "",
+       "data": {
+        "target": 5
+       },
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-9000-000000000002",
+       "kind": "policy",
+       "title": "Gone",
+       "body": "",
+       "data": {},
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1,
+       "updatedAt": 1
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000003",
+       "kind": "policy",
+       "title": "Quiet",
+       "body": "",
+       "data": {},
+       "departmentId": null,
+       "projectId": null,
+       "status": "active",
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE org_profile SET identity='{\"color\":\"red\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "restore",
+     "args": [
+      "org",
+      "restoreOrganization"
+     ],
+     "want": {
+      "profile": false,
+      "records": 0
+     }
+    },
+    {
+     "op": "org.view",
+     "want": {
+      "format": "liminal-organization/1",
+      "founded": false,
+      "id": null,
+      "name": null,
+      "mission": "",
+      "identity": {},
+      "revision": 0,
+      "createdAt": null,
+      "updatedAt": null,
+      "counts": {
+       "agents": 0,
+       "departments": 0,
+       "projects": 0,
+       "records": {
+        "objective": 0,
+        "product": 0,
+        "customer": 0,
+        "brand": 0,
+        "procedure": 0,
+        "policy": 0,
+        "kpi": 0,
+        "budget": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "restore",
+     "args": [
+      "org",
+      "restoreOrganization"
+     ],
+     "want": {
+      "profile": false,
+      "records": 0
+     }
+    },
+    {
+     "op": "tables",
+     "want": {
+      "events": "3 44c3bb168ecdd522954e9cec26db73330417b75d958fdb5122576b5d6519e480"
+     }
+    }
+   ]
+  }
+ ]
+}

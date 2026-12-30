@@ -1,0 +1,3192 @@
+{
+ "source": "scripts/rust-cases/harness-integrations.mjs",
+ "cases": [
+  {
+   "name": "project folders",
+   "now": 1798459200000,
+   "steps": [
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "One"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "One",
+      "folder": "one",
+      "workspace": "<profile>/world/workspaces/one",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "works",
+       "now": "1 project has a folder of its own on this computer, and every one can be opened.",
+       "blocker": null,
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Two"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Two",
+      "folder": "two",
+      "workspace": "<profile>/world/workspaces/two",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "works",
+       "now": "2 projects have folders of their own on this computer, and every one can be opened.",
+       "blocker": null,
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE projects SET folder='not-there' WHERE name='One'"
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 of 2 project folders can be opened.",
+       "blocker": "The folder of “One”. It is missing or cannot be opened.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Three"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Three",
+      "folder": "three",
+      "workspace": "<profile>/world/workspaces/three",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Four"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Four",
+      "folder": "four",
+      "workspace": "<profile>/world/workspaces/four",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Five"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Five",
+      "folder": "five",
+      "workspace": "<profile>/world/workspaces/five",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE projects SET folder='not-there-'||substr(id,-3), name=name||' '||char(10)||'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx' WHERE name NOT IN ('Two','One')"
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 of 5 project folders can be opened.",
+       "blocker": "The folder of “One”, “Three xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx”, “Four xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx” and 1 more. It is missing or cannot be opened.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE projects SET folder='gone' WHERE name='Two'"
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No project folder can be opened.",
+       "blocker": "The folder of “One”, “Two”, “Three xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx” and 2 more. It is missing or cannot be opened.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE projects SET folder='../..' WHERE name='Two'"
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No project folder can be opened.",
+       "blocker": "The folder of “One”, “Two”, “Three xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx” and 2 more. It is missing or cannot be opened.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "who uses which model",
+   "now": 1798459200000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ivy",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Ivy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Gil",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "g",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Gil",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "1 agent uses 1 model on this computer; none has been asked yet whether it can be reached; 1 agent follows a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Bob",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Bob",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "ollama",
+       "model": "m:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "providerLabel": "ollama m:latest",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Tom",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "x"
+         }
+        ]
+       }
+      }
+     ],
+     "save": "t",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Tom",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "x"
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Cy",
+       "provider": {
+        "kind": "openai-compatible",
+        "model": "big-model",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "EXAMPLE_KEY",
+        "remote": true
+       }
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Cy",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "openai-compatible",
+       "model": "big-model",
+       "endpoint": "https://api.example.com/v1",
+       "keyEnv": "EXAMPLE_KEY",
+       "remote": true
+      },
+      "providerLabel": "openai-compatible big-model",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "2 agents use 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "1 agent uses 1 model at a service on the internet; none has been asked yet whether it can be reached; its key is not set in the environment.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {
+       "EXAMPLE_KEY": "k"
+      }
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "2 agents use 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "1 agent uses 1 model at a service on the internet; none has been asked yet whether it can be reached; its key is set in the environment.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "models.setFallbacks",
+     "args": [
+      {
+       "$": "g.id"
+      },
+      [
+       {
+        "kind": "ollama",
+        "model": "a"
+       },
+       {
+        "kind": "openai-compatible",
+        "model": "other",
+        "endpoint": "https://api.example.com/v1",
+        "keyEnv": "OTHER_KEY",
+        "remote": true
+       }
+      ],
+      0,
+      {
+       "allowOffDevice": true
+      }
+     ],
+     "want": {
+      "agentId": "00000000-0000-4000-8000-000000000002",
+      "name": "Gil",
+      "onStaff": true,
+      "revision": 1,
+      "primary": {
+       "kind": "ollama",
+       "label": "ollama m:latest",
+       "model": "m:latest",
+       "where": "here",
+       "place": "on this computer",
+       "scripted": false,
+       "config": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       },
+       "health": null
+      },
+      "fallbacks": [
+       {
+        "kind": "ollama",
+        "label": "ollama a:latest",
+        "model": "a:latest",
+        "where": "here",
+        "place": "on this computer",
+        "scripted": false,
+        "config": {
+         "kind": "ollama",
+         "model": "a:latest",
+         "endpoint": "http://127.0.0.1:11434"
+        },
+        "health": null
+       },
+       {
+        "kind": "openai-compatible",
+        "label": "openai-compatible other",
+        "model": "other",
+        "where": "cloud",
+        "place": "at a service on the internet",
+        "scripted": false,
+        "config": {
+         "kind": "openai-compatible",
+         "model": "other",
+         "endpoint": "https://api.example.com/v1",
+         "keyEnv": "OTHER_KEY",
+         "remote": true
+        },
+        "health": null
+       }
+      ],
+      "max": 3
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {
+       "EXAMPLE_KEY": "k"
+      }
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "2 agents use 2 models on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "2 agents use 2 models at a service on the internet; none has been asked yet whether it can be reached; 1 of 2 keys are set in the environment.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "x",
+       "model": "m",
+       "target": "[\"ollama\",\"m:latest\",\"http://127.0.0.1:11434\"]",
+       "ok": "yes",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "g.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798459260000
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "x",
+       "model": "m",
+       "target": "[\"ollama\",\"m:latest\",\"http://127.0.0.1:11434\"]",
+       "ok": "no",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "b.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "append",
+     "args": [
+      "provider.health",
+      {
+       "provider": "x",
+       "model": "m",
+       "target": "[\"openai-compatible\",\"big-model\",\"https://api.example.com/v1\"]",
+       "ok": "unknown",
+       "ms": 4,
+       "message": "It answered."
+      },
+      {
+       "agentId": {
+        "$": "c.id"
+       }
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {
+       "EXAMPLE_KEY": "k",
+       "OTHER_KEY": ""
+      }
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "2 agents use 2 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 1 not asked yet; 1 of 2 keys are set in the environment.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {
+       "EXAMPLE_KEY": "k",
+       "OTHER_KEY": "k"
+      }
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "2 agents use 2 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 1 not asked yet; 2 of 2 keys are set in the environment.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Dee",
+       "provider": {
+        "kind": "claude-code",
+        "model": ""
+       }
+      }
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Dee",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "claude-code",
+       "model": ""
+      },
+      "providerLabel": "Claude Code default",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459260000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "3 agents use 3 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 2 not asked yet; 0 of 2 keys are set in the environment; the sign-in of Claude Code was not checked.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Wes",
+       "provider": {
+        "kind": "worker",
+        "provider": {
+         "kind": "ollama",
+         "model": "m"
+        }
+       }
+      }
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Wes",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "worker",
+       "worker": null,
+       "provider": {
+        "kind": "ollama",
+        "model": "m:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       }
+      },
+      "providerLabel": "ollama m:latest on any worker",
+      "scripted": false,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459260000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "3 agents use 3 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 2 not asked yet; 0 of 2 keys are set in the environment; the sign-in of Claude Code was not checked.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE agents SET provider='{\"kind\":\"ollama\",\"model\":\"x:cloud\"}' WHERE name IN ('Bob','Gil')"
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "1 agent uses 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "3 agents use 3 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 2 not asked yet; 0 of 2 keys are set in the environment; the sign-in of Claude Code was not checked.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE agents SET fired_at=1 WHERE name IN ('Gil','Cy','Dee')"
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer; 2 agents follow a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE agents SET provider='broken' WHERE name='Bob'"
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "There is no project yet; each one gets a folder of its own on this computer.",
+       "blocker": "A project. Make one in Command Mode.",
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "This could not be looked up, so nothing is claimed about it.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "This could not be looked up, so nothing is claimed about it.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "7 e6f86e60d38a2b2baaae21777156249534186b9528d8eeeaef1f3b5d734f7a0e",
+      "events": "11 fad20030e4dc0e605a9e29d5b9d5b2dddf2956637b5daa5725c55ae8d7805117"
+     }
+    }
+   ]
+  }
+ ]
+}
