@@ -22,6 +22,8 @@ Keys: arrows or W A S D move, + and - zoom, V changes the view, Q and E turn the
 node ../../scripts/rust-contract.mjs --check   # city names, districts, tools
 node ../../scripts/rust-cases.mjs --check      # recorded answers of the original stores
 node ../../scripts/rust-station.mjs --check    # recorded wings, routes, camera frames and sprites
+node ../../scripts/rust-city.mjs --check       # recorded city blocks, rooms and transit
+node ../../scripts/rust-colony-map.mjs --check # recorded colony map, flat and in 3D
 node ../../scripts/rust-parity.mjs --check     # the parity list
 cargo test --workspace --locked
 cargo deny check                               # licences and known security problems of the crates
@@ -32,7 +34,9 @@ The recorded cases are made by running the original JavaScript, refusals include
 | Crate | What it holds |
 | --- | --- |
 | `crates/base` | files, SQLite, JavaScript-compatible text and JSON, clocks, ids, the replay used by tests |
-| `crates/core` | the mall, its worlds, and reading a copied profile |
-| `crates/city` | the shared city contract |
+| `crates/core` | the mall, its worlds, layout, buildings, crew, colony, the owner's room, and reading a copied profile |
+| `crates/harness` | agents, projects, tasks, approvals, tools and their event log |
+| `crates/city` | the Infinite City: blocks, buildings, rooms, transit, weather and saved layouts |
+| `crates/colony` | the colony map, flat and in 3D |
 | `crates/station` | the map: geometry, the 2D painter and the 3D solids, both made from one scene |
 | `src` | the window, the renderer and the command line |

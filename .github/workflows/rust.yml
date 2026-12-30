@@ -57,6 +57,8 @@ jobs:
         run: |
           node scripts/rust-cases.mjs --check
           node scripts/rust-station.mjs --check
+          node scripts/rust-city.mjs --check
+          node scripts/rust-colony-map.mjs --check
           node scripts/rust-parity.mjs --check
       - name: Confirm installed Rust compiler and native target
         shell: bash

@@ -62,11 +62,23 @@ fn number(n: &Number) -> String {
 pub fn num_text(f: f64) -> String {
     if !f.is_finite() { return if f.is_nan() { "NaN".into() } else if f > 0.0 { "Infinity".into() } else { "-Infinity".into() }; }
     if f == 0.0 { return "0".into(); }
-    let sci = format!("{f:e}"); // shortest digits that read back as the same number
+    let sci = format!("{:e}", f.abs()); // shortest digits that read back as the same number
     let (mantissa, exp) = sci.split_once('e').expect("exponent form");
     let exp: i32 = exp.parse().expect("exponent");
-    if (-6..21).contains(&exp) { return format!("{f}"); }
-    format!("{mantissa}e{}{}", if exp < 0 { '-' } else { '+' }, exp.abs())
+    let mut digits = mantissa.replace('.', "");
+    // Two shortest forms can be equally near; JavaScript takes the even one, Rust the larger.
+    if digits.ends_with(['1', '3', '5', '7', '9']) && digits.len() > 15 {
+        let exact = format!("{:.1100e}", f.abs());
+        let exact = exact.split('e').next().unwrap_or("").replace('.', "");
+        let (kept, rest) = exact.split_at(digits.len());
+        if kept != digits && rest.starts_with('5') && rest[1..].bytes().all(|b| b == b'0') && format!("{}.{}e{exp}", &kept[..1], &kept[1..]).parse() == Ok(f.abs()) { digits = kept.trim_end_matches('0').to_owned(); }
+    }
+    let n = digits.len() as i32;
+    let body = if (0..21).contains(&exp) {
+        if n <= exp + 1 { digits + &"0".repeat((exp + 1 - n) as usize) } else { format!("{}.{}", &digits[..exp as usize + 1], &digits[exp as usize + 1..]) }
+    } else if (-6..0).contains(&exp) { format!("0.{}{digits}", "0".repeat((-exp - 1) as usize)) }
+    else { format!("{}{}{}e{}{}", &digits[..1], if n > 1 { "." } else { "" }, &digits[1..], if exp < 0 { '-' } else { '+' }, exp.abs()) };
+    if f < 0.0 { format!("-{body}") } else { body }
 }
 /// A number the way a JavaScript value holds it: whole numbers stay whole.
 pub fn num(f: f64) -> Value {
@@ -205,7 +217,7 @@ mod tests {
     #[test]
     fn numbers_read_as_javascript_writes_them() {
         for (f, want) in [(1.0, "1"), (-0.0, "0"), (1e21, "1e+21"), (1e-7, "1e-7"), (1.5e-7, "1.5e-7"), (0.000001, "0.000001"),
-            (0.1 + 0.2, "0.30000000000000004"), (123456789012345680000.0, "123456789012345680000"), (5e-324, "5e-324")] {
+            (0.1 + 0.2, "0.30000000000000004"), (123456789012345680000.0, "123456789012345680000"), (5e-324, "5e-324"), (-197.10000610351562, "-197.10000610351562")] {
             assert_eq!(num_text(f), want);
         }
         assert_eq!(stringify(&json!({"b": 2.0, "a": [1, null, "é\n\u{1}"]})), "{\"b\":2,\"a\":[1,null,\"é\\n\\u0001\"]}");
