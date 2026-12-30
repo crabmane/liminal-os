@@ -35,6 +35,7 @@ pub mod model_fit;
 pub mod multiverse;
 pub mod net_log;
 pub mod post_office;
+pub mod private_worker;
 pub mod profiles;
 pub mod quest_board;
 pub mod reading;

@@ -12,6 +12,8 @@ liminal-city.workspace = true
 serde_json.workspace = true
 rusqlite.workspace = true
 sha2.workspace = true
+# The mark that proves a private check: the same crate scrypt already brings.
+hmac = { version = "0.13", default-features = false }
 aes-gcm.workspace = true
 scrypt.workspace = true
 

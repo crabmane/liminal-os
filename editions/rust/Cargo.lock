@@ -2087,6 +2087,7 @@ name = "liminal-core"
 version = "0.1.0"
 dependencies = [
  "aes-gcm",
+ "hmac",
  "liminal-base",
  "liminal-city",
  "liminal-harness",
