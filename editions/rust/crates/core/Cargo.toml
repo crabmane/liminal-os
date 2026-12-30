@@ -3,6 +3,7 @@ name = "liminal-core"
 description = "The mall, its worlds and their stores, ported from src/core"
 version.workspace = true
 edition.workspace = true
+publish = false
 license.workspace = true
 
 [dependencies]

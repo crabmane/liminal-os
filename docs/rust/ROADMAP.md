@@ -15,7 +15,7 @@ Keep the existing applications and their profiles fully operational until each c
 | Gate | Verified outcome required | Status |
 | --- | --- | --- |
 | R0 | Audit existing main, active PRs and canonical contracts; establish Rust migration path without deleting old editions | Initial audit recorded |
-| R1 | Dependency-free Rust city identity, deterministic hash/RNG, subway coordinates and trip logic, real application directory; compare original contract and run native CLI across supported OS/architectures | Source implemented; native compilation/CI outstanding |
+| R1 | Dependency-free Rust city identity, deterministic hash/RNG, subway coordinates and trip logic, real application directory; compare original contract and run native CLI across supported OS/architectures | Done: compiled and tested on all five systems by pull request 288 |
 | R2 | Typed persistence and read-only import of authorized Electron SQLite/Godot JSON snapshots, migrations and backup/rollback; cross-edition stable IDs, no implicit writes | Open |
 | R3 | Unified agent runtime: durable tasks, events, budgets, memory, permissions, consent, provider adapters, workflows, organization isolation; real fixture and opt-in live tests | Open |
 | R4 | Functional conventional desktop interface with equivalent accessible controls; no fake applications or telemetry | Open |
@@ -25,17 +25,12 @@ Keep the existing applications and their profiles fully operational until each c
 
 A gate is not verified by compilation alone. Report each actual platform, tested operations and unknowns. No 100% or stable release claim until all mandatory gates pass.
 
-## R1 entry point
+## Where it stands
 
-```sh
-node scripts/rust-contract.mjs --check
-cargo test --manifest-path editions/rust/Cargo.toml --offline --locked
-cargo run --manifest-path editions/rust/Cargo.toml --offline --locked -- directory Treasury
-cargo run --manifest-path editions/rust/Cargo.toml --offline --locked -- trip 1 1 3 0
-```
+- [What is moved and what is not](PARITY.md), one line per source file of the other editions.
+- [Why this setup](SETUP.md), and what was rejected.
+- [How to run and check it](../../editions/rust/README.md).
 
-The executable implements read-only generated district/station identity, transit descriptions and application directory; it does **not** open apps, render 2D/3D, control agents, access real profiles or start a background service. The generated data and test vectors are derived from the existing `liminal-city/1` fixture and panel registry; the Node generator is migration/test tooling, not a Rust runtime dependency. No crates need to be downloaded. The original JS/GDScript remain authoritative until broader parity is verified. The initial bounded CLI uses district coordinates -4000 through 4000 and generated city names, excluding saved layout edits and station entrance geometry.
+R2 has begun: the native edition reads a copy of an Electron profile and never writes to the original. Godot snapshots, writing, backup and moving a real profile are still open. R5 has begun: one scene drives a 2D and a 3D view of the mall; the city, rooms, transit and cinematic look are open. R3, R4 and R6 follow in dependency order: stores, then the agent runtime, then each tool's panel.
 
-Evidence in the source checkout: Rust contract generation/check runs against actual repository data; the local development machine has no `rustc` or `cargo`. The new GitHub Actions job uses the hosted runners' installed toolchains, builds offline and exercises the executable on Windows x64, Linux x64/ARM64 and macOS Intel/Apple Silicon. These are required checks, not claimed passing before the run. A physical Raspberry Pi is separate evidence.
-
-Next: after R1 compiles and runs, pick native storage/rendering dependencies through security/license review and port a real persisted vertical slice. Keep all existing CI checks and no removal of working functionality.
+Rules that hold throughout: a piece is ported only when its answers, refusals included, match what the original answered in recorded cases or the original's own tests. The other editions keep working unchanged. Merging, moving a real profile, retiring an edition and publishing each wait for the owner.

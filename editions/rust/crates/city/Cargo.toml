@@ -3,6 +3,7 @@ name = "liminal-city"
 description = "The Infinite City contract (liminal-city/1), ported from src/core/city"
 version.workspace = true
 edition.workspace = true
+publish = false
 license.workspace = true
 
 [dependencies]

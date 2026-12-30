@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/base", "crates/city", "crates/core"]
+members = [".", "crates/base", "crates/city", "crates/core", "crates/station"]
 resolver = "2"
 
 [workspace.package]
@@ -10,6 +10,7 @@ license = "MIT"
 [workspace.dependencies]
 liminal-base = { path = "crates/base" }
 liminal-core = { path = "crates/core" }
+liminal-station = { path = "crates/station" }
 liminal-city = { path = "crates/city" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
@@ -21,6 +22,7 @@ jiff = "1.1"
 name = "liminal-os"
 version.workspace = true
 edition.workspace = true
+publish = false
 license.workspace = true
 description = "LIMINAL OS as one native app: desktop tools, 2D mall and 3D view"
 
@@ -28,11 +30,20 @@ description = "LIMINAL OS as one native app: desktop tools, 2D mall and 3D view"
 liminal-base.workspace = true
 liminal-core.workspace = true
 liminal-city.workspace = true
+liminal-station.workspace = true
 serde_json.workspace = true
 eframe = "0.38.1"
 bytemuck = { version = "1", features = ["derive"] }
+png = "0.18"
+
+[dev-dependencies]
+rusqlite.workspace = true
+sha2.workspace = true
 
 
+# The painter fills every pixel of the 2D picture, so it is optimized even in a debug build.
+[profile.dev.package.liminal-station]
+opt-level = 2
 # The window toolkit and the renderer are slow to run unoptimized; our own code stays debuggable.
 [profile.dev.package."*"]
 opt-level = 2

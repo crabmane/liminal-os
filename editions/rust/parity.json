@@ -1,0 +1,23 @@
+{
+  "matches": "df0991a",
+  "ported": {
+    "src/core/city/rng.mjs": "liminal-city, against the shared city contract",
+    "src/ui/panels.mjs": "names, codes and search words of all 43 tools, against the panel registry",
+    "src/ui/world.mjs": "liminal-station geo, against recorded wings, routes and camera frames",
+    "src/ui/expedition.mjs": "liminal-station geo, against recorded wings",
+    "src/ui/neighborhood.mjs": "liminal-station hood, against recorded tiles",
+    "src/ui/sprites.mjs": "liminal-station sprites, against recorded sprite hashes"
+  },
+  "partial": {
+    "src/core/shift.js": "copying, checks, receipts, choices, runtime and night jobs answer as recorded; missing: local model runs, worktree proof, workflow runs and saved graph checks",
+    "src/core/multiverse.js": "making, naming, opening, archiving and choosing worlds answer as recorded; missing: adopting an imported world",
+    "src/core/city/districts.mjs": "names, districts and grid; missing: named buildings",
+    "src/core/city/transit.mjs": "stations and trip words; missing: buses, vehicles and entrances",
+    "src/ui/map.mjs": "the whole 2D picture, tile facts and selection; missing: crew walking between posts, weather and hour, custom room art",
+    "src/ui/construction.mjs": "saved buildings are drawn in both views; missing: building, moving and claiming",
+    "src/ui/city/gl.mjs": "the solids, shading, fog, windows and dither; missing: signs, water and room lighting",
+    "src/ui/city/camera.mjs": "look-down and walking cameras; missing: street, orbit and cinematic cameras",
+    "src/ui/city/walk.mjs": "walking and collision on the mall floor; missing: city streets, jumping and lifts",
+    "src/ui/app.mjs": "a first window: world and project choice, inspect card, rooms and tool finder; missing: every tool's own panel"
+  }
+}

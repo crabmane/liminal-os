@@ -1,21 +1,38 @@
+//! LIMINAL OS as one native program: the 2D mall, the 3D mall and the desktop tools in one window.
 #![forbid(unsafe_code)]
+mod app;
 mod cli;
+mod gpu;
+mod profile;
+mod view3d;
+use app::{App, Start, View};
 
-struct Probe(u32);
-impl eframe::App for Probe {
-    fn ui(&mut self, ui: &mut eframe::egui::Ui, frame: &mut eframe::Frame) {
-        ui.heading("probe");
-        self.0 += 1;
-        if self.0 == 3 { println!("{:?}", frame.wgpu_render_state().map(|s| s.adapter.get_info())); }
-        if self.0 > 5 { ui.ctx().send_viewport_cmd(eframe::egui::ViewportCommand::Close); }
-        ui.ctx().request_repaint();
+/// The window's own options; anything else is one of the read-only commands.
+fn window(args: &[String]) -> Result<Option<Start>, String> {
+    if args.first().is_some_and(|a| !a.starts_with("--") || a == "--help") { return Ok(None); }
+    let mut s = Start::default();
+    let mut a = args.iter();
+    while let Some(flag) = a.next() {
+        let v = a.next().ok_or_else(|| format!("{flag} needs a value. Run --help."))?;
+        match flag.as_str() {
+            "--profile" => s.profile = Some(v.into()),
+            "--world" => s.world = Some(v.clone()),
+            "--shot" => s.shot = Some(v.into()),
+            "--view" => s.view = Some(match v.as_str() { "2d" => View::Flat, "3d" => View::Solid, "walk" => View::Walk, _ => return Err("--view is 2d, 3d or walk.".into()) }),
+            "--at" => s.at = Some(v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))).ok_or("--at is a tile, such as 5,8.")?),
+            _ => return Err("Unknown command or wrong argument count. Run --help.".into()),
+        }
     }
+    Ok(Some(s))
 }
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if !args.is_empty() {
-        if let Err(e) = cli::run(&args) { eprintln!("{e}"); std::process::exit(2); }
-        return;
-    }
-    eframe::run_native("LIMINAL OS", eframe::NativeOptions::default(), Box::new(|_| Ok(Box::new(Probe(0))))).unwrap();
+    let done = window(&args).and_then(|w| match w {
+        None => cli::run(&args),
+        Some(start) => {
+            let options = eframe::NativeOptions { viewport: eframe::egui::ViewportBuilder::default().with_title("LIMINAL OS").with_inner_size([1180.0, 760.0]).with_min_inner_size([560.0, 380.0]), ..Default::default() };
+            eframe::run_native("LIMINAL OS", options, Box::new(|cc| Ok(Box::new(App::new(cc, start))))).map_err(|e| format!("The window could not be opened: {e}"))
+        }
+    });
+    if let Err(e) = done { eprintln!("{e}"); std::process::exit(2); }
 }

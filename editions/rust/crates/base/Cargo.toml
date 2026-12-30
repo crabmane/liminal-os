@@ -3,6 +3,7 @@ name = "liminal-base"
 description = "Shared ground for the native edition: errors, JSON as the other editions write it, files, SQLite"
 version.workspace = true
 edition.workspace = true
+publish = false
 license.workspace = true
 
 [features]

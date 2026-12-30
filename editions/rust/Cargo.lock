@@ -1888,7 +1888,20 @@ dependencies = [
  "liminal-base",
  "liminal-city",
  "liminal-core",
+ "liminal-station",
+ "png",
+ "rusqlite",
  "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "liminal-station"
+version = "0.1.0"
+dependencies = [
+ "liminal-base",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

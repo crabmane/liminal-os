@@ -4,19 +4,25 @@ on:
     branches: [main]
     paths:
       - 'editions/rust/**'
-      - 'scripts/rust-contract.mjs'
-      - 'src/core/city/**'
-      - 'src/ui/panels.mjs'
+      - 'docs/rust/**'
+      - 'scripts/rust-*.mjs'
+      - 'src/**'
+      - 'editions/godot/src/**'
+      - 'editions/godot-3d/**'
       - 'test/fixtures/city/contract.json'
+      - 'test/fixtures/profile-upgrade/**'
       - '.github/workflows/rust.yml'
   pull_request:
     branches: [main]
     paths:
       - 'editions/rust/**'
-      - 'scripts/rust-contract.mjs'
-      - 'src/core/city/**'
-      - 'src/ui/panels.mjs'
+      - 'docs/rust/**'
+      - 'scripts/rust-*.mjs'
+      - 'src/**'
+      - 'editions/godot/src/**'
+      - 'editions/godot-3d/**'
       - 'test/fixtures/city/contract.json'
+      - 'test/fixtures/profile-upgrade/**'
       - '.github/workflows/rust.yml'
 permissions:
   contents: read
@@ -28,7 +34,7 @@ jobs:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     name: Rust core (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 12
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +53,11 @@ jobs:
           node-version-file: .nvmrc
       - name: Verify generated shared contract
         run: node scripts/rust-contract.mjs --check
+      - name: Verify recorded answers of the original
+        run: |
+          node scripts/rust-cases.mjs --check
+          node scripts/rust-station.mjs --check
+          node scripts/rust-parity.mjs --check
       - name: Confirm installed Rust compiler and native target
         shell: bash
         env:
@@ -56,9 +67,12 @@ jobs:
           cargo --version
           rustc -vV
           test "$(rustc -vV | tr -d '\r' | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
-      - name: Compile and exercise native CLI (offline, no third-party crates)
+      - name: Fetch the locked crates
         working-directory: editions/rust
-        run: cargo test --offline --locked --all-targets
+        run: cargo fetch --locked
+      - name: Compile and test every crate (offline from here)
+        working-directory: editions/rust
+        run: cargo test --offline --locked --workspace --all-targets
       - name: Build optimized native executable
         working-directory: editions/rust
         run: cargo build --offline --locked --release
@@ -72,3 +86,13 @@ jobs:
           "$bin" station 1 1
           "$bin" trip 1 1 3 0
           "$bin" directory Treasury
+      - name: Open the window and draw both views (Linux, software graphics)
+        if: runner.os == 'Linux'
+        working-directory: editions/rust
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libxkbcommon-x11-0
+          for view in 2d 3d walk; do
+            timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view $view --shot "$RUNNER_TEMP/$view.png"
+            test -s "$RUNNER_TEMP/$view.png"
+          done
