@@ -25,7 +25,7 @@ use liminal_city::spaces::{arrival, roof_solid, space_at, Place, Space};
 use liminal_city::transit::{bus_line, bus_line_name, bus_stop, monorail_cars, monorail_near, monorail_stops, monorail_words, station_near, stations_for, trip, BusStop, MonoStop, Station, MONORAIL};
 use liminal_city::types::{opens_of, Opens};
 use liminal_city::walk::{self, settle, step_free, step_walker, Flyer, Input, Walker};
-use liminal_city::{atmosphere::precipitation, cine::{build::{fine_block, Fineness, Made}, detail::worth_trying}, DEFAULT_SEED, PANELS};
+use liminal_city::{atmosphere::{precipitation, strange_at, Strange}, cine::{build::{fine_block, Fineness, Made}, detail::worth_trying}, DEFAULT_SEED, PANELS};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -139,7 +139,7 @@ impl Indoors { pub fn room(&self) -> Option<&Room> { if let Space::Inside(r) = &
 pub struct City {
     pub world: World, pub mode: Mode, pub flat: bool, pub me: Walker, pub pitch: f64, pub free: Flyer, pub free_pitch: f64, pub zoom: f32, pub back: f32, pub pan: (f64, f64), stride: f64,
     pub inside: Option<Indoors>, pub near: Option<(Near, String, bool)>, pub rides: Option<(String, Vec<(String, Goal)>)>, pub card: Option<Building>, pub travel: Option<String>,
-    pub preset: &'static Preset, /** The look that was chosen; `preset` is the one that is drawn. */ pub asked: String, /** The Cinematic look is being drawn. */ pub fine: bool, /** Why it cannot be, once that is known. */ pub no_fine: Option<String>, pub clock: &'static str, pub weather: &'static str, pub still: bool, /** Held still by the comfort choice, not by a press here. */ pub held: bool, pub traffic: bool, pub passers: bool, pub labels: bool, pub minimap: bool, pub reactions: bool, /** The owner's choice of street life, as a factor. */ pub life_factor: f64, pub fov: f64, pub look_speed: f64, pub invert: bool, pub sprint_switch: bool, pub sprinting: bool, pub season_choice: String, /** The question the map answers in colour. */ pub question: String,
+    pub preset: &'static Preset, /** The look that was chosen; `preset` is the one that is drawn. */ pub asked: String, /** The Cinematic look is being drawn. */ pub fine: bool, /** Why it cannot be, once that is known. */ pub no_fine: Option<String>, /** The strange hours that were asked for, near the walker. */ pub strange: Vec<Strange>, pub clock: &'static str, pub weather: &'static str, pub still: bool, /** Held still by the comfort choice, not by a press here. */ pub held: bool, pub traffic: bool, pub passers: bool, pub labels: bool, pub minimap: bool, pub reactions: bool, /** The owner's choice of street life, as a factor. */ pub life_factor: f64, pub fov: f64, pub look_speed: f64, pub invert: bool, pub sprint_switch: bool, pub sprinting: bool, pub season_choice: String, /** The question the map answers in colour. */ pub question: String,
     /** The choices as they are saved on this computer. */ pub prefs: Value, pub record: Record, pub life: Life, pub ride: Option<Riding>, pub game: Option<Game>, /** The agent whose card is open. */ pub who: Option<String>, /** An unmarked passage just found, for the saved city. */ pub found: Option<String>,
     pub people: Vec<Person>, pub say: Option<String>, /** A tool a building opened, for the app. */ pub tool: Option<String>, /** A room of the station a building leads to. */ pub floor: Option<String>,
     pub sky: Sky, pub hours: f64, pub season: &'static str, pub env: liminal_city::atmosphere::Env, sky_due: f64, places: Vec<(String, Goal)>,
@@ -150,7 +150,7 @@ impl City {
         let season = season_of("auto", when);
         let mut c = Self {
             world: World::new(seed), mode: Mode::First, flat: false, me: Walker { x: SPAWN.0, z: SPAWN.1, yaw: SPAWN.2 }, pitch: 0.0, free: Flyer { x: SPAWN.0, y: 70.0, z: SPAWN.1 + 90.0, yaw: 0.0 }, free_pitch: -0.55, zoom: 70.0, back: 6.0, pan: (0.0, 0.0), stride: 0.0,
-            inside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), asked: String::new(), fine: false, no_fine: None, clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true, minimap: true, reactions: true, life_factor: 1.0, fov: 70.0, look_speed: 1.0, invert: false, sprint_switch: false, sprinting: false, season_choice: "auto".into(), question: "none".into(),
+            inside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), asked: String::new(), fine: false, no_fine: None, strange: vec![], clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true, minimap: true, reactions: true, life_factor: 1.0, fov: 70.0, look_speed: 1.0, invert: false, sprint_switch: false, sprinting: false, season_choice: "auto".into(), question: "none".into(),
             prefs: city_prefs::defaults(), record: Record::default(), life: Life::default(), ride: None, game: None, who: None, found: None,
             people: vec![], say: None, tool: None, floor: None, sky: sky_of(seed, when, "auto", season, None), hours: 12.0, season, env: env_at(12.0), sky_due: 0.0, places: vec![],
         };
@@ -167,7 +167,7 @@ impl City {
         std::mem::replace(&mut self.season, season) != season
     }
     /// The hour and the sky every twenty seconds, and at once after a choice.
-    pub fn air_due(&mut self, seconds: f64) -> bool { if seconds < self.sky_due { return false; } self.sky_due = seconds + 20.0; self.air(now()) }
+    pub fn air_due(&mut self, seconds: f64) -> bool { if seconds < self.sky_due { return false; } self.sky_due = seconds + 20.0; let when = now(); let changed = self.air(when); self.look_strange(when); changed }
     pub fn air_soon(&mut self) { self.sky_due = 0.0; }
     pub fn theme(&self) -> &'static liminal_city::looks::Theme { self.world.edits.as_ref().and_then(|e| theme(e.theme)).or_else(|| theme("standard")).expect("the standard theme") }
     /// Whether the Cinematic look is wanted here: asked for by name, or left to choose on a graphics card
@@ -260,7 +260,7 @@ impl City {
         if let Some(r) = &self.ride { return r.words.clone(); }
         if let Some(i) = &self.inside { return match (&i.place.space, &i.place.building) { (Space::Inside(r), Some(b)) if r.more == More::Plain => format!("{} · {}", b.name, r.name), (Space::Inside(r), _) => r.name.clone(), (Space::Roof(r), _) => r.name.clone() }; }
         let at = district_at(chunk_of(self.me.x), chunk_of(self.me.z));
-        district(&self.world.under(self.me.x, self.me.z).district_id).map_or_else(|| self.world.edits.as_ref().and_then(|e| e.districts.get(&at.id)).map_or_else(|| outer_name(&self.world.seed, at.grid.0, at.grid.1), |d| d.name.clone()), |d| format!("{} {}", d.n, d.name))
+        district(&self.world.under(self.me.x, self.me.z).district_id).map_or_else(|| self.world.edits.as_ref().and_then(|e| e.districts.get(&at.id)).map_or_else(|| outer_name(&self.world.seed, at.grid.0, at.grid.1), |d| d.name.clone()), |d| format!("{} {}", d.n, d.name)) + if self.strange.is_empty() { "" } else { " · strange hours (fiction)" }
     }
     /// What is within reach: its words for the button, and whether it can be used.
     pub fn look_around(&mut self) {
@@ -504,7 +504,24 @@ impl City {
         if beams { self.monorail(&mut out.plain, cx, ((reach / 64.0).ceil() as i64 + 1).clamp(2, 8)); }
         if self.traffic && self.preset.props && beams && self.ride.as_ref().is_none_or(|r| r.kind() != "monorail") { for c in monorail_cars(seed, focus.0, SEE_TRAFFIC + 100.0, t) { out.part("monorail_car", [c.x, c.y, c.z], c.rot, "#c9c4b5"); } }
         if self.preset.props { put_drops(&mut out.drops, &precipitation(&self.sky, eye, t, self.preset.drops.unwrap_or(260) as f64), self.sky.fall == "snow", if self.fine { 0.5 } else { 1.0 }); }
+        self.oddities(&mut out, t);
         out.done()
+    }
+    /// Strange hours (fiction): a far figure that is gone when the walker comes near, a light that flickers
+    /// over a door. Only where the owner switched them on.
+    fn oddities(&self, out: &mut Moving, t: f64) {
+        const SHADE: Dress = Dress { skin: [0.05, 0.05, 0.06], top: [0.04, 0.04, 0.05], bottom: [0.03, 0.03, 0.04], hair: [0.03; 3], hat: "none", hat_colour: [0.0; 3] };
+        for e in &self.strange { match e {
+            Strange::Figure { x, z, gone } => { let (x, z) = (*x as f64, *z as f64); if (x - self.me.x).hypot(z - self.me.z) > *gone as f64 { out.figure([x, 0.2, z], (self.me.x - x).atan2(-(self.me.z - z)), &SHADE, 0.0, 1.0, None); } }
+            Strange::Flicker { building, rate } => if let Some(b) = self.world.under(self.me.x, self.me.z).buildings.iter().find(|b| b.id == *building) { if self.still || (t * *rate as f64 * 3.0).sin() > 0.2 { solid(&mut out.plain[0], [b.door.0 as f64, (b.h as f64).min(14.0), b.door.1 as f64], [1.4, 1.6, 1.4], [0.9, 0.86, 0.6], 0.0, true); } },
+        } }
+    }
+    /// Looks again at what is strange near the walker.
+    pub fn look_strange(&mut self, at: When) {
+        self.strange.clear();
+        if self.prefs["strange"] != true || self.inside.is_some() { return; }
+        let (cx, cz, day) = (chunk_of(self.me.x), chunk_of(self.me.z), at.year * 372 + at.month * 31 + at.day);
+        self.strange = (-1..=1).flat_map(|j| (-1..=1).map(move |i| (cx + i, cz + j))).filter_map(|(x, z)| strange_at(&self.world.seed, &self.world.block(x, z), self.hours, day)).collect();
     }
     /// The monorail: two beams on pillars over one street, a platform and a lift at each stop.
     fn monorail(&self, out: &mut Lists, c0: i64, reach: i64) {
@@ -671,6 +688,23 @@ mod tests {
         let fine = all.fine.expect("the finer shapes");
         assert!(fine.lists.iter().any(|l| !l.is_empty()) && all.plain.iter().all(Vec::is_empty) && !all.drops.is_empty());
         assert!(!fine.lamps.is_empty(), "cars have their lamps on at night");
+    }
+    #[test]
+    fn strange_hours_are_drawn_only_for_an_owner_who_asked_and_say_they_are_fiction() {
+        let mut c = city();
+        (c.me.x, c.me.z) = (-3.5 * CHUNK as f64, -3.5 * CHUNK as f64); c.clock = "night";
+        let night = |day| When { day, ..NOON };
+        c.air(NOON); c.look_strange(night(3));
+        assert!(c.strange.is_empty() && !c.place_name().contains("strange"));
+        c.prefs["strange"] = true.into();
+        let (x, z, gone) = (1..28).find_map(|d| { c.look_strange(night(d)); c.strange.iter().find_map(|e| match e { Strange::Figure { x, z, gone } => Some((*x as f64, *z as f64, *gone as f64)), Strange::Flicker { .. } => None }) }).expect("a figure within a month");
+        assert!(c.place_name().ends_with(" · strange hours (fiction)"));
+        let drawn = |c: &City| { let mut m = Moving::default(); c.oddities(&mut m, 0.0); m.plain[0].len() };
+        c.strange.retain(|e| matches!(e, Strange::Figure { .. })); c.strange.truncate(1);
+        (c.me.x, c.me.z) = (x + gone + 1.0, z); assert!(drawn(&c) > 0);
+        (c.me.x, c.me.z) = (x + gone - 1.0, z); assert_eq!(drawn(&c), 0, "gone when somebody comes near");
+        c.clock = "noon"; c.air(NOON); c.look_strange(NOON);
+        assert!(c.strange.is_empty());
     }
     #[test]
     fn the_monorail_sets_down_where_it_can_be_taken_again() {

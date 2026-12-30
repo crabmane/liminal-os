@@ -10,7 +10,7 @@ use crate::city_life::now_ms;
 use crate::session::Desk;
 use eframe::egui::{self, Ui};
 use liminal_base::{Res, Value};
-use liminal_city::atmosphere::{CLOCKS, SEASON_CHOICES, WEATHERS};
+use liminal_city::atmosphere::{CLOCKS, SEASON_CHOICES, STRANGE_NOTE, WEATHERS};
 use liminal_city::districts::districts;
 use liminal_city::generate::{directory, Building};
 use liminal_city::people::{people_of, Person};
@@ -163,13 +163,15 @@ impl Hall {
             if r.changed() { change = Some(json!({ field: n })); }
         }
         for (field, label) in [("invertY", "Invert vertical look"), ("toggleSprint", "Sprint is a switch, not a hold"), ("minimap", "Show the minimap"), ("labels", "Show building names"), ("passersBy", "Show passers-by (scenery, nobody real)"),
-            ("reactions", "Passers-by and traffic react to you (they step aside, answer and brake; the lines are written, not AI)"), ("traffic", "Show traffic (scenery: moving cars and buses that carry nobody)")] {
+            ("reactions", "Passers-by and traffic react to you (they step aside, answer and brake; the lines are written, not AI)"), ("traffic", "Show traffic (scenery: moving cars and buses that carry nobody)"),
+            ("strange", "Strange hours in the Forgotten District at night (fiction: scenery that changes nothing real)")] {
             let mut on = prefs[field] == true;
             if ui.add_enabled(can, egui::Checkbox::new(&mut on, label)).changed() { change = Some(json!({ field: on })); }
         }
         quiet(ui, liminal_city::folk::NOTE);
+        quiet(ui, STRANGE_NOTE);
         quiet(ui, "Best for this device tries the Cinematic look on a graphics card that is up to it, and Enhanced PS2 everywhere else. Where Cinematic is chosen and cannot be drawn, the city says so and stays in Enhanced PS2.");
-        quiet(ui, "The city's sound, a game controller, and the strange hours of the Forgotten District are not in this edition yet, so their switches are left out here.");
+        quiet(ui, "The city's sound and a game controller are not in this edition yet, so their switches are left out here.");
         if let Some(w) = change { c.act(|d| choose(d, &w)); }
         heading(ui, "City controls");
         quiet(ui, format!("Choose Change, then press the new key. Escape cancels. {} keep their meaning in the whole app.", RESERVED.join(", ")));
