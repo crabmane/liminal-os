@@ -22,9 +22,14 @@ pub const PROFESSIONS: &[(&str, &str, [&str; 6])] = &[
 pub fn focus(profession: &str) -> Option<&'static str> { PROFESSIONS.iter().find(|p| p.0 == profession).map(|p| p.1) }
 
 /// Fills missing parts from the profession's look and refuses anything not in the part lists.
-pub fn normalize(avatar: Option<&Value>, profession: &str) -> Res<Value> {
-    let look = PROFESSIONS.iter().find(|p| p.0 == profession).unwrap_or(&PROFESSIONS[1]).2;
-    let mut out: Map<String, Value> = PARTS.iter().zip(look).map(|((k, _), v)| ((*k).into(), v.into())).collect();
+pub fn normalize(avatar: Option<&Value>, profession: &str) -> Res<Value> { normalize_from(avatar, profession, None) }
+/// The same, where a plugin that adds the profession gives the look it starts from.
+pub fn normalize_from(avatar: Option<&Value>, profession: &str, base: Option<&Value>) -> Res<Value> {
+    let known = PROFESSIONS.iter().find(|p| p.0 == profession);
+    let mut out: Map<String, Value> = match (known, base.and_then(Value::as_object)) {
+        (None, Some(b)) => b.clone(),
+        (p, _) => PARTS.iter().zip(p.unwrap_or(&PROFESSIONS[1]).2).map(|((k, _), v)| ((*k).into(), v.into())).collect(),
+    };
     match avatar {
         None | Some(Value::Null) => {}
         Some(Value::Object(given)) => for (k, v) in given {

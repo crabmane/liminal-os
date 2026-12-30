@@ -198,10 +198,14 @@ impl Stores {
     fn open(id: &str, folder: PathBuf, clock: &Clock) -> Res<Self> {
         own_files(&folder)?;
         let (layout, colony) = (Rc::new(LayoutStore::open(&folder)?), Rc::new(Colony::open(&folder, clock.clone())?));
+        let harness = Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?;
+        plugin_buildings(&harness)?;
         Ok(Self { id: id.into(), home: HomeStore::open(layout.clone(), clock.clone())?, layout, life: CrewLife::open(colony.clone(), clock.clone())?, colony, eco: Ecosystem::open(&folder, clock.clone())?, staff: StaffDesk::open(&folder, clock.clone())?,
-            harness: Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?, folder })
+            harness, folder })
     }
 }
+/// The city knows the building types of the plugins that are on. Said again whenever one is turned on or off.
+pub fn plugin_buildings(h: &Harness) -> Res<()> { liminal_city::types::set_plugin_types(h.plugin_buildings()?); Ok(()) }
 /// From here on every connection this program makes leaves one line in the profile's own log: where to,
 /// why and how it ended, never what was said. Set before the agents of that profile start.
 pub fn log_connections(place: &Place) -> Res<Arc<NetLog>> {

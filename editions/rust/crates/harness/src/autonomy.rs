@@ -49,8 +49,8 @@ impl Harness {
         let level = self.autonomy(agent)?.level;
         Ok(definitions.into_iter().filter(|d| { let name = d["function"]["name"].as_str().unwrap_or(""); needs(name, tools::tool(name).map_or("plugin", |t| t.risk)) <= level }).collect())
     }
-    /// The names of this edition's own tools that an agent is offered, for a page that says who may do what.
-    pub fn offered_names(&self, agent: &str) -> Res<Vec<String>> { Ok(self.offered(agent, tools::definitions())?.iter().filter_map(|d| d["function"]["name"].as_str().map(str::to_owned)).collect()) }
+    /// The names of the tools that an agent is offered, for a page that says who may do what.
+    pub fn offered_names(&self, agent: &str) -> Res<Vec<String>> { Ok(self.offered(agent, [tools::definitions(), self.plugin_definitions()?].concat())?.iter().filter_map(|d| d["function"]["name"].as_str().map(str::to_owned)).collect()) }
     /// Why an agent may not take a step in a run that a schedule or a trigger started, or nothing.
     pub(crate) fn scheduled_refusal(&self, agent: &str) -> Res<Option<String>> {
         let (l, r) = (self.autonomy(agent)?, self.level_row(agent)?);

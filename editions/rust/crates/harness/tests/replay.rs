@@ -10,6 +10,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 mod front;
+mod plugins;
 mod rooms;
 mod samples;
 mod stand_in;

@@ -41,6 +41,8 @@ pub mod ollama;
 pub mod org;
 use liminal_base::pattern;
 pub mod personnel;
+mod plugin_host;
+pub mod plugins;
 pub mod proposals;
 pub mod planning;
 pub mod providers;

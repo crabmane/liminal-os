@@ -8,8 +8,11 @@ license.workspace = true
 
 [dependencies]
 liminal-base.workspace = true
+liminal-city.workspace = true
 serde_json.workspace = true
 rusqlite.workspace = true
+# Runs the code of plugins. It interprets: nothing of a plugin becomes machine code of this program.
+wasmi = { version = "2.0.6", default-features = false, features = ["std", "stable", "validate", "auto-dispatch", "simd"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 rustls-platform-verifier = { version = "0.6", default-features = false }
 

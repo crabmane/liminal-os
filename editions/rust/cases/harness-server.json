@@ -6942,6 +6942,247 @@
      ]
     }
    ]
+  },
+  {
+   "name": "the addresses of plugins",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "serve",
+     "args": [
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "plugins/night"
+     ],
+     "want": [
+      400,
+      {
+       "error": "That plugin is not installed."
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "plugins/Night"
+     ],
+     "want": [
+      404,
+      {
+       "error": "No such endpoint."
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "plugins/n"
+     ],
+     "want": [
+      404,
+      {
+       "error": "No such endpoint."
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "POST",
+      "plugins/night/off",
+      {}
+     ],
+     "want": [
+      400,
+      {
+       "error": "That plugin is not installed."
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "INSERT INTO plugins VALUES('night','1.0.0','d',1,'catalog',NULL,1,1); INSERT INTO plugin_versions VALUES('night','1.0.0','d','{\"id\":\"night\",\"version\":\"1.0.0\",\"name\":\"Night\",\"description\":\"d\",\"author\":\"a\",\"license\":\"MIT\",\"compat\":{\"sdk\":1,\"app\":\">=0.38.0\"},\"permissions\":[],\"capabilities\":[\"themes\"],\"contributes\":{}}','{}','catalog',1)"
+     ],
+     "want": null
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "plugins/night"
+     ],
+     "want": [
+      200,
+      {
+       "id": "night",
+       "version": "1.0.0",
+       "name": "Night",
+       "description": "d",
+       "author": "a",
+       "license": "MIT",
+       "digest": "d",
+       "enabled": true,
+       "note": null,
+       "source": "catalog",
+       "installedAt": 1,
+       "updatedAt": 1,
+       "permissions": [],
+       "contributes": {
+        "tools": [],
+        "professions": [],
+        "workflowTemplates": [],
+        "themes": [],
+        "cityBuildings": []
+       },
+       "versions": [
+        {
+         "version": "1.0.0",
+         "addedAt": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "POST",
+      "plugins/night/off",
+      {}
+     ],
+     "want": [
+      200,
+      {
+       "id": "night",
+       "version": "1.0.0",
+       "name": "Night",
+       "description": "d",
+       "author": "a",
+       "license": "MIT",
+       "digest": "d",
+       "enabled": false,
+       "note": null,
+       "source": "catalog",
+       "installedAt": 1,
+       "updatedAt": 1767000000000,
+       "permissions": [],
+       "contributes": {
+        "tools": [],
+        "professions": [],
+        "workflowTemplates": [],
+        "themes": [],
+        "cityBuildings": []
+       },
+       "versions": [
+        {
+         "version": "1.0.0",
+         "addedAt": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "POST",
+      "plugins/night/on",
+      {}
+     ],
+     "want": [
+      404,
+      {
+       "error": "No such endpoint."
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "plugins/night"
+     ],
+     "want": [
+      200,
+      {
+       "id": "night",
+       "version": "1.0.0",
+       "name": "Night",
+       "description": "d",
+       "author": "a",
+       "license": "MIT",
+       "digest": "d",
+       "enabled": false,
+       "note": null,
+       "source": "catalog",
+       "installedAt": 1,
+       "updatedAt": 1767000000000,
+       "permissions": [],
+       "contributes": {
+        "tools": [],
+        "professions": [],
+        "workflowTemplates": [],
+        "themes": [],
+        "cityBuildings": []
+       },
+       "versions": [
+        {
+         "version": "1.0.0",
+         "addedAt": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "plugin.changed",
+       null,
+       null,
+       {
+        "plugin": "night",
+        "version": "1.0.0",
+        "action": "disabled"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "serve",
+     "args": [
+      {
+       "only": true
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "plugins/night"
+     ],
+     "want": [
+      404,
+      {
+       "error": "No such endpoint."
+      }
+     ]
+    }
+   ]
   }
  ]
 }
