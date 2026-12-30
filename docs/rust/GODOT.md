@@ -36,7 +36,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | File | Kind | What it is | In Rust |
 |---|---|---|---|
 | `abyssal.gd` | b | Citations: a line of a chosen note or file with its hash and the person's own judgement | **ported** `abyssal.rs`; a report is a text, no file is written |
-| `abyssal_panel.gd` | c | Its screen; also reads a long file in parts | |
+| `abyssal_panel.gd` | c | Its screen; also reads a long file in parts | **ported** `src/panels/rail/abyssal.rs`; a file is given by its typed path, and a report is copied, not saved as a file |
 | `afterhours.gd` | b | Handoffs between departments, linked to tasks; at most 48 rows, reports | **ported** `afterhours.rs`; a report or a copy is a text, no file is written |
 | `agent_policy.gd` | b | Switches that deny a crew member a provider or a tool, with a log of 48 changes | **ported** `agent_policy.rs` |
 | `approved_handoff.gd` | b | One saved approval for a worker without a window, good for ten minutes | **ported** `approved_handoff.rs`: makes one and judges one; nothing carries it out |
@@ -62,7 +62,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `crossroads_panel.gd` | c | Its screen | **ported** `src/panels/rail/crossroads.rs` |
 | `custom_crew.gd` | b | At most 16 sub-agents, staff files and who reports to whom | **ported** `custom_crew.rs` |
 | `dead_signal.gd` | b | Counts four fixed text patterns in chosen notes and files; a report holds no text | **ported** `dead_signal.rs`; choosing the files is not in it |
-| `dead_signal_panel.gd` | c | Its screens, and taking files from one chosen folder | |
+| `dead_signal_panel.gd` | c | Its screens, and taking files from one chosen folder | **partly** `src/panels/rail/dead_signal.rs`: one note, a pasted text, up to eight files of a typed folder. Not here: searching that folder for words |
 | `demo_check.gd` | b | The bundled Arcade link check: one fixed answer, no file read | **ported** `demo_check.rs` |
 | `discord_status.gd` | a | The desktop's `presence.js`, which is not in Rust yet either; off until turned on, fixed texts only | |
 | `electron_memory.gd` | b | Exports one note as `liminal-memory/1` for the desktop | not yet; the reader belongs to the harness |
@@ -103,7 +103,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `somnia_life.gd` | b | A made-up day at the outpost: a routine for each room and three supplies | **ported** `somnia_life.rs` |
 | `somnia_panel.gd` | c | Its screen | **ported** `src/panels/rail/somnia.rs`, with the field journal; queueing a follow-up is left out, its board is only read |
 | `spoken.gd` | d | What a screen reader is told of a painted view | |
-| `station.gd` | c | Every page and the window | **partly** `src/panels/rail/network.rs` and `desk.rs`: the World Directory with its tickets, plans and journey log, and the carriage desk |
+| `station.gd` | c | Every page and the window | **partly** `src/panels/rail/network.rs` and `desk.rs`: the World Directory with its tickets, plans and journey log, and the carriage desk; `afterhours.rs`: departments, briefs, linked tasks, handoffs and the operations report, without queued follow-ups, clearing handoffs or typed expenses |
 | `team_report.gd` | b | What each lead's team has on the board, counted | **ported** `team_report.rs`; the report is a text, no file is written |
 | `told_scroll.gd` | d | A scrolled panel that a screen reader gets whole | |
 | `typed_expenses.gd` | b | Costs typed in from bills, exact decimals, one currency at a time | **ported** `typed_expenses.rs` |

@@ -1,9 +1,9 @@
 use super::*;
-use super::{crossroads, desk, network, poolnet, rooms, somnia};
+use super::{abyssal, afterhours, crossroads, dead_signal, desk, network, poolnet, rooms, somnia};
 use crate::panels::tests::{twins, unnamed, words, Glass, ALL_OPEN};
 use crate::session::{Desk, LOOK_ONLY};
 use liminal_base::{json, Clock, Res};
-use liminal_worlds::{crossroads as story, multiverse, poolnet as pool, world_bundle as bundles};
+use liminal_worlds::{abyssal as evidence, afterhours as floor, crossroads as story, dead_signal as signal, multiverse, poolnet as pool, world_bundle as bundles};
 
 const NOON: i64 = 1_800_000_000_000;
 fn new() -> (Desk, Clock) { let c = Clock::fixed(NOON); (Desk::throwaway(c.clone()).unwrap(), c) }
@@ -29,7 +29,68 @@ fn full() -> (Desk, Clock) {
     crossroads::approve(&mut d, u, 1, s(&proof, "fingerprint")).unwrap();
     crossroads::draft(&mut d, u, "The Bell", "It rang twice.", &[], 1).unwrap();
     for raw in [bundles::EXAMPLE, bundles::NEXT_DOOR] { let proof = railway::read(&mut d, |p, _, _| bundles::preview(p, raw)).map(|x| x.proof); if let Ok(x) = proof { rooms::install_bundle(&mut d, raw, &x).unwrap(); } }
+    source(&mut d, "Ferry log", "The ferry left at nine.\n# Later\nTODO: ask who saw it.");
+    let x = railway::read(&mut d, |p, _, _| abyssal::review(p, "Ferry log", "left at nine", "confirmed_in_source", 1)).unwrap();
+    abyssal::cite(&mut d, &x).unwrap();
+    count(&mut d, &dead_signal::Subject::Note("Ferry log".into())).unwrap();
+    board(&mut d);
+    for (a, to) in [("June", "operations"), ("Kit", "research")] { afterhours::assign(&mut d, a, to).unwrap(); }
+    afterhours::link(&mut d, "operations", 1, true).unwrap();
+    let proof = railway::read(&mut d, |p, _, _| floor::preview_handoff(p, &railway::board(p), "operations", "research", 1)).unwrap().proof;
+    afterhours::hand_off(&mut d, "operations", "research", 1, &proof).unwrap();
     (d, c)
+}
+fn source(d: &mut Desk, title: &str, body: &str) { let proof = railway::read(d, |p, _, _| evidence::preview_import(p, title, body)).unwrap().1; abyssal::keep(d, title, body, &proof).unwrap(); }
+fn count(d: &mut Desk, x: &dead_signal::Subject) -> Res<String> { let proof = railway::read(d, |p, _, _| dead_signal::review(p, x))?; dead_signal::run(d, x, &proof) }
+/// A board as it comes with a Godot profile: one finished task of June's and one of Kit's that waits.
+fn board(d: &mut Desk) {
+    let task = |id: f64, crew: &str, state: &str, after: f64| json!({ "id": id, "after": after, "title": format!("Links {id}"), "note": "", "recipe": "fixture", "crew": crew, "state": state, "result": {} });
+    railway::change(d, |p, _, _| p.set_value("workbench", "", json!({ "next": 3.0, "paused": true, "tasks": [task(1.0, "June", "done", 0.0), task(2.0, "Kit", "queued", 1.0)], "events": [] })).map_err(|_| liminal_base::Fail::new("no"))).unwrap();
+}
+#[test]
+fn a_citation_is_tied_to_the_note_as_it_was_reviewed() {
+    let (mut d, _) = full();
+    assert_eq!(no(railway::read(&mut d, |p, _, _| abyssal::review(p, "Ferry log", "left at ten", "confirmed_in_source", 1))), "Confirmed in source requires the claim to be an exact quote on that line.");
+    let x = railway::read(&mut d, |p, _, _| abyssal::review(p, "Ferry log", "somebody saw it", "inferred", 3)).unwrap();
+    railway::change(&mut d, |p, _, _| p.set_value("notes", "Ferry log", json!("Rewritten.")).map_err(|_| liminal_base::Fail::new("no"))).unwrap();
+    assert_eq!(no(abyssal::cite(&mut d, &x)), "Choose an existing nonempty source line.");
+    let seen = words(&Glass::new().draw("rail-abyssal", Some(&mut d), vec![]));
+    assert!(seen.contains("#1 · changed · Unknown · left at nine"), "{seen}");
+    assert_eq!(abyssal::remove(&mut d, 1).unwrap(), "Citation removed; Archive note unchanged.");
+    assert_eq!(no(abyssal::keep(&mut d, "Ferry log", "x", "")), "Choose a new Archive title. Existing notes are not overwritten.");
+}
+#[test]
+fn files_are_counted_as_they_were_read_and_no_word_of_them_is_kept() {
+    let (mut d, _) = new();
+    let at = std::env::temp_dir().join(format!("liminal-signal-{}", liminal_base::ids::uuid()));
+    std::fs::create_dir_all(at.join("src")).unwrap();
+    std::fs::write(at.join("src/app.gd"), "# TODO later\nvar secret_word = 1\n").unwrap();
+    let mut g = Glass::new();
+    let tree = liminal_worlds::scoped_text::list_selected_tree(&at.display().to_string()).unwrap();
+    let (inside, name) = tree.rows.iter().find_map(|r| Some((r.inside.clone(), r.files.as_ref().ok()?.first()?.clone()))).unwrap();
+    let f = liminal_worlds::scoped_text::read_listed_source(&at.display().to_string(), &inside, &name).unwrap();
+    let set = dead_signal::Subject::Set(vec![("src/app.gd".into(), f.text.clone()), ("src/b.gd".into(), "x\n".into())]);
+    let proof = railway::read(&mut d, |p, _, _| dead_signal::review(p, &set)).unwrap();
+    let other = dead_signal::Subject::Set(vec![("src/app.gd".into(), "y".into())]);
+    assert_eq!(no(dead_signal::run(&mut d, &other, &proof)), "The gathered files changed. Review the set again.");
+    dead_signal::run(&mut d, &set, &proof).unwrap();
+    let r = railway::read(&mut d, |p, _, _| signal::latest(p)).unwrap();
+    assert!(!r.to_string().contains("secret_word") && dead_signal::told(&r)[1].contains("TODO: 1"), "{r}");
+    assert!(words(&g.draw("rail-dead-signal", Some(&mut d), vec![])).contains("src/app.gd · SHA-256 "));
+    assert!(no(count(&mut d, &dead_signal::Subject::Text { label: "/etc/x".into(), body: "x".into() })).starts_with("Enter a relative source label"));
+    std::fs::remove_dir_all(at).unwrap();
+}
+#[test]
+fn a_handoff_waits_for_the_other_department_and_starts_nothing() {
+    let (mut d, _) = full();
+    let mut g = Glass::new();
+    assert_eq!(no(afterhours::withdraw(&mut d, "research", 1)), "Only the sending department can withdraw a pending handoff.");
+    let h = railway::read(&mut d, |p, _, _| floor::handoffs(p, &railway::board(p), "research")[0].clone());
+    assert_eq!(no(afterhours::receive(&mut d, "research", 1, "older")), "The source no longer matches this handoff.");
+    assert_eq!(afterhours::receive(&mut d, "research", 1, s(&h, "revision")).unwrap(), "Handoff acknowledged.");
+    assert_eq!(no(afterhours::link(&mut d, "operations", 2, true)), "The task's assigned crew member belongs to another department.");
+    assert!(words(&g.draw("rail-afterhours", Some(&mut d), vec![])).contains("#1 · Links 1 · Operations to Research · received 2027-01-15 08:"));
+    railway::read(&mut d, |p, _, _| assert_eq!(railway::board(p).tasks().len(), 2, "no follow-up was queued"));
 }
 #[test]
 fn every_screen_is_heard_whole_open_empty_and_only_looked_at() {
@@ -49,7 +110,7 @@ fn every_screen_is_heard_whole_open_empty_and_only_looked_at() {
     let folder = full.root.clone();
     let mut look = Desk::looking(&folder, Clock::fixed(NOON)).unwrap();
     for p in PLACES { assert!(words(&g.draw(p.0, Some(&mut look), vec![])).contains(LOOK_ONLY)); }
-    let tries: [fn(&mut Desk) -> Res<String>; 11] = [|d| network::board(d, "you", "eternal-transit"), |d| network::cancel(d, "you", 0.0), |d| network::save_plan(d, "you", "", ""), |d| desk::save(d, "you", "", "", 0, ""), |d| poolnet::start(d, 5), |d| poolnet::end(d, true), |d| somnia::note(d, "observatory", "x"), |d| somnia::pass_day(d, "tea"), |d| crossroads::cast(d, 1, "x"), |d| rooms::remove(d, "x"), |d| rooms::install(d, "x", "")];
+    let tries: [fn(&mut Desk) -> Res<String>; 15] = [|d| abyssal::keep(d, "a", "b", ""), |d| dead_signal::run(d, &dead_signal::Subject::Note("a".into()), ""), |d| afterhours::assign(d, "June", "research"), |d| afterhours::brief(d, "research", "x"), |d| network::board(d, "you", "eternal-transit"), |d| network::cancel(d, "you", 0.0), |d| network::save_plan(d, "you", "", ""), |d| desk::save(d, "you", "", "", 0, ""), |d| poolnet::start(d, 5), |d| poolnet::end(d, true), |d| somnia::note(d, "observatory", "x"), |d| somnia::pass_day(d, "tea"), |d| crossroads::cast(d, 1, "x"), |d| rooms::remove(d, "x"), |d| rooms::install(d, "x", "")];
     for t in tries { assert_eq!(no(t(&mut look)), LOOK_ONLY); }
     ALL_OPEN.with(|o| o.set(false));
 }

@@ -47,6 +47,9 @@ pub fn now(d: &Desk) -> Now {
     Now { seconds: d.clock.now() as f64 / 1000.0, ticks: d.clock.ticking().then(|| d.rail.began.elapsed().as_millis() as i64) }
 }
 
+/// The time in UTC as the engine writes it.
+pub fn utc(d: &Desk) -> String { d.clock.iso().get(..19).unwrap_or("").into() }
+
 /// Reads the worlds of the railway. A file that cannot be read shows as empty, and `trouble` says why.
 pub fn read<T>(d: &mut Desk, look: impl FnOnce(&Profile, &mut Multiverse, Now) -> T) -> T {
     let now = now(d);

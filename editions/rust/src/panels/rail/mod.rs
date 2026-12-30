@@ -4,7 +4,10 @@
 //!
 //! Left out here and said on the screens: everything that would send, run or ask a model. The task board
 //! of that edition is only read; work is given out in Command Mode, under this app's own approvals.
+mod abyssal;
+mod afterhours;
 mod crossroads;
+mod dead_signal;
 mod desk;
 mod network;
 mod poolnet;
@@ -20,14 +23,19 @@ use liminal_worlds::multiverse::rider_label;
 use liminal_worlds::profile::Profile;
 
 /// The screens: id, name, and the world whose picture goes with it.
-pub const PLACES: [(&str, &str, &str); 6] = [
+pub const PLACES: [(&str, &str, &str); 9] = [
     ("railway", "Railway", ""),
     ("rail-desk", "ETERNAL TRANSIT · Carriage desk", "eternal-transit"),
     ("rail-poolnet", "POOLNET · Focus Sanctuary", "poolnet"),
     ("rail-somnia", "SOMNIA · Field Station", "somnia"),
     ("rail-crossroads", "CROSSROADS · Story Depot", "crossroads"),
+    ("rail-dead-signal", "DEAD SIGNAL · Local Review", "dead-signal"),
+    ("rail-abyssal", "ABYSSAL · Evidence Archive", "abyssal"),
+    ("rail-afterhours", "AFTERHOURS · Operations Floor", "afterhours"),
     ("rail-rooms", "HYPERNET · Community Catalog", ""),
 ];
+/// A saved time, such as 2027-01-15T08:01:05Z, in words.
+fn at_utc(utc: &str) -> String { format!("{} UTC", utc.trim_end_matches('Z').replace('T', " ")) }
 pub fn make(id: &str) -> Option<Box<dyn Tool>> {
     Some(match id {
         "railway" => Box::<network::Network>::default(),
@@ -35,6 +43,9 @@ pub fn make(id: &str) -> Option<Box<dyn Tool>> {
         "rail-poolnet" => Box::<poolnet::Poolnet>::default(),
         "rail-somnia" => Box::<somnia::Somnia>::default(),
         "rail-crossroads" => Box::<crossroads::Crossroads>::default(),
+        "rail-dead-signal" => Box::<dead_signal::DeadSignal>::default(),
+        "rail-abyssal" => Box::<abyssal::Abyssal>::default(),
+        "rail-afterhours" => Box::<afterhours::Afterhours>::default(),
         "rail-rooms" => Box::<rooms::Rooms>::default(),
         _ => return None,
     })

@@ -102,7 +102,7 @@ impl Tool for Network {
         }
         c.door(ui, "HYPERNET · Community Catalog", "rail-rooms");
         c.door(ui, "Command Mode", "command");
-        quiet(ui, "Renaming, hiring and permitting travelers, and the DEAD SIGNAL, ABYSSAL and AFTERHOURS desks, are still only in the Godot 2D edition.");
+        quiet(ui, "Renaming, hiring and permitting travelers are still only in the Godot 2D edition.");
         if !v.log.is_empty() { fold(ui, "rail log", format!("Journey log ({})", v.log.len()), false, |ui| for l in &v.log { ui.label(l); }); }
 
         heading(ui, "What these worlds keep");
