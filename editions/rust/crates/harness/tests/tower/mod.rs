@@ -3,9 +3,44 @@
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{js, json, Clock, Res, Value};
 use liminal_harness::comms::{restore_comms, NoAnswer, Said};
-use liminal_harness::{Harness, How};
+use liminal_harness::{mcp_receipts, mcp_server, mcp_wire, Harness, How};
 use super::World;
 
+/// What a client sends, a piece at a time. At `@end` the owner revokes its access.
+struct Pieces<'h> { left: std::vec::IntoIter<Vec<u8>>, held: Vec<u8>, ends: Box<dyn Fn() + 'h> }
+impl std::io::Read for Pieces<'_> {
+    fn read(&mut self, to: &mut [u8]) -> std::io::Result<usize> {
+        while self.held.is_empty() { match self.left.next() { Some(p) if p == b"@end" => (self.ends)(), Some(p) => self.held = p, None => return Ok(0) } }
+        let n = self.held.len().min(to.len());
+        to[..n].copy_from_slice(&self.held[..n]);
+        self.held.drain(..n);
+        Ok(n)
+    }
+}
+fn pieces<'h>(l: &Value, ends: impl Fn() + 'h) -> Pieces<'h> {
+    // Two bytes that are no UTF-8 are recorded as the letters that Latin-1 has for them.
+    let of = |p: &str| if p.starts_with('\u{ff}') { p.chars().map(|c| c as u8).collect() } else { p.replace("@long", &"x".repeat(300)).into_bytes() };
+    Pieces { left: l.as_array().expect("pieces").iter().map(|p| of(p.as_str().expect("a piece"))).collect::<Vec<_>>().into_iter(), held: vec![], ends: Box::new(ends) }
+}
+fn talked(said: Vec<u8>, err: Vec<u8>) -> Value {
+    let said = String::from_utf8(said).expect("UTF-8");
+    let lines: Vec<Value> = said.split_terminator('\n').map(|l| {
+        let mut m = js::parse(l).expect("a message");
+        if m["result"]["serverInfo"].is_object() { m["result"]["serverInfo"]["version"] = "v".into(); }
+        let named = "io.modelcontextprotocol/serverInfo";
+        if m["result"]["_meta"][named].is_object() { m["result"]["_meta"][named]["version"] = "v".into(); }
+        m
+    }).collect();
+    json!({ "said": lines, "ends": said.is_empty() || said.ends_with('\n'), "odd": said.contains(['\u{85}', '\u{2028}', '\u{2029}']), "err": String::from_utf8_lossy(&err) })
+}
+fn desk<'a>() -> mcp_wire::Session<'a> {
+    mcp_wire::Session::new(json!({ "name": "desk", "version": "v" }), "Ask first.", || Ok(vec![json!({ "name": "echo" })]), |name, args, _| match name {
+        "breaks" => Err(liminal_base::Fail::new("disk of /home/owner is full").into()),
+        "sorry" => Ok(Said { text: "There is no such task.".into(), is_error: true }),
+        "echo" => Ok(Said { text: format!("said {}", args["text"].as_str().unwrap_or("undefined")), is_error: false }),
+        _ => Err(NoAnswer::Unknown),
+    })
+}
 struct Tower { w: World, secrets: Vec<String> }
 fn s(a: &[Value], i: usize) -> &str { a.get(i).and_then(Value::as_str).unwrap_or("") }
 fn v(a: &[Value], i: usize) -> &Value { a.get(i).unwrap_or(&Value::Null) }
@@ -86,6 +121,20 @@ impl Tower {
                 self.w.h.db().exec("PRAGMA query_only=0")?;
                 r?
             }
+            "wire" => { let (mut said, mut err) = (vec![], vec![]); mcp_wire::serve_lines(&desk(), pieces(&a[0], || ()), &mut said, &mut err, a.get(1).and_then(Value::as_u64).unwrap_or(65536) as usize); talked(said, err) }
+            "talk" => {
+                let (mut said, mut err) = (vec![], vec![]);
+                match mcp_server::serve(h, s(a, 0), pieces(&a[1], || { h.revoke_grant(s(a, 0)).expect("revoked"); }), &mut said, &mut err) { Ok(()) => talked(said, err), Err(e) => json!({ "refused": e.code() }) }
+            }
+            "receipts" => {
+                let d = dir.join(s(a, 0));
+                std::fs::create_dir(&d)?;
+                let db = liminal_base::Db::open(&d.join("mall.db"))?;
+                db.exec("CREATE TABLE receipts(id INTEGER PRIMARY KEY, payload TEXT)")?;
+                for p in a[1].as_array().expect("receipts") { db.run("INSERT INTO receipts(payload) VALUES(?)", &[p.as_str().map_or_else(|| js::stringify(p), Into::into).into()])?; }
+                Value::Null
+            }
+            "evidence" => mcp_receipts::evidence(&a[0].as_str().map_or_else(|| "here".into(), |p| dir.join(p)), &a[1], a[2] == true)?,
             "office.view" => h.approval_view()?,
             _ => match op.strip_prefix("comms.") { Some(f) => comms(h, f, a)?, None => self.w.call(op, a)? },
         })
@@ -99,3 +148,5 @@ impl Subject for Tower {
 #[test] fn accesses_and_their_roads_answer_as_recorded() { assert_eq!(run::<Tower>(include_str!("../../../../cases/harness-comms.json")), 9); }
 #[cfg(unix)]
 #[test] fn proposals_answer_as_recorded() { assert_eq!(run::<Tower>(include_str!("../../../../cases/harness-clients.json")), 7); }
+#[cfg(unix)]
+#[test] fn the_protocol_answers_as_recorded() { assert_eq!(run::<Tower>(include_str!("../../../../cases/harness-mcp.json")), 3); }
