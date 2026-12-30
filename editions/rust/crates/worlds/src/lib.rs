@@ -42,6 +42,7 @@ pub mod reply_wait;
 pub mod research;
 pub mod scoped_text;
 pub mod server_room;
+pub mod road_weather;
 pub mod session_capture;
 pub mod somnia;
 pub mod somnia_life;

@@ -2136,6 +2136,7 @@ dependencies = [
  "liminal-harness",
  "liminal-home",
  "liminal-station",
+ "liminal-worlds",
  "png",
  "rusqlite",
  "serde_json",

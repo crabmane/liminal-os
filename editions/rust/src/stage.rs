@@ -82,6 +82,8 @@ impl App {
         }
         if r.clicked() { if let Some(at) = r.interact_pointer_pos().and_then(|p| eye.tile_at((p.x - rect.center().x) / rect.width() * 2.0, (rect.center().y - p.y) / rect.height() * 2.0)) { self.select(at); } }
         if walking { paint.text(rect.left_bottom() + vec2(10.0, -10.0), Align2::LEFT_BOTTOM, "W A S D walk · drag looks around · Space hurries", FontId::proportional(12.0), ink(QUIET)); }
+        // The way to the archive, the concourse, the court and the roofs.
+        if walking && ui.put(Rect::from_min_size(rect.right_top() + vec2(-196.0, 10.0), vec2(186.0, 28.0)), egui::Button::new("Door to the 3D rooms")).clicked() { self.view = View::Rooms; }
     }
 }
 pub(crate) fn outlined(p: &egui::Painter, at: egui::Pos2, t: &str, font: FontId, c: Color32) {

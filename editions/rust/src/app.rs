@@ -24,6 +24,7 @@ pub enum View {
     Flat, Solid, Walk,
     /** The colony map, flat and in 3D, and the Infinite City: each handles its own keys. */ Colony, ColonySolid, City,
     /** Your room as it was last seen, or as the command line asks: flat, in 3D, or at its PC. */ Room, RoomFlat, RoomSolid, RoomPc,
+    /** The archive, the concourse, the court and the roofs, as they were left, or begun somewhere for a picture. */ Rooms, RoomsAt(&'static str),
 }
 /// What the command line may ask for when it opens the window.
 #[derive(Default, Debug, Clone)]
@@ -42,8 +43,8 @@ pub struct App {
     pub(crate) gpu: Option<Gpu>, pub(crate) set: Set, pub(crate) built: Option<(usize, i32, i32)>, pub(crate) names: Vec<([f32; 3], String, u32)>,
     pub(crate) colony: Option<crate::maps::Colony>,
     pub(crate) city: Option<crate::city_view::CityView>, pub(crate) arrival: crate::arrival::Arrival,
-    pub(crate) room_view: Option<crate::home::Home>,
-    /** The last two starts did not finish, and how to start is asked. */ asking: bool, /** Set once this run was marked as a start. */ began: Option<Instant>,
+    pub(crate) room_view: Option<crate::home::Home>, pub(crate) rooms3d: Option<crate::rooms3d::Rooms>,
+    /** The last two starts did not finish, and how to start is asked. */ pub(crate) asking: bool, /** Set once this run was marked as a start. */ began: Option<Instant>,
     pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
 impl App {
@@ -54,7 +55,7 @@ impl App {
             desk: None, why: String::new(), shown: 0, panels: Panels::default(), copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
             picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start, asking: false, began: None,
             colony: None, city: None, arrival: Default::default(),
-            room_view: None,
+            room_view: None, rooms3d: None,
         };
         let world = app.start.world.clone();
         if let Some(p) = profile::usual_place() { app.path = p.display().to_string(); }
@@ -157,7 +158,7 @@ impl App {
             ui.separator();
             for (v, name) in [(View::Flat, "2D mall"), (View::Solid, "3D mall"), (View::Walk, "Walk in 3D"),
                 (View::Colony, "Colony map"), (View::ColonySolid, "Colony in 3D"), (View::City, "City"),
-                (View::Room, "Your room")] { if ui.selectable_label(self.view == v, name).clicked() { self.view = v; } }
+                (View::Room, "Your room"), (View::Rooms, "3D rooms")] { if ui.selectable_label(self.view == v, name).clicked() { self.view = v; } }
             ui.separator();
             let mut want = None;
             if let Some(r) = &self.reading {
@@ -187,6 +188,8 @@ impl App {
         if let Some(id) = self.panel.clone() {
             let world = self.desk.as_ref().map(|d| d.world().to_owned());
             let mut open = None;
+            // City Hall's tools place things where the walker stands.
+            if id == "city" { if let Some(v) = &self.city { self.panels.tell("city.here", v.here().map_or(liminal_base::Value::Null, |h| h.json())); } }
             if !self.panels.show(ui, &id, self.desk.as_mut(), &self.why, &mut self.say, &mut open) { self.panel = None; }
             if open.as_deref().is_some_and(|w| self.to_room(w) || self.to_city(w) || self.to_arrival(ui.ctx(), w)) { open = None; }
             if open.is_some() { self.panel = open; }
@@ -197,6 +200,11 @@ impl App {
         if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(shade(0xffd69f))); }
         if matches!(self.view, View::Colony | View::ColonySolid) { self.colony_desk(ui); return self.finder(ui); }
         if matches!(self.view, View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc) { return self.room_desk(ui); }
+        if self.view == View::Rooms {
+            heading(ui, "3D rooms");
+            ui.label(RichText::new("An archive, a concourse, a court by the road and a ride over the roofs, from the Godot 3D edition. They run no agent and change no task. The note and the traveler card are kept with this profile.").color(ink(QUIET)));
+            return self.finder(ui);
+        }
         let at = self.scene.selected;
         let facts = describe(&self.scene, at.0, at.1);
         heading(ui, &facts.title);
@@ -252,7 +260,7 @@ impl App {
     }
     fn keys(&mut self, ui: &egui::Ui) {
         if ui.ctx().egui_wants_keyboard_input() { return; }
-        if matches!(self.view, View::Colony | View::ColonySolid | View::City) { return; }
+        if matches!(self.view, View::Colony | View::ColonySolid | View::City | View::Rooms | View::RoomsAt(_)) { return; }
         if matches!(self.view, View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc) { return; }
         let dt = ui.input(|i| i.stable_dt.min(0.1));
         let down = |k: Key| ui.input(|i| i.key_down(k));
@@ -320,6 +328,8 @@ impl eframe::App for App {
             View::Flat => self.flat(ui),
             View::Colony | View::ColonySolid => self.colony(ui, frame),
             View::City => self.city(ui, frame),
+            View::RoomsAt(at) => { self.view = View::Rooms; self.rooms_3d(ui, frame); if let Some(r) = &mut self.rooms3d { r.start(at); } }
+            View::Rooms => self.rooms_3d(ui, frame),
             View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc => self.your_room(ui, frame),
             _ => self.solid(ui, frame),
         });

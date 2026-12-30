@@ -1,8 +1,8 @@
 //! City Hall: the whole city as a list (src/ui/city/panel.mjs and settings.mjs). Every building that opens
 //! a tool has a button here, so nothing in the city needs walking to reach. The choices for this computer
-//! are kept beside the worlds; what is changed in the city goes through liminal-core's city store. Of the
-//! building tools (build.mjs) only the theme, a building's name, and an agent's workplace and home are
-//! here: placing, landscaping, furniture, models and layout files still belong to the desktop edition.
+//! are kept beside the worlds; what is changed in the city goes through liminal-core's city store. The
+//! building tools (build.mjs) are in city_build.rs.
+use super::city_build::Build;
 use super::parts::{button, heading, line, main_button, options, pick, quiet, Kept};
 use super::{Ctx, Tool};
 use crate::city::closed_reason;
@@ -20,8 +20,8 @@ use liminal_core::city_prefs::{self, ACTIONS, MODES, PRESETS, RESERVED, STREET_L
 use liminal_core::city_store::{is_damaged, CityStore, Saved};
 use serde_json::json;
 
-fn store(d: &Desk) -> Res<CityStore<'_>> { CityStore::of(d.stores().layout.db(), d.clock.clone()) }
-struct View { saved: Saved, all: Vec<Building>, staff: Vec<Person>, work: Vec<(String, String, String)>, undo: bool }
+pub(super) fn store(d: &Desk) -> Res<CityStore<'_>> { CityStore::of(d.stores().layout.db(), d.clock.clone()) }
+pub(super) struct View { pub saved: Saved, pub all: Vec<Building>, pub staff: Vec<Person>, work: Vec<(String, String, String)>, undo: bool }
 fn view(d: &Desk) -> Res<View> {
     let (s, state) = (store(d)?, crate::city_view::whole_record(d)?);
     let (saved, undo) = (s.read()?, s.state()?["canUndo"] == true);
@@ -41,7 +41,6 @@ pub fn choose(d: &mut Desk, change: &Value) -> Res<String> {
 pub fn undo(d: &mut Desk) -> Res<String> { store(d)?.undo()?; Ok("Last city change undone.".into()) }
 pub fn reset(d: &mut Desk) -> Res<String> { store(d)?.reset()?; Ok("The city starts again from its seed. An unreadable copy is kept in this world's file.".into()) }
 pub fn set_theme(d: &mut Desk, id: &str) -> Res<String> { store(d)?.set_theme(&id.into())?; Ok(format!("The city's theme is now {}.", liminal_city::looks::theme(id).map_or(id, |t| t.name))) }
-pub fn rename(d: &mut Desk, id: &str, name: &str) -> Res<String> { store(d)?.alter(&id.into(), &json!({ "name": name }))?; Ok(format!("It is called {} now.", name.trim())) }
 /// An agent's workplace or home, or "" for the one its profession gives it.
 pub fn settle(d: &mut Desk, agent: &str, building: &str, home: bool) -> Res<String> {
     let to = if building.is_empty() { Value::Null } else { building.into() };
@@ -65,7 +64,7 @@ fn preset_words(id: &str) -> String {
 fn words(id: &str) -> String { match id { "local" => "Follow this computer's clock".into(), "auto" => "Automatic".into(), "auto-south" => "By the calendar (southern)".into(), id => { let mut s = id.to_owned(); s[..1].make_ascii_uppercase(); s } } }
 
 #[derive(Default)]
-pub struct Hall { kept: Kept<View>, filter: String, /** The action that waits for its new key. */ waits: Option<String>, sure: bool, chosen: String, name: String, agent: String }
+pub struct Hall { kept: Kept<View>, filter: String, /** The action that waits for its new key. */ waits: Option<String>, sure: bool, build: Build }
 impl Tool for Hall {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
@@ -81,7 +80,7 @@ impl Tool for Hall {
             if v.undo && button(ui, can, "Undo last city change", "Undo last city change") { c.act(undo); }
         });
         let e = &v.saved.edits;
-        quiet(ui, format!("Seed “{}” · {} named buildings · {} placed, {} changed, {} removed by you. Blocks come back from the seed; only your changes are saved.", v.saved.seed, v.all.len(), e.buildings.len(), e.overrides.len(), e.removed.list().len()));
+        quiet(ui, format!("Seed “{}” · {} named buildings · {} placed, {} changed, {} removed by you{}. Blocks come back from the seed; only your changes are saved.", v.saved.seed, v.all.len(), e.buildings.len(), e.overrides.len(), e.removed.list().len(), match e.rooms.len() { 0 => String::new(), 1 => ", 1 room furnished".into(), n => format!(", {n} rooms furnished") }));
 
         heading(ui, "People");
         quiet(ui, if v.staff.is_empty() { "No agent is on staff in this world, so the city has no people of its own. Passers-by in the street are scenery and are not listed." } else { "Every agent on staff, from recorded state. An idle agent is shown idle; nobody here is made up. Passers-by in the street are scenery and are not listed." });
@@ -100,26 +99,8 @@ impl Tool for Hall {
         quiet(ui, "Lamp Round stands in the Arcade of the Entertainment District. It reads and changes nothing in this app, and keeps no score.");
         if button(ui, true, "Play Lamp Round", "Play Lamp Round") { go = Some("city:play".into()); }
 
-        heading(ui, "Arrange the city");
-        quiet(ui, "Placing buildings, landscaping, furniture, 3D models and layout files are still in the desktop edition; what was made there is shown here.");
-        let themes = options(liminal_city::looks::themes().iter().map(|t| (t.id, t.name)));
-        if let Some(t) = pick(ui, can, "Theme", &themes, e.theme) { c.act(|d| set_theme(d, &t)); }
-        let places = options(v.all.iter().map(|b| (b.id.as_str(), b.name.as_str())));
-        if let Some(b) = pick(ui, can, "Building to rename", &places, &self.chosen) { self.name = v.all.iter().find(|x| x.id == b).map_or(String::new(), |b| b.name.clone()); self.chosen = b; }
-        if !self.chosen.is_empty() {
-            line(ui, can, "Its name", &mut self.name, 60, "");
-            if button(ui, can, "Rename", "Rename this building") { let (id, name) = (self.chosen.clone(), self.name.clone()); c.act(|d| rename(d, &id, &name)); }
-        }
-        if !v.staff.is_empty() {
-            let staff = options(v.staff.iter().map(|p| (p.id.as_str(), p.name.as_str())));
-            if let Some(a) = pick(ui, can, "Agent to settle", &staff, &self.agent) { self.agent = a; }
-            if let Some(p) = v.staff.iter().find(|p| p.id == self.agent) {
-                let any: Vec<_> = std::iter::once((String::new(), "By profession".to_owned())).chain(places.iter().cloned()).collect();
-                let now = |t: Option<&String>| t.cloned().unwrap_or_default();
-                if let Some(b) = pick(ui, can, "Workplace", &any, &now(e.posts.get(&p.id))) { c.act(|d| settle(d, &p.id, &b, false)); }
-                if let Some(b) = pick(ui, can, "Home", &any, &now(e.homes.get(&p.id))) { c.act(|d| settle(d, &p.id, &b, true)); }
-            }
-        }
+        heading(ui, "Build and arrange the city");
+        self.build.draw(ui, c, v);
         ui.horizontal(|ui| {
             if self.sure { if button(ui, can, "Yes, start again from the seed", "Yes, start the city again from its seed") { self.sure = false; c.act(reset); } if button(ui, true, "Keep the city", "Keep the city") { self.sure = false; } }
             else if button(ui, can, "Start the city again from its seed…", "Start the city again from its seed") { self.sure = true; }
@@ -204,8 +185,7 @@ mod tests {
     #[test]
     fn a_change_of_the_city_is_saved_and_undone() {
         let mut d = desk();
-        rename(&mut d, "central.city-hall", " The Old Hall ").unwrap();
-        assert!(rename(&mut d, "central.nothing", "x").is_err());
+        store(&d).unwrap().alter(&"central.city-hall".into(), &json!({ "name": " The Old Hall " })).unwrap();
         let v = view(&d).unwrap();
         assert!(v.undo && v.all.iter().any(|b| b.name == "The Old Hall"));
         set_theme(&mut d, "noir").unwrap();

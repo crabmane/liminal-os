@@ -117,6 +117,12 @@ pub fn city_eye(camera: CityCamera, (x, z): (f32, f32), aspect: f32, far: f32, f
     let t = (fov / 2.0).tan();
     eye(mul(&perspective(fov, aspect, 0.25, far), &view), &view, at, at, 1.0, pitch, None, (t * aspect, t))
 }
+/// Eyes anywhere, for the 3D rooms: walls are closer there than the city's camera can see. `fov` is in degrees.
+pub fn eyes(at: V3, yaw: f32, pitch: f32, aspect: f32, far: f32, fov: f32) -> Eye {
+    let (view, fov) = (look_at(at, [at[0] + yaw.sin() * pitch.cos(), at[1] + pitch.sin(), at[2] - yaw.cos() * pitch.cos()]), fov.to_radians());
+    let t = (fov / 2.0).tan();
+    eye(mul(&perspective(fov, aspect, 0.06, far), &view), &view, at, at, 1.0, pitch, None, (t * aspect, t))
+}
 #[allow(clippy::too_many_arguments)]
 fn eye(view_proj: Mat, v: &Mat, at: V3, fog_from: V3, fog_scale: f32, pitch: f32, half: Option<(f32, f32)>, tan: (f32, f32)) -> Eye {
     let axis = |i: usize| [v[0][i], v[1][i], v[2][i]];

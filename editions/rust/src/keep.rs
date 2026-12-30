@@ -116,6 +116,12 @@ fn adopt(d: &mut Desk, v: Value) -> Res<Value> {
     Ok(json!({ "kind": "world", "label": label? }))
 }
 
+/// How many backups of this world are kept, and the age of the newest in whole days.
+pub fn kept(d: &Desk) -> Res<Value> {
+    let list = at(d).with(|_, m| m.list(d.world()))?;
+    let age = list.first().map(|k| ((d.clock.now() as f64 - k.made) / 86_400_000.0).floor().max(0.0) as i64);
+    Ok(json!({ "kept": list.len(), "newestDays": age }))
+}
 /// Everything the page shows that is not asked for by a press.
 pub fn state(d: &Desk) -> Res<Value> {
     at(d).with(|_, m| {

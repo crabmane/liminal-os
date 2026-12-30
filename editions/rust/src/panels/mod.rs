@@ -10,6 +10,7 @@ mod campaigns;
 mod case;
 mod chat;
 mod city;
+mod city_build;
 mod colony;
 mod command;
 mod comms;
@@ -181,6 +182,8 @@ impl Panels {
         if !stay { self.leave(); }
         stay
     }
+    /// Something one tool should know when it draws, for as long as it is so.
+    pub fn tell(&mut self, id: &str, what: Value) { self.hand.insert(id.into(), what); }
     /// No tool is on the screen any more.
     pub fn leave(&mut self) { if let Some(t) = self.on.take().and_then(|id| self.made.get_mut(&id)) { t.left(); } }
     /// Another profile or world was opened: nothing typed or chosen before belongs to it.
@@ -190,6 +193,8 @@ impl Panels {
 pub use automation::station_state;
 pub use crew::{off_duty, off_duty_place};
 pub use chat::REPLY as CHAT_REPLY;
+pub use city_build::Here;
+pub use shared::whole as typed_file;
 pub use shared::save as save_new;
 pub use station::seal_reading;
 pub use settings::{calm, hold, light, sun};

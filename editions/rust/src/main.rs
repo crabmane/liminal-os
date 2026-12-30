@@ -9,13 +9,16 @@ mod city_view;
 mod cli;
 mod finder;
 mod gpu;
+mod gpu_models;
 mod home;
 mod health;
 mod keep;
 mod local_models;
 mod panels;
 mod maps;
+mod measured;
 mod profile;
+mod rooms3d;
 mod safe_start;
 mod session;
 mod sky;
@@ -39,6 +42,7 @@ fn window(args: &[String]) -> Result<Option<Start>, String> {
             "--shot" => s.shot = Some(v.into()),
             "--view" => s.view = Some(match v.as_str() { "2d" => View::Flat, "3d" => View::Solid, "walk" => View::Walk,
                 "colony" => View::Colony, "colony3d" => View::ColonySolid, "city" => View::City,
+                "rooms" => View::Rooms, "atrium" => View::RoomsAt("atrium"), "court" => View::RoomsAt("court"), "flight" => View::RoomsAt("flight"),
                 "room" => View::RoomFlat, "room3d" => View::RoomSolid, "pc" => View::RoomPc,
                 _ => return Err("--view is 2d, 3d, walk, colony, colony3d, city, room, room3d or pc.".into()) }),
             "--at" => s.at = Some(v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))).ok_or("--at is a tile, such as 5,8.")?),

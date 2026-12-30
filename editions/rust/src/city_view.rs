@@ -14,6 +14,7 @@ use liminal_city::atmosphere::{CLOCKS, WEATHERS};
 use liminal_city::live::pulse_key;
 use liminal_city::records::{record_of, Record, Sources};
 use liminal_city::scenes::OVERLAYS;
+use liminal_core::city_model::Mesh;
 use liminal_core::city_prefs;
 use liminal_core::city_store::CityStore;
 use crate::city_life::now_ms;
@@ -34,9 +35,23 @@ const BUILD: Duration = Duration::from_millis(6);
 /// The Cinematic look as it is made, drawn and judged here.
 #[derive(Default)]
 struct Fine { cine: Option<Cine>, set: FineSet, room: FineSet, detail: Option<Detail>, /** How long the last frames of a lighter look took. */ beats: Vec<f64>, waited: f64, told: bool, /** The frame before asked for this one at once, so the time between them says how fast this device is. */ ran: bool, /** Frames still to draw of a picture that stands still: it settles over a few. */ settle: u32, from: [f32; 16] }
-pub struct CityView { fine: Fine, city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, pub waiting: usize }
-impl Default for CityView { fn default() -> Self { Self { fine: Fine::default(), city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, about: None, waiting: 1 } } }
+pub struct CityView { fine: Fine, city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, /** The words of a layout that is walked and not kept, in place of the saved city. */ visit: Option<String>, measured: crate::measured::Measured, /** The PCI number of the maker of the card this window draws with. */ maker: Option<u32>, pub waiting: usize }
+impl Default for CityView { fn default() -> Self { Self { fine: Fine::default(), city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, visit: None, measured: Default::default(), maker: None, waiting: 1 } } }
 
+impl CityView {
+    /// The saved city is read again where there is one, else the city as it is generated.
+    fn leave_layout(&mut self) { self.visit = None; self.saved = None; self.read = None; self.city.open_saved(liminal_city::DEFAULT_SEED, Default::default()); self.city.world.edits = None; self.rebuild(); }
+    /** Where the walker of the saved city stands. In a layout that is only visited, nothing is placed. */ pub fn here(&self) -> Option<crate::panels::Here> { self.visit.is_none().then(|| self.city.here()) }
+}
+/// The models that stand in the saved city. Each is read and checked again from the stored file; one that
+/// cannot be read, or that this world does not have, is not drawn.
+fn models_of(d: &Desk, c: &mut City) -> Option<Vec<(String, Mesh)>> {
+    let placed: std::collections::BTreeSet<String> = c.world.edits.iter().flat_map(|e| &e.models).map(|m| m.asset.clone()).collect();
+    let store = CityStore::of(d.stores().layout.db(), d.clock.clone()).ok()?;
+    let out: Vec<_> = placed.into_iter().filter_map(|id| { let m = store.model_mesh(&id.as_str().into()).ok()?; Some((id, m)) }).collect();
+    c.world.models = out.iter().map(|(id, m)| (id.clone(), m.size)).collect();
+    Some(out)
+}
 /// The world's own record as the city reads it: the harness state, with what the original adds to it.
 pub(crate) fn whole_record(d: &Desk) -> liminal_base::Res<Value> {
     let h = d.harness();
@@ -137,11 +152,13 @@ impl CityView {
 impl App {
     pub(crate) fn city(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let mut v = self.city.take().unwrap_or_default();
+        v.maker = frame.wgpu_render_state().map(|s| s.adapter.get_info().vendor);
         self.city_read(&mut v);
         // A picture may begin at a building's door, or inside it.
         let place = self.start.city.as_mut().and_then(|c| c.as_object_mut()).and_then(|c| c.remove("inside").map(|b| (b, true)).or_else(|| c.remove("go").map(|b| (b, false))));
         if let Some((id, inside)) = place { match liminal_city::generate::building_by_id(&v.city.world.seed, v.city.world.edits.as_ref(), id.as_str().unwrap_or("")) { Some(b) => if inside { v.city.enter(&b); } else { v.city.go(&Goal::Building(b)); }, None => self.say = "That building is not in this city.".into() } }
         let seconds = ui.input(|i| i.time);
+        if let Some(words) = v.visit.clone() { ui.horizontal_wrapped(|ui| { ui.label(RichText::new(words).color(ink(0xffc999))); if ui.button("Back to your own city").clicked() { v.leave_layout(); self.city_read(&mut v); } }); }
         if let Some(change) = bar(ui, &mut v.city) { self.city_choose(&mut v.city, &change); }
         let (rect, r) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         keys(ui, &mut v.city);
@@ -152,16 +169,37 @@ impl App {
         if v.city.flat { self.city_flat(ui, &mut v, rect, &r); } else { self.city_solid(ui, frame, &mut v, rect, &r, seconds); }
         if v.city.who.as_ref() != v.about.as_ref().map(|a| &a.0) { v.about = v.city.who.clone().and_then(|id| Some((id.clone(), about(self.desk.as_ref(), &v.city.record.state, &id)?))); }
         hud(ui, &mut v, rect);
-        if let Some(id) = v.city.found.take() { if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { if CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.found(&id.into())).is_ok() { v.city.say = Some("You found an unmarked passage. It is kept with this world's city.".into()); } } }
+        if let Some(id) = v.city.found.take() { if let Some(d) = self.desk.as_ref().filter(|d| !d.look && v.visit.is_none()) { if CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.found(&id.into())).is_ok() { v.city.say = Some("You found an unmarked passage. It is kept with this world's city.".into()); } } }
         if let Some(words) = v.city.say.take() { self.say = words; }
         if let Some(id) = v.city.tool.take() { self.open_tool(&id); }
         if let Some(id) = v.city.floor.take() { self.go(&id); self.view = crate::app::View::Flat; }
         self.city = Some(v);
     }
+    /// Walks a city layout as its file has it, for this visit: nothing is saved and the saved city stays as
+    /// it is (city.gd of the Godot 3D edition). What the reader leaves out is said.
+    pub(crate) fn visit_layout(&mut self, path: &str) -> liminal_base::Res<String> {
+        let words = "Choose a city layout file under 512 KB. The city is unchanged.";
+        let Some(bytes) = liminal_core::chosen_file::read_chosen(&crate::panels::typed_file(path)?, liminal_city::schema::limit("importBytes") as u64) else { liminal_base::fail!("{words}") };
+        let Ok(text) = String::from_utf8(bytes) else { liminal_base::fail!("That file is not text. The city is unchanged.") };
+        let read = liminal_worlds::city_gen::read_layout(&text).map_err(|e| liminal_base::Fail(format!("Layout not loaded: {e} The city is unchanged.")))?;
+        let edits = read.drawn().map_err(|e| liminal_base::Fail(format!("Layout not loaded: {e} The city is unchanged.")))?;
+        let left = read.skipped.iter().sum::<usize>();
+        let words = format!("Layout “{}”, for this visit only: {} placed, {} changed, {} removed.{}", read.name, edits.buildings.len(), edits.overrides.len(), edits.removed.list().len(), if left == 0 { "" } else { " Models, workplaces, homes and outfits in it are not shown." });
+        let mut v = self.city.take().unwrap_or_default();
+        self.city_read(&mut v);
+        v.city.world.models.clear(); v.meshes = Some(vec![]);
+        v.city.open_saved(&read.seed, edits);
+        v.rebuild();
+        (v.saved, v.visit) = (None, Some(words.clone()));
+        self.city = Some(v);
+        Ok(words)
+    }
     /// Reads the saved choices, the saved city and the record again when something may have changed.
     fn city_read(&mut self, v: &mut CityView) {
         let stamp = (self.revision, self.desk.as_ref().map_or(0, |d| d.stamp));
-        if v.read == Some(stamp) { return; }
+        // The record is read when it changed, and with the computer's own numbers every quarter minute.
+        let due = v.measured.due();
+        if v.read == Some(stamp) && !due { return; }
         v.read = Some(stamp);
         if let Some(d) = &self.desk {
             let mut prefs = city_prefs::load(&d.root);
@@ -170,14 +208,15 @@ impl App {
             if d.safe { prefs["preset"] = "flat".into(); } // the lightest, and never saved
             if v.city.prefs != prefs { let still = v.city.still; v.city.choose(prefs); v.city.still = still; v.rebuild(); }
             if v.city.outside != d.sky.now { v.city.outside = d.sky.now; v.city.air_soon(); }
-            match CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.read()) {
-                Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.rebuild(); } }
+            if v.visit.is_none() { match CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.read()) {
+                Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.rebuild(); v.meshes = models_of(d, &mut v.city); } }
                 Err(e) => if v.saved.is_some() || v.city.world.edits.is_none() { v.city.say = Some(e.0); }
-            }
+            } }
         }
         let state = match &self.desk { Some(d) => whole_record(d).unwrap_or(Value::Null), None => self.reading.as_ref().map_or(Value::Null, record) };
         let was = pulse_key(v.city.record.pulse.as_ref());
-        v.city.read(state, &Value::Null, now_ms());
+        let machine = v.measured.take(self.desk.as_ref(), now_ms() as i64, v.maker);
+        v.city.read(state, &machine, now_ms());
         if pulse_key(v.city.record.pulse.as_ref()) != was { v.rebuild(); } // windows are lit by what was recorded
         v.about = None;
     }
@@ -254,6 +293,10 @@ impl App {
             v.fine.set.drop_blocks(near);
             c.world.trim(middle, ((2 * reach + 3) * (2 * reach + 3)) as usize);
         } else { v.waiting = 0; }
+        if let Some(list) = v.meshes.take() {
+            for (id, m) in &list { v.set.models.add(&state.device, id, m); }
+            v.set.models.stand(&state.device, &c.world.models_stand());
+        }
         let half = if c.mode().from_above() { f64::from(c.zoom) } else { 150.0 };
         let ppp = ui.ctx().pixels_per_point();
         let image = if c.fine { v.draw_fine(&state, rect, ppp, &eye, focus, half, seconds, dt, shot) } else {
@@ -518,5 +561,29 @@ mod tests {
         assert_eq!((bo.place.inside, bo.pose.words()), (false, "waiting for you"));
         assert_eq!(c.people_names((bo.place.x, bo.place.z)).len(), 1, "who works indoors is not seen from the street");
         assert!(record(&Reading::default())["agents"].as_array().is_some_and(Vec::is_empty));
+    }
+    #[test]
+    fn a_layout_is_walked_for_one_visit_and_the_saved_city_stays() {
+        let saved = crate::profile::tests::Saved::new();
+        let ctx = egui::Context::default();
+        let mut app = App::with(&ctx, crate::app::Start { profile: Some(saved.at.clone()), ..Default::default() });
+        let dir = std::env::temp_dir().join(format!("liminal-layout-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (file, odd) = (dir.join("city.json"), dir.join("odd.json"));
+        let example = &liminal_city::templates::examples()[0].layout;
+        std::fs::write(&file, example.json().to_string()).unwrap();
+        std::fs::write(&odd, "{}").unwrap();
+        assert!(app.visit_layout(&odd.to_string_lossy()).unwrap_err().0.starts_with("Layout not loaded:") && app.city.is_none());
+        let words = app.visit_layout(&file.to_string_lossy()).unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(words.starts_with(&format!("Layout “{}”, for this visit only", example.name)));
+        let mut v = app.city.take().unwrap();
+        assert!(v.here().is_none(), "nothing is placed in a city that is only visited");
+        let theirs = v.city.world.edits.as_ref().map(|e| e.json());
+        app.city_read(&mut v);
+        assert_eq!(v.city.world.edits.as_ref().map(|e| e.json()), theirs, "it stays while it is visited");
+        v.leave_layout();
+        app.city_read(&mut v);
+        assert!(v.here().is_some() && v.city.world.edits.as_ref().map(|e| e.json()) != theirs);
     }
 }

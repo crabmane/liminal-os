@@ -8,7 +8,7 @@ use liminal_base::{ids, json, Clock};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+thread_local! { pub(crate) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
 pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio", "comms", "research", "chat", "scout", "market", "server", "relay"];
 const TOOLS: [&str; 11 + NEW.len()] = {
