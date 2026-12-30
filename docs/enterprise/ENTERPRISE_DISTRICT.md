@@ -1506,6 +1506,27 @@ file itself is not there. That is written under Known limits, not changed here.
 
 PR 283's first exact head `606dd615` failed the HR UI test on all five hosted platforms at the research preset preview, before native acceptance. The mounted select fixture did not retain the chosen option when the loop toggled every option's selected property. The corrected selector clears the older selected attributes first, then selects the one named option last; the mounted test explicitly asserts the selected template before exercising the resulting preview and real hire. The focused real-harness/component tests passed, with the prior City and command-preview regressions (13/13), and CORE rehearsal passed. The locked DOM dependency is unavailable locally; the installed Chromium launcher also has no browser binary here. Hosted mounted and native validation are still required.
 
+### Campaign → website draft handoff (2026-12-29)
+
+Campaign Desk now offers an explicit **Prepare a website draft** form for a currently approved
+piece. Enter a new site name and workspace folder, then create the draft and open Web Studio.
+The existing site creation action checks the campaign, project, piece revision and approval hash
+inside its transaction before touching the folder. It copies the approved title and text into a
+plain-text brief, refusing a source that changed, is not approved, belongs to another project or
+does not fit the existing brief limit. It starts no work and transfers no attachments, publishing,
+or website approval. The brief is a snapshot, not a live link: editing the campaign later does not
+edit the site or its approved files. Web Studio still requires a task/file approval, separate file
+checks and hash approval, and an explicit local export.
+
+The existing product-launch source rehearsal now uses this actual handoff, rather than retyping
+the approved announcement into the brief, and proves changed exported source files cannot be
+copied under the old approval. Added a refusal test with real SQLite (stale, draft/review, wrong
+project/campaign, conflicting input, overlong wording, no work or folder created) and mounted
+Campaign Desk regression. Local focused launch/website/campaign tests: 32/32; CORE rehearsal
+passed. The mounted test could not run locally because the locked linkedom dependency is missing.
+No native, live model, provider, customer, deployment or public release claim. Existing source
+rehearsal uses test stand-ins for model and preview; hosted native validation is pending.
+
 ## Acceptance (owner's list)
 
 Seventeen checks, tracked one by one in the status file: create an organization; hire specialized

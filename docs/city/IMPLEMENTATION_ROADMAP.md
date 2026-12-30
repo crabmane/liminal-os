@@ -162,7 +162,7 @@ in; "hosted" means this repository's GitHub Actions runners.
 **Asked for in the brief and not built.** By its section:
 
 - *Districts (4).* More than one game (there is one, Lamp Round, since M16); the monorail is one
-  line (M16), and the route planner handles one change between two selectable monorail rides in the Electron building card, but not longer multi-change itineraries or transfers between modes; the Forgotten District's corridor that goes on and
+  line (M16), and the route planner handles up to three changes between four selectable monorail rides in the Electron building card, but not longer itineraries or transfers between modes; the Forgotten District's corridor that goes on and
   its mall levels are rooms joined by doors (M16), not impossible geometry in one space. Travel
   between LIMINAL OS worlds goes through the World Directory's building, not by train.
 - *Population (5).* A schedule (an agent has no timetable: it is where its recorded state puts
@@ -210,3 +210,24 @@ real screen reader, ambient sound by ear, the observer between two running editi
 ### One-change boarding follow-up (PR #286)
 
 Hosted mounted tests on `89dbcfd` found that Creative's old 1.5 m arrival position is 0.5 m from a generated vacant building door but 1.5 m from the monorail lift. The usual nearest-interaction rule correctly selected the building, so pressing E did not reopen the ride menu. The ride and fast-travel landing now prefer the old position when it actually selects the lift, otherwise use a bounded set of clear approach points checked by the same street interaction rules and the existing collision checks. If all approaches are obstructed, the normal collision-aware fallback remains. The 33 default-seed stops, Creative's reproduced competing-door geometry and blocked-approach fallback passed pure real-geometry tests. The mounted regression still boards both legs, now also requiring the actual transfer lift target and visible second menu. Native/mounted validation remains pending; no locked dependency was downloaded locally.
+
+
+### M16 follow-up: longer suburban monorail journeys (2026-12-30)
+
+The Electron building card can now compare a bounded itinerary of three or four
+selectable rides (two or three changes). The planner walks monotonically toward
+the destination, boarding only the farthest offered stop on that interval without
+overshooting. It stops after four boardings; when no such plan reaches the
+destination, the existing other modes stay available. The plan explicitly names
+each transfer, uses one modeled wait per actual ride and preserves the existing
+direct and one-change plans and tie order. It does not board the rides for the
+traveler, use a timetable, write any state or change the menu limits.
+
+Source validation on Linux x64: 15/15 focused route and landing tests, including
+east/west routes, saved transfer names, four-board limit, menu membership and
+continuity of every leg, boundary stops, and shorter/tied/faster alternatives.
+CORE rehearsal plus city contract and kit checks passed. A mounted regression
+opens the actual building card and boards all four rides through the normal
+lift menu. It cannot run in the offline source environment without the locked
+linkedom dependency; hosted mounted and native validation are still required.
+No new full acceptance gate or Godot parity is claimed.

@@ -10,14 +10,14 @@ const RUN={planned:'Planned',running:'Running',finished:'Finished'};
 // campaigns and pieces are named against them, so no two controls are ever called the same: not
 // when a piece is titled like its campaign, like a fixed label, or like the button of another piece.
 const FIXED={plan:'Plan a campaign',project:'New campaign project',name:'New campaign name',goal:'New campaign goal',audience:'New campaign audience',from:'New campaign first day',to:'New campaign last day',save:'Save new campaign',
-  add:'Add a piece',kind:'New piece kind',channel:'New piece channel',title:'New piece title',text:'New piece text',day:'New piece day',savePiece:'Save new piece',studio:'Media Studio',crm:'Sales Floor',approvals:'Approval Office',hq:'Executive Headquarters'};
+  add:'Add a piece',kind:'New piece kind',channel:'New piece channel',title:'New piece title',text:'New piece text',day:'New piece day',savePiece:'Save new piece',studio:'Media Studio',crm:'Sales Floor',approvals:'Approval Office',hq:'Executive Headquarters',web:'Web Studio'};
 const CAMPAIGN={open:n=>'Open '+n,run:n=>'State of '+n,saveRun:n=>'Save state of '+n,close:n=>'Close '+n,remove:n=>'Remove '+n,keep:n=>'Keep '+n};
 const removeAll=(n,k)=>'Remove '+n+' and its '+k+(k===1?' piece':' pieces')+' for good';
 const PIECE={use:p=>'Use the proposal for '+p,drop:p=>'Drop the proposal for '+p,kind:p=>'Kind of '+p,channel:p=>'Channel of '+p,title:p=>'Title of '+p,text:p=>'Text of '+p,day:p=>'Day of '+p,
   save:p=>'Save '+p,leave:p=>'Leave '+p+' as it is',send:p=>'Send '+p+' for review',why:p=>'Reason to send back '+p,approve:p=>'Approve '+p+' as worded',back:p=>'Send '+p+' back',
   where:p=>'Where '+p+' was published',record:p=>'Record '+p+' as published by me',reword:p=>'Reword '+p,removeNow:p=>'Remove '+p+' for good',keep:p=>'Keep '+p,remove:p=>'Remove '+p,
   agent:p=>'Agent to draft '+p,ask:p=>'Request for the draft of '+p,draft:p=>'Ask for a draft of '+p,drafting:p=>'Ask an agent for a draft of '+p,
-  pick:p=>'File to attach to '+p,attach:p=>'Attach the picked file to '+p};
+  pick:p=>'File to attach to '+p,attach:p=>'Attach the picked file to '+p,site:p=>'Prepare a website draft for '+p,siteName:p=>'Website name for '+p,siteFolder:p=>'Website folder for '+p,siteCreate:p=>'Create website draft from '+p};
 // The one name of a piece that also carries a number. No other control begins with “Detach”, so it is never heard like one.
 const detach=(p,k)=>'Detach file '+k+' from '+p;
 const every=table=>n=>Object.values(table).map(f=>f(n));
@@ -128,6 +128,18 @@ export async function campaignsPanel(ctx){
           acts.push(button(PIECE.approve(pn),()=>act(async()=>{await call('harnessPieceApprove',p.id,p.revision);say('Approved as it is worded now. Nothing was published.');}),true),why,
             button(PIECE.back(pn),()=>act(async()=>{await call('harnessPieceSendBack',p.id,{note:why.value},p.revision);pc.forget('why');say('A draft again.');})));
         }
+        if(p.state==='approved'&&p.approvalHolds){
+          const d=pc.fold('site','campaigns-site',PIECE.site(pn));
+          const siteName=pc.line('siteName',PIECE.siteName(pn),'',120,{placeholder:'Launch website'});
+          const siteFolder=pc.line('siteFolder',PIECE.siteFolder(pn),'site',180,{placeholder:'site'});
+          d.append(box(text('Copy this approved title and text into a new website brief in this project. A snapshot only: no campaign files, approval, agent task, publication or export is transferred. Web Studio still checks and approves its own files.',true),
+            field('Website name',siteName),field('Website folder in this project',siteFolder),
+            row(button(PIECE.siteCreate(pn),()=>act(async()=>{
+              const y=await call('harnessSiteCreate',{projectId:x.projectId,name:siteName.value,folder:siteFolder.value,campaignSource:{campaignId:x.id,pieceId:p.id,revision:p.revision}});
+              pc.forget('siteName','siteFolder');pc.unfold('site');say('Started “'+y.name+'” as a website draft. Only the brief was copied. Open Web Studio to work on its files.');
+            }),true))));
+          bits.push(d);
+        }
         if(p.state==='approved'){
           const url=pc.line('url',PIECE.where(pn),'',desk.limits.url,{placeholder:'https://… or leave empty'});
           // Offered when every file could still be the approved one: each is read whole again before the record is made.
@@ -168,6 +180,6 @@ export async function campaignsPanel(ctx){
   if(!state.projects.length)adder.append(text('A campaign belongs to a project, so an agent’s draft has somewhere to be a task. Create a project first.',true));
   else adder.append(box(field('Project',nc.project),field('Name',nc.name),field('Goal',nc.goal),field('Audience',nc.audience),field('First day',nc.from),field('Last day',nc.to),
     row(button(FIXED.save,()=>act(async()=>{const y=await call('harnessCampaignCreate',{projectId:chosen(nc.project),name:nc.name.value,goal:nc.goal.value,audience:nc.audience.value,startsOn:date(nc.from.value),endsOn:date(nc.to.value)});ui.open=y.id;ui.edit=null;ui.confirm=null;kept.dropAll(NEW);say('Planned “'+y.name+'”.');}),true))));
-  out.append(adder,row(button(FIXED.studio,()=>open('studio')),button(FIXED.crm,()=>open('crm')),button(FIXED.approvals,()=>open('approvals')),button(FIXED.hq,()=>open('hq'))));
+  out.append(adder,row(button(FIXED.studio,()=>open('studio')),button(FIXED.crm,()=>open('crm')),button(FIXED.approvals,()=>open('approvals')),button(FIXED.hq,()=>open('hq')),button(FIXED.web,()=>open('web'))));
   return out;
 }
