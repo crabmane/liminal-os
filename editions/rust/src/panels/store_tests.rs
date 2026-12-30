@@ -80,7 +80,8 @@ fn a_plugin_is_reviewed_before_it_is_installed_then_tried_themed_and_removed() {
 fn a_folder_is_third_party_code_and_what_was_read_is_what_is_installed() {
     let (mut d, room) = (new(), Folder::new());
     let at = room.plugin("text-tally", |t| t.replace("\"Text Tally\"", "\"Lamp Tally\""));
-    for (path, words) in [("tally", "Type the whole path of the folder, from the top folder down to its name."), ("/no/such/lamp", "There is no such folder.")] { assert_eq!(market::look(&mut d, path).err().unwrap().0, words); }
+    let absent = room.0.join("lamp");
+    for (path, words) in [("tally", "Type the whole path of the folder, from the top folder down to its name."), (absent.to_str().unwrap(), "There is no such folder.")] { assert_eq!(market::look(&mut d, path).err().unwrap().0, words); }
     let f = market::look(&mut d, &at).unwrap();
     // The folder changes under the question: the files that were shown are installed.
     std::fs::write(std::path::Path::new(&at).join("liminal-plugin.json"), "{}").unwrap();
@@ -231,7 +232,8 @@ fn a_traveler_is_taken_in_by_an_id_of_the_held_file_and_brings_only_a_name() {
     // One from the Godot edition: a new traveler, and one whose name is taken.
     let file = room.0.join("godot-crew.json");
     std::fs::write(&file, json!({ "format": "liminal-identity/1", "edition": "godot", "exportedAt": "2026-12-01T10:00:00.000Z", "identities": [{ "id": GODOT[0], "name": "Lumen" }, { "id": GODOT[1], "name": "June" }] }).to_string()).unwrap();
-    for (path, said) in [("crew.json", "Choose a crew file: type its whole path, from the top folder down to its name.".to_owned()), ("/no/such/crew.json", "crew.json was not found.".into())] { assert_eq!(intake::open(&mut d, path).err().unwrap().0, said); }
+    let absent = room.0.join("missing/crew.json");
+    for (path, said) in [("crew.json", "Choose a crew file: type its whole path, from the top folder down to its name.".to_owned()), (absent.to_str().unwrap(), "crew.json was not found.".into())] { assert_eq!(intake::open(&mut d, path).err().unwrap().0, said); }
     let h = intake::open(&mut d, &file.to_string_lossy()).unwrap();
     let all = intake::review(&d, &h).unwrap();
     assert_eq!(intake::found(&h, &all), "godot-crew.json holds 2 travelers. 1 of them can be taken in.");

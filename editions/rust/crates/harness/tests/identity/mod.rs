@@ -24,4 +24,4 @@ impl Subject for Desk {
         })
     }
 }
-#[test] fn crew_files_answer_as_recorded() { assert_eq!(run::<Desk>(include_str!("../../../../cases/harness-identity.json")), if cfg!(unix) { 5 } else { 4 }); }
+#[test] fn crew_files_answer_as_recorded() { assert_eq!(run::<Desk>(include_str!("../../../../cases/harness-identity.json")), 5); }

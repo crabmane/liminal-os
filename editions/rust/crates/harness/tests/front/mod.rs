@@ -9,6 +9,21 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
 
+// Keep the API's native paths. Only compare workspace fields under this test profile portably.
+fn normalize_workspaces(v: &mut Value) {
+    match v {
+        Value::Array(rows) => rows.iter_mut().for_each(normalize_workspaces),
+        Value::Object(fields) => for (key, field) in fields {
+            if key == "workspace" && cfg!(windows) {
+                if let Value::String(path) = field {
+                    if path.starts_with("<profile>\\") { *path = path.replace('\\', "/"); }
+                }
+            } else { normalize_workspaces(field); }
+        },
+        _ => {}
+    }
+}
+
 /// `h` is a second connection to the world, which the runner of the server works with until the test ends.
 struct Front { w: World, h: &'static Harness, runner: Runner<'static>, server: Option<Server>, secret: String, first: Vec<(String, String)> }
 fn s(a: &[Value], i: usize) -> &str { a.get(i).and_then(Value::as_str).unwrap_or("") }
@@ -68,7 +83,9 @@ impl Front {
                 if said[1].get("edition").is_some() { said[1]["edition"] = "this".into(); }
                 // Where a world lies is this run's own affair.
                 let dir = js::quote(&self.w.dir.to_string_lossy());
-                js::parse(&js::stringify(&said).replace(&dir[1..dir.len() - 1], "<profile>")).unwrap_or_default()
+                let mut reply = js::parse(&js::stringify(&said).replace(&dir[1..dir.len() - 1], "<profile>")).expect("masked server response is JSON");
+                normalize_workspaces(&mut reply);
+                reply
             }
             "askFor" => { let mut t = js::stringify(&a.into()); for (k, id) in &self.first { t = t.replace(&format!("@{k}"), id); } self.answer("ask", js::parse(&t).unwrap_or_default().as_array().expect("arguments"))? }
             "refusingWrites" => { self.h.db().exec("PRAGMA query_only=1")?; let r = self.answer("send", a); self.h.db().exec("PRAGMA query_only=0")?; r? }

@@ -123,7 +123,15 @@ impl Subject for Bench {
 fn settled(dir: &std::path::Path, got: Res<Value>) -> Res<Value> {
     match got {
         Ok(Value::String(t)) if js::len(&t) > 2000 => Ok(json!({ "length": js::len(&t), "sha256": js::sha256(&t), "start": js::head(&t, 80) })),
-        Err(e) => Err(liminal_base::Fail(e.0.replace(&*dir.to_string_lossy(), "<profile>"))),
+        Err(e) => {
+            let mut msg = e.0.replace(&*dir.to_string_lossy(), "<profile>");
+            if cfg!(windows) && msg.ends_with('\'') {
+                if let Some((prefix, path)) = msg.split_once("'<profile>\\") {
+                    msg = format!("{prefix}'<profile>/{}", path.replace('\\', "/"));
+                }
+            }
+            Err(liminal_base::Fail(msg))
+        }
         v => v,
     }
 }

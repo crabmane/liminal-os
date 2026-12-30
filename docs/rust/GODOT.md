@@ -7,7 +7,9 @@ Every `.gd` file of `editions/godot` (2D) and `editions/godot-3d` (3D), one line
 - **c** a picture or a screen. The last column names the part of the app that shows it, once it is ported.
 - **d** engine glue, or a check, that needs no counterpart.
 
-The last column says where it stands: **ported** means rules and saved data, held to the Godot tests by hand and to a recorder that the project's GitHub checks have still to run (`editions/rust/godot-cases`). A file that is not ported yet is described from its own header, its constants and `docs/GODOT-PORT.md`; the difference named for it is to be checked when it is ported.
+The last column says where it stands: **ported** means rules and saved data, checked with translated tests and recordings from the official Godot 4.8 editor (`editions/rust/godot-cases`). A file that is not ported yet is described from its own header, its constants and `docs/GODOT-PORT.md`; the difference named for it is to be checked when it is ported.
+
+The Rust workflow records all 12 groups with `TZ=UTC` and compares their bytes with `editions/rust/cases/godot-*.json`. Use UTC locally too, because the recorders compare the current run’s timestamps against a UTC interval. The Rust test `cargo test --locked -p liminal-worlds --test recorded` from `editions/rust` requires every registered group to be present and nonempty.
 
 ## What each edition saves
 

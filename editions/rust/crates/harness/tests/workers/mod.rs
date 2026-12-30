@@ -46,4 +46,4 @@ impl Subject for Tower {
         })
     }
 }
-#[test] fn workers_answer_as_recorded() { assert_eq!(run::<Tower>(include_str!("../../../../cases/harness-workers.json")), if cfg!(unix) { 5 } else { 4 }); }
+#[test] fn workers_answer_as_recorded() { assert_eq!(run::<Tower>(include_str!("../../../../cases/harness-workers.json")), 5); }

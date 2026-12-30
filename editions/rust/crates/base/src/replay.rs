@@ -43,7 +43,8 @@ fn listing(root: &Path) -> Res<Value> {
     Ok(Value::Object(out.into_iter().collect()))
 }
 
-/// Runs every case of a recorded file. Panics with the first difference and where it is.
+/// Returns the total number of recorded cases including platform-specific entries.
+/// Panics with the first difference in a case applicable to this host.
 pub fn run<S: Subject>(recorded: &str) -> usize {
     // Not serde_json: it may read the last digit of a decimal differently than it was written.
     let suite = js::parse(recorded).expect("recorded cases");
@@ -52,7 +53,13 @@ pub fn run<S: Subject>(recorded: &str) -> usize {
         let name = case["name"].as_str().unwrap_or("?");
         // What the system itself answers differs there, for the original as well.
         if case["only"] == "unix" && !cfg!(unix) || case["only"] == "linux" && !cfg!(target_os = "linux") { continue; }
-        let dir = std::env::temp_dir().join(format!("liminal-replay-{}", uuid::Uuid::new_v4()));
+        // Some Linux recordings deliberately create both Z.txt and z.txt. On Mac CI only
+        // those suites use the case-sensitive replay volume, leaving other tests on the host disk.
+        let root = if cfg!(target_os = "macos") && matches!(suite["source"].as_str(),
+            Some("scripts/rust-cases/secret-scan.mjs" | "scripts/rust-cases/harness-comms.mjs" | "scripts/rust-cases/harness-site-files.mjs")) {
+            std::env::var_os("LIMINAL_REPLAY_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir)
+        } else { std::env::temp_dir() };
+        let dir = root.join(format!("liminal-replay-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("temp folder");
         let stage = Stage { dir: crate::files::real(&dir).expect("temp folder"), clock: Clock::fixed(case["now"].as_i64().unwrap_or(0)) };
         ids::counted();

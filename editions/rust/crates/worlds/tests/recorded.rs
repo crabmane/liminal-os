@@ -1,5 +1,5 @@
 //! Replays what the real classes answered in the real engine, recorded by godot-cases/record_*.gd.
-//! The engine is not in this repository: a group whose file was not recorded yet is skipped and says so.
+//! Each registered group requires its checked-in recording, even when Godot is not installed.
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, json, Fail, Res, Value};
 use liminal_worlds::multiverse::{self, Multiverse};
@@ -17,11 +17,8 @@ use std::path::PathBuf;
 fn replay(group: &str) { replay_with::<Godot>(group); }
 fn replay_with<S: Subject>(group: &str) {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../cases/godot-{group}.json"));
-    match std::fs::read_to_string(&file) {
-        Ok(text) => assert!(run::<S>(&text) > 0, "no cases"),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => eprintln!("SKIPPED: cases/godot-{group}.json is not recorded yet; godot-cases/record_{group}.gd writes it."),
-        Err(e) => panic!("{e}"),
-    }
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("cannot read {}: {e}", file.display()));
+    assert!(run::<S>(&text) > 0, "no cases for {group}");
 }
 #[test] fn engine_as_recorded() { replay("engine"); }
 #[test] fn profile_as_recorded() { replay("profile"); }

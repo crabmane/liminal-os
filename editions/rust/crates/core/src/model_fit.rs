@@ -39,11 +39,27 @@ pub fn fit_model(model: &Value, machine: &Value, cards: &[Value]) -> Value {
     let layout = Some(&model["layout"]).filter(|l| js::truthy(l)).map(|l| (l["bytesPerToken"].as_f64().unwrap_or(f64::NAN), l["maxContext"].as_f64()));
     let context = BASE_CONTEXT.min(layout.and_then(|l| l.1).unwrap_or(BASE_CONTEXT));
     let need = ((size + layout.map_or(0.0, |l| l.0 * context)) / MB).ceil();
-    let verdict = if need <= card_free { "graphics" } else if need <= free + card_free { "now" } else if need <= total + card_total { "close" } else { "no" };
-    let now = layout.filter(|_| matches!(verdict, "graphics" | "now")).map(|(per, max)| {
+    let verdict = if need <= card_free { "graphics" } else if need <= free + card_free { "now" } else if !total.is_finite() { "unknown" } else if need <= total + card_total { "close" } else { "no" };
+    let now = layout.filter(|_| free.is_finite() && matches!(verdict, "graphics" | "now")).map(|(per, max)| {
         let room = (((free + card_free) * MB - size) / per).floor();
         context.max((room / 1024.0).floor() * 1024.0).min(max.unwrap_or(f64::INFINITY))
     });
     say(js::num(need), verdict, now.map(js::num).into(), layout.map(|_| js::num(context)).into());
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unreadable_ram_is_distinct_from_a_known_shortfall() {
+        let model = json!({"size": 1073741824});
+        let unknown = json!({"freeMB": null, "totalMB": null});
+        let fit = fit_model(&model, &unknown, &[]);
+        assert_eq!(fit["verdict"], "unknown");
+        assert_eq!(fit["needMB"], 1024);
+        assert_eq!(fit_model(&model, &json!({"freeMB": 20, "totalMB": 512}), &[])["verdict"], "no");
+        assert_eq!(fit_model(&model, &unknown, &[json!({"usedMB": 0, "totalMB": 2048})])["verdict"], "graphics");
+    }
 }

@@ -65,7 +65,7 @@ impl Shop {
         })
     }
 }
-#[test] fn plugins_answer_as_recorded() { assert_eq!(run::<Shop>(include_str!("../../../../cases/harness-plugins.json")), if cfg!(unix) { 10 } else { 9 }); }
+#[test] fn plugins_answer_as_recorded() { assert_eq!(run::<Shop>(include_str!("../../../../cases/harness-plugins.json")), 10); }
 
 fn world(name: &str) -> (PathBuf, Harness) {
     let dir = std::env::temp_dir().join(format!("liminal-plugins-{name}-{}", std::process::id()));
