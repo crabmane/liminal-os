@@ -19,6 +19,7 @@ pub mod economy;
 pub mod events;
 mod fold;
 mod http;
+pub mod graphics;
 pub mod hr;
 pub mod index;
 pub mod integrations;
@@ -45,6 +46,7 @@ pub mod tools;
 pub mod treasury;
 pub mod watch;
 pub mod web_studio;
+pub mod worktree;
 
 pub use index::{Harness, How};
 pub use runner::Runner;

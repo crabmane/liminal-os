@@ -39,6 +39,7 @@ pub mod profiles;
 pub mod quest_board;
 pub mod reading;
 pub mod record_seal;
+pub mod rehearse;
 pub mod sample;
 pub mod sealed_receipt;
 pub mod secret_scan;

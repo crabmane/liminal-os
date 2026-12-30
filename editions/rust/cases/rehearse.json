@@ -1,0 +1,429 @@
+{
+ "source": "scripts/rust-cases/rehearse.mjs",
+ "cases": [
+  {
+   "name": "a new profile, then the same one",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rehearse",
+     "want": [
+      {
+       "profile": true,
+       "receipt": {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+        "before": [
+         {
+          "line": 4,
+          "target": "docs/start.md",
+          "exists": false,
+          "offset": 20
+         }
+        ],
+        "after": [
+         {
+          "line": 4,
+          "target": "docs/getting-started.md",
+          "exists": true,
+          "offset": 20
+         }
+        ],
+        "candidates": [
+         "docs/getting-started.md"
+        ],
+        "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0,
+        "cloudUsd": 0,
+        "mode": "scripted-offline",
+        "model": null,
+        "jobId": null,
+        "note": null
+       }
+      },
+      true
+     ]
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000100000
+     ],
+     "want": null
+    },
+    {
+     "op": "rehearse",
+     "want": [
+      {
+       "profile": true,
+       "receipt": {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+        "before": [
+         {
+          "line": 4,
+          "target": "docs/start.md",
+          "exists": false,
+          "offset": 20
+         }
+        ],
+        "after": [
+         {
+          "line": 4,
+          "target": "docs/getting-started.md",
+          "exists": true,
+          "offset": 20
+         }
+        ],
+        "candidates": [
+         "docs/getting-started.md"
+        ],
+        "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0,
+        "cloudUsd": 0,
+        "mode": "scripted-offline",
+        "model": null,
+        "jobId": null,
+        "note": null
+       }
+      },
+      true
+     ]
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a sample that is there",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "rehearse",
+     "want": [
+      {
+       "profile": true,
+       "receipt": {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000002",
+        "parent": null,
+        "choice": null,
+        "digest": "89cca0b8ba0fc0b29bd061dc2f3c53983a934ba6a6af403fec95c06e57e61aaf",
+        "before": [
+         {
+          "line": 4,
+          "target": "docs/start.md",
+          "exists": false,
+          "offset": 20
+         }
+        ],
+        "after": [
+         {
+          "line": 4,
+          "target": "docs/getting-started.md",
+          "exists": true,
+          "offset": 20
+         }
+        ],
+        "candidates": [
+         "docs/getting-started.md"
+        ],
+        "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0,
+        "cloudUsd": 0,
+        "mode": "scripted-offline",
+        "model": null,
+        "jobId": null,
+        "note": null
+       }
+      },
+      true
+     ]
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": null
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": 1
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "After Hours Annex",
+         "mode": "two",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000002",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000002",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"89cca0b8ba0fc0b29bd061dc2f3c53983a934ba6a6af403fec95c06e57e61aaf\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a receipt that is not ready",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rehearse",
+     "want": [
+      {
+       "profile": true,
+       "receipt": {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+        "before": [
+         {
+          "line": 4,
+          "target": "docs/start.md",
+          "exists": false,
+          "offset": 20
+         }
+        ],
+        "after": [
+         {
+          "line": 4,
+          "target": "docs/getting-started.md",
+          "exists": true,
+          "offset": 20
+         }
+        ],
+        "candidates": [
+         "docs/getting-started.md"
+        ],
+        "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0,
+        "cloudUsd": 0,
+        "mode": "scripted-offline",
+        "model": null,
+        "jobId": null,
+        "note": null
+       }
+      },
+      true
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "UPDATE receipts SET payload=json_set(payload,'$.status','held')"
+     ],
+     "want": null
+    },
+    {
+     "op": "rehearse",
+     "want": [
+      {
+       "profile": true,
+       "receipt": {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+        "before": [
+         {
+          "line": 4,
+          "target": "docs/start.md",
+          "exists": false,
+          "offset": 20
+         }
+        ],
+        "after": [
+         {
+          "line": 4,
+          "target": "docs/getting-started.md",
+          "exists": true,
+          "offset": 20
+         }
+        ],
+        "candidates": [
+         "docs/getting-started.md"
+        ],
+        "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+        "status": "held",
+        "created": 1767000000000,
+        "elapsedMs": 0,
+        "cloudUsd": 0,
+        "mode": "scripted-offline",
+        "model": null,
+        "jobId": null,
+        "note": null
+       }
+      },
+      false
+     ]
+    }
+   ]
+  }
+ ]
+}
