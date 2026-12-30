@@ -262,3 +262,12 @@ fn a_world_that_closes_stops_its_checks_and_says_so_when_it_opens_again() {
     std::thread::sleep(std::time::Duration::from_millis(1300));
     assert!(!p.workspace.join("late.txt").exists(), "what the check started was stopped with it");
 }
+#[test]
+fn the_state_shows_a_chosen_theme_only_while_its_plugin_is_on() {
+    let f = Folder::new("theme");
+    let h = f.open();
+    h.events.db.exec("INSERT INTO plugins VALUES('night','1.0.0','d',1,'catalog',NULL,1,1); INSERT INTO plugin_versions VALUES('night','1.0.0','d','{\"name\":\"Night\",\"contributes\":{\"themes\":[{\"id\":\"dusk\",\"name\":\"Dusk\",\"colors\":{}}]}}','[]','catalog',1); INSERT INTO settings VALUES('theme','night/dusk')").expect("a plugin of the desktop edition");
+    assert_eq!(h.state().expect("state")["plugins"], json!({ "installed": 1, "enabled": 1, "running": 0, "theme": { "key": "night/dusk", "name": "Dusk", "plugin": "Night", "colors": {} } }));
+    h.events.db.exec("UPDATE plugins SET enabled=0").expect("off");
+    assert_eq!(h.state().expect("state")["plugins"], json!({ "installed": 1, "enabled": 0, "running": 0, "theme": null }));
+}

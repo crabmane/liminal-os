@@ -2,12 +2,13 @@
 //! loopback with the world's token; this file only maps requests onto harness calls. Rust counterpart
 //! of `src/harness/api.js`.
 //!
-//! Workers have not been moved: their addresses say so and do nothing.
+//! Workers have not been moved: their addresses say so and do nothing. Nor have plugins: they have no
+//! address here yet, and the state counts those that are on record.
 use crate::index::{text, Harness};
 use crate::memory::Find;
 use crate::runner::Runner;
 use crate::{db, devtools};
-use liminal_base::{fail, json, Map, Res, Value};
+use liminal_base::{fail, js, json, Map, Res, Value};
 
 /// Which addresses a server has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,9 +164,18 @@ impl Harness {
             "plugins": self.plugin_summary()?, "pairings": self.pairings()?.iter().map(|p| json!({ "a": p["a"], "b": p["b"], "names": p["names"] })).collect::<Vec<_>>(),
             "lab": { "repos": self.db().int("SELECT COUNT(*) n FROM projects WHERE git_base IS NOT NULL", &[])?, "checks": self.db().int("SELECT COUNT(*) n FROM checks", &[])?, "running": self.checks_running() } }))
     }
-    /// How many plugins are on record. Their own rules are in plugins.rs once it is here.
+    /// The plugins on record, and the theme that one of them which is on offers and the owner chose.
+    /// None runs here: installing them and running their tools has not been moved.
     fn plugin_summary(&self) -> Res<Value> {
         let r = self.row("SELECT COUNT(*) n, COALESCE(SUM(enabled),0) on_ FROM plugins", &[])?.unwrap_or_default();
-        Ok(json!({ "installed": r["n"], "enabled": r["on_"], "running": 0, "theme": null }))
+        let chosen = self.db().value("SELECT value FROM settings WHERE key='theme'", &[])?;
+        let mut theme = Value::Null;
+        if let Some((plugin, id)) = chosen.as_str().and_then(|k| k.split_once('/')) {
+            let kept = self.row("SELECT v.manifest FROM plugins p JOIN plugin_versions v ON v.plugin=p.id AND v.version=p.version WHERE p.id=? AND p.enabled=1", &[plugin.into()])?;
+            if let Some(m) = kept.and_then(|r| js::parse(&text(&r, "manifest"))) {
+                if let Some(t) = m["contributes"]["themes"].as_array().into_iter().flatten().find(|t| t["id"] == id) { theme = json!({ "key": chosen, "name": t["name"], "plugin": m["name"], "colors": t["colors"] }); }
+            }
+        }
+        Ok(json!({ "installed": r["n"], "enabled": r["on_"], "running": 0, "theme": theme }))
     }
 }
