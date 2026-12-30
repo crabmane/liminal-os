@@ -1867,7 +1867,9 @@ dependencies = [
 name = "liminal-city"
 version = "0.1.0"
 dependencies = [
+ "liminal-base",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

@@ -1,10 +1,16 @@
 [package]
 name = "liminal-city"
-description = "The Infinite City contract (liminal-city/1), ported from src/core/city"
+description = "The Infinite City's shared core (liminal-city/1), ported from src/core/city"
 version.workspace = true
 edition.workspace = true
 publish = false
 license.workspace = true
 
 [dependencies]
+liminal-base.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+sha2.workspace = true
+# The replay reads recorded numbers back to the last bit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
