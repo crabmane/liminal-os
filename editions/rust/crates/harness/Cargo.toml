@@ -1,0 +1,15 @@
+[package]
+name = "liminal-harness"
+description = "The agent runtime, ported from src/harness: agents, tasks, approvals, tools and the step loop"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+
+[dependencies]
+liminal-base.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+
+[dev-dependencies]
+liminal-base = { workspace = true, features = ["replay"] }

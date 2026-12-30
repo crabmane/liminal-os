@@ -1880,6 +1880,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "liminal-harness"
+version = "0.1.0"
+dependencies = [
+ "liminal-base",
+ "rusqlite",
+ "serde_json",
+]
+
+[[package]]
 name = "liminal-os"
 version = "0.1.0"
 dependencies = [

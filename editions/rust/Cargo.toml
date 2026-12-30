@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/base", "crates/city", "crates/core", "crates/station"]
+members = [".", "crates/base", "crates/city", "crates/core", "crates/harness", "crates/station"]
 resolver = "2"
 
 [workspace.package]
@@ -10,6 +10,7 @@ license = "MIT"
 [workspace.dependencies]
 liminal-base = { path = "crates/base" }
 liminal-core = { path = "crates/core" }
+liminal-harness = { path = "crates/harness" }
 liminal-station = { path = "crates/station" }
 liminal-city = { path = "crates/city" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
