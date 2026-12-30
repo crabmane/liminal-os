@@ -14,9 +14,8 @@ impl Records for Own {
         Some(match room {
             "organization" => harness::org::restore_organization(db).map(|_| ()), "personnel" => harness::personnel::restore_personnel(db).map(|_| ()), "academy" => harness::academy::restore_academy(db).map(|_| ()),
             "treasury" => harness::treasury::restore_treasury(db), "library" => harness::library::restore_library(db), "memory bank" => harness::memory::restore_memory_bank(db), "planning" => harness::planning::restore_planning(db),
-            "models" => harness::models::restore_models(db), "ledger" => harness::ledger::restore_ledger(db), "campaigns" => harness::campaigns::restore_campaigns(db), "sites" => harness::web_studio::restore_sites(db),
-            // Not in this edition's harness yet. The original draws an id for the media records even where there are none.
-            other => { if other == "media" { liminal_base::ids::uuid(); } return None; }
+            "models" => harness::models::restore_models(db), "ledger" => harness::ledger::restore_ledger(db), "campaigns" => harness::campaigns::restore_campaigns(db), "sites" => harness::web_studio::restore_sites(db), "media" => harness::media::restore_media(db),
+            _ => return None,
         })
     }
     fn office(&self, db: &Db) -> Res<Option<Value>> { harness::office::office_backup_record(db) }

@@ -154,3 +154,41 @@ pub fn studio(h: &Harness, dir: &Path, drawer: &std::cell::RefCell<Option<Value>
         _ => panic!("no call {op}"),
     })
 }
+
+pub const MEDIA: &[&str] = &["mediaPut", "mediaTools", "bringIn", "handed"];
+pub fn media(h: &Harness, dir: &Path, op: &str, a: &[Value]) -> Res<Value> {
+    let work = dir.join("world/workspaces/tide-tables");
+    let asked = |keys: &[&str]| -> Res<Value> { let r = h.ask_production_draft(&a[0], &a[1], v(a, 2))?; Ok(if keys.is_empty() { r } else { keys.iter().map(|k| ((*k).to_owned(), r[*k].clone())).collect::<liminal_base::Map<_, _>>().into() }) };
+    Ok(match op {
+        "mediaPut" => { crate::samples::put(&work, a)?; Value::Null }
+        "mediaTools" => { let mut t = h.media_tools(); t["programs"] = t["programs"].as_array().into_iter().flatten().map(|p| p["name"].clone()).collect(); t }
+        "bringIn" => {
+            let got = h.bring_in_media(&a[0], &work.join(s(a, 1)).to_string_lossy(), liminal_harness::media_files::LIMITS)?;
+            std::fs::OpenOptions::new().write(true).open(work.join(&got.rel))?.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000))?;
+            let mut r = json!({ "rel": got.rel, "sha256": got.sha256, "bytes": got.bytes, "type": got.kind });
+            if got.already { r["already"] = true.into(); }
+            r
+        }
+        "handed" => asked(&["taskId", "handed", "revision"])?,
+        "media.list" => h.productions()?.into(),
+        "media.get" => h.production(&a[0])?,
+        "media.create" => h.create_production(&a[0])?,
+        "media.update" => h.update_production(&a[0], &a[1], v(a, 2))?,
+        "media.remove" => json!({ "removed": true, "cancelled": h.remove_production(&a[0], v(a, 1))?, "filesKept": true }),
+        "media.candidates" => h.media_candidates(&a[0])?,
+        "media.register" => h.register_media(&a[0], &a[1], v(a, 2))?,
+        "media.verify" => h.verify_media(&a[0])?,
+        "media.standing" => json!(h.standing_media(&a[0], s(a, 1))?),
+        "media.submit" => h.submit_production(&a[0], &a[1], v(a, 2))?,
+        "media.approve" => h.approve_production(&a[0], &a[1], v(a, 2))?,
+        "media.sendBack" => h.send_production_back(&a[0], &a[1], v(a, 2))?,
+        "media.askDraft" => asked(&[])?,
+        "media.useProposal" => h.use_production_proposal(&a[0], v(a, 1))?,
+        "media.dropProposal" => h.drop_production_proposal(&a[0], v(a, 1))?,
+        "media.attachments" => h.attachments(&a[0])?.into(),
+        "media.attach" => h.attach_media(&a[0], &a[1], v(a, 2))?,
+        "media.detach" => h.detach_media(&a[0], &a[1], v(a, 2))?,
+        "media.recordPublished" => h.publish_piece(&a[0], &a[1], v(a, 2))?,
+        _ => panic!("no call {op}"),
+    })
+}

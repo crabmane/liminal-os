@@ -24,7 +24,7 @@ const URL: usize = 500;
 const DAY: i64 = 86_400_000;
 const LAST: i64 = 32_503_680_000_000;
 /// The highest revision a restored file may bring: far below what can still be counted up from.
-const MOST: i64 = 1_000_000_000;
+pub(crate) const MOST: i64 = 1_000_000_000;
 const DEPTH: usize = 8;
 const STALE: &str = "This changed since you opened it. Reload and try again.";
 const LINK: &str = "Give the address as a full https link, or leave it empty.";
@@ -53,13 +53,13 @@ fn address(v: Option<&Value>) -> Res<String> {
 fn state_name(s: &str) -> &str { if s == "review" { "in review" } else { s } }
 
 impl Harness {
-    fn campaign_row(&self, campaign: &Value) -> Res<Row> {
+    pub(crate) fn campaign_row(&self, campaign: &Value) -> Res<Row> {
         match id(campaign).map(|i| self.row("SELECT * FROM campaigns WHERE id=?", &[i.into()])).transpose()?.flatten() { Some(r) => Ok(r), None => fail!("Unknown campaign.") }
     }
     fn piece_row(&self, piece: &Value) -> Res<Row> {
         match id(piece).map(|i| self.row("SELECT * FROM campaign_pieces WHERE id=?", &[i.into()])).transpose()?.flatten() { Some(r) => Ok(r), None => fail!("Unknown piece.") }
     }
-    fn piece_fresh(&self, piece: &Value, expected: &Value) -> Res<Row> {
+    pub(crate) fn piece_fresh(&self, piece: &Value, expected: &Value) -> Res<Row> {
         let p = self.piece_row(piece)?;
         current(whole(&p, "revision"), expected, STALE)?;
         Ok(p)

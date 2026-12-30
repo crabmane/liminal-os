@@ -6,8 +6,10 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { StandIn } from './stand-in.mjs';
+import { put } from './media-samples.mjs';
 const require = createRequire(import.meta.url);
 const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js'), crm = require('../../../src/harness/crm.js'), { register } = require('../../../src/harness/integrations.js');
+const mediaFiles = require('../../../src/harness/media-files.js');
 const plants = require('../../../src/harness/automation.js');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 // What the native edition looks up as the original does. Of Claude Code it says the same sentence, and that it cannot ask it yet.
@@ -76,6 +78,16 @@ class World {
       case 'watchRow': { const r = h.get('SELECT * FROM workflow_watch WHERE workflow_id=?', a[0]); if (!r) return null; const files = (o) => (o && !('head' in o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [v[0], v[2]]]).sort((x, y) => (x[0] < y[0] ? -1 : 1))) : o), c = r.candidate && JSON.parse(r.candidate); return { ...r, state: files(r.state && JSON.parse(r.state)), candidate: c && { seen: files(c.seen), note: c.note } }; }
       // What draws a page: a stand-in that gives these bytes, or changes a file, or fails.
       case 'drawer': { const x = a[0]; h.sites.render = async () => { if (x?.fail) throw Error(x.fail); if (x?.change) fs.writeFileSync(path.join(this.dir, x.change), 'changed'); return x && { ...x, png: Buffer.from(x.png.repeat(x.times ?? 1)) }; }; return null; }
+      case 'mediaPut': return put(path.join(this.dir, 'world/workspaces/tide-tables'), a[0], a[1], a[2], a[3], a[4]);
+      // Which programs are here is this computer's own matter.
+      case 'mediaTools': { const t = h.media.tools(); return { ...t, programs: t.programs.map((x) => x.name) }; }
+      // As the window's own step does it (src/desktop/main.js). The copy gets a time of its own, so that no two runs differ.
+      case 'bringIn': {
+        const item = h.media.get(a[0]), root = path.join(this.dir, 'world/workspaces/tide-tables');
+        if (!mediaFiles.MEDIA_KINDS[item.kind]) throw Error('This production is a text and takes no file. Write its text instead.');
+        return mediaFiles.bringIn(path.join(root, a[1]), root, { kind: item.kind, known: (x) => h.media.standing(item.id, x) }).then((got) => { fs.utimesSync(path.join(root, got.rel), 1_700_000_000, 1_700_000_000); return got; });
+      }
+      case 'handed': { const { taskId, handed, revision } = h.media.askDraft(...a); return { taskId, handed, revision }; }
       case 'fill': fs.writeFileSync(path.join(this.dir, 'world/workspaces/tide-tables', a[0]), a[1].repeat(a[2])); return null;
       case 'pictures': { const d = path.join(this.dir, 'world/site-previews'); return fs.readdirSync(d).sort(); }
       case 'spoil': { const d = path.join(this.dir, 'world/site-previews'); for (const f of fs.readdirSync(d)) fs.writeFileSync(path.join(d, f), 'other'); return null; }

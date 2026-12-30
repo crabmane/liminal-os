@@ -153,7 +153,6 @@ fn records_this_edition_has_no_rules_for_stop_the_restore() {
     let sql = |s: &str| Db::open(&dir.join("source/harness/harness.db")).and_then(|d| d.exec(s)).expect("sql");
     sql("INSERT INTO projects(id,name,folder,created_at) VALUES('p','Garden','garden',1)");
     for (i, (room, add, table)) in [
-        ("media", "INSERT INTO productions(id,project_id,kind,name,state,created_at,updated_at) VALUES('m','p','script','M','approved',1,1)", "productions"),
         ("comms", "INSERT INTO mcp_grants(id,name,capabilities,status,created_at) VALUES('g','G','[]','active',1)", "mcp_grants"),
     ].into_iter().enumerate() {
         sql(add);
@@ -163,7 +162,7 @@ fn records_this_edition_has_no_rules_for_stop_the_restore() {
         assert!(!out.exists());
         sql(&format!("DELETE FROM {table}"));
     }
-    assert_eq!(listed(&dir), ["source", "w0", "w1"]);
+    assert_eq!(listed(&dir), ["source", "w0"]);
     fs::remove_dir_all(dir).expect("remove");
 }
 #[test]

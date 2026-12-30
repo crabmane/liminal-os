@@ -25,6 +25,8 @@ pub mod integrations;
 pub mod ledger;
 pub mod library;
 mod link;
+pub mod media;
+pub mod media_files;
 pub mod memory;
 pub mod models;
 pub mod net_log;

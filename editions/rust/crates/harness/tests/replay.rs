@@ -10,6 +10,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 mod rooms;
+mod samples;
 mod stand_in;
 use stand_in::StandIn;
 
@@ -358,6 +359,7 @@ impl World {
             "digest" => js::sha256(js::stringify(&self.answer(s(a, 0), &a[1..])?)).into(),
             "quiet" => { self.answer(s(a, 0), &a[1..])?; Value::Null }
             op if op.starts_with("sites.") || rooms::STUDIO.contains(&op) => rooms::studio(h, &self.dir, &self.drawer, op, a)?,
+            op if op.starts_with("media.") || rooms::MEDIA.contains(&op) => rooms::media(h, &self.dir, op, a)?,
             "campaigns.list" => h.campaigns()?.into(),
             "campaigns.get" => h.campaign(&a[0])?,
             "campaigns.calendar" => h.campaign_calendar(&a[0])?,
@@ -376,6 +378,7 @@ impl World {
             "campaigns.useProposal" => h.use_piece_proposal(&a[0], v(a, 1))?,
             "campaigns.dropProposal" => h.drop_piece_proposal(&a[0], v(a, 1))?,
             "restore" => match s(a, 1) {
+                "restoreMedia" => { liminal_harness::media::restore_media(h.db())?; Value::Null }
                 "restoreSites" => { liminal_harness::web_studio::restore_sites(h.db())?; Value::Null }
                 "restoreCampaigns" => { liminal_harness::campaigns::restore_campaigns(h.db())?; Value::Null }
                 "restoreWatches" => { liminal_harness::watch::restore_watches(h.db())?; Value::Null }
@@ -416,6 +419,8 @@ impl Subject for World {
 #[test] fn the_sales_floor_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-crm.json")), 4); }
 #[test] fn contact_drafts_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-drafts.json")), 5); }
 #[test] fn the_campaign_desk_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-campaigns.json")), 3); }
+#[cfg(unix)] // the times of files are kept to the millisecond the case sets
+#[test] fn the_media_studio_answers_as_recorded() { assert_eq!((run::<World>(include_str!("../../../cases/harness-media.json")), run::<World>(include_str!("../../../cases/harness-media-drafts.json"))), (5, 3)); }
 #[test] fn the_web_studio_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-sites.json")), 7); }
 #[test] fn campaign_proposals_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-proposals.json")), 5); }
 #[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 3); }

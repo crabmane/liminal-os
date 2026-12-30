@@ -208,7 +208,7 @@ impl<'h> Runner<'h> {
         for t in h.rows("SELECT t.id, t.agent_id FROM tasks t JOIN agents a ON a.id=t.agent_id WHERE t.status='queued' AND a.suspended_at IS NULL ORDER BY t.priority DESC, t.created_at, t.rowid", &[])? {
             if self.jobs.borrow().len() >= self.concurrency.get() || self.halted() { break; }
             let (id, agent) = (text(&t, "id"), text(&t, "agent_id"));
-            if busy.contains(&agent) || h.elsewhere(&id)?.is_some() { continue; }
+            if busy.contains(&agent) { continue; }
             // Shown blocked, with the reason, and recorded once: the state does not change again while it holds.
             if let Some(why) = self.gate(&agent)? { h.agent_state(&agent, "blocked", Some(&id), Some(&why))?; continue; }
             if h.task(&id)?.status != "queued" { continue; }

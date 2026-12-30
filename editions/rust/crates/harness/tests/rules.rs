@@ -1,7 +1,6 @@
 //! Rules the native harness keeps that no recording can show: what it leaves to the desktop edition,
 //! and what it never does.
 use liminal_base::{json, Clock, Value};
-use liminal_harness::events::About;
 use liminal_harness::providers::{Asked, Reply, Tokens};
 use liminal_harness::{How, Harness, Runner};
 use std::cell::RefCell;
@@ -26,18 +25,21 @@ fn work(h: &Harness) { let r = Runner::new(h); assert!(r.start().expect("lock"))
 fn kinds(h: &Harness) -> Vec<String> { h.events.list(0, 1000, None).expect("events").into_iter().map(|e| e.kind).collect() }
 
 #[test]
-fn a_task_of_a_room_that_has_not_moved_is_left_alone() {
+fn a_task_of_the_last_room_to_move_runs_here_and_its_draft_waits_for_the_owner() {
     let f = Folder::new("rooms");
     let h = f.open();
-    let (a, t) = task(&h, script(json!([{ "say": "done" }])), json!({}));
-    h.events.append("media.proposal", json!({ "productionId": "p", "state": "asked" }), About::task(&a, &t)).expect("asked");
-    let before = kinds(&h).len();
+    let (a, t) = task(&h, script(json!([{ "say": "A draft." }])), json!({}));
+    let project = h.task(&t).expect("task").project_id;
+    let made = h.create_production(&json!({ "projectId": project, "kind": "script", "name": "Tides" })).expect("made");
+    let asked = h.ask_production_draft(&made["id"], &json!({ "agentId": a }), &made["revision"]).expect("asked");
+    let own = asked["taskId"].as_str().expect("a task");
+    assert_eq!(h.elsewhere_refusal(own).expect("asked"), None);
     work(&h);
-    assert_eq!((h.task(&t).expect("task").status.as_str(), kinds(&h).len()), ("queued", before));
-    let why = "This task belongs to the Media Studio, which has not been moved to the native edition yet. Open this world in the desktop edition to go on with it.";
-    assert_eq!(h.cancel_task(&t).expect_err("left alone").0, why);
-    let p = h.task(&t).expect("task").project_id;
-    assert_eq!(h.create_task(&json!({ "projectId": p, "agentId": a, "title": "S", "goal": "G", "parentId": t })).expect_err("left alone").0, why);
+    assert_eq!(h.task(own).expect("task").status, "done");
+    let now = h.production(&made["id"]).expect("there");
+    assert_eq!((now["state"].as_str(), now["body"].as_str()), (Some("draft"), Some("")), "nothing is written over the owner's text");
+    h.use_production_proposal(&made["id"], &now["revision"]).expect("used by the owner");
+    assert_eq!(h.production(&made["id"]).expect("there")["body"], "A draft.");
 }
 #[test]
 fn a_model_this_edition_cannot_ask_is_refused_plainly_and_nothing_stands_in_for_it() {
