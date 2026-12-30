@@ -1,7 +1,7 @@
 //! The inside of a building: one room made of kit parts (src/core/city/interior.mjs), worked out from
 //! the building alone. Room space: x from 0 to w (west to east), z from 0 to d (north to south); the way
 //! in is the middle of the south wall. A room never opens anything by itself.
-use crate::{data::{self, q}, districts::{district, FLOOR}, generate::Building, hash_text, kit::hits, looks::{look_of, opens_label}, types::opens_of, Rng};
+use crate::{data::{self, hypot, q}, districts::{district, FLOOR}, generate::Building, hash_text, kit::hits, looks::{look_of, opens_label}, types::opens_of, transit::Station, Rng};
 
 pub const REACH: f64 = 2.2; // how near a point has to be to use it, in metres
 
@@ -21,6 +21,17 @@ pub struct Stand { pub x: f64, pub z: f64, pub yaw: f64 }
 pub struct Room {
     pub id: String, pub kind: &'static str, pub name: String, pub w: f64, pub d: f64, pub h: f64, pub floor: &'static str, pub wall: &'static str, pub ceiling: &'static str,
     /** The part colours `$accent` and `$wall`. */ pub accent: &'static str, pub slot_wall: &'static str, pub parts: Vec<Piece>, pub points: Vec<Point>, pub seats: Vec<Seat>, pub spawn: Stand,
+    /** Metres between the lit panels of its ceiling. */ pub lamp_step: f64, pub more: More,
+}
+/// What a room that belongs to no building's inside is, besides a room.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum More {
+    #[default] Plain,
+    Under { block: (i64, i64) },
+    Passage { building: String, partner: Option<String>, one_way: bool },
+    Platform(Box<Station>),
+    /** Fiction, and said to be wherever it is named. */ Corridor { n: i64 },
+    Mall { n: i64, level: i64 },
 }
 pub fn room_kinds() -> impl Iterator<Item = &'static str> { data::map("rooms").keys().map(String::as_str) }
 pub fn is_room(kind: &str) -> bool { data::map("rooms").contains_key(kind) }
@@ -144,7 +155,7 @@ pub fn interior(b: &Building) -> Option<Room> {
     // One cabinet of an arcade is played: the city's own game. It opens no app and changes nothing.
     if kind == "arcade" { points.push(point("game", "game", 2.2, 6.4, "Play Lamp Round (a game: it changes nothing)".into())); }
     Some(Room { id: b.id.clone(), kind, name: data::text(&look["name"]).into(), w, d, h: FLOOR as f64, floor: data::text(&look["floor"]), wall: data::text(&look["wall"]), ceiling: data::text(&look["ceiling"]),
-        accent: district(&b.district_id).map_or("#999ea8", |d| d.color), slot_wall: look_of(&b.style).wall[(b.tint % 4) as usize], parts: lay.parts, points, seats: lay.seats, spawn: Stand { x: mid, z: q(d - 2.2), yaw: 0.0 } })
+        accent: district(&b.district_id).map_or("#999ea8", |d| d.color), slot_wall: look_of(&b.style).wall[(b.tint % 4) as usize], parts: lay.parts, points, seats: lay.seats, spawn: Stand { x: mid, z: q(d - 2.2), yaw: 0.0 }, lamp_step: 4.0, more: More::Plain })
 }
 /// A room as one number: every part, point and seat in order, by its place in whole centimetres.
 pub fn room_digest(room: &Room) -> i64 {
@@ -163,5 +174,5 @@ pub fn room_solid(room: &Room, x: f64, z: f64, r: f64) -> bool {
 }
 /// The nearest of some points within reach of (x, z). Of two as near, the later.
 pub fn nearest(points: &[Point], x: f64, z: f64, reach: f64) -> Option<&Point> {
-    points.iter().fold((None, reach), |best, p| { let far = (p.x - x).hypot(p.z - z); if far <= best.1 { (Some(p), far) } else { best } }).0
+    points.iter().fold((None, reach), |best, p| { let far = hypot(&[p.x - x, p.z - z]); if far <= best.1 { (Some(p), far) } else { best } }).0
 }

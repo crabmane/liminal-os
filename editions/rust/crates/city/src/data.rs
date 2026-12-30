@@ -22,3 +22,12 @@ pub(crate) fn truthy(v: &Value) -> bool {
 }
 /// A number to two decimals, `Math.round(v * 100) / 100`.
 pub(crate) fn q(v: f64) -> f64 { liminal_base::js::round(v * 100.0) / 100.0 }
+/// `Math.hypot` as V8 works it out, a compensated sum over the largest part, so a distance is the
+/// same to the last bit on every computer.
+pub(crate) fn hypot(parts: &[f64]) -> f64 {
+    let max = parts.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+    if max == 0.0 { return 0.0; }
+    let (mut sum, mut lost) = (0.0, 0.0);
+    for v in parts { let n = v.abs() / max; let term = n * n - lost; let next = sum + term; lost = (next - sum) - term; sum = next; }
+    sum.sqrt() * max
+}

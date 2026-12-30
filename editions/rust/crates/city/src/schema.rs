@@ -210,13 +210,14 @@ pub fn valid_block(v: &Value) -> Res<BlockEdit> {
     need(pattern.is_some() || walk.is_some(), "A block change must change something.")?;
     Ok(BlockEdit { pattern, walk: walk.is_some() })
 }
+pub fn valid_asset_id(v: Option<&Value>) -> Res<String> { pick(v, |s| tail(s, "m_", 12), "That is not an imported model.") }
 pub fn valid_model(v: &Value) -> Res<Model> {
     let m = only(Some(v), &["id", "asset", "x", "z", "rot", "scale"], "A placed model")?;
     let id = pick(m.get("id"), |s| tail(s, "q_", 8), "A placed model needs an id.")?;
     let (x, z) = place(m)?;
     let rot = rot(m.get("rot"), "A model faces south (0), west (1), north (2) or east (3).")?;
     let scale = match m.get("scale") { None | Some(Value::Null) => 100, v => int(v, 10, 400).ok_or("A model is shown at 10 to 400 percent of its size.")? };
-    Ok(Model { id, asset: pick(m.get("asset"), |s| tail(s, "m_", 12), "That is not an imported model.")?, x, z, rot, scale })
+    Ok(Model { id, asset: valid_asset_id(m.get("asset"))?, x, z, rot, scale })
 }
 /// What an owner may stand in a room: the kit's furniture and the two floor-standing machines.
 pub fn room_parts() -> impl Iterator<Item = &'static str> { kit().iter().filter(|p| p.category == "furniture" || p.id == "server_rack" || p.id == "console_desk").map(|p| p.id) }
@@ -225,9 +226,12 @@ fn is_piece(s: &str) -> bool {
     let coord = |s: &str| { let (a, b) = s.split_once('.').map_or((s, None), |(a, b)| (a, Some(b))); natural(a, 2) && b.is_none_or(|b| natural(b, 2)) };
     s.split_once('@').is_some_and(|(p, at)| p.starts_with(|c: char| c.is_ascii_lowercase()) && made_of(p, 2, 24, |c| c == b'_' || (c != b'-' && lower(c))) && at.split_once(',').is_some_and(|(x, z)| coord(x) && coord(z)))
 }
+pub fn valid_furniture_id(v: Option<&Value>) -> Res<String> { pick(v, |s| tail(s, "f_", 8), "That is not a piece of furniture you placed.") }
+/// The name a generated piece of a room goes by when it is taken out.
+pub fn valid_generated_key(v: Option<&Value>) -> Res<String> { pick(v, is_piece, "That is not a piece of this room.") }
 pub fn valid_furniture(v: &Value) -> Res<Furniture> {
     let m = only(Some(v), &["id", "part", "x", "z", "rot"], "A piece of furniture")?;
-    let id = pick(m.get("id"), |s| tail(s, "f_", 8), "That is not a piece of furniture you placed.")?;
+    let id = valid_furniture_id(m.get("id"))?;
     let part = text(m.get("part")).and_then(|p| room_parts().find(|k| *k == p)).ok_or("That is not a part that can be stood in a room.")?;
     let half = |k: &str| m.get(k).filter(|v| v.is_number()).and_then(Value::as_f64).filter(|v| (0.5..=23.5).contains(v) && (v * 2.0).fract() == 0.0).ok_or("A piece of furniture stands on a half-metre grid inside the room.");
     let (x, z) = (half("x")?, half("z")?);
@@ -245,7 +249,7 @@ pub fn valid_room_edit(v: &Value) -> Res<RoomEdit> {
     let added = list(m.get("added"), limit("furniture"), true, &format!("A room keeps at most {} pieces of your furniture.", limit("furniture")))?;
     let removed = list(m.get("removed"), limit("cleared"), true, "Too many pieces were taken out of one room.")?;
     let added = each(added, valid_furniture)?;
-    let removed = Ids::new(each(removed, |k| pick(Some(k), is_piece, "That is not a piece of this room."))?).list;
+    let removed = Ids::new(each(removed, |k| valid_generated_key(Some(k)))?).list;
     distinct(added.iter().map(|f| &f.id), "Two pieces of furniture share an id.")?;
     need(!added.is_empty() || !removed.is_empty(), "A furnished room must change something.")?;
     Ok(RoomEdit { added, removed })
@@ -266,9 +270,9 @@ fn table<T>(v: Option<&Value>, max: &str, what: &str, key: impl Fn(Option<&Value
     for k in keys(m) { out.insert(key(Some(&json!(k)))?, value(&m[k])?); }
     Ok(out)
 }
-fn agent_id(v: Option<&Value>) -> Res<String> { pick(v, |s| made_of(s, 1, 64, word), "That is not an agent.") }
-fn outer_id(v: Option<&Value>) -> Res<String> { pick(v, |s| s.strip_prefix("outer_").and_then(|r| r.split_once('_')).is_some_and(|(x, z)| whole(x, 4) && whole(z, 4)) && outer_grid(s).is_some(), "Only a district past the first twelve can be renamed.") }
-fn block_key(v: Option<&Value>) -> Res<String> { pick(v, |s| s.split_once(',').is_some_and(|(x, z)| whole(x, 5) && whole(z, 5)), "That is not a block.") }
+pub fn valid_agent_id(v: Option<&Value>) -> Res<String> { pick(v, |s| made_of(s, 1, 64, word), "That is not an agent.") }
+pub fn valid_outer(v: Option<&Value>) -> Res<String> { pick(v, |s| s.strip_prefix("outer_").and_then(|r| r.split_once('_')).is_some_and(|(x, z)| whole(x, 4) && whole(z, 4)) && outer_grid(s).is_some(), "Only a district past the first twelve can be renamed.") }
+pub fn valid_block_key(v: Option<&Value>) -> Res<String> { pick(v, |s| s.split_once(',').is_some_and(|(x, z)| whole(x, 5) && whole(z, 5)), "That is not a block.") }
 pub fn valid_edits(v: Option<&Value>) -> Res<Edits> {
     let m = only(v, &["buildings", "overrides", "removed", "posts", "homes", "wear", "districts", "blocks", "props", "models", "rooms", "theme"], "City edits")?;
     let placed = list(m.get("buildings"), limit("buildings"), false, &format!("A city keeps at most {} placed buildings.", limit("buildings")))?;
@@ -289,9 +293,9 @@ pub fn valid_edits(v: Option<&Value>) -> Res<Edits> {
     let models = each(list(m.get("models"), limit("models"), true, &format!("A city keeps at most {} placed models.", limit("models")))?, valid_model)?;
     distinct(models.iter().map(|p| &p.id), "Two placed models share an id.")?;
     let id = |v: &Value| valid_id(Some(v));
-    Ok(Edits { buildings, overrides, removed, posts: table(m.get("posts"), "posts", "placed agents", agent_id, id)?, homes: table(m.get("homes"), "homes", "chosen homes", agent_id, id)?,
-        wear: table(m.get("wear"), "wear", "dressed agents", agent_id, valid_wear)?, districts: table(m.get("districts"), "districts", "renamed districts", outer_id, valid_district)?,
-        blocks: table(m.get("blocks"), "blocks", "changed blocks", block_key, valid_block)?, props, models, rooms: table(m.get("rooms"), "rooms", "furnished rooms", valid_id, valid_room_edit)?,
+    Ok(Edits { buildings, overrides, removed, posts: table(m.get("posts"), "posts", "placed agents", valid_agent_id, id)?, homes: table(m.get("homes"), "homes", "chosen homes", valid_agent_id, id)?,
+        wear: table(m.get("wear"), "wear", "dressed agents", valid_agent_id, valid_wear)?, districts: table(m.get("districts"), "districts", "renamed districts", valid_outer, valid_district)?,
+        blocks: table(m.get("blocks"), "blocks", "changed blocks", valid_block_key, valid_block)?, props, models, rooms: table(m.get("rooms"), "rooms", "furnished rooms", valid_id, valid_room_edit)?,
         theme: m.get("theme").map_or(Ok("standard"), valid_theme)? })
 }
 /// A whole saved layout, as exported to a file and read by every edition.

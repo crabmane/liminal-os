@@ -52,7 +52,7 @@ pub fn pulse_of(state: &Value, machine: &Value, hardware: &Value) -> Option<Puls
         workers: state["workers"].as_array().map(|w| (w.len() as f64, tally(w, |w| truthy(&w["online"])))), listening: truthy(&state["relay"]["listening"]),
         machine: truthy(sys).then(|| {
             let (total, free) = (num(&sys["totalMB"]), num(&sys["freeMB"]));
-            Machine { cpus, load, load_share: load.zip(cpus.filter(|c| *c != 0.0)).map(|(l, c)| (l / c).min(1.0)), memory_share: total.filter(|t| *t != 0.0).zip(free).map(|(t, f)| (1.0 - f / t).max(0.0).min(1.0)),
+            Machine { cpus, load, load_share: load.zip(cpus.filter(|c| *c != 0.0)).map(|(l, c)| (l / c).min(1.0)), memory_share: total.filter(|t| *t != 0.0).zip(free).map(|(t, f)| (1.0 - f / t).clamp(0.0, 1.0)),
                 total_mb: total, app_mb: num(&machine["app"]["memoryMB"]), uptime_hours: num(&sys["uptimeHours"]), measured_at: machine["measuredAt"].as_str().map(str::to_owned) }
         }),
     })
@@ -157,5 +157,5 @@ fn read(source: &str, p: &Pulse) -> Option<Made> {
 pub fn live_of(kind: &str, pulse: Option<&Pulse>) -> Option<Live> {
     let source = type_of(kind)?.live.clone()?;
     let m = read(&source, pulse?)?;
-    Some(Live { source, state: m.state, share: m.share.map(|s| round(s.max(0.0).min(1.0) * 100.0) / 100.0), line: m.line, readings: m.readings.into_iter().filter_map(|(label, v, unit)| Some(Reading { label, value: v?, unit })).collect() })
+    Some(Live { source, state: m.state, share: m.share.map(|s| round(s.clamp(0.0, 1.0) * 100.0) / 100.0), line: m.line, readings: m.readings.into_iter().filter_map(|(label, v, unit)| Some(Reading { label, value: v?, unit })).collect() })
 }

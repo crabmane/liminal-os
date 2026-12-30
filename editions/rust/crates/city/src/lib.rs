@@ -2,9 +2,13 @@
 //! The Infinite City's shared core: pure data and functions, one module per file of src/core/city.
 //! It does not read profiles, dispatch work, or grant permissions.
 //! Its tables are data.json, written from the original by scripts/rust-city.mjs.
+pub mod atmosphere;
 mod contract;
+pub mod cull;
 pub mod data;
+pub mod depths;
 pub mod districts;
+pub mod furnish;
 pub mod generate;
 pub mod interior;
 pub mod kit;
@@ -13,8 +17,13 @@ pub mod looks;
 pub mod meshes;
 pub mod people;
 pub mod registry;
+pub mod scene;
 pub mod schema;
+pub mod spaces;
+pub mod templates;
+pub mod transit;
 pub mod types;
+pub mod walk;
 pub use contract::{CHUNK, DEFAULT_SEED, DISTRICT_CHUNKS, DISTRICTS, ORIGIN, PANELS};
 pub const GRID_LIMIT: i32 = 4000;
 
@@ -109,7 +118,7 @@ pub fn trip(from: Grid, to: Grid) -> Result<Trip, &'static str> {
     let stops = dx.unsigned_abs()+dz.unsigned_abs();
     // 1.5 minutes per boarding, .75 per stop, round to nearest tenth
     // with half up; exact integer math matches the positive JS Math.round.
-    let tenths = (30*legs.len() as u32+15*stops+1)/2;
+    let tenths = (30*legs.len() as u32 + 15*stops).div_ceil(2);
     Ok(Trip { legs, stops, tenths })
 }
 impl Trip {

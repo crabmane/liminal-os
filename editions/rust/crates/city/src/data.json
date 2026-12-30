@@ -365,5 +365,40 @@
  "wear": {
   "tops": [["Slate","#6b7280"],["Brick","#b4423c"],["Harbour blue","#2f6f8f"],["Moss","#3f7d4e"],["Mustard","#c9a13b"],["Plum","#6a4c93"],["Linen","#d7d3c8"],["Ink","#1f2933"]],
   "bottoms": [["Charcoal","#33384a"],["Ink","#1f2933"],["Umber","#5b4a3a"],["Slate","#6b7280"],["Denim","#27425c"],["Linen","#d7d3c8"]],
-  "hats": [["none","No hat"],["cap","Cap"],["beanie","Beanie"],["hard_hat","Hard hat"],["brim","Brimmed hat"]]}
+  "hats": [["none","No hat"],["cap","Cap"],["beanie","Beanie"],["hard_hat","Hard hat"],["brim","Brimmed hat"]]},
+ "seasons": [
+  "spring",
+  "summer",
+  "autumn",
+  "winter"],
+ "seasonLook": {
+  "spring": {"leaf":[0.95,1.25,0.9],"grass":[1,1.15,0.95]},
+  "summer": {"leaf":[1,1,1],"grass":[1,1,1]},
+  "autumn": {"leaf":[2.9,1.05,0.5],"grass":[1.25,1,0.75]},
+  "winter": {"leaf":[1.05,0.72,0.95],"grass":[0.95,0.9,1.05]}},
+ "odds": {
+  "spring": [35,30,25,10,0],
+  "summer": [50,28,17,5,0],
+  "autumn": [25,32,28,15,0],
+  "winter": [25,30,10,15,20]},
+ "templates": [
+  {"id":"small-office","label":"Small office","type":"vacant","style":"brutalist","floors":3,"w":12,"d":12},
+  {"id":"glass-office","label":"Glass office","type":"vacant","style":"glass","floors":8,"w":16,"d":14},
+  {"id":"tower","label":"Tower","type":"vacant","style":"tower","floors":16,"w":18,"d":18},
+  {"id":"shop","label":"Shop","type":"vacant","style":"shop","floors":2,"w":10,"d":10},
+  {"id":"hall","label":"Hall","type":"vacant","style":"hall","floors":3,"w":20,"d":14},
+  {"id":"warehouse","label":"Warehouse","type":"vacant","style":"warehouse","floors":2,"w":22,"d":14},
+  {"id":"apartments","label":"Apartment block","type":"vacant","style":"apartment","floors":5,"w":14,"d":12},
+  {"id":"house","label":"House","type":"vacant","style":"house","floors":2,"w":8,"d":8},
+  {"id":"server-hall","label":"Server hall","type":"vacant","style":"datacenter","floors":3,"w":18,"d":16}],
+ "examples": [
+  {"id":"harbour-yard","about":"A named outer district east of the city: a warehouse row on a landscaped block, a pedestrian street and parked vans.","layout":{"format":"liminal-city/1","seed":"liminal-city","name":"Harbour Yard","edits":{"buildings":[{"id":"u_00000000-0000-4000-8000-000000000001","name":"Harbour Depot","type":"vacant","style":"warehouse","tint":1,"floors":2,"x":524,"z":12,"w":22,"d":14,"rot":0},{"id":"u_00000000-0000-4000-8000-000000000002","name":"Customs Hall","type":"vacant","style":"hall","tint":2,"floors":3,"x":550,"z":12,"w":20,"d":14,"rot":0},{"id":"u_00000000-0000-4000-8000-000000000003","name":"Night Canteen","type":"vacant","style":"shop","tint":3,"floors":2,"x":524,"z":40,"w":10,"d":10,"rot":2,"room":"shop"}],"overrides":{},"removed":[],"posts":{},"districts":{"outer_4_1":{"name":"Harbour Yard","color":"#7fb8d9"}},"blocks":{"8,0":{"pattern":"park"},"9,0":{"pattern":"park"},"8,1":{"street":"walk"}},"props":[{"id":"k_00000001","part":"van","x":542,"z":36,"rot":1},{"id":"k_00000002","part":"van","x":542,"z":44,"rot":1},{"id":"k_00000003","part":"bench","x":556,"z":44,"rot":0},{"id":"k_00000004","part":"streetlight","x":552,"z":40,"rot":0},{"id":"k_00000005","part":"tree_large","x":566,"z":50,"rot":0}],"theme":"standard"}}},
+  {"id":"after-hours","about":"The whole city in the corporate-noir theme, with a plaza and a quiet park south of the twelve districts.","layout":{"format":"liminal-city/1","seed":"liminal-city","name":"After Hours","edits":{"buildings":[],"overrides":{},"removed":[],"posts":{},"districts":{"outer_1_3":{"name":"South Gardens","color":"#6fae8a"}},"blocks":{"0,5":{"pattern":"plaza"},"1,5":{"pattern":"park"},"0,6":{"pattern":"park","street":"walk"}},"props":[{"id":"k_00000006","part":"bus_stop","x":20,"z":329,"rot":0}],"theme":"noir"}}},
+  {"id":"company-town","about":"A small company quarter north-east of the city: an office, flats and a machine hall around a plaza, in the empty-mall theme.","layout":{"format":"liminal-city/1","seed":"liminal-city","name":"Company Town","edits":{"buildings":[{"id":"u_00000000-0000-4000-8000-000000000004","name":"Founders Office","type":"vacant","style":"glass","tint":0,"floors":8,"x":524,"z":-180,"w":16,"d":12,"rot":0,"room":"office"},{"id":"u_00000000-0000-4000-8000-000000000005","name":"Company Flats","type":"vacant","style":"apartment","tint":1,"floors":5,"x":556,"z":-180,"w":14,"d":12,"rot":0,"room":"home"},{"id":"u_00000000-0000-4000-8000-000000000006","name":"Machine Hall","type":"vacant","style":"datacenter","tint":2,"floors":3,"x":524,"z":-146,"w":18,"d":14,"rot":2,"room":"server_hall"}],"overrides":{},"removed":[],"posts":{},"districts":{"outer_4_0":{"name":"Company Town","color":"#d9b36f"}},"blocks":{"8,-3":{"pattern":"plaza"},"9,-3":{"pattern":"park"}},"props":[{"id":"k_00000007","part":"car","x":562,"z":-142,"rot":0},{"id":"k_00000008","part":"car","x":566,"z":-142,"rot":0},{"id":"k_0000000a","part":"bench","x":548,"z":-136,"rot":2}],"theme":"mall"}}}],
+ "presets": {
+  "cine": {"id":"cine","label":"Cinematic","fine":true,"height":0,"lines":1440,"dpr":2,"snap":false,"dither":false,"smooth":true,"radius":5,"fog":0.5,"labels":14,"drops":900},
+  "ps1": {"id":"ps1","label":"Retro PS1","height":240,"snap":true,"dither":true,"smooth":false,"radius":2,"fog":1.7,"labels":6},
+  "ps2": {"id":"ps2","label":"Enhanced PS2","height":448,"snap":false,"dither":false,"smooth":false,"radius":3,"fog":1,"labels":10},
+  "modern": {"id":"modern","label":"Modern atmospheric","height":0,"dpr":1.5,"snap":false,"dither":false,"smooth":true,"radius":4,"fog":0.8,"labels":14},
+  "lite": {"id":"lite","label":"Ultra-lightweight","height":180,"snap":false,"dither":false,"smooth":false,"windows":false,"props":false,"radius":1,"fog":2.4,"labels":4}}
 }

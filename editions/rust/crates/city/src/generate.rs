@@ -83,8 +83,8 @@ pub fn chunk(seed: &str, cx: i64, cz: i64, zoning: Option<&str>) -> Block {
     // Street furniture, the same for a block whatever stands on it.
     props.push(prop("crosswalk", ox + (ROAD >> 1), oz + ROAD + 3, 0)); props.push(prop("crosswalk", ox + ROAD + 3, oz + (ROAD >> 1), 1));
     let street = mixed(hash_text(&format!("{seed}:street")), &[cx, cz]);
-    if street % 4 == 0 { props.push(prop("bus_stop", ox + ROAD + 1, oz + 40, 1)); }
-    if (street >> 2) % 3 == 0 { props.push(prop("bench", ox + 24, oz + ROAD + 1, 2)); props.push(prop("trash_bin", ox + 27, oz + ROAD + 1, 0)); }
+    if street.is_multiple_of(4) { props.push(prop("bus_stop", ox + ROAD + 1, oz + 40, 1)); }
+    if (street >> 2).is_multiple_of(3) { props.push(prop("bench", ox + 24, oz + ROAD + 1, 2)); props.push(prop("trash_bin", ox + 27, oz + ROAD + 1, 0)); }
     Block { cx, cz, district_id: at.id, core: at.core.is_some(), zone: picked, pattern, buildings, props, landscaped: false, walk: false, entrance: None }
 }
 /// The trees, the middle piece and the planters of a park or a plaza, where `clear` lets them stand.
@@ -145,7 +145,7 @@ pub fn apply_edits(mut block: Block, edits: &Edits) -> Block {
     block
 }
 /// The owner's zone for a block's district, where one was chosen.
-pub fn zoning_of<'a>(edits: Option<&'a Edits>, cx: i64, cz: i64) -> Option<&'a str> {
+pub fn zoning_of(edits: Option<&Edits>, cx: i64, cz: i64) -> Option<&str> {
     let at = district_at(cx, cz);
     if at.core.is_some() { None } else { edits?.districts.get(&at.id)?.zone.as_deref() }
 }
