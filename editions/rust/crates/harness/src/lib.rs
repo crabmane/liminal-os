@@ -24,7 +24,7 @@ pub mod memory;
 pub mod models;
 pub mod office;
 pub mod org;
-mod pattern;
+use liminal_base::pattern;
 pub mod personnel;
 pub mod planning;
 pub mod providers;

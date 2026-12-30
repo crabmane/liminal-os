@@ -1,8 +1,8 @@
 //! JavaScript regular expressions for the few places where a stored or shown text depends on one
-//! (secret masking above all). The patterns in tools.rs are the original's own, so what is hidden
+//! (secret masking above all). The patterns in secrets.rs are the original's own, so what is hidden
 //! there is hidden here. Backtracks on a heap stack, so no input can exhaust the thread's own.
 //! Knows only what those patterns use; `new` panics on anything else, and the tests build them all.
-use liminal_base::js::is_space;
+use crate::js::is_space;
 
 #[derive(Clone, Debug)]
 enum Item { Range(char, char), Class(char) }

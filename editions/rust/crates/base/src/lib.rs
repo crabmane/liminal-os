@@ -6,8 +6,11 @@ pub mod db;
 pub mod files;
 pub mod ids;
 pub mod js;
+pub mod pattern;
+pub mod plain;
 #[cfg(any(test, feature = "replay"))]
 pub mod replay;
+pub mod secrets;
 
 pub use clock::Clock;
 pub use db::Db;
