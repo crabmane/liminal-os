@@ -1,5 +1,6 @@
 //! One world's mall (src/core/shift.js): sample projects, checks and their receipts, the audit
-//! trail, Night Shift and the stop switch, all in `mall.db`.
+//! trail, Night Shift and the stop switch, all in `mall.db`. Not here: the parts that start git
+//! (`verifyWorktree`) or talk to Ollama (`models`, `runModel`).
 use crate::sample::{is_leaf, stage, Docs, Sample, Staged};
 use liminal_base::clock::Stopwatch;
 use liminal_base::{fail, files, ids, js, json, Clock, Db, Fail, Map, Res, Value};
@@ -58,6 +59,7 @@ impl Mall {
         Ok(Self { root, db, clock })
     }
     pub fn db(&self) -> &Db { &self.db }
+    pub fn now(&self) -> i64 { self.clock.now() }
     pub fn events(&self) -> Res<Vec<Row>> { self.db.all("SELECT * FROM audit ORDER BY id DESC LIMIT 12", &[]) }
     pub fn summary(&self) -> Res<Value> {
         let receipts: Vec<Value> = self.db.all("SELECT id, project, parent, choice, payload FROM receipts ORDER BY id DESC LIMIT 40", &[])?.into_iter()
@@ -130,7 +132,7 @@ impl Mall {
         if let Value::String(e) = self.db.value("SELECT evidence FROM git_attestations WHERE receipt=?", &[id.into()])? { row.insert("worktree".into(), serde_json::from_str(&e)?); }
         Ok(row)
     }
-    fn assert_approved(&self, approved: bool) -> Res<()> {
+    pub fn assert_approved(&self, approved: bool) -> Res<()> {
         if !approved { fail!("Review and approve the read-only scope first."); }
         if self.is_paused()? { fail!("Dispatch is stopped. Resume explicitly to start a rehearsal."); }
         Ok(())
@@ -150,6 +152,23 @@ impl Mall {
             }
         } else if choice.is_some() { fail!("Use a waiting receipt to choose a guide."); }
         self.db.transaction(|| self.save_receipt(id, &stage(&sample, choice)?, &watch, Made { parent, choice, ..Made::default() }))
+    }
+    /// One run of a saved recipe (`Workflows::execute` checks the recipe and the approval first).
+    pub(crate) fn run_workflow(&self, project: &str, recipe: i64) -> Res<Value> {
+        self.assert_approved(true)?;
+        let watch = self.clock.stopwatch();
+        let sample = self.snapshot(project)?;
+        self.db.transaction(|| {
+            let r = self.save_receipt(project, &stage(&sample, None)?, &watch, Made { mode: "workflow-offline", ..Made::default() })?;
+            let id = self.db.run("INSERT INTO wf_runs(recipe,project,receipt,at) VALUES(?,?,?,?)", &[recipe.into(), project.into(), r["id"].clone(), self.clock.now().into()])?.last_id;
+            self.audit("workflow.finished", Some(project), r["id"].as_i64())?;
+            Ok(json!({"runId": id, "receipt": r}))
+        })
+    }
+    /// The check of a workflow graph, saved within the graph's own transaction.
+    pub(crate) fn save_graph_check(&self, project: &str, sample: &Sample) -> Res<Row> {
+        self.assert_approved(true)?;
+        self.save_receipt(project, &stage(sample, None)?, &self.clock.stopwatch(), Made { mode: "workflow-graph", ..Made::default() })
     }
     /// The caller commits the receipt, its audit event and any schedule state together.
     pub fn save_receipt(&self, id: &str, staged: &Staged, watch: &Stopwatch, made: Made<'_>) -> Res<Row> {

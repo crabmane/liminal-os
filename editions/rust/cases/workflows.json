@@ -1,0 +1,3264 @@
+{
+ "source": "scripts/rust-cases/workflows.mjs",
+ "cases": [
+  {
+   "name": "a fresh mall",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "recipes": [],
+      "notes": [],
+      "runs": [],
+      "drafts": []
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "list",
+     "args": [
+      "x"
+     ],
+     "error": "Invalid project."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "project_notes": {
+       "sql": "CREATE TABLE project_notes (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        text TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": []
+      },
+      "release_drafts": {
+       "sql": "CREATE TABLE release_drafts (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), receipt INTEGER NOT NULL REFERENCES receipts(id),\n        markdown TEXT NOT NULL, flags TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      },
+      "wf_recipes": {
+       "sql": "CREATE TABLE wf_recipes (\n        id INTEGER PRIMARY KEY, name TEXT NOT NULL, criterion TEXT NOT NULL,\n        version INTEGER NOT NULL, predecessor INTEGER REFERENCES wf_recipes(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "wf_runs": {
+       "sql": "CREATE TABLE wf_runs (\n        id INTEGER PRIMARY KEY, recipe INTEGER NOT NULL REFERENCES wf_recipes(id), project TEXT NOT NULL,\n        receipt INTEGER NOT NULL UNIQUE REFERENCES receipts(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "recipes and their versions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": " Links ",
+       "criterion": "Every link opens "
+      }
+     ],
+     "save": "one",
+     "want": {
+      "id": 1,
+      "name": "Links",
+      "criterion": "Every link opens",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "Links again",
+       "criterion": "x",
+       "previous": 1
+      }
+     ],
+     "want": {
+      "id": 2,
+      "name": "Links again",
+      "criterion": "x",
+      "version": 2,
+      "predecessor": 1,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "Third",
+       "criterion": "y",
+       "previous": 2
+      }
+     ],
+     "want": {
+      "id": 3,
+      "name": "Third",
+      "criterion": "y",
+      "version": 3,
+      "predecessor": 2,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "Fresh",
+       "criterion": "y",
+       "previous": null
+      }
+     ],
+     "want": {
+      "id": 4,
+      "name": "Fresh",
+      "criterion": "y",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {}
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "a"
+      }
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "",
+       "criterion": "b"
+      }
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": " ",
+       "criterion": "b"
+      }
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "criterion": "b"
+      }
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "criterion": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+     ],
+     "want": {
+      "id": 5,
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "criterion": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "a",
+       "criterion": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "a\u0000",
+       "criterion": "b"
+      }
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": 5,
+       "criterion": "b"
+      }
+     ],
+     "error": "Enter a short workflow name and review criterion."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+       "criterion": "a\nb"
+      }
+     ],
+     "want": {
+      "id": 6,
+      "name": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+      "criterion": "a\nb",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "a",
+       "criterion": "b",
+       "previous": 0
+      }
+     ],
+     "error": "Invalid workflow ID."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "a",
+       "criterion": "b",
+       "previous": "1"
+      }
+     ],
+     "error": "Invalid workflow ID."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "a",
+       "criterion": "b",
+       "previous": 99
+      }
+     ],
+     "error": "Workflow not found."
+    },
+    {
+     "op": "recipe",
+     "args": [
+      1
+     ],
+     "want": {
+      "id": 1,
+      "name": "Links",
+      "criterion": "Every link opens",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "recipe",
+     "args": [
+      0
+     ],
+     "error": "Invalid workflow ID."
+    },
+    {
+     "op": "recipe",
+     "args": [
+      1.5
+     ],
+     "error": "Invalid workflow ID."
+    },
+    {
+     "op": "recipe",
+     "args": [
+      "1"
+     ],
+     "error": "Invalid workflow ID."
+    },
+    {
+     "op": "recipe",
+     "args": [
+      null
+     ],
+     "error": "Invalid workflow ID."
+    },
+    {
+     "op": "recipe",
+     "args": [
+      77
+     ],
+     "error": "Workflow not found."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "recipes": [
+       {
+        "id": 6,
+        "name": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+        "criterion": "a\nb",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       },
+       {
+        "id": 5,
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "criterion": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       },
+       {
+        "id": 4,
+        "name": "Fresh",
+        "criterion": "y",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       },
+       {
+        "id": 3,
+        "name": "Third",
+        "criterion": "y",
+        "version": 3,
+        "predecessor": 2,
+        "at": 1767000000000
+       },
+       {
+        "id": 2,
+        "name": "Links again",
+        "criterion": "x",
+        "version": 2,
+        "predecessor": 1,
+        "at": 1767000000000
+       },
+       {
+        "id": 1,
+        "name": "Links",
+        "criterion": "Every link opens",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       }
+      ],
+      "notes": [],
+      "runs": [],
+      "drafts": []
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "want": {
+      "recipes": [
+       {
+        "id": 6,
+        "name": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+        "criterion": "a\nb",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       },
+       {
+        "id": 5,
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "criterion": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       },
+       {
+        "id": 4,
+        "name": "Fresh",
+        "criterion": "y",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       },
+       {
+        "id": 3,
+        "name": "Third",
+        "criterion": "y",
+        "version": 3,
+        "predecessor": 2,
+        "at": 1767000000000
+       },
+       {
+        "id": 2,
+        "name": "Links again",
+        "criterion": "x",
+        "version": 2,
+        "predecessor": 1,
+        "at": 1767000000000
+       },
+       {
+        "id": 1,
+        "name": "Links",
+        "criterion": "Every link opens",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       }
+      ],
+      "notes": [],
+      "runs": [],
+      "drafts": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": null
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "project_notes": {
+       "sql": "CREATE TABLE project_notes (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        text TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000002",
+         "label": "After Hours Annex",
+         "mode": "two",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": []
+      },
+      "release_drafts": {
+       "sql": "CREATE TABLE release_drafts (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), receipt INTEGER NOT NULL REFERENCES receipts(id),\n        markdown TEXT NOT NULL, flags TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      },
+      "wf_recipes": {
+       "sql": "CREATE TABLE wf_recipes (\n        id INTEGER PRIMARY KEY, name TEXT NOT NULL, criterion TEXT NOT NULL,\n        version INTEGER NOT NULL, predecessor INTEGER REFERENCES wf_recipes(id), at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "name": "Links",
+         "criterion": "Every link opens",
+         "version": 1,
+         "predecessor": null,
+         "at": 1767000000000
+        },
+        {
+         "id": 2,
+         "name": "Links again",
+         "criterion": "x",
+         "version": 2,
+         "predecessor": 1,
+         "at": 1767000000000
+        },
+        {
+         "id": 3,
+         "name": "Third",
+         "criterion": "y",
+         "version": 3,
+         "predecessor": 2,
+         "at": 1767000000000
+        },
+        {
+         "id": 4,
+         "name": "Fresh",
+         "criterion": "y",
+         "version": 1,
+         "predecessor": null,
+         "at": 1767000000000
+        },
+        {
+         "id": 5,
+         "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+         "criterion": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+         "version": 1,
+         "predecessor": null,
+         "at": 1767000000000
+        },
+        {
+         "id": 6,
+         "name": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+         "criterion": "a\nb",
+         "version": 1,
+         "predecessor": null,
+         "at": 1767000000000
+        }
+       ]
+      },
+      "wf_runs": {
+       "sql": "CREATE TABLE wf_runs (\n        id INTEGER PRIMARY KEY, recipe INTEGER NOT NULL REFERENCES wf_recipes(id), project TEXT NOT NULL,\n        receipt INTEGER NOT NULL UNIQUE REFERENCES receipts(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a hundred and twenty versions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": " Links ",
+       "criterion": "Every link opens "
+      }
+     ],
+     "save": "one",
+     "want": {
+      "id": 1,
+      "name": "Links",
+      "criterion": "Every link opens",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<118) INSERT INTO wf_recipes SELECT NULL,'n'||i,'c',1,NULL,5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "last",
+       "criterion": "c"
+      }
+     ],
+     "want": {
+      "id": 120,
+      "name": "last",
+      "criterion": "c",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": "over",
+       "criterion": "c"
+      }
+     ],
+     "error": "Workflow version limit reached."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "recipes": [
+       {
+        "id": 120,
+        "name": "last",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       },
+       {
+        "id": 119,
+        "name": "n118",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 118,
+        "name": "n117",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 117,
+        "name": "n116",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 116,
+        "name": "n115",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 115,
+        "name": "n114",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 114,
+        "name": "n113",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 113,
+        "name": "n112",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 112,
+        "name": "n111",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 111,
+        "name": "n110",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 110,
+        "name": "n109",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 109,
+        "name": "n108",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 108,
+        "name": "n107",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 107,
+        "name": "n106",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 106,
+        "name": "n105",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 105,
+        "name": "n104",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 104,
+        "name": "n103",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 103,
+        "name": "n102",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 102,
+        "name": "n101",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 101,
+        "name": "n100",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 100,
+        "name": "n99",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 99,
+        "name": "n98",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 98,
+        "name": "n97",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 97,
+        "name": "n96",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 96,
+        "name": "n95",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 95,
+        "name": "n94",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 94,
+        "name": "n93",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 93,
+        "name": "n92",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 92,
+        "name": "n91",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       },
+       {
+        "id": 91,
+        "name": "n90",
+        "criterion": "c",
+        "version": 1,
+        "predecessor": null,
+        "at": 5
+       }
+      ],
+      "notes": [],
+      "runs": [],
+      "drafts": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "notes and their search",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": " Links ",
+       "criterion": "Every link opens "
+      }
+     ],
+     "save": "one",
+     "want": {
+      "id": 1,
+      "name": "Links",
+      "criterion": "Every link opens",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "First NOTE"
+     ],
+     "want": 1
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      " second note "
+     ],
+     "want": 2
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "100% _wild_"
+     ],
+     "want": 3
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "É accent"
+     ],
+     "want": 4
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      ""
+     ],
+     "error": "A note must be between 1 and 4000 characters."
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "  "
+     ],
+     "error": "A note must be between 1 and 4000 characters."
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "a\u0000"
+     ],
+     "error": "A note must be between 1 and 4000 characters."
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "error": "A note must be between 1 and 4000 characters."
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      7
+     ],
+     "error": "A note must be between 1 and 4000 characters."
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      "other shop"
+     ],
+     "want": 5
+    },
+    {
+     "op": "note",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      "x"
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "note",
+     "args": [
+      null,
+      "x"
+     ],
+     "error": "Invalid project."
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "note"
+     ],
+     "want": [
+      {
+       "id": 2,
+       "text": "second note",
+       "at": 1767000000000
+      },
+      {
+       "id": 1,
+       "text": "First NOTE",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      " NOTE "
+     ],
+     "want": [
+      {
+       "id": 2,
+       "text": "second note",
+       "at": 1767000000000
+      },
+      {
+       "id": 1,
+       "text": "First NOTE",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "%"
+     ],
+     "want": [
+      {
+       "id": 3,
+       "text": "100% _wild_",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "_wild"
+     ],
+     "want": [
+      {
+       "id": 3,
+       "text": "100% _wild_",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "é"
+     ],
+     "want": []
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "É"
+     ],
+     "want": [
+      {
+       "id": 4,
+       "text": "É accent",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "gone"
+     ],
+     "want": []
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      ""
+     ],
+     "error": "Enter a search of 1 to 120 characters."
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "error": "Enter a search of 1 to 120 characters."
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      null
+     ],
+     "error": "Enter a search of 1 to 120 characters."
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      "shop"
+     ],
+     "want": [
+      {
+       "id": 5,
+       "text": "other shop",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "search",
+     "args": [
+      "bad",
+      "shop"
+     ],
+     "error": "Invalid project."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "recipes": [
+       {
+        "id": 1,
+        "name": "Links",
+        "criterion": "Every link opens",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       }
+      ],
+      "notes": [
+       {
+        "id": 4,
+        "text": "É accent",
+        "at": 1767000000000
+       },
+       {
+        "id": 3,
+        "text": "100% _wild_",
+        "at": 1767000000000
+       },
+       {
+        "id": 2,
+        "text": "second note",
+        "at": 1767000000000
+       },
+       {
+        "id": 1,
+        "text": "First NOTE",
+        "at": 1767000000000
+       }
+      ],
+      "runs": [],
+      "drafts": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<115) INSERT INTO project_notes SELECT NULL,(SELECT id FROM projects WHERE mode='single'),'n'||i,5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "last"
+     ],
+     "want": 121
+    },
+    {
+     "op": "note",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "over"
+     ],
+     "error": "This project has reached its note limit."
+    },
+    {
+     "op": "search",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "n1"
+     ],
+     "want": [
+      {
+       "id": 120,
+       "text": "n115",
+       "at": 5
+      },
+      {
+       "id": 119,
+       "text": "n114",
+       "at": 5
+      },
+      {
+       "id": 118,
+       "text": "n113",
+       "at": 5
+      },
+      {
+       "id": 117,
+       "text": "n112",
+       "at": 5
+      },
+      {
+       "id": 116,
+       "text": "n111",
+       "at": 5
+      },
+      {
+       "id": 115,
+       "text": "n110",
+       "at": 5
+      },
+      {
+       "id": 114,
+       "text": "n109",
+       "at": 5
+      },
+      {
+       "id": 113,
+       "text": "n108",
+       "at": 5
+      },
+      {
+       "id": 112,
+       "text": "n107",
+       "at": 5
+      },
+      {
+       "id": 111,
+       "text": "n106",
+       "at": 5
+      },
+      {
+       "id": 110,
+       "text": "n105",
+       "at": 5
+      },
+      {
+       "id": 109,
+       "text": "n104",
+       "at": 5
+      },
+      {
+       "id": 108,
+       "text": "n103",
+       "at": 5
+      },
+      {
+       "id": 107,
+       "text": "n102",
+       "at": 5
+      },
+      {
+       "id": 106,
+       "text": "n101",
+       "at": 5
+      },
+      {
+       "id": 105,
+       "text": "n100",
+       "at": 5
+      },
+      {
+       "id": 24,
+       "text": "n19",
+       "at": 5
+      },
+      {
+       "id": 23,
+       "text": "n18",
+       "at": 5
+      },
+      {
+       "id": 22,
+       "text": "n17",
+       "at": 5
+      },
+      {
+       "id": 21,
+       "text": "n16",
+       "at": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a run, planned and replayed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": " Links ",
+       "criterion": "Every link opens "
+      }
+     ],
+     "save": "one",
+     "want": {
+      "id": 1,
+      "name": "Links",
+      "criterion": "Every link opens",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "dryRun",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      1
+     ],
+     "want": {
+      "project": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "recipe": 1,
+      "version": 1,
+      "criterion": "Every link opens",
+      "steps": [
+       "Read the disposable sample",
+       "Check a proposed in-memory patch",
+       "Save a receipt for review"
+      ],
+      "permissions": [
+       "sample.read",
+       "receipt.write"
+      ],
+      "model": false,
+      "shell": false,
+      "network": false
+     }
+    },
+    {
+     "op": "dryRun",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      9
+     ],
+     "error": "Workflow not found."
+    },
+    {
+     "op": "dryRun",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      1
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "execute",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "id": 1
+      }
+     ],
+     "error": "Review and approve the read-only scope first."
+    },
+    {
+     "op": "execute",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "id": 1,
+       "approved": "yes"
+      }
+     ],
+     "error": "Review and approve the read-only scope first."
+    },
+    {
+     "op": "execute",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "id": 0,
+       "approved": true
+      }
+     ],
+     "error": "Invalid workflow ID."
+    },
+    {
+     "op": "execute",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      {
+       "id": 1,
+       "approved": true
+      }
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "execute",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "id": 1,
+       "approved": true
+      }
+     ],
+     "want": {
+      "runId": 1,
+      "receipt": {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "parent": null,
+       "choice": null,
+       "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+       "before": [
+        {
+         "line": 4,
+         "target": "docs/start.md",
+         "exists": false,
+         "offset": 20
+        }
+       ],
+       "after": [
+        {
+         "line": 4,
+         "target": "docs/getting-started.md",
+         "exists": true,
+         "offset": 20
+        }
+       ],
+       "candidates": [
+        "docs/getting-started.md"
+       ],
+       "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+       "status": "review",
+       "created": 1767000000000,
+       "elapsedMs": 0,
+       "cloudUsd": 0,
+       "mode": "workflow-offline",
+       "model": null,
+       "jobId": null,
+       "note": null
+      }
+     }
+    },
+    {
+     "op": "execute",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "id": 1,
+       "approved": true
+      }
+     ],
+     "want": {
+      "runId": 2,
+      "receipt": {
+       "id": 2,
+       "project": "00000000-0000-4000-8000-000000000002",
+       "parent": null,
+       "choice": null,
+       "digest": "5ae4580ac6c7cc830fe622eeb71c0cdb5cf8d8c040769bb1b594068f91503868",
+       "before": [
+        {
+         "line": 4,
+         "target": "docs/start.md",
+         "exists": false,
+         "offset": 20
+        }
+       ],
+       "after": null,
+       "candidates": [
+        "docs/getting-started.md",
+        "docs/quick-start.md"
+       ],
+       "patch": null,
+       "status": "choice",
+       "created": 1767000000000,
+       "elapsedMs": 0,
+       "cloudUsd": 0,
+       "mode": "workflow-offline",
+       "model": null,
+       "jobId": null,
+       "note": null
+      }
+     }
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      1
+     ],
+     "want": {
+      "replay": true,
+      "run": {
+       "id": 1,
+       "recipe": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1,
+       "at": 1767000000000
+      },
+      "recipe": {
+       "id": 1,
+       "name": "Links",
+       "criterion": "Every link opens",
+       "version": 1,
+       "predecessor": null,
+       "at": 1767000000000
+      },
+      "receipt": {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "parent": null,
+       "choice": null,
+       "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+       "before": [
+        {
+         "line": 4,
+         "target": "docs/start.md",
+         "exists": false,
+         "offset": 20
+        }
+       ],
+       "after": [
+        {
+         "line": 4,
+         "target": "docs/getting-started.md",
+         "exists": true,
+         "offset": 20
+        }
+       ],
+       "candidates": [
+        "docs/getting-started.md"
+       ],
+       "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+       "status": "review",
+       "created": 1767000000000,
+       "elapsedMs": 0,
+       "cloudUsd": 0,
+       "mode": "workflow-offline",
+       "model": null,
+       "jobId": null,
+       "note": null
+      }
+     }
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      2
+     ],
+     "error": "Run not found in this project."
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      2
+     ],
+     "want": {
+      "replay": true,
+      "run": {
+       "id": 2,
+       "recipe": 1,
+       "project": "00000000-0000-4000-8000-000000000002",
+       "receipt": 2,
+       "at": 1767000000000
+      },
+      "recipe": {
+       "id": 1,
+       "name": "Links",
+       "criterion": "Every link opens",
+       "version": 1,
+       "predecessor": null,
+       "at": 1767000000000
+      },
+      "receipt": {
+       "id": 2,
+       "project": "00000000-0000-4000-8000-000000000002",
+       "parent": null,
+       "choice": null,
+       "digest": "5ae4580ac6c7cc830fe622eeb71c0cdb5cf8d8c040769bb1b594068f91503868",
+       "before": [
+        {
+         "line": 4,
+         "target": "docs/start.md",
+         "exists": false,
+         "offset": 20
+        }
+       ],
+       "after": null,
+       "candidates": [
+        "docs/getting-started.md",
+        "docs/quick-start.md"
+       ],
+       "patch": null,
+       "status": "choice",
+       "created": 1767000000000,
+       "elapsedMs": 0,
+       "cloudUsd": 0,
+       "mode": "workflow-offline",
+       "model": null,
+       "jobId": null,
+       "note": null
+      }
+     }
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      0
+     ],
+     "error": "Invalid workflow run."
+    },
+    {
+     "op": "replay",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      1
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "pause",
+     "args": [
+      true
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 7,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 6,
+        "at": 1767000000000,
+        "kind": "workflow.finished",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": 2
+       },
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "check.choice",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": 2
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "workflow.finished",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000002",
+        "parent": null,
+        "choice": null,
+        "status": "choice",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "execute",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "id": 1,
+       "approved": true
+      }
+     ],
+     "error": "Dispatch is stopped. Resume explicitly to start a rehearsal."
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      1
+     ],
+     "want": {
+      "replay": true,
+      "run": {
+       "id": 1,
+       "recipe": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1,
+       "at": 1767000000000
+      },
+      "recipe": {
+       "id": 1,
+       "name": "Links",
+       "criterion": "Every link opens",
+       "version": 1,
+       "predecessor": null,
+       "at": 1767000000000
+      },
+      "receipt": {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "parent": null,
+       "choice": null,
+       "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+       "before": [
+        {
+         "line": 4,
+         "target": "docs/start.md",
+         "exists": false,
+         "offset": 20
+        }
+       ],
+       "after": [
+        {
+         "line": 4,
+         "target": "docs/getting-started.md",
+         "exists": true,
+         "offset": 20
+        }
+       ],
+       "candidates": [
+        "docs/getting-started.md"
+       ],
+       "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+       "status": "review",
+       "created": 1767000000000,
+       "elapsedMs": 0,
+       "cloudUsd": 0,
+       "mode": "workflow-offline",
+       "model": null,
+       "jobId": null,
+       "note": null
+      }
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "recipes": [
+       {
+        "id": 1,
+        "name": "Links",
+        "criterion": "Every link opens",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       }
+      ],
+      "notes": [],
+      "runs": [
+       {
+        "id": 1,
+        "recipe": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1,
+        "at": 1767000000000
+       }
+      ],
+      "drafts": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": null
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 4,
+         "at": 1767000000000,
+         "kind": "workflow.finished",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 5,
+         "at": 1767000000000,
+         "kind": "check.choice",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": 2
+        },
+        {
+         "id": 6,
+         "at": 1767000000000,
+         "kind": "workflow.finished",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": 2
+        },
+        {
+         "id": 7,
+         "at": 1767000000000,
+         "kind": "dispatch.paused",
+         "project": null,
+         "receipt": null
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "project_notes": {
+       "sql": "CREATE TABLE project_notes (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        text TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000002",
+         "label": "After Hours Annex",
+         "mode": "two",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"workflow-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000002",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"5ae4580ac6c7cc830fe622eeb71c0cdb5cf8d8c040769bb1b594068f91503868\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"workflow-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "release_drafts": {
+       "sql": "CREATE TABLE release_drafts (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), receipt INTEGER NOT NULL REFERENCES receipts(id),\n        markdown TEXT NOT NULL, flags TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 1
+        }
+       ]
+      },
+      "wf_recipes": {
+       "sql": "CREATE TABLE wf_recipes (\n        id INTEGER PRIMARY KEY, name TEXT NOT NULL, criterion TEXT NOT NULL,\n        version INTEGER NOT NULL, predecessor INTEGER REFERENCES wf_recipes(id), at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "name": "Links",
+         "criterion": "Every link opens",
+         "version": 1,
+         "predecessor": null,
+         "at": 1767000000000
+        }
+       ]
+      },
+      "wf_runs": {
+       "sql": "CREATE TABLE wf_runs (\n        id INTEGER PRIMARY KEY, recipe INTEGER NOT NULL REFERENCES wf_recipes(id), project TEXT NOT NULL,\n        receipt INTEGER NOT NULL UNIQUE REFERENCES receipts(id), at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "recipe": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1,
+         "at": 1767000000000
+        },
+        {
+         "id": 2,
+         "recipe": 1,
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": 2,
+         "at": 1767000000000
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a release draft",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": " Links ",
+       "criterion": "Every link opens "
+      }
+     ],
+     "save": "one",
+     "want": {
+      "id": 1,
+      "name": "Links",
+      "criterion": "Every link opens",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "parent": null,
+      "choice": null,
+      "digest": "5ae4580ac6c7cc830fe622eeb71c0cdb5cf8d8c040769bb1b594068f91503868",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "x",
+       "receiptId": 1
+      }
+     ],
+     "error": "Review and approve the read-only scope first."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "x",
+       "receiptId": 2,
+       "approved": true
+      }
+     ],
+     "error": "Use a reviewed documentation receipt from this project."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "notes": "x",
+       "receiptId": 2,
+       "approved": true
+      }
+     ],
+     "error": "Use a reviewed documentation receipt from this project."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "x",
+       "receiptId": 9,
+       "approved": true
+      }
+     ],
+     "error": "Receipt not found."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "x",
+       "receiptId": null,
+       "approved": true
+      }
+     ],
+     "error": "Invalid receipt."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      {
+       "notes": "x",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Paste 1 to 4000 characters of local release notes."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": " \n ",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Paste 1 to 4000 characters of local release notes."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": 5,
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Paste 1 to 4000 characters of local release notes."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Paste 1 to 4000 characters of local release notes."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "a\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na\na",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Use at most 30 notes with 240 characters per line."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "a\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na\r\na",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 1,
+      "receipt": 1,
+      "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n",
+      "flags": [],
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Use at most 30 notes with 240 characters per line."
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 2,
+      "receipt": 1,
+      "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "flags": [],
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "- Fixed <b>the</b> links & more\r\n*  starred\n-\n-tight\n\n - - twice\n   - spaced",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 3,
+      "receipt": 1,
+      "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- Fixed &lt;b&gt;the&lt;/b&gt; links & more\n- starred\n- -\n- -tight\n- - twice\n- spaced\n",
+      "flags": [],
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "It is FULLY tested\nfullyx no\nxfully no\nÉ fully\néfully\nWe guarantee it\nguaranteed\nfor all users\nall  users\nzero bugs!\nproduction ready\nproduction-ready\nproduction ready\nproductionready\nproduction🌃ready\nproduction–ready\ncertified_\nFastest.\nevery\neveryone\n50% faster\n50%x\n5x faster\n5x fasters\na5x faster\n1.5x faster\nSee HTTPS://x.y\nhttp:/x\nſ http://\nK certified",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 4,
+      "receipt": 1,
+      "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- [VERIFY CLAIM] It is FULLY tested\n- fullyx no\n- xfully no\n- [VERIFY CLAIM] É fully\n- [VERIFY CLAIM] éfully\n- [VERIFY CLAIM] We guarantee it\n- guaranteed\n- [VERIFY CLAIM] for all users\n- all  users\n- [VERIFY CLAIM] zero bugs!\n- [VERIFY CLAIM] production ready\n- [VERIFY CLAIM] production-ready\n- production ready\n- productionready\n- production🌃ready\n- [VERIFY CLAIM] production–ready\n- certified_\n- [VERIFY CLAIM] Fastest.\n- [VERIFY CLAIM] every\n- everyone\n- 50% faster\n- [VERIFY CLAIM] 50%x\n- [VERIFY CLAIM] 5x faster\n- 5x fasters\n- a5x faster\n- [VERIFY CLAIM] 1.5x faster\n- [VERIFY CLAIM] See HTTPS://x.y\n- http:/x\n- [VERIFY CLAIM] ſ http://\n- [VERIFY CLAIM] K certified\n",
+      "flags": [
+       1,
+       4,
+       5,
+       6,
+       8,
+       10,
+       11,
+       12,
+       16,
+       18,
+       19,
+       22,
+       23,
+       26,
+       27,
+       29,
+       30
+      ],
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "releaseRead",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      1
+     ],
+     "want": {
+      "id": 1,
+      "receipt": 1,
+      "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n",
+      "flags": [],
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "releaseRead",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      1
+     ],
+     "error": "Release draft not found in this project."
+    },
+    {
+     "op": "releaseRead",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      0
+     ],
+     "error": "Invalid release draft."
+    },
+    {
+     "op": "releaseRead",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      88
+     ],
+     "error": "Release draft not found in this project."
+    },
+    {
+     "op": "releaseRead",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      1
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "recipes": [
+       {
+        "id": 1,
+        "name": "Links",
+        "criterion": "Every link opens",
+        "version": 1,
+        "predecessor": null,
+        "at": 1767000000000
+       }
+      ],
+      "notes": [],
+      "runs": [],
+      "drafts": [
+       {
+        "id": 4,
+        "receipt": 1,
+        "at": 1767000000000
+       },
+       {
+        "id": 3,
+        "receipt": 1,
+        "at": 1767000000000
+       },
+       {
+        "id": 2,
+        "receipt": 1,
+        "at": 1767000000000
+       },
+       {
+        "id": 1,
+        "receipt": 1,
+        "at": 1767000000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 8,
+        "at": 1767000000000,
+        "kind": "studio.release_draft",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 7,
+        "at": 1767000000000,
+        "kind": "studio.release_draft",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 6,
+        "at": 1767000000000,
+        "kind": "studio.release_draft",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "studio.release_draft",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "check.choice",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": 2
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000002",
+        "parent": null,
+        "choice": null,
+        "status": "choice",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": null
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 4,
+         "at": 1767000000000,
+         "kind": "check.choice",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": 2
+        },
+        {
+         "id": 5,
+         "at": 1767000000000,
+         "kind": "studio.release_draft",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 6,
+         "at": 1767000000000,
+         "kind": "studio.release_draft",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 7,
+         "at": 1767000000000,
+         "kind": "studio.release_draft",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 8,
+         "at": 1767000000000,
+         "kind": "studio.release_draft",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "project_notes": {
+       "sql": "CREATE TABLE project_notes (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        text TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000002",
+         "label": "After Hours Annex",
+         "mode": "two",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000002",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"5ae4580ac6c7cc830fe622eeb71c0cdb5cf8d8c040769bb1b594068f91503868\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "release_drafts": {
+       "sql": "CREATE TABLE release_drafts (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), receipt INTEGER NOT NULL REFERENCES receipts(id),\n        markdown TEXT NOT NULL, flags TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1,
+         "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n",
+         "flags": "[]",
+         "at": 1767000000000
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1,
+         "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+         "flags": "[]",
+         "at": 1767000000000
+        },
+        {
+         "id": 3,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1,
+         "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- Fixed &lt;b&gt;the&lt;/b&gt; links & more\n- starred\n- -\n- -tight\n- - twice\n- spaced\n",
+         "flags": "[]",
+         "at": 1767000000000
+        },
+        {
+         "id": 4,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1,
+         "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- [VERIFY CLAIM] It is FULLY tested\n- fullyx no\n- xfully no\n- [VERIFY CLAIM] É fully\n- [VERIFY CLAIM] éfully\n- [VERIFY CLAIM] We guarantee it\n- guaranteed\n- [VERIFY CLAIM] for all users\n- all  users\n- [VERIFY CLAIM] zero bugs!\n- [VERIFY CLAIM] production ready\n- [VERIFY CLAIM] production-ready\n- production ready\n- productionready\n- production🌃ready\n- [VERIFY CLAIM] production–ready\n- certified_\n- [VERIFY CLAIM] Fastest.\n- [VERIFY CLAIM] every\n- everyone\n- 50% faster\n- [VERIFY CLAIM] 50%x\n- [VERIFY CLAIM] 5x faster\n- 5x fasters\n- a5x faster\n- [VERIFY CLAIM] 1.5x faster\n- [VERIFY CLAIM] See HTTPS://x.y\n- http:/x\n- [VERIFY CLAIM] ſ http://\n- [VERIFY CLAIM] K certified\n",
+         "flags": "[1,4,5,6,8,10,11,12,16,18,19,22,23,26,27,29,30]",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      },
+      "wf_recipes": {
+       "sql": "CREATE TABLE wf_recipes (\n        id INTEGER PRIMARY KEY, name TEXT NOT NULL, criterion TEXT NOT NULL,\n        version INTEGER NOT NULL, predecessor INTEGER REFERENCES wf_recipes(id), at INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "name": "Links",
+         "criterion": "Every link opens",
+         "version": 1,
+         "predecessor": null,
+         "at": 1767000000000
+        }
+       ]
+      },
+      "wf_runs": {
+       "sql": "CREATE TABLE wf_runs (\n        id INTEGER PRIMARY KEY, recipe INTEGER NOT NULL REFERENCES wf_recipes(id), project TEXT NOT NULL,\n        receipt INTEGER NOT NULL UNIQUE REFERENCES receipts(id), at INTEGER NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "sixty drafts and no more",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "name": " Links ",
+       "criterion": "Every link opens "
+      }
+     ],
+     "save": "one",
+     "want": {
+      "id": 1,
+      "name": "Links",
+      "criterion": "Every link opens",
+      "version": 1,
+      "predecessor": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<59) INSERT INTO release_drafts SELECT NULL,(SELECT id FROM projects WHERE mode='single'),1,'m','[]',5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "last",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 60,
+      "receipt": 1,
+      "markdown": "# Release draft: Relay Electronics\n\nDraft for human review. Only the documentation check below is verified.\n\n## Verified evidence\n- Documentation receipt #1 is ready for review.\n\n## Supplied release notes (not independently verified)\n- last\n",
+      "flags": [],
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "over",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "This project has reached its draft limit."
+    },
+    {
+     "op": "pause",
+     "args": [
+      true
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "studio.release_draft",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "releaseDraft",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "notes": "stopped",
+       "receiptId": 1,
+       "approved": true
+      }
+     ],
+     "error": "Dispatch is stopped. Resume explicitly to start a rehearsal."
+    }
+   ]
+  }
+ ]
+}

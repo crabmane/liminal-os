@@ -1,0 +1,8398 @@
+{
+ "source": "scripts/rust-cases/workflow-graph.mjs",
+ "cases": [
+  {
+   "name": "recipes that are read or refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "want": {
+      "name": "Documentation handoff",
+      "steps": [
+       {
+        "id": "check-links",
+        "kind": "check",
+        "after": []
+       },
+       {
+        "id": "verify-patch",
+        "kind": "verify",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "review-scope",
+        "kind": "inspect",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "owner-review",
+        "kind": "review",
+        "after": [
+         "verify-patch",
+         "review-scope"
+        ]
+       },
+       {
+        "id": "handoff-draft",
+        "kind": "draft",
+        "after": [
+         "owner-review"
+        ]
+       },
+       {
+        "id": "outbox",
+        "kind": "collect",
+        "after": [
+         "handoff-draft"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        }
+       ]
+      }
+     ],
+     "want": {
+      "name": "Documentation handoff",
+      "steps": [
+       {
+        "id": "check-links",
+        "kind": "check",
+        "after": []
+       },
+       {
+        "id": "verify-patch",
+        "kind": "verify",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "review-scope",
+        "kind": "inspect",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "owner-review",
+        "kind": "review",
+        "after": [
+         "verify-patch",
+         "review-scope"
+        ]
+       },
+       {
+        "id": "handoff-draft",
+        "kind": "draft",
+        "after": [
+         "owner-review"
+        ]
+       },
+       {
+        "id": "outbox",
+        "kind": "collect",
+        "after": [
+         "handoff-draft"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        }
+       ]
+      }
+     ],
+     "want": {
+      "name": "Wide",
+      "steps": [
+       {
+        "id": "c",
+        "kind": "check",
+        "after": []
+       },
+       {
+        "id": "v1",
+        "kind": "verify",
+        "after": [
+         "c"
+        ]
+       },
+       {
+        "id": "r",
+        "kind": "review",
+        "after": [
+         "v1"
+        ]
+       },
+       {
+        "id": "v2",
+        "kind": "verify",
+        "after": [
+         "c"
+        ]
+       },
+       {
+        "id": "d2",
+        "kind": "draft",
+        "after": [
+         "r",
+         "v2"
+        ]
+       },
+       {
+        "id": "d1",
+        "kind": "draft",
+        "after": [
+         "r"
+        ]
+       },
+       {
+        "id": "i",
+        "kind": "inspect",
+        "after": [
+         "r"
+        ]
+       },
+       {
+        "id": "z",
+        "kind": "collect",
+        "after": [
+         "d2",
+         "d1",
+         "i"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": " trimmed ",
+       "steps": [
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        }
+       ]
+      }
+     ],
+     "want": {
+      "name": "trimmed",
+      "steps": [
+       {
+        "id": "c",
+        "kind": "check",
+        "after": []
+       },
+       {
+        "id": "v1",
+        "kind": "verify",
+        "after": [
+         "c"
+        ]
+       },
+       {
+        "id": "r",
+        "kind": "review",
+        "after": [
+         "v1"
+        ]
+       },
+       {
+        "id": "v2",
+        "kind": "verify",
+        "after": [
+         "c"
+        ]
+       },
+       {
+        "id": "d2",
+        "kind": "draft",
+        "after": [
+         "r",
+         "v2"
+        ]
+       },
+       {
+        "id": "d1",
+        "kind": "draft",
+        "after": [
+         "r"
+        ]
+       },
+       {
+        "id": "i",
+        "kind": "inspect",
+        "after": [
+         "r"
+        ]
+       },
+       {
+        "id": "z",
+        "kind": "collect",
+        "after": [
+         "d2",
+         "d1",
+         "i"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      "{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}"
+     ],
+     "want": {
+      "name": "Documentation handoff",
+      "steps": [
+       {
+        "id": "check-links",
+        "kind": "check",
+        "after": []
+       },
+       {
+        "id": "verify-patch",
+        "kind": "verify",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "review-scope",
+        "kind": "inspect",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "owner-review",
+        "kind": "review",
+        "after": [
+         "verify-patch",
+         "review-scope"
+        ]
+       },
+       {
+        "id": "handoff-draft",
+        "kind": "draft",
+        "after": [
+         "owner-review"
+        ]
+       },
+       {
+        "id": "outbox",
+        "kind": "collect",
+        "after": [
+         "handoff-draft"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      "{"
+     ],
+     "error": "Recipe is not valid JSON."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      ""
+     ],
+     "error": "Recipe is not valid JSON."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      "null"
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 "
+     ],
+     "error": "Recipe JSON exceeds 8 KiB."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      "{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}                                                                                                    "
+     ],
+     "want": {
+      "name": "Documentation handoff",
+      "steps": [
+       {
+        "id": "check-links",
+        "kind": "check",
+        "after": []
+       },
+       {
+        "id": "verify-patch",
+        "kind": "verify",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "review-scope",
+        "kind": "inspect",
+        "after": [
+         "check-links"
+        ]
+       },
+       {
+        "id": "owner-review",
+        "kind": "review",
+        "after": [
+         "verify-patch",
+         "review-scope"
+        ]
+       },
+       {
+        "id": "handoff-draft",
+        "kind": "draft",
+        "after": [
+         "owner-review"
+        ]
+       },
+       {
+        "id": "outbox",
+        "kind": "collect",
+        "after": [
+         "handoff-draft"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      null
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      []
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      5
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {}
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ],
+       "more": 1
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": 5,
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": " ",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "a​b",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "a\tb",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": {}
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        },
+        {
+         "id": "x0",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "x1",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "x2",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "x3",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "x4",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "x5",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "x6",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ],
+         "more": 1
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "Bad",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "9a",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": 5,
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "check-links",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "shell",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": [
+          "check"
+         ],
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": "check-links"
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links",
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "verify-patch"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          5
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "a0",
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "a7",
+          "a8"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Invalid step, dependency, or unsupported capability."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "missing"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Every dependency must name an existing step."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Dependency cycle; steps must form an acyclic graph."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": []
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "inspect",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "inspect",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "inspect",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "check",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review",
+          "verify-patch"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Owner review must depend on verification."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "verify-patch"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft",
+          "owner-review"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Every draft must wait for owner review."
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "inspect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "Use one starting check, one owner review, and one terminal collect, with verification and drafting."
+    }
+   ]
+  },
+  {
+   "name": "versions that never change",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Wide",
+        "steps": [
+         {
+          "id": "z",
+          "kind": "collect",
+          "after": [
+           "d2",
+           "d1",
+           "i"
+          ]
+         },
+         {
+          "id": "d1",
+          "kind": "draft",
+          "after": [
+           "r"
+          ]
+         },
+         {
+          "id": "d2",
+          "kind": "draft",
+          "after": [
+           "r",
+           "v2"
+          ]
+         },
+         {
+          "id": "r",
+          "kind": "review",
+          "after": [
+           "v1"
+          ]
+         },
+         {
+          "id": "v1",
+          "kind": "verify",
+          "after": [
+           "c"
+          ]
+         },
+         {
+          "id": "v2",
+          "kind": "verify",
+          "after": [
+           "c"
+          ]
+         },
+         {
+          "id": "i",
+          "kind": "inspect",
+          "after": [
+           "r"
+          ]
+         },
+         {
+          "id": "c",
+          "kind": "check",
+          "after": []
+         }
+        ]
+       },
+       "previous": 1
+      }
+     ],
+     "want": {
+      "id": 2,
+      "parent": 1,
+      "revision": 2,
+      "definition": {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        }
+       ]
+      },
+      "sha": "a86c8321686c0d40ff3ccebd391f8fdd6e0b912d8fb55c53bd8263988117dcd8",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": "{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}",
+       "previous": null
+      }
+     ],
+     "want": {
+      "id": 3,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       },
+       "previous": 9
+      }
+     ],
+     "error": "Graph version not found."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       },
+       "previous": 0
+      }
+     ],
+     "error": "Invalid workflow identifier."
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {},
+       "previous": 9
+      }
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "save",
+     "args": [
+      {}
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "version",
+     "args": [
+      1
+     ],
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "version",
+     "args": [
+      2
+     ],
+     "want": {
+      "id": 2,
+      "parent": 1,
+      "revision": 2,
+      "definition": {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        }
+       ]
+      },
+      "sha": "a86c8321686c0d40ff3ccebd391f8fdd6e0b912d8fb55c53bd8263988117dcd8",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "version",
+     "args": [
+      0
+     ],
+     "error": "Invalid workflow identifier."
+    },
+    {
+     "op": "version",
+     "args": [
+      "1"
+     ],
+     "error": "Invalid workflow identifier."
+    },
+    {
+     "op": "version",
+     "args": [
+      null
+     ],
+     "error": "Invalid workflow identifier."
+    },
+    {
+     "op": "version",
+     "args": [
+      8
+     ],
+     "error": "Graph version not found."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      2
+     ],
+     "want": {
+      "project": "00000000-0000-4000-8000-000000000001",
+      "version": 2,
+      "sha": "a86c8321686c0d40ff3ccebd391f8fdd6e0b912d8fb55c53bd8263988117dcd8",
+      "steps": [
+       {
+        "id": "c",
+        "kind": "check",
+        "after": []
+       },
+       {
+        "id": "v1",
+        "kind": "verify",
+        "after": [
+         "c"
+        ]
+       },
+       {
+        "id": "r",
+        "kind": "review",
+        "after": [
+         "v1"
+        ]
+       },
+       {
+        "id": "v2",
+        "kind": "verify",
+        "after": [
+         "c"
+        ]
+       },
+       {
+        "id": "d2",
+        "kind": "draft",
+        "after": [
+         "r",
+         "v2"
+        ]
+       },
+       {
+        "id": "d1",
+        "kind": "draft",
+        "after": [
+         "r"
+        ]
+       },
+       {
+        "id": "i",
+        "kind": "inspect",
+        "after": [
+         "r"
+        ]
+       },
+       {
+        "id": "z",
+        "kind": "collect",
+        "after": [
+         "d2",
+         "d1",
+         "i"
+        ]
+       }
+      ],
+      "capabilities": [
+       "sample.read",
+       "receipt.write",
+       "review.record",
+       "draft.write"
+      ]
+     }
+    },
+    {
+     "op": "preview",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      2
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "preview",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      7
+     ],
+     "error": "Graph version not found."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "template": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "versions": [
+       {
+        "id": 3,
+        "parent": null,
+        "revision": 1,
+        "definition": {
+         "name": "Documentation handoff",
+         "steps": [
+          {
+           "id": "check-links",
+           "kind": "check",
+           "after": []
+          },
+          {
+           "id": "verify-patch",
+           "kind": "verify",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "review-scope",
+           "kind": "inspect",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "owner-review",
+           "kind": "review",
+           "after": [
+            "verify-patch",
+            "review-scope"
+           ]
+          },
+          {
+           "id": "handoff-draft",
+           "kind": "draft",
+           "after": [
+            "owner-review"
+           ]
+          },
+          {
+           "id": "outbox",
+           "kind": "collect",
+           "after": [
+            "handoff-draft"
+           ]
+          }
+         ]
+        },
+        "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+        "created": 1767000000000
+       },
+       {
+        "id": 2,
+        "parent": 1,
+        "revision": 2,
+        "definition": {
+         "name": "Wide",
+         "steps": [
+          {
+           "id": "c",
+           "kind": "check",
+           "after": []
+          },
+          {
+           "id": "v1",
+           "kind": "verify",
+           "after": [
+            "c"
+           ]
+          },
+          {
+           "id": "r",
+           "kind": "review",
+           "after": [
+            "v1"
+           ]
+          },
+          {
+           "id": "v2",
+           "kind": "verify",
+           "after": [
+            "c"
+           ]
+          },
+          {
+           "id": "d2",
+           "kind": "draft",
+           "after": [
+            "r",
+            "v2"
+           ]
+          },
+          {
+           "id": "d1",
+           "kind": "draft",
+           "after": [
+            "r"
+           ]
+          },
+          {
+           "id": "i",
+           "kind": "inspect",
+           "after": [
+            "r"
+           ]
+          },
+          {
+           "id": "z",
+           "kind": "collect",
+           "after": [
+            "d2",
+            "d1",
+            "i"
+           ]
+          }
+         ]
+        },
+        "sha": "a86c8321686c0d40ff3ccebd391f8fdd6e0b912d8fb55c53bd8263988117dcd8",
+        "created": 1767000000000
+       },
+       {
+        "id": 1,
+        "parent": null,
+        "revision": 1,
+        "definition": {
+         "name": "Documentation handoff",
+         "steps": [
+          {
+           "id": "check-links",
+           "kind": "check",
+           "after": []
+          },
+          {
+           "id": "verify-patch",
+           "kind": "verify",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "review-scope",
+           "kind": "inspect",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "owner-review",
+           "kind": "review",
+           "after": [
+            "verify-patch",
+            "review-scope"
+           ]
+          },
+          {
+           "id": "handoff-draft",
+           "kind": "draft",
+           "after": [
+            "owner-review"
+           ]
+          },
+          {
+           "id": "outbox",
+           "kind": "collect",
+           "after": [
+            "handoff-draft"
+           ]
+          }
+         ]
+        },
+        "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+        "created": 1767000000000
+       }
+      ],
+      "runs": []
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      "x"
+     ],
+     "error": "Invalid project."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "INSERT INTO graph_versions VALUES(9,NULL,1,'{}','no',5)"
+     ],
+     "want": null
+    },
+    {
+     "op": "version",
+     "args": [
+      9
+     ],
+     "error": "Graph definition failed its fingerprint check."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Graph definition failed its fingerprint check."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "INSERT INTO graph_versions VALUES(10,NULL,1,'{}','44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a',5)"
+     ],
+     "want": null
+    },
+    {
+     "op": "version",
+     "args": [
+      10
+     ],
+     "error": "Use a name and 5–12 supported workflow steps."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": null
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "graph_runs": {
+       "sql": "CREATE TABLE graph_runs(id INTEGER PRIMARY KEY, graph INTEGER NOT NULL REFERENCES graph_versions(id), project TEXT NOT NULL REFERENCES projects(id),\n        fingerprint TEXT NOT NULL, receipt INTEGER UNIQUE REFERENCES receipts(id), status TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": []
+      },
+      "graph_steps": {
+       "sql": "CREATE TABLE graph_steps(run_id INTEGER NOT NULL REFERENCES graph_runs(id), step TEXT NOT NULL,\n        status TEXT NOT NULL, evidence TEXT, at INTEGER NOT NULL, PRIMARY KEY(run_id,step))",
+       "rows": []
+      },
+      "graph_versions": {
+       "sql": "CREATE TABLE graph_versions(id INTEGER PRIMARY KEY, parent INTEGER REFERENCES graph_versions(id), revision INTEGER NOT NULL,\n        definition TEXT NOT NULL, sha TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "parent": null,
+         "revision": 1,
+         "definition": "{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}",
+         "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+         "created": 1767000000000
+        },
+        {
+         "id": 2,
+         "parent": 1,
+         "revision": 2,
+         "definition": "{\"name\":\"Wide\",\"steps\":[{\"id\":\"c\",\"kind\":\"check\",\"after\":[]},{\"id\":\"v1\",\"kind\":\"verify\",\"after\":[\"c\"]},{\"id\":\"r\",\"kind\":\"review\",\"after\":[\"v1\"]},{\"id\":\"v2\",\"kind\":\"verify\",\"after\":[\"c\"]},{\"id\":\"d2\",\"kind\":\"draft\",\"after\":[\"r\",\"v2\"]},{\"id\":\"d1\",\"kind\":\"draft\",\"after\":[\"r\"]},{\"id\":\"i\",\"kind\":\"inspect\",\"after\":[\"r\"]},{\"id\":\"z\",\"kind\":\"collect\",\"after\":[\"d2\",\"d1\",\"i\"]}]}",
+         "sha": "a86c8321686c0d40ff3ccebd391f8fdd6e0b912d8fb55c53bd8263988117dcd8",
+         "created": 1767000000000
+        },
+        {
+         "id": 3,
+         "parent": null,
+         "revision": 1,
+         "definition": "{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}",
+         "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+         "created": 1767000000000
+        },
+        {
+         "id": 9,
+         "parent": null,
+         "revision": 1,
+         "definition": "{}",
+         "sha": "no",
+         "created": 5
+        },
+        {
+         "id": 10,
+         "parent": null,
+         "revision": 1,
+         "definition": "{}",
+         "sha": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+         "created": 5
+        }
+       ]
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000002",
+         "label": "After Hours Annex",
+         "mode": "two",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": []
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a hundred versions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<98) INSERT INTO graph_versions SELECT NULL,NULL,1,'{}','x',5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "want": {
+      "id": 100,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "error": "This world reached its graph version limit."
+    }
+   ]
+  },
+  {
+   "name": "a run that is approved",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": 1,
+       "sha": "x",
+       "approved": true
+      }
+     ],
+     "error": "Preview and approve the exact workflow revision first."
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": 1,
+       "sha": {
+        "$": "v.sha"
+       }
+      }
+     ],
+     "error": "Review and approve the read-only scope first."
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": 5,
+       "approved": true
+      }
+     ],
+     "error": "Graph version not found."
+    },
+    {
+     "op": "start",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      {
+       "version": 1,
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "waiting",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "waiting",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Review the verified patch and approve the local draft."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "handoff-draft"
+      }
+     ],
+     "error": "Collect this run before exporting a draft."
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      1
+     ],
+     "error": "Run not found in this project."
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      0
+     ],
+     "error": "Invalid workflow identifier."
+    },
+    {
+     "op": "get",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      1
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "waiting",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {}
+     ],
+     "error": "Specify the waiting step and a yes or no decision."
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "owner-review",
+       "approved": "yes"
+      }
+     ],
+     "error": "Specify the waiting step and a yes or no decision."
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "BAD",
+       "approved": true
+      }
+     ],
+     "error": "Specify the waiting step and a yes or no decision."
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "verify-patch",
+       "approved": true
+      }
+     ],
+     "error": "This review is no longer pending."
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "gone",
+       "approved": true
+      }
+     ],
+     "error": "This review is no longer pending."
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 7,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "error": "Run not found in this project."
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 0,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "error": "Invalid workflow identifier."
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "run": 1,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "error": "Run not found in this project."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "pause",
+     "args": [
+      true
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "workflow.graph.waiting",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "error": "Dispatch is stopped. Resume explicitly to start a rehearsal."
+    },
+    {
+     "op": "pause",
+     "args": [
+      false
+     ],
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 6,
+        "at": 1767000000000,
+        "kind": "dispatch.resumed",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "workflow.graph.waiting",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "complete",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Owner approved the verified evidence."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "markdown": "# Documentation handoff\n\nDraft for human review. No changes were applied.\n\n- Verified receipt #1\n- Broken documentation links before: 1\n- Links verified in the proposed copy: 1\n- Review approval recorded in workflow #1\n",
+         "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "artifacts": [
+          {
+           "step": "handoff-draft",
+           "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+          }
+         ]
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "error": "This review is no longer pending."
+    },
+    {
+     "op": "replay",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      1
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "complete",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Owner approved the verified evidence."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "markdown": "# Documentation handoff\n\nDraft for human review. No changes were applied.\n\n- Verified receipt #1\n- Broken documentation links before: 1\n- Links verified in the proposed copy: 1\n- Review approval recorded in workflow #1\n",
+         "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "artifacts": [
+          {
+           "step": "handoff-draft",
+           "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+          }
+         ]
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "handoff-draft"
+      }
+     ],
+     "want": {
+      "markdown": "# Documentation handoff\n\nDraft for human review. No changes were applied.\n\n- Verified receipt #1\n- Broken documentation links before: 1\n- Links verified in the proposed copy: 1\n- Review approval recorded in workflow #1\n",
+      "filename": "workflow-1-handoff-draft.md",
+      "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+     }
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "outbox"
+      }
+     ],
+     "error": "Draft is missing or its fingerprint did not match."
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1
+      }
+     ],
+     "error": "Invalid draft step."
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "Bad"
+      }
+     ],
+     "error": "Invalid draft step."
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "run": 1,
+       "step": "handoff-draft"
+      }
+     ],
+     "error": "Run not found in this project."
+    },
+    {
+     "op": "receipt",
+     "args": [
+      1
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "workflow-graph",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "events",
+     "want": [
+      {
+       "id": 7,
+       "at": 1767000000000,
+       "kind": "workflow.graph.complete",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 6,
+       "at": 1767000000000,
+       "kind": "dispatch.resumed",
+       "project": null,
+       "receipt": null
+      },
+      {
+       "id": 5,
+       "at": 1767000000000,
+       "kind": "dispatch.paused",
+       "project": null,
+       "receipt": null
+      },
+      {
+       "id": 4,
+       "at": 1767000000000,
+       "kind": "workflow.graph.waiting",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 3,
+       "at": 1767000000000,
+       "kind": "check.review",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 2,
+       "at": 1767000000000,
+       "kind": "storefront.claimed",
+       "project": "00000000-0000-4000-8000-000000000002",
+       "receipt": null
+      },
+      {
+       "id": 1,
+       "at": 1767000000000,
+       "kind": "storefront.claimed",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "UPDATE graph_steps SET evidence=replace(evidence,'Draft for','Draft of') WHERE step='handoff-draft'"
+     ],
+     "want": null
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "handoff-draft"
+      }
+     ],
+     "error": "Draft is missing or its fingerprint did not match."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "template": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "versions": [
+       {
+        "id": 1,
+        "parent": null,
+        "revision": 1,
+        "definition": {
+         "name": "Documentation handoff",
+         "steps": [
+          {
+           "id": "check-links",
+           "kind": "check",
+           "after": []
+          },
+          {
+           "id": "verify-patch",
+           "kind": "verify",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "review-scope",
+           "kind": "inspect",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "owner-review",
+           "kind": "review",
+           "after": [
+            "verify-patch",
+            "review-scope"
+           ]
+          },
+          {
+           "id": "handoff-draft",
+           "kind": "draft",
+           "after": [
+            "owner-review"
+           ]
+          },
+          {
+           "id": "outbox",
+           "kind": "collect",
+           "after": [
+            "handoff-draft"
+           ]
+          }
+         ]
+        },
+        "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+        "created": 1767000000000
+       }
+      ],
+      "runs": [
+       {
+        "id": 1,
+        "graph": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1,
+        "status": "complete",
+        "created": 1767000000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "receipt": null
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 4,
+         "at": 1767000000000,
+         "kind": "workflow.graph.waiting",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 5,
+         "at": 1767000000000,
+         "kind": "dispatch.paused",
+         "project": null,
+         "receipt": null
+        },
+        {
+         "id": 6,
+         "at": 1767000000000,
+         "kind": "dispatch.resumed",
+         "project": null,
+         "receipt": null
+        },
+        {
+         "id": 7,
+         "at": 1767000000000,
+         "kind": "workflow.graph.complete",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "graph_runs": {
+       "sql": "CREATE TABLE graph_runs(id INTEGER PRIMARY KEY, graph INTEGER NOT NULL REFERENCES graph_versions(id), project TEXT NOT NULL REFERENCES projects(id),\n        fingerprint TEXT NOT NULL, receipt INTEGER UNIQUE REFERENCES receipts(id), status TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "graph": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+         "receipt": 1,
+         "status": "complete",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "graph_steps": {
+       "sql": "CREATE TABLE graph_steps(run_id INTEGER NOT NULL REFERENCES graph_runs(id), step TEXT NOT NULL,\n        status TEXT NOT NULL, evidence TEXT, at INTEGER NOT NULL, PRIMARY KEY(run_id,step))",
+       "rows": [
+        {
+         "run_id": 1,
+         "step": "check-links",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"outcome\":\"review\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "verify-patch",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "review-scope",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "owner-review",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"reason\":\"Owner approved the verified evidence.\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "handoff-draft",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"markdown\":\"# Documentation handoff\\n\\nDraft of human review. No changes were applied.\\n\\n- Verified receipt #1\\n- Broken documentation links before: 1\\n- Links verified in the proposed copy: 1\\n- Review approval recorded in workflow #1\\n\",\"sha256\":\"fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "outbox",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"artifacts\":[{\"step\":\"handoff-draft\",\"sha256\":\"fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613\"}]}",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "graph_versions": {
+       "sql": "CREATE TABLE graph_versions(id INTEGER PRIMARY KEY, parent INTEGER REFERENCES graph_versions(id), revision INTEGER NOT NULL,\n        definition TEXT NOT NULL, sha TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "parent": null,
+         "revision": 1,
+         "definition": "{\"name\":\"Documentation handoff\",\"steps\":[{\"id\":\"check-links\",\"kind\":\"check\",\"after\":[]},{\"id\":\"verify-patch\",\"kind\":\"verify\",\"after\":[\"check-links\"]},{\"id\":\"review-scope\",\"kind\":\"inspect\",\"after\":[\"check-links\"]},{\"id\":\"owner-review\",\"kind\":\"review\",\"after\":[\"verify-patch\",\"review-scope\"]},{\"id\":\"handoff-draft\",\"kind\":\"draft\",\"after\":[\"owner-review\"]},{\"id\":\"outbox\",\"kind\":\"collect\",\"after\":[\"handoff-draft\"]}]}",
+         "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000002",
+         "label": "After Hours Annex",
+         "mode": "two",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "runs that end early",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "waiting",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "waiting",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Review the verified patch and approve the local draft."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "pause",
+     "args": [
+      true
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "workflow.graph.waiting",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "owner-review",
+       "approved": false
+      }
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "blocked",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "denied",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Owner declined the draft."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "pause",
+     "args": [
+      false
+     ],
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 7,
+        "at": 1767000000000,
+        "kind": "dispatch.resumed",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 6,
+        "at": 1767000000000,
+        "kind": "workflow.graph.blocked",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "workflow.graph.waiting",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 2,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "fingerprint": "5ae4580ac6c7cc830fe622eeb71c0cdb5cf8d8c040769bb1b594068f91503868",
+      "receipt": 2,
+      "status": "blocked",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "failed",
+        "evidence": {
+         "receipt": 2,
+         "outcome": "choice"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 3,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 3,
+      "status": "waiting",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 3,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 3,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 3,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "waiting",
+        "evidence": {
+         "receipt": 3,
+         "reason": "Review the verified patch and approve the local draft."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "changed\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 3,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 3,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 3,
+      "status": "blocked",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 3,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 3,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 3,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "failed",
+        "evidence": {
+         "receipt": 3,
+         "reason": "The approved sample changed before review. Start a fresh run."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 4,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "b0336f45828456f2451b96240c775b4a52679942d514452cc515575c4bf89a87",
+      "receipt": 4,
+      "status": "blocked",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "failed",
+        "evidence": {
+         "receipt": 4,
+         "outcome": "blocked"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 4,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "error": "This review is no longer pending."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "template": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "versions": [
+       {
+        "id": 1,
+        "parent": null,
+        "revision": 1,
+        "definition": {
+         "name": "Documentation handoff",
+         "steps": [
+          {
+           "id": "check-links",
+           "kind": "check",
+           "after": []
+          },
+          {
+           "id": "verify-patch",
+           "kind": "verify",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "review-scope",
+           "kind": "inspect",
+           "after": [
+            "check-links"
+           ]
+          },
+          {
+           "id": "owner-review",
+           "kind": "review",
+           "after": [
+            "verify-patch",
+            "review-scope"
+           ]
+          },
+          {
+           "id": "handoff-draft",
+           "kind": "draft",
+           "after": [
+            "owner-review"
+           ]
+          },
+          {
+           "id": "outbox",
+           "kind": "collect",
+           "after": [
+            "handoff-draft"
+           ]
+          }
+         ]
+        },
+        "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+        "created": 1767000000000
+       }
+      ],
+      "runs": [
+       {
+        "id": 4,
+        "graph": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 4,
+        "status": "blocked",
+        "created": 1767000000000
+       },
+       {
+        "id": 3,
+        "graph": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 3,
+        "status": "blocked",
+        "created": 1767000000000
+       },
+       {
+        "id": 1,
+        "graph": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1,
+        "status": "blocked",
+        "created": 1767000000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "events",
+     "want": [
+      {
+       "id": 14,
+       "at": 1767000000000,
+       "kind": "workflow.graph.blocked",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 4
+      },
+      {
+       "id": 13,
+       "at": 1767000000000,
+       "kind": "check.blocked",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 4
+      },
+      {
+       "id": 12,
+       "at": 1767000000000,
+       "kind": "workflow.graph.blocked",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 3
+      },
+      {
+       "id": 11,
+       "at": 1767000000000,
+       "kind": "workflow.graph.waiting",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 3
+      },
+      {
+       "id": 10,
+       "at": 1767000000000,
+       "kind": "check.review",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 3
+      },
+      {
+       "id": 9,
+       "at": 1767000000000,
+       "kind": "workflow.graph.blocked",
+       "project": "00000000-0000-4000-8000-000000000002",
+       "receipt": 2
+      },
+      {
+       "id": 8,
+       "at": 1767000000000,
+       "kind": "check.choice",
+       "project": "00000000-0000-4000-8000-000000000002",
+       "receipt": 2
+      },
+      {
+       "id": 7,
+       "at": 1767000000000,
+       "kind": "dispatch.resumed",
+       "project": null,
+       "receipt": null
+      },
+      {
+       "id": 6,
+       "at": 1767000000000,
+       "kind": "workflow.graph.blocked",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 5,
+       "at": 1767000000000,
+       "kind": "dispatch.paused",
+       "project": null,
+       "receipt": null
+      },
+      {
+       "id": 4,
+       "at": 1767000000000,
+       "kind": "workflow.graph.waiting",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 3,
+       "at": 1767000000000,
+       "kind": "check.review",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a sample that is lost before the review",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "waiting",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "waiting",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Review the verified patch and approve the local draft."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "owner-review",
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "blocked",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "failed",
+        "evidence": {
+         "receipt": 1,
+         "reason": "The approved sample changed before review. Start a fresh run."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "branches that wait for a review of their own",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "varied"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Directory Workshop",
+      "mode": "varied",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Wide",
+        "steps": [
+         {
+          "id": "z",
+          "kind": "collect",
+          "after": [
+           "d2",
+           "d1",
+           "i"
+          ]
+         },
+         {
+          "id": "d1",
+          "kind": "draft",
+          "after": [
+           "r"
+          ]
+         },
+         {
+          "id": "d2",
+          "kind": "draft",
+          "after": [
+           "r",
+           "v2"
+          ]
+         },
+         {
+          "id": "r",
+          "kind": "review",
+          "after": [
+           "v1"
+          ]
+         },
+         {
+          "id": "v1",
+          "kind": "verify",
+          "after": [
+           "c"
+          ]
+         },
+         {
+          "id": "v2",
+          "kind": "verify",
+          "after": [
+           "c"
+          ]
+         },
+         {
+          "id": "i",
+          "kind": "inspect",
+          "after": [
+           "r"
+          ]
+         },
+         {
+          "id": "c",
+          "kind": "check",
+          "after": []
+         }
+        ]
+       }
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        }
+       ]
+      },
+      "sha": "a86c8321686c0d40ff3ccebd391f8fdd6e0b912d8fb55c53bd8263988117dcd8",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+      "receipt": 1,
+      "status": "waiting",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "c",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v1",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "r",
+        "status": "waiting",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Review the verified patch and approve the local draft."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v2",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "r",
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 1,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+      "receipt": 1,
+      "status": "complete",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "c",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v1",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "r",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Owner approved the verified evidence."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v2",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "d2",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "markdown": "# Documentation handoff\n\nDraft for human review. No changes were applied.\n\n- Verified receipt #1\n- Broken documentation links before: 1\n- Links verified in the proposed copy: 1\n- Review approval recorded in workflow #1\n",
+         "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "d1",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "markdown": "# Documentation handoff\n\nDraft for human review. No changes were applied.\n\n- Verified receipt #1\n- Broken documentation links before: 1\n- Links verified in the proposed copy: 1\n- Review approval recorded in workflow #1\n",
+         "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "i",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "z",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "artifacts": [
+          {
+           "step": "d2",
+           "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+          },
+          {
+           "step": "d1",
+           "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+          }
+         ]
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 2,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+      "receipt": 2,
+      "status": "waiting",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "c",
+        "status": "done",
+        "evidence": {
+         "receipt": 2,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v1",
+        "status": "done",
+        "evidence": {
+         "receipt": 2,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "r",
+        "status": "waiting",
+        "evidence": {
+         "receipt": 2,
+         "reason": "Review the verified patch and approve the local draft."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v2",
+        "status": "done",
+        "evidence": {
+         "receipt": 2,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "decide",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 2,
+       "step": "r",
+       "approved": false
+      }
+     ],
+     "want": {
+      "id": 2,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+      "receipt": 2,
+      "status": "blocked",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Wide",
+       "steps": [
+        {
+         "id": "c",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "v1",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "r",
+         "kind": "review",
+         "after": [
+          "v1"
+         ]
+        },
+        {
+         "id": "v2",
+         "kind": "verify",
+         "after": [
+          "c"
+         ]
+        },
+        {
+         "id": "d2",
+         "kind": "draft",
+         "after": [
+          "r",
+          "v2"
+         ]
+        },
+        {
+         "id": "d1",
+         "kind": "draft",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "i",
+         "kind": "inspect",
+         "after": [
+          "r"
+         ]
+        },
+        {
+         "id": "z",
+         "kind": "collect",
+         "after": [
+          "d2",
+          "d1",
+          "i"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "c",
+        "status": "done",
+        "evidence": {
+         "receipt": 2,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v1",
+        "status": "done",
+        "evidence": {
+         "receipt": 2,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "r",
+        "status": "denied",
+        "evidence": {
+         "receipt": 2,
+         "reason": "Owner declined the draft."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "v2",
+        "status": "done",
+        "evidence": {
+         "receipt": 2,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "d2",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "d1",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "i",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "z",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "artifact",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "run": 1,
+       "step": "d2"
+      }
+     ],
+     "want": {
+      "markdown": "# Documentation handoff\n\nDraft for human review. No changes were applied.\n\n- Verified receipt #1\n- Broken documentation links before: 1\n- Links verified in the proposed copy: 1\n- Review approval recorded in workflow #1\n",
+      "filename": "workflow-1-d2.md",
+      "sha256": "fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613"
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "workflow.graph.waiting",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 4,
+         "at": 1767000000000,
+         "kind": "workflow.graph.complete",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 5,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 2
+        },
+        {
+         "id": 6,
+         "at": 1767000000000,
+         "kind": "workflow.graph.waiting",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 2
+        },
+        {
+         "id": 7,
+         "at": 1767000000000,
+         "kind": "workflow.graph.blocked",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 2
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "graph_runs": {
+       "sql": "CREATE TABLE graph_runs(id INTEGER PRIMARY KEY, graph INTEGER NOT NULL REFERENCES graph_versions(id), project TEXT NOT NULL REFERENCES projects(id),\n        fingerprint TEXT NOT NULL, receipt INTEGER UNIQUE REFERENCES receipts(id), status TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "graph": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+         "receipt": 1,
+         "status": "complete",
+         "created": 1767000000000
+        },
+        {
+         "id": 2,
+         "graph": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "fingerprint": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+         "receipt": 2,
+         "status": "blocked",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "graph_steps": {
+       "sql": "CREATE TABLE graph_steps(run_id INTEGER NOT NULL REFERENCES graph_runs(id), step TEXT NOT NULL,\n        status TEXT NOT NULL, evidence TEXT, at INTEGER NOT NULL, PRIMARY KEY(run_id,step))",
+       "rows": [
+        {
+         "run_id": 1,
+         "step": "c",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"outcome\":\"review\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "v1",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "r",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"reason\":\"Owner approved the verified evidence.\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "v2",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "d2",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"markdown\":\"# Documentation handoff\\n\\nDraft for human review. No changes were applied.\\n\\n- Verified receipt #1\\n- Broken documentation links before: 1\\n- Links verified in the proposed copy: 1\\n- Review approval recorded in workflow #1\\n\",\"sha256\":\"fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "d1",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"markdown\":\"# Documentation handoff\\n\\nDraft for human review. No changes were applied.\\n\\n- Verified receipt #1\\n- Broken documentation links before: 1\\n- Links verified in the proposed copy: 1\\n- Review approval recorded in workflow #1\\n\",\"sha256\":\"fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "i",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"sampleOnly\":true,\"network\":false,\"originalWrites\":false}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 1,
+         "step": "z",
+         "status": "done",
+         "evidence": "{\"receipt\":1,\"artifacts\":[{\"step\":\"d2\",\"sha256\":\"fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613\"},{\"step\":\"d1\",\"sha256\":\"fdeb7f29acffb5203cabc98b1c3ce8d7617c3e8800e76b24241b5a24f7100613\"}]}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "c",
+         "status": "done",
+         "evidence": "{\"receipt\":2,\"outcome\":\"review\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "v1",
+         "status": "done",
+         "evidence": "{\"receipt\":2,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "r",
+         "status": "denied",
+         "evidence": "{\"receipt\":2,\"reason\":\"Owner declined the draft.\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "v2",
+         "status": "done",
+         "evidence": "{\"receipt\":2,\"checks\":{\"exactMissing\":true,\"allFound\":true,\"sameUnchangedLinks\":true,\"hasPatch\":true}}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "d2",
+         "status": "skipped",
+         "evidence": "{\"reason\":\"A dependency did not pass.\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "d1",
+         "status": "skipped",
+         "evidence": "{\"reason\":\"A dependency did not pass.\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "i",
+         "status": "skipped",
+         "evidence": "{\"reason\":\"A dependency did not pass.\"}",
+         "at": 1767000000000
+        },
+        {
+         "run_id": 2,
+         "step": "z",
+         "status": "skipped",
+         "evidence": "{\"reason\":\"A dependency did not pass.\"}",
+         "at": 1767000000000
+        }
+       ]
+      },
+      "graph_versions": {
+       "sql": "CREATE TABLE graph_versions(id INTEGER PRIMARY KEY, parent INTEGER REFERENCES graph_versions(id), revision INTEGER NOT NULL,\n        definition TEXT NOT NULL, sha TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "parent": null,
+         "revision": 1,
+         "definition": "{\"name\":\"Wide\",\"steps\":[{\"id\":\"c\",\"kind\":\"check\",\"after\":[]},{\"id\":\"v1\",\"kind\":\"verify\",\"after\":[\"c\"]},{\"id\":\"r\",\"kind\":\"review\",\"after\":[\"v1\"]},{\"id\":\"v2\",\"kind\":\"verify\",\"after\":[\"c\"]},{\"id\":\"d2\",\"kind\":\"draft\",\"after\":[\"r\",\"v2\"]},{\"id\":\"d1\",\"kind\":\"draft\",\"after\":[\"r\"]},{\"id\":\"i\",\"kind\":\"inspect\",\"after\":[\"r\"]},{\"id\":\"z\",\"kind\":\"collect\",\"after\":[\"d2\",\"d1\",\"i\"]}]}",
+         "sha": "a86c8321686c0d40ff3ccebd391f8fdd6e0b912d8fb55c53bd8263988117dcd8",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Directory Workshop",
+         "mode": "varied",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"workflow-graph\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "eighty runs of one project",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "definition": {
+        "name": "Documentation handoff",
+        "steps": [
+         {
+          "id": "check-links",
+          "kind": "check",
+          "after": []
+         },
+         {
+          "id": "verify-patch",
+          "kind": "verify",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "review-scope",
+          "kind": "inspect",
+          "after": [
+           "check-links"
+          ]
+         },
+         {
+          "id": "owner-review",
+          "kind": "review",
+          "after": [
+           "verify-patch",
+           "review-scope"
+          ]
+         },
+         {
+          "id": "handoff-draft",
+          "kind": "draft",
+          "after": [
+           "owner-review"
+          ]
+         },
+         {
+          "id": "outbox",
+          "kind": "collect",
+          "after": [
+           "handoff-draft"
+          ]
+         }
+        ]
+       }
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": 1,
+      "parent": null,
+      "revision": 1,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "sha": "9f1b9d1e04167d744da31743b53d7b54c488277bb9e13f2dacb10113f7bc81f9",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<79) INSERT INTO graph_runs SELECT NULL,1,(SELECT id FROM projects WHERE mode='single'),'x',NULL,'waiting',5 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 80,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "receipt": 1,
+      "status": "waiting",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "outcome": "review"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "checks": {
+          "exactMissing": true,
+          "allFound": true,
+          "sameUnchangedLinks": true,
+          "hasPatch": true
+         }
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "done",
+        "evidence": {
+         "receipt": 1,
+         "sampleOnly": true,
+         "network": false,
+         "originalWrites": false
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "waiting",
+        "evidence": {
+         "receipt": 1,
+         "reason": "Review the verified patch and approve the local draft."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "error": "This project reached its graph run limit."
+    },
+    {
+     "op": "start",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "version": {
+        "$": "v.id"
+       },
+       "sha": {
+        "$": "v.sha"
+       },
+       "approved": true
+      }
+     ],
+     "want": {
+      "id": 81,
+      "graph": 1,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "fingerprint": "5ae4580ac6c7cc830fe622eeb71c0cdb5cf8d8c040769bb1b594068f91503868",
+      "receipt": 2,
+      "status": "blocked",
+      "created": 1767000000000,
+      "definition": {
+       "name": "Documentation handoff",
+       "steps": [
+        {
+         "id": "check-links",
+         "kind": "check",
+         "after": []
+        },
+        {
+         "id": "verify-patch",
+         "kind": "verify",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "review-scope",
+         "kind": "inspect",
+         "after": [
+          "check-links"
+         ]
+        },
+        {
+         "id": "owner-review",
+         "kind": "review",
+         "after": [
+          "verify-patch",
+          "review-scope"
+         ]
+        },
+        {
+         "id": "handoff-draft",
+         "kind": "draft",
+         "after": [
+          "owner-review"
+         ]
+        },
+        {
+         "id": "outbox",
+         "kind": "collect",
+         "after": [
+          "handoff-draft"
+         ]
+        }
+       ]
+      },
+      "steps": [
+       {
+        "step": "check-links",
+        "status": "failed",
+        "evidence": {
+         "receipt": 2,
+         "outcome": "choice"
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "verify-patch",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "review-scope",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "owner-review",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "handoff-draft",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       },
+       {
+        "step": "outbox",
+        "status": "skipped",
+        "evidence": {
+         "reason": "A dependency did not pass."
+        },
+        "at": 1767000000000
+       }
+      ],
+      "replay": true
+     }
+    }
+   ]
+  }
+ ]
+}

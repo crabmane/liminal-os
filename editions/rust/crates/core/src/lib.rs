@@ -14,3 +14,5 @@ pub mod multiverse;
 pub mod sample;
 pub mod session_import;
 pub mod staff;
+pub mod workflow_graph;
+pub mod workflows;

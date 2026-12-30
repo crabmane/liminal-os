@@ -1025,6 +1025,417 @@
    ]
   },
   {
+   "name": "a world made elsewhere is adopted",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "adopt",
+     "args": [
+      " Restored ",
+      {
+       "note.txt": "kept"
+      }
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Restored",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/note.txt": "kept",
+      ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"label\":\"Restored\",\"archived\":false}]}\n"
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "isPaused"
+     ],
+     "want": true
+    },
+    {
+     "op": "switch",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "restored",
+      {}
+     ],
+     "error": "A world already has that name."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "",
+      {}
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      {}
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "Broken",
+      {
+       "fail": "The backup could not be read."
+      }
+     ],
+     "error": "The backup could not be read."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "Broken",
+      {
+       "file": "x"
+      }
+     ],
+     "error": "World storage was redirected."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "Broken",
+      {
+       "mall.db": "this is not a database, it is only text that is long enough"
+      }
+     ],
+     "error": "file is not a database"
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/note.txt": "kept",
+      ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"00000000-0000-4000-8000-000000000001\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"label\":\"Restored\",\"archived\":false}]}\n"
+     }
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 0",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "label": "World 0",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 1",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "label": "World 1",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 2",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "label": "World 2",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 3",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000d",
+      "label": "World 3",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 4",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000f",
+      "label": "World 4",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 5",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "label": "World 5",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 6",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "label": "World 6",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 7",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "label": "World 7",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 8",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "label": "World 8",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 9",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000019",
+      "label": "World 9",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 10",
+      {}
+     ],
+     "error": "This installation already has 12 worlds."
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "label": "World 0",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "label": "World 1",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "label": "World 2",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000d",
+        "label": "World 3",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000f",
+        "label": "World 4",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "label": "World 5",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "label": "World 6",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "label": "World 7",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "label": "World 8",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "label": "World 9",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
    "name": "Night Shift in each world",
    "now": 1767000000000,
    "steps": [

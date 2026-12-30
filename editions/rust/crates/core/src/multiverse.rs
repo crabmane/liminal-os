@@ -133,6 +133,26 @@ impl Multiverse {
         }
         Ok(world.json())
     }
+    /// Adds a world whose folder `make` fills, such as a restored backup. The folder does not exist
+    /// yet when `make` is called, and is removed again if what it made cannot be opened.
+    pub fn adopt(&mut self, make: impl FnOnce(&Path) -> Res<()>, label: &str) -> Res<Value> {
+        if self.worlds.len() >= WORLD_CAP { fail!("This installation already has 12 worlds."); }
+        let name = label_for(label)?;
+        if self.worlds.iter().any(|w| w.label.to_lowercase() == name.to_lowercase()) { fail!("A world already has that name."); }
+        check_directory(&self.dir)?;
+        let id = ids::uuid();
+        let folder = self.folder(&id);
+        make(&folder)?;
+        let world = World { id: id.clone(), label: name, legacy: false, archived: false };
+        self.worlds.push(world.clone());
+        if let Err(e) = self.get(&id).and_then(|m| m.pause(true)).and_then(|_| self.persist()) {
+            self.malls.remove(&id);
+            self.worlds.pop();
+            match fs::symlink_metadata(&folder) { Ok(m) if m.is_dir() => fs::remove_dir_all(&folder)?, Ok(_) => fs::remove_file(&folder)?, Err(_) => {} }
+            return Err(e);
+        }
+        Ok(world.json())
+    }
     pub fn switch(&mut self, id: &str) -> Res<Value> {
         self.get(id)?;
         if self.active != id {

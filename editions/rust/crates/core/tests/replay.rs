@@ -41,6 +41,13 @@ impl Subject for Worlds {
             "mall" => return mall(m.get(s(a, 0))?, s(a, 1), &a[2..]),
             "list" => m.list(),
             "create" => m.create(s(a, 0))?,
+            "adopt" => m.adopt(|folder| {
+                if let Some(why) = a[1]["fail"].as_str() { return Err(liminal_base::Fail::new(why)); }
+                if let Some(text) = a[1]["file"].as_str() { return Ok(std::fs::write(folder, text)?); }
+                std::fs::create_dir(folder)?;
+                for (name, text) in a[1].as_object().expect("files") { std::fs::write(folder.join(name), text.as_str().unwrap_or(""))?; }
+                Ok(())
+            }, s(a, 0))?,
             "switch" => m.switch(s(a, 0))?,
             "archive" => m.archive(s(a, 0))?,
             "restore" => m.restore(s(a, 0))?,
@@ -52,4 +59,4 @@ impl Subject for Worlds {
     }
 }
 #[test] fn mall_answers_as_recorded() { assert_eq!(run::<TheMall>(include_str!("../../../cases/mall.json")), 15); }
-#[test] fn worlds_answer_as_recorded() { assert_eq!(run::<Worlds>(include_str!("../../../cases/multiverse.json")), 17); }
+#[test] fn worlds_answer_as_recorded() { assert_eq!(run::<Worlds>(include_str!("../../../cases/multiverse.json")), 18); }
