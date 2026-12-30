@@ -40,12 +40,12 @@ fn label_for(label: &str) -> Res<String> {
 }
 fn check_directory(p: &Path) -> Res<()> {
     let st = fs::symlink_metadata(p)?;
-    if !st.is_dir() || files::real(p)? != p { fail!("World storage was redirected."); }
+    if !st.is_dir() || !crate::reading::ordinary_folder_present(p).unwrap_or(false) || files::real(p)? != p { fail!("World storage was redirected."); }
     Ok(())
 }
 fn check_existing_file(p: &Path, max: u64) -> Res<bool> {
     let st = match fs::symlink_metadata(p) { Ok(s) => s, Err(e) if files::missing(&e) => return Ok(false), Err(e) => return Err(e.into()) };
-    if !st.is_file() || files::links(&st) != 1 || st.len() > max { fail!("World storage is not a private regular file."); }
+    if !st.is_file() || st.len() > max || !crate::reading::private_file_present(p).unwrap_or(false) { fail!("World storage is not a private regular file."); }
     Ok(true)
 }
 
