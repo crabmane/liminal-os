@@ -1,0 +1,3187 @@
+{
+ "source": "scripts/rust-cases/security-center.mjs",
+ "cases": [
+  {
+   "name": "what may reach where",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [
+        {
+         "id": "a",
+         "name": "Agent a",
+         "provider": {
+          "kind": "scripted"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "b",
+         "name": "Agent b",
+         "provider": {
+          "kind": "worker"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": []
+        },
+        {
+         "id": "c",
+         "name": "Agent c",
+         "provider": {
+          "kind": "claude-code"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": true
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "d",
+         "name": "Agent d",
+         "provider": {
+          "kind": "magnitude"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "e",
+         "name": "Agent e",
+         "provider": {
+          "kind": "ollama",
+          "endpoint": "http://127.0.0.1:11434"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "f",
+         "name": "Agent f",
+         "provider": {
+          "kind": "openai-compatible",
+          "endpoint": "https://API.example.com/v1"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "g",
+         "name": "Agent g",
+         "provider": {
+          "kind": "openai-compatible",
+          "endpoint": "https://api.example.com:8443/v1"
+         },
+         "fallbacks": [
+          {
+           "kind": "scripted"
+          },
+          {
+           "kind": "openai-compatible",
+           "endpoint": "https://api.example.com"
+          },
+          {
+           "kind": "openai-compatible",
+           "endpoint": "nonsense"
+          },
+          null,
+          {}
+         ],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "h",
+         "name": "Agent h",
+         "provider": {
+          "kind": "x",
+          "endpoint": "http://[::1]:5/"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "i",
+         "name": "Agent i",
+         "provider": {
+          "kind": "x",
+          "endpoint": "http://localhost"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "j",
+         "name": "Agent j",
+         "provider": {
+          "kind": "x",
+          "endpoint": "http://LOCALHOST.example"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "k",
+         "name": "Agent k",
+         "provider": {
+          "kind": "magnitude",
+          "endpoint": "https://far.example"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "l",
+         "name": "Agent l",
+         "provider": {
+          "kind": "worker",
+          "endpoint": "https://worker.example"
+         },
+         "fallbacks": [],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        },
+        {
+         "id": "m",
+         "name": "Agent m",
+         "provider": {
+          "kind": "scripted"
+         },
+         "fallbacks": [
+          {
+           "kind": "x"
+          }
+         ],
+         "level": {
+          "level": 2,
+          "name": "Assisted",
+          "allows": "reads",
+          "revision": 3,
+          "suspended": false
+         },
+         "tools": [
+          "read_file",
+          "recall"
+         ]
+        }
+       ],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "agent:a",
+        "kind": "agent",
+        "name": "Agent a",
+        "on": true,
+        "leaves": false,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model scripted (not AI): no text is sent"
+        ],
+        "narrow": {
+         "label": "Suspend Agent a",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "a",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:b",
+        "kind": "agent",
+        "name": "Agent b",
+        "on": true,
+        "leaves": true,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: none",
+         "Model sends text to a worker computer"
+        ],
+        "narrow": {
+         "label": "Suspend Agent b",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "b",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:c",
+        "kind": "agent",
+        "name": "Agent c",
+        "on": false,
+        "leaves": true,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text off this computer through Claude Code"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "agent:d",
+        "kind": "agent",
+        "name": "Agent d",
+        "on": true,
+        "leaves": false,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to a model service on this computer"
+        ],
+        "narrow": {
+         "label": "Suspend Agent d",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "d",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:e",
+        "kind": "agent",
+        "name": "Agent e",
+        "on": true,
+        "leaves": false,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to a model service on this computer"
+        ],
+        "narrow": {
+         "label": "Suspend Agent e",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "e",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:f",
+        "kind": "agent",
+        "name": "Agent f",
+        "on": true,
+        "leaves": true,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to api.example.com"
+        ],
+        "narrow": {
+         "label": "Suspend Agent f",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "f",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:g",
+        "kind": "agent",
+        "name": "Agent g",
+        "on": true,
+        "leaves": true,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to api.example.com:8443",
+         "Fallback scripted (not AI): no text is sent",
+         "Fallback sends text to api.example.com",
+         "Fallback a fallback that could not be read",
+         "Fallback a fallback that could not be read",
+         "Fallback a fallback that could not be read"
+        ],
+        "narrow": {
+         "label": "Suspend Agent g",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "g",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:h",
+        "kind": "agent",
+        "name": "Agent h",
+        "on": true,
+        "leaves": false,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to a model service on this computer"
+        ],
+        "narrow": {
+         "label": "Suspend Agent h",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "h",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:i",
+        "kind": "agent",
+        "name": "Agent i",
+        "on": true,
+        "leaves": false,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to a model service on this computer"
+        ],
+        "narrow": {
+         "label": "Suspend Agent i",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "i",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:j",
+        "kind": "agent",
+        "name": "Agent j",
+        "on": true,
+        "leaves": true,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to localhost.example"
+        ],
+        "narrow": {
+         "label": "Suspend Agent j",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "j",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:k",
+        "kind": "agent",
+        "name": "Agent k",
+        "on": true,
+        "leaves": false,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to a model service on this computer"
+        ],
+        "narrow": {
+         "label": "Suspend Agent k",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "k",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:l",
+        "kind": "agent",
+        "name": "Agent l",
+        "on": true,
+        "leaves": true,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model sends text to a worker computer"
+        ],
+        "narrow": {
+         "label": "Suspend Agent l",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "l",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "agent:m",
+        "kind": "agent",
+        "name": "Agent m",
+        "on": true,
+        "leaves": true,
+        "can": [
+         "Autonomy 2, Assisted: reads",
+         "Tools offered: read_file, recall",
+         "Model scripted (not AI): no text is sent",
+         "Fallback a fallback that could not be read"
+        ],
+        "narrow": {
+         "label": "Suspend Agent m",
+         "action": "harnessAutonomySuspend",
+         "args": [
+          "m",
+          3,
+          true
+         ]
+        }
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "endpoint:api.example.com",
+        "kind": "endpoint",
+        "name": "api.example.com",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "Receives the text of tasks for agents set to use it"
+        ]
+       },
+       {
+        "id": "endpoint:api.example.com:8443",
+        "kind": "endpoint",
+        "name": "api.example.com:8443",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "Receives the text of tasks for agents set to use it"
+        ]
+       },
+       {
+        "id": "endpoint:localhost.example",
+        "kind": "endpoint",
+        "name": "localhost.example",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "Receives the text of tasks for agents set to use it"
+        ]
+       },
+       {
+        "id": "endpoint:worker.example",
+        "kind": "endpoint",
+        "name": "worker.example",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "Receives the text of tasks for agents set to use it"
+        ]
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [
+        {
+         "id": "tally",
+         "name": "Tally",
+         "enabled": true,
+         "permissions": [
+          {
+           "text": "Counts words"
+          }
+         ],
+         "digest": "abcdef0123456789",
+         "unchanged": true
+        },
+        {
+         "id": "b",
+         "name": "Tally",
+         "enabled": false,
+         "permissions": [],
+         "digest": "abcdef0123456789",
+         "unchanged": false
+        }
+       ],
+       "workers": [
+        {
+         "id": "w",
+         "name": "Attic",
+         "status": "active",
+         "offers": [
+          "ollama"
+         ]
+        },
+        {
+         "id": "v",
+         "name": "Old",
+         "status": "revoked",
+         "offers": []
+        },
+        {
+         "id": "u",
+         "name": "New",
+         "status": "active",
+         "offers": []
+        }
+       ]
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "plugin:tally",
+        "kind": "plugin",
+        "name": "Tally",
+        "on": true,
+        "unchanged": true,
+        "can": [
+         "Counts words",
+         "Files match what was installed"
+        ],
+        "narrow": {
+         "label": "Turn off Tally",
+         "action": "harnessPluginEnable",
+         "args": [
+          "tally",
+          false
+         ]
+        }
+       },
+       {
+        "id": "plugin:b",
+        "kind": "plugin",
+        "name": "Tally",
+        "on": false,
+        "unchanged": false,
+        "can": [
+         "Files do not match what was installed"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "worker:w",
+        "kind": "worker",
+        "name": "Attic",
+        "on": true,
+        "can": [
+         "ollama"
+        ],
+        "narrow": {
+         "label": "Revoke Attic",
+         "action": "harnessWorkerRevoke",
+         "args": [
+          "w"
+         ]
+        }
+       },
+       {
+        "id": "worker:u",
+        "kind": "worker",
+        "name": "New",
+        "on": true,
+        "can": [
+         "Not reported"
+        ],
+        "narrow": {
+         "label": "Revoke New",
+         "action": "harnessWorkerRevoke",
+         "args": [
+          "u"
+         ]
+        }
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "plugin:b:abcdef012345",
+        "at": 1767000000000,
+        "level": "attention",
+        "line": "The files of the plugin Tally changed or cannot be read.",
+        "open": {
+         "panel": "market"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": [],
+       "services": {}
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": [],
+       "services": {
+        "weather": {
+         "on": true
+        },
+        "discord": {
+         "on": false
+        }
+       }
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": true,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": {
+         "label": "Disconnect weather",
+         "action": "weatherDisable",
+         "args": []
+        }
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": false,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": [],
+       "services": {
+        "weather": null,
+        "discord": {
+         "on": 1
+        }
+       }
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": true,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": {
+         "label": "Turn Discord off",
+         "action": "presenceSet",
+         "args": [
+          {
+           "on": false
+          }
+         ]
+        }
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "refused tool calls",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO agents VALUES('a','June'),('b','Moss')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(1,1766395199999,'step.tool','a','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(2,1766395200000,'step.tool','a','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "refused:a:2",
+        "at": 1766395200000,
+        "level": "note",
+        "line": "June had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(3,1766982000000,'step.tool','b','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(4,1766983800000,'step.tool','b','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(5,1766985600001,'step.tool','b','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "refused:b:5",
+        "at": 1766985600001,
+        "level": "note",
+        "line": "Moss had 3 refused tool calls in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       },
+       {
+        "id": "refused:a:2",
+        "at": 1766395200000,
+        "level": "note",
+        "line": "June had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(6,1766987400000,'step.tool','b','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(7,1766999999998,'step.tool',NULL,'{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(8,1766999999999,'step.tool','gone','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(9,1767000000000,'step.tool','a','{\"outcome\":\"ok\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(10,1767000000000,'step.other','a','{\"outcome\":\"refused\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "refused:gone:8",
+        "at": 1766999999999,
+        "level": "note",
+        "line": "A former crew member had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       },
+       {
+        "id": "refused:null:7",
+        "at": 1766999999998,
+        "level": "note",
+        "line": "A former crew member had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       },
+       {
+        "id": "refused:b:6",
+        "at": 1766987400000,
+        "level": "attention",
+        "line": "Moss had 4 refused tool calls in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       },
+       {
+        "id": "refused:a:2",
+        "at": 1766395200000,
+        "level": "note",
+        "line": "June had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "dismissed": [
+        {
+         "id": "refused:b:6"
+        },
+        {
+         "id": "nothing"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "refused:gone:8",
+        "at": 1766999999999,
+        "level": "note",
+        "line": "A former crew member had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       },
+       {
+        "id": "refused:null:7",
+        "at": 1766999999998,
+        "level": "note",
+        "line": "A former crew member had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       },
+       {
+        "id": "refused:a:2",
+        "at": 1766395200000,
+        "level": "note",
+        "line": "June had 1 refused tool call in the last 7 days.",
+        "open": {
+         "panel": "crew"
+        }
+       }
+      ],
+      "connections": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "tasks that keep failing",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO agents VALUES('a','June'),('b','Moss')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(1,1766999999999,'task.state','a','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(2,1766999999998,'task.state','a','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(3,1766999999997,'task.state','a','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(4,1766999999996,'task.state','a','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(5,1766999999995,'task.state','a','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "failing:a:5",
+        "at": 1766999999995,
+        "level": "attention",
+        "line": "The last 5 finished tasks of June failed.",
+        "open": {
+         "panel": "crew"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(6,1766999999994,'task.state','a','{\"status\":\"queued\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "failing:a:5",
+        "at": 1766999999995,
+        "level": "attention",
+        "line": "The last 5 finished tasks of June failed.",
+        "open": {
+         "panel": "crew"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(7,1766999999993,'task.state','a','{\"status\":\"done\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(11,1766999999989,'task.state','x','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(12,1766999999988,'task.state','x','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(13,1766999999987,'task.state','x','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(14,1766999999986,'task.state','x','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(15,1766999999985,'task.state','x','{\"status\":\"failed\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "failing:x:15",
+        "at": 1766999999985,
+        "level": "attention",
+        "line": "The last 5 finished tasks of A former crew member failed.",
+        "open": {
+         "panel": "crew"
+        }
+       }
+      ],
+      "connections": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "files, seals and scans",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [
+        {
+         "id": "tally",
+         "name": "Tally",
+         "enabled": true,
+         "permissions": [
+          {
+           "text": "Counts words"
+          }
+         ],
+         "digest": "abcdef0123456789",
+         "unchanged": false
+        },
+        {
+         "id": "b",
+         "name": "Tally",
+         "enabled": true,
+         "permissions": [
+          {
+           "text": "Counts words"
+          }
+         ],
+         "digest": "abcdef0123456789",
+         "unchanged": true
+        }
+       ],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "plugin:tally",
+        "kind": "plugin",
+        "name": "Tally",
+        "on": true,
+        "unchanged": false,
+        "can": [
+         "Counts words",
+         "Files do not match what was installed"
+        ],
+        "narrow": {
+         "label": "Turn off Tally",
+         "action": "harnessPluginEnable",
+         "args": [
+          "tally",
+          false
+         ]
+        }
+       },
+       {
+        "id": "plugin:b",
+        "kind": "plugin",
+        "name": "Tally",
+        "on": true,
+        "unchanged": true,
+        "can": [
+         "Counts words",
+         "Files match what was installed"
+        ],
+        "narrow": {
+         "label": "Turn off Tally",
+         "action": "harnessPluginEnable",
+         "args": [
+          "b",
+          false
+         ]
+        }
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "plugin:tally:abcdef012345",
+        "at": 1767000000000,
+        "level": "attention",
+        "line": "The files of the plugin Tally changed or cannot be read.",
+        "open": {
+         "panel": "market"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "seal": {
+        "breaks": []
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "seal": {
+        "breaks": [
+         {
+          "foundAt": 1766999999995
+         },
+         {
+          "foundAt": 1766395199999
+         }
+        ],
+        "broken": null
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "seal:1766999999995",
+        "at": 1766999999995,
+        "level": "attention",
+        "line": "The seal over the activity record was found broken.",
+        "open": {
+         "panel": "station"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "seal": {
+        "breaks": [
+         {
+          "foundAt": 5
+         }
+        ],
+        "broken": {
+         "foundAt": 1766999999991
+        }
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "seal:1766999999991",
+        "at": 1766999999991,
+        "level": "attention",
+        "line": "The seal over the activity record is broken.",
+        "open": {
+         "panel": "station"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "seal": {}
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "scan": {
+        "at": 1766999999997,
+        "project": "Garden",
+        "found": [
+         {}
+        ]
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "secrets:1766999999997",
+        "at": 1766999999997,
+        "level": "attention",
+        "line": "The last scan of Garden found 1 possible secret.",
+        "open": {
+         "panel": "security"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "scan": {
+        "at": 1766999999997,
+        "project": "Garden",
+        "found": [
+         {},
+         {}
+        ]
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "secrets:1766999999997",
+        "at": 1766999999997,
+        "level": "attention",
+        "line": "The last scan of Garden found 2 possible secrets.",
+        "open": {
+         "panel": "security"
+        }
+       }
+      ],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "scan": {
+        "at": 1766999999997,
+        "project": "Garden",
+        "found": []
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "scan": {
+        "at": 1766308800000,
+        "project": "Garden",
+        "found": [
+         {}
+        ]
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "connections",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "log": true
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": {
+       "recent": [],
+       "totals": [],
+       "file": true,
+       "problem": null,
+       "kept": 0
+      }
+     }
+    },
+    {
+     "op": "sent",
+     "args": [
+      {
+       "to": "https://a.example",
+       "why": "model",
+       "by": "crew",
+       "result": "blocked"
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "a.example:443",
+      "why": "model",
+      "by": "crew",
+      "result": "blocked",
+      "code": null,
+      "ms": null,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "sent",
+     "args": [
+      {
+       "to": {
+        "host": "10.0.0.2",
+        "port": 5
+       },
+       "why": "worker-link",
+       "by": "relay",
+       "result": "refused"
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "10.0.0.2:5",
+      "why": "worker-link",
+      "by": "relay",
+      "result": "refused",
+      "code": null,
+      "ms": null,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "sent",
+     "args": [
+      {
+       "to": "https://a.example",
+       "why": "model",
+       "by": "crew",
+       "result": "refused"
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "a.example:443",
+      "why": "model",
+      "by": "crew",
+      "result": "refused",
+      "code": null,
+      "ms": null,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "log": true
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "handshake:1767000000000",
+        "at": 1767000000000,
+        "level": "attention",
+        "line": "1 worker link connection was refused.",
+        "open": {
+         "panel": "relay"
+        }
+       },
+       {
+        "id": "blocked:1767000000000",
+        "at": 1767000000000,
+        "level": "note",
+        "line": "1 connection was blocked.",
+        "open": {
+         "panel": "security"
+        }
+       }
+      ],
+      "connections": {
+       "recent": [
+        {
+         "at": 1767000000000,
+         "to": "a.example:443",
+         "why": "model",
+         "by": "crew",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "10.0.0.2:5",
+         "why": "worker-link",
+         "by": "relay",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "a.example:443",
+         "why": "model",
+         "by": "crew",
+         "result": "blocked",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        }
+       ],
+       "totals": [
+        {
+         "to": "a.example:443",
+         "local": false,
+         "count": 2,
+         "problems": 2
+        },
+        {
+         "to": "10.0.0.2:5",
+         "local": false,
+         "count": 1,
+         "problems": 1
+        }
+       ],
+       "file": true,
+       "problem": null,
+       "kept": 3
+      }
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000005
+     ],
+     "want": null
+    },
+    {
+     "op": "sent",
+     "args": [
+      {
+       "to": "https://a.example",
+       "why": "reader",
+       "by": "other",
+       "result": "blocked"
+      }
+     ],
+     "want": {
+      "at": 1767000000005,
+      "to": "a.example:443",
+      "why": "reader",
+      "by": "other",
+      "result": "blocked",
+      "code": null,
+      "ms": null,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "sent",
+     "args": [
+      {
+       "to": {
+        "host": "10.0.0.2"
+       },
+       "why": "worker-link",
+       "by": "relay",
+       "result": "refused"
+      }
+     ],
+     "want": {
+      "at": 1767000000005,
+      "to": "10.0.0.2",
+      "why": "worker-link",
+      "by": "relay",
+      "result": "refused",
+      "code": null,
+      "ms": null,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "sent",
+     "args": [
+      {
+       "to": "https://b.example",
+       "why": "reader",
+       "result": "ok"
+      }
+     ],
+     "want": {
+      "at": 1767000000005,
+      "to": "b.example:443",
+      "why": "reader",
+      "by": "other",
+      "result": "ok",
+      "code": null,
+      "ms": null,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "log": true,
+       "seal": {
+        "broken": {
+         "foundAt": 1767000000002
+        }
+       }
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [
+       {
+        "id": "handshake:1767000000005",
+        "at": 1767000000005,
+        "level": "attention",
+        "line": "2 worker link connections were refused.",
+        "open": {
+         "panel": "relay"
+        }
+       },
+       {
+        "id": "blocked:1767000000005",
+        "at": 1767000000005,
+        "level": "note",
+        "line": "2 connections were blocked.",
+        "open": {
+         "panel": "security"
+        }
+       },
+       {
+        "id": "seal:1767000000002",
+        "at": 1767000000002,
+        "level": "attention",
+        "line": "The seal over the activity record is broken.",
+        "open": {
+         "panel": "station"
+        }
+       }
+      ],
+      "connections": {
+       "recent": [
+        {
+         "at": 1767000000005,
+         "to": "b.example:443",
+         "why": "reader",
+         "by": "other",
+         "result": "ok",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000005,
+         "to": "10.0.0.2",
+         "why": "worker-link",
+         "by": "relay",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000005,
+         "to": "a.example:443",
+         "why": "reader",
+         "by": "other",
+         "result": "blocked",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "a.example:443",
+         "why": "model",
+         "by": "crew",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "10.0.0.2:5",
+         "why": "worker-link",
+         "by": "relay",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "a.example:443",
+         "why": "model",
+         "by": "crew",
+         "result": "blocked",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        }
+       ],
+       "totals": [
+        {
+         "to": "a.example:443",
+         "local": false,
+         "count": 3,
+         "problems": 3
+        },
+        {
+         "to": "10.0.0.2:5",
+         "local": false,
+         "count": 1,
+         "problems": 1
+        },
+        {
+         "to": "10.0.0.2",
+         "local": false,
+         "count": 1,
+         "problems": 1
+        },
+        {
+         "to": "b.example:443",
+         "local": false,
+         "count": 1,
+         "problems": 0
+        }
+       ],
+       "file": true,
+       "problem": null,
+       "kept": 6
+      }
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {}
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": null
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767691200000
+     ],
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [],
+       "plugins": [],
+       "workers": []
+      },
+      {
+       "log": true
+      }
+     ],
+     "want": {
+      "reach": [
+       {
+        "id": "window",
+        "kind": "window",
+        "name": "The window",
+        "on": true,
+        "narrow": null,
+        "can": [
+         "No network",
+         "No files",
+         "Permission requests are refused"
+        ]
+       },
+       {
+        "id": "service:weather",
+        "kind": "service",
+        "name": "Weather",
+        "on": null,
+        "can": [
+         "Sends a rounded location to api.open-meteo.com"
+        ],
+        "narrow": null
+       },
+       {
+        "id": "service:discord",
+        "kind": "service",
+        "name": "Discord status",
+        "on": null,
+        "can": [
+         "Tells Discord on this computer that the app is open"
+        ],
+        "narrow": null
+       }
+      ],
+      "alerts": [],
+      "connections": {
+       "recent": [
+        {
+         "at": 1767000000005,
+         "to": "b.example:443",
+         "why": "reader",
+         "by": "other",
+         "result": "ok",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000005,
+         "to": "10.0.0.2",
+         "why": "worker-link",
+         "by": "relay",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000005,
+         "to": "a.example:443",
+         "why": "reader",
+         "by": "other",
+         "result": "blocked",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "a.example:443",
+         "why": "model",
+         "by": "crew",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "10.0.0.2:5",
+         "why": "worker-link",
+         "by": "relay",
+         "result": "refused",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        },
+        {
+         "at": 1767000000000,
+         "to": "a.example:443",
+         "why": "model",
+         "by": "crew",
+         "result": "blocked",
+         "code": null,
+         "ms": null,
+         "bytesIn": null,
+         "bytesOut": null,
+         "local": false
+        }
+       ],
+       "totals": [],
+       "file": true,
+       "problem": null,
+       "kept": 6
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
