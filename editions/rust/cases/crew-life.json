@@ -1,0 +1,2112 @@
+{
+ "source": "scripts/rust-cases/crew-life.mjs",
+ "cases": [
+  {
+   "name": "the story of a pair",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a2",
+       "name": " JUNE "
+      },
+      {
+       "id": "a1",
+       "name": "Kit"
+      }
+     ],
+     "want": {
+      "id": "miniature",
+      "title": "A miniature of the mall",
+      "lines": [
+       " JUNE  lays the old shop directories out on the kitchen table and Kit cuts card to match.",
+       "By the end of the evening the two have built a miniature of the mall, concourse by concourse.",
+       "It has one more platform than the printed directory."
+      ],
+      "decoration": [
+       "Miniature mall",
+       "A card model on the shelf at home. It has one more platform than the printed directory."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Kit and  JUNE  can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a1",
+       "name": "Kit"
+      },
+      {
+       "id": "a2",
+       "name": " JUNE "
+      }
+     ],
+     "want": {
+      "id": "miniature",
+      "title": "A miniature of the mall",
+      "lines": [
+       " JUNE  lays the old shop directories out on the kitchen table and Kit cuts card to match.",
+       "By the end of the evening the two have built a miniature of the mall, concourse by concourse.",
+       "It has one more platform than the printed directory."
+      ],
+      "decoration": [
+       "Miniature mall",
+       "A card model on the shelf at home. It has one more platform than the printed directory."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Kit and  JUNE  can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a3",
+       "name": "Moss"
+      },
+      {
+       "id": "a1",
+       "name": "Kit"
+      }
+     ],
+     "want": {
+      "id": "flowers",
+      "title": "Night flowers on the sill",
+      "lines": [
+       "Moss brings a cutting from the conservatory and Kit finds it a pot.",
+       "They wait up to see whether it opens. It does, a little after midnight."
+      ],
+      "decoration": [
+       "A pot of night-blooming flowers",
+       "On the windowsill. It opens after dark."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Kit and Moss can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a2",
+       "name": " JUNE "
+      },
+      {
+       "id": "a3",
+       "name": "Moss"
+      }
+     ],
+     "want": {
+      "id": "flowers",
+      "title": "Night flowers on the sill",
+      "lines": [
+       "Moss brings a cutting from the conservatory and  JUNE  finds it a pot.",
+       "They wait up to see whether it opens. It does, a little after midnight."
+      ],
+      "decoration": [
+       "A pot of night-blooming flowers",
+       "On the windowsill. It opens after dark."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout.  JUNE  and Moss can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a3",
+       "name": "Moss"
+      },
+      {
+       "id": "a0",
+       "name": "Moss"
+      }
+     ],
+     "want": {
+      "id": "flowers",
+      "title": "Night flowers on the sill",
+      "lines": [
+       "Moss brings a cutting from the conservatory and Moss finds it a pot.",
+       "They wait up to see whether it opens. It does, a little after midnight."
+      ],
+      "decoration": [
+       "A pot of night-blooming flowers",
+       "On the windowsill. It opens after dark."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Moss and Moss can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "a5",
+       "name": "Bo"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "Ada and Bo put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Ada and Bo can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a5",
+       "name": "Bo"
+      },
+      {
+       "id": "a4",
+       "name": "Ada"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "Ada and Bo put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Ada and Bo can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "0",
+       "name": "N0"
+      }
+     ],
+     "want": {
+      "id": "shared-1",
+      "title": "The pool courtyard at shift change",
+      "lines": [
+       "N0 and Ada sit by the western pool courtyard while the lights change over.",
+       "They trade the day’s small disasters and agree which ones were worth it."
+      ],
+      "decoration": [
+       "A paper lantern from the courtyard",
+       "Hung in the hall between the two apartments."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. N0 and Ada can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "1",
+       "name": "N1"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "N1 and Ada put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. N1 and Ada can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "2",
+       "name": "N2"
+      }
+     ],
+     "want": {
+      "id": "shared-0",
+      "title": "Supper in the shared kitchen",
+      "lines": [
+       "N2 and Ada cook a late supper in the shared kitchen at shift change.",
+       "They go back over the review until it is funny, then wash up in the wrong order."
+      ],
+      "decoration": [
+       "Two mugs on the kitchen shelf",
+       "One each. Nobody else uses them."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. N2 and Ada can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "3",
+       "name": "N3"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "N3 and Ada put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. N3 and Ada can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "é",
+       "name": "Né"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "Ada and Né put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Ada and Né can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "🌃",
+       "name": "N🌃"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "Ada and N🌃 put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Ada and N🌃 can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "a4",
+       "name": "Ada"
+      },
+      {
+       "id": "a4",
+       "name": "Ada"
+      }
+     ],
+     "want": {
+      "id": "shared-1",
+      "title": "The pool courtyard at shift change",
+      "lines": [
+       "Ada and Ada sit by the western pool courtyard while the lights change over.",
+       "They trade the day’s small disasters and agree which ones were worth it."
+      ],
+      "decoration": [
+       "A paper lantern from the courtyard",
+       "Hung in the hall between the two apartments."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. Ada and Ada can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "p",
+       "name": "$& and $$"
+      },
+      {
+       "id": "q",
+       "name": "$1 $` $' $"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "{a} and $ and $1 {a} and $ and   put up a shelf in the corridor between their apartments. $ put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. $& and $$ and $1 $` $' $ can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "p",
+       "name": "{b}"
+      },
+      {
+       "id": "q",
+       "name": "{a}"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "{a} and {b} put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. {b} and {a} can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "p",
+       "name": "{b}"
+      },
+      {
+       "id": "r",
+       "name": "$&"
+      }
+     ],
+     "want": {
+      "id": "shared-2",
+      "title": "A shelf between two doors",
+      "lines": [
+       "{b} and {b} put up a shelf in the corridor between their apartments.",
+       "It is for things worth lending. It fills up in a day."
+      ],
+      "decoration": [
+       "A lending shelf",
+       "In the corridor, a little crooked."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. {b} and $& can come back to it."
+      ]
+     }
+    },
+    {
+     "op": "scene",
+     "args": [
+      {
+       "id": "p",
+       "name": "{b}"
+      },
+      {
+       "id": "t",
+       "name": "$&"
+      }
+     ],
+     "want": {
+      "id": "shared-0",
+      "title": "Supper in the shared kitchen",
+      "lines": [
+       "{b} and {b} cook a late supper in the shared kitchen at shift change.",
+       "They go back over the review until it is funny, then wash up in the wrong order."
+      ],
+      "decoration": [
+       "Two mugs on the kitchen shelf",
+       "One each. Nobody else uses them."
+      ],
+      "bench": [
+       "A bench by the rain garden",
+       "It faces the station lookout. {b} and $& can come back to it."
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "friendships and the choices in them",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "bonds",
+     "want": []
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": []
+      },
+      "crew_bonds": {
+       "sql": "CREATE TABLE crew_bonds(\n      a TEXT NOT NULL, b TEXT NOT NULL, made_at INTEGER NOT NULL,\n      scene TEXT NOT NULL DEFAULT 'offered' CHECK(scene IN ('offered','watched','skipped')),\n      decoration TEXT NOT NULL DEFAULT 'offered' CHECK(decoration IN ('offered','placed','stored')),\n      bench TEXT NOT NULL DEFAULT 'offered' CHECK(bench IN ('offered','held','skipped')),\n      PRIMARY KEY(a, b), CHECK(a < b))",
+       "rows": []
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": []
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": []
+      }
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "b",
+       "b": "a"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "scene",
+       "to": "watched"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "watched",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000005
+     ],
+     "want": null
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a",
+       "b": "b"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "watched",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "b",
+       "b": "a",
+       "part": "decoration",
+       "to": "placed"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "watched",
+      "decoration": "placed",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "decoration",
+       "to": "stored"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "watched",
+      "decoration": "stored",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "scene",
+       "to": "skipped"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "skipped",
+      "decoration": "stored",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "bench",
+       "to": "held"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "skipped",
+      "decoration": "stored",
+      "bench": "held"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "Z",
+       "b": "a",
+       "more": 1
+      }
+     ],
+     "want": {
+      "a": "Z",
+      "b": "a",
+      "madeAt": 1767000000005,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "bonds",
+     "want": [
+      {
+       "a": "a",
+       "b": "b",
+       "madeAt": 1767000000000,
+       "scene": "skipped",
+       "decoration": "stored",
+       "bench": "held"
+      },
+      {
+       "a": "Z",
+       "b": "a",
+       "madeAt": 1767000000005,
+       "scene": "offered",
+       "decoration": "offered",
+       "bench": "offered"
+      }
+     ]
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "b",
+       "b": "a"
+      }
+     ],
+     "want": true
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "a",
+       "b": "b"
+      }
+     ],
+     "want": false
+    },
+    {
+     "op": "bonds",
+     "want": [
+      {
+       "a": "Z",
+       "b": "a",
+       "madeAt": 1767000000005,
+       "scene": "offered",
+       "decoration": "offered",
+       "bench": "offered"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "choices that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a",
+       "b": "b"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "scene",
+       "to": "offered"
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "made_at",
+       "to": "1"
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "toString",
+       "to": "x"
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "scene",
+       "to": "placed"
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "scene"
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "to": "watched"
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "b",
+       "part": "scene",
+       "to": "watched",
+       "extra": 1
+      }
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "a",
+       "part": "scene",
+       "to": "watched"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": null,
+       "part": "scene",
+       "to": "watched"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a",
+       "b": "z",
+       "part": "scene",
+       "to": "watched"
+      }
+     ],
+     "error": "Nothing has been offered to that pair."
+    },
+    {
+     "op": "choose",
+     "args": [
+      null
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      []
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "choose",
+     "args": [
+      [
+       "a"
+      ]
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      "x"
+     ],
+     "error": "Invalid crew story choice."
+    },
+    {
+     "op": "choose",
+     "args": [
+      {}
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "bonds",
+     "want": [
+      {
+       "a": "a",
+       "b": "b",
+       "madeAt": 1767000000000,
+       "scene": "offered",
+       "decoration": "offered",
+       "bench": "offered"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pairs that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "pair",
+     "args": [
+      null
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      null
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      null
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      []
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      []
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      []
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      "x"
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      "x"
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      "x"
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {}
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {}
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      {}
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": "a",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "a",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": "",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": 5,
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": 5,
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": 5,
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+       "b": "a"
+      }
+     ],
+     "error": "Name the two crew members."
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "b": "a"
+      }
+     ],
+     "want": [
+      "a",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "b": "a"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "b": "a"
+      }
+     ],
+     "want": true
+    },
+    {
+     "op": "pair",
+     "args": [
+      {
+       "a": "￿",
+       "b": "🌃"
+      }
+     ],
+     "want": [
+      "🌃",
+      "￿"
+     ]
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "￿",
+       "b": "🌃"
+      }
+     ],
+     "error": "CHECK constraint failed: a < b"
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "￿",
+       "b": "🌃"
+      }
+     ],
+     "want": false
+    }
+   ]
+  },
+  {
+   "name": "sixty friendships and no more",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<59) INSERT INTO crew_bonds(a,b,made_at) SELECT 'x','y'||i,1 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a",
+       "b": "b"
+      }
+     ],
+     "want": {
+      "a": "a",
+      "b": "b",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "x",
+       "b": "z"
+      }
+     ],
+     "error": "Up to 60 friendships are kept. Forget one first."
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "y1",
+       "b": "x"
+      }
+     ],
+     "want": {
+      "a": "x",
+      "b": "y1",
+      "madeAt": 1,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "forget",
+     "args": [
+      {
+       "a": "a",
+       "b": "b"
+      }
+     ],
+     "want": true
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "x",
+       "b": "z"
+      }
+     ],
+     "want": {
+      "a": "x",
+      "b": "z",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    }
+   ]
+  },
+  {
+   "name": "Crew Quarters",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "view",
+     "args": [
+      {}
+     ],
+     "want": {
+      "crew": [],
+      "pairs": []
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "a": "a1",
+      "b": "a2",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a3",
+       "b": "a2"
+      }
+     ],
+     "want": {
+      "a": "a2",
+      "b": "a3",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a2",
+       "b": "zz"
+      }
+     ],
+     "want": {
+      "a": "a2",
+      "b": "zz",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a4",
+       "b": "a1"
+      }
+     ],
+     "want": {
+      "a": "a1",
+      "b": "a4",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "choose",
+     "args": [
+      {
+       "a": "a1",
+       "b": "a2",
+       "part": "bench",
+       "to": "held"
+      }
+     ],
+     "want": {
+      "a": "a1",
+      "b": "a2",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "held"
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [
+        {
+         "id": "a2",
+         "name": "June",
+         "profession": "Engineer",
+         "state": "idle",
+         "scripted": 1
+        },
+        {
+         "id": "a1",
+         "name": "Kit",
+         "profession": "Engineer",
+         "state": "working",
+         "scripted": false
+        },
+        {
+         "id": "a3",
+         "name": "Moss",
+         "profession": "Engineer",
+         "state": "idle",
+         "scripted": false
+        },
+        {
+         "id": "a4",
+         "name": "Ada",
+         "profession": "Engineer",
+         "state": "idle",
+         "scripted": false
+        }
+       ],
+       "tasks": [
+        {
+         "agentId": "a2",
+         "status": "done",
+         "title": "task 0"
+        },
+        {
+         "agentId": "a1",
+         "status": "running",
+         "title": "task 1"
+        },
+        {
+         "agentId": "a2",
+         "status": "queued",
+         "title": "task 2"
+        },
+        {
+         "agentId": "a1",
+         "status": "blocked",
+         "title": "task 3"
+        },
+        {
+         "agentId": "a3",
+         "status": "failed",
+         "title": "task 4"
+        },
+        {
+         "agentId": "a3",
+         "status": "cancelled",
+         "title": "task 5"
+        },
+        {
+         "agentId": "zz",
+         "status": "queued",
+         "title": "task 6"
+        },
+        {
+         "agentId": null,
+         "status": "done",
+         "title": "task 7"
+        }
+       ],
+       "reviews": [
+        {
+         "a": "a3",
+         "b": "a2",
+         "author": {
+          "name": "June"
+         },
+         "reviewer": {
+          "name": "Moss"
+         },
+         "work": {
+          "title": "File the directories"
+         },
+         "via": "workflow “Review finished work”",
+         "count": 2
+        },
+        {
+         "a": "a2",
+         "b": "zz",
+         "author": {
+          "name": "June"
+         },
+         "reviewer": {
+          "name": "Moss"
+         },
+         "work": {
+          "title": "File the directories"
+         },
+         "via": "workflow “Review finished work”",
+         "count": 1
+        },
+        {
+         "a": "a2",
+         "b": "a3",
+         "author": {
+          "name": "June"
+         },
+         "reviewer": {
+          "name": "Moss"
+         },
+         "work": {
+          "title": "File the directories"
+         },
+         "via": "workflow “Review finished work”",
+         "count": 5
+        }
+       ],
+       "pairings": [
+        {
+         "a": "a4",
+         "b": "a3"
+        },
+        {
+         "a": "a2",
+         "b": "a3"
+        },
+        {
+         "a": "yy",
+         "b": "a3"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a2",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": {
+         "title": "task 2",
+         "status": "queued"
+        },
+        "last": {
+         "title": "task 0",
+         "status": "done"
+        }
+       },
+       {
+        "id": "a1",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "working",
+        "scripted": false,
+        "job": {
+         "title": "task 1",
+         "status": "running"
+        },
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": false,
+        "job": null,
+        "last": {
+         "title": "task 4",
+         "status": "failed"
+        }
+       },
+       {
+        "id": "a4",
+        "name": "Ada",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": false,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a2|a3",
+        "a": {
+         "id": "a2",
+         "name": "June"
+        },
+        "b": {
+         "id": "a3",
+         "name": "Moss"
+        },
+        "review": {
+         "author": "June",
+         "reviewer": "Moss",
+         "title": "File the directories",
+         "via": "workflow “Review finished work”",
+         "count": 5
+        },
+        "saved": true,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       },
+       {
+        "key": "a3|a4",
+        "a": {
+         "id": "a3",
+         "name": "Moss"
+        },
+        "b": {
+         "id": "a4",
+         "name": "Ada"
+        },
+        "review": null,
+        "saved": true,
+        "bond": null
+       },
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "Kit"
+        },
+        "b": {
+         "id": "a2",
+         "name": "June"
+        },
+        "review": null,
+        "saved": false,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "held",
+         "story": {
+          "id": "miniature",
+          "title": "A miniature of the mall",
+          "lines": [
+           "June lays the old shop directories out on the kitchen table and Kit cuts card to match.",
+           "By the end of the evening the two have built a miniature of the mall, concourse by concourse.",
+           "It has one more platform than the printed directory."
+          ],
+          "decoration": [
+           "Miniature mall",
+           "A card model on the shelf at home. It has one more platform than the printed directory."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. Kit and June can come back to it."
+          ]
+         }
+        }
+       },
+       {
+        "key": "a1|a4",
+        "a": {
+         "id": "a1",
+         "name": "Kit"
+        },
+        "b": {
+         "id": "a4",
+         "name": "Ada"
+        },
+        "review": null,
+        "saved": false,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "shared-2",
+          "title": "A shelf between two doors",
+          "lines": [
+           "Kit and Ada put up a shelf in the corridor between their apartments.",
+           "It is for things worth lending. It fills up in a day."
+          ],
+          "decoration": [
+           "A lending shelf",
+           "In the corridor, a little crooked."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. Kit and Ada can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "agents": [
+        {
+         "id": "a2",
+         "name": "June",
+         "profession": "Engineer",
+         "state": "idle",
+         "scripted": 1
+        },
+        {
+         "id": "a1",
+         "name": "Kit",
+         "profession": "Engineer",
+         "state": "working",
+         "scripted": false
+        },
+        {
+         "id": "a3",
+         "name": "Moss",
+         "profession": "Engineer",
+         "state": "idle",
+         "scripted": false
+        },
+        {
+         "id": "a4",
+         "name": "Ada",
+         "profession": "Engineer",
+         "state": "idle",
+         "scripted": false
+        },
+        {
+         "id": "a1",
+         "name": "Kit the second",
+         "profession": "Engineer",
+         "state": "idle",
+         "scripted": false
+        }
+       ]
+      }
+     ],
+     "want": {
+      "crew": [
+       {
+        "id": "a2",
+        "name": "June",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": true,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a1",
+        "name": "Kit",
+        "profession": "Engineer",
+        "state": "working",
+        "scripted": false,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a3",
+        "name": "Moss",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": false,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a4",
+        "name": "Ada",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": false,
+        "job": null,
+        "last": null
+       },
+       {
+        "id": "a1",
+        "name": "Kit the second",
+        "profession": "Engineer",
+        "state": "idle",
+        "scripted": false,
+        "job": null,
+        "last": null
+       }
+      ],
+      "pairs": [
+       {
+        "key": "a1|a2",
+        "a": {
+         "id": "a1",
+         "name": "Kit the second"
+        },
+        "b": {
+         "id": "a2",
+         "name": "June"
+        },
+        "review": null,
+        "saved": false,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "held",
+         "story": {
+          "id": "shared-1",
+          "title": "The pool courtyard at shift change",
+          "lines": [
+           "Kit the second and June sit by the western pool courtyard while the lights change over.",
+           "They trade the day’s small disasters and agree which ones were worth it."
+          ],
+          "decoration": [
+           "A paper lantern from the courtyard",
+           "Hung in the hall between the two apartments."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. Kit the second and June can come back to it."
+          ]
+         }
+        }
+       },
+       {
+        "key": "a1|a4",
+        "a": {
+         "id": "a1",
+         "name": "Kit the second"
+        },
+        "b": {
+         "id": "a4",
+         "name": "Ada"
+        },
+        "review": null,
+        "saved": false,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "shared-2",
+          "title": "A shelf between two doors",
+          "lines": [
+           "Kit the second and Ada put up a shelf in the corridor between their apartments.",
+           "It is for things worth lending. It fills up in a day."
+          ],
+          "decoration": [
+           "A lending shelf",
+           "In the corridor, a little crooked."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. Kit the second and Ada can come back to it."
+          ]
+         }
+        }
+       },
+       {
+        "key": "a2|a3",
+        "a": {
+         "id": "a2",
+         "name": "June"
+        },
+        "b": {
+         "id": "a3",
+         "name": "Moss"
+        },
+        "review": null,
+        "saved": false,
+        "bond": {
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered",
+         "story": {
+          "id": "flowers",
+          "title": "Night flowers on the sill",
+          "lines": [
+           "Moss brings a cutting from the conservatory and June finds it a pot.",
+           "They wait up to see whether it opens. It does, a little after midnight."
+          ],
+          "decoration": [
+           "A pot of night-blooming flowers",
+           "On the windowsill. It opens after dark."
+          ],
+          "bench": [
+           "A bench by the rain garden",
+           "It faces the station lookout. June and Moss can come back to it."
+          ]
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": []
+      },
+      "crew_bonds": {
+       "sql": "CREATE TABLE crew_bonds(\n      a TEXT NOT NULL, b TEXT NOT NULL, made_at INTEGER NOT NULL,\n      scene TEXT NOT NULL DEFAULT 'offered' CHECK(scene IN ('offered','watched','skipped')),\n      decoration TEXT NOT NULL DEFAULT 'offered' CHECK(decoration IN ('offered','placed','stored')),\n      bench TEXT NOT NULL DEFAULT 'offered' CHECK(bench IN ('offered','held','skipped')),\n      PRIMARY KEY(a, b), CHECK(a < b))",
+       "rows": [
+        {
+         "a": "a1",
+         "b": "a2",
+         "made_at": 1767000000000,
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "held"
+        },
+        {
+         "a": "a2",
+         "b": "a3",
+         "made_at": 1767000000000,
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered"
+        },
+        {
+         "a": "a2",
+         "b": "zz",
+         "made_at": 1767000000000,
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered"
+        },
+        {
+         "a": "a1",
+         "b": "a4",
+         "made_at": 1767000000000,
+         "scene": "offered",
+         "decoration": "offered",
+         "bench": "offered"
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": []
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": []
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

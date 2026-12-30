@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 pub mod colony;
 pub mod construction;
+pub mod crew_life;
 pub mod display;
 pub mod layout;
 pub mod mall;
