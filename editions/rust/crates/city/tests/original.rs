@@ -13,6 +13,8 @@ use liminal_city::{cull, depths, districts, furnish, kit, live, looks, meshes, p
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+mod life;
+
 fn canonical(v: &Value) -> String {
     match v {
         Value::Array(a) => format!("[{}]", a.iter().map(canonical).collect::<Vec<_>>().join(",")),
@@ -265,7 +267,7 @@ fn call(name: &str, a: &Args) -> Value {
             let at = |(x, z): (f64, f64)| ns(&[x, z]);
             json!([steps, at(walk::settle(4.5, 10.0, solid)), at(walk::settle(100.0, 0.0, solid)), at(walk::settle(1.0, 2.0, |_, _, _| true))])
         }
-        _ => panic!("no replay for {name}"),
+        _ => life::call(name, a),
     }
 }
 fn fixture() -> Value { serde_json::from_str(include_str!("../../../../../test/fixtures/city/contract.json")).unwrap() }
@@ -337,7 +339,7 @@ fn every_recorded_answer_is_reproduced() {
         let name = c[0].as_str().unwrap();
         let answer = call(name, &Args(c[1].as_array().unwrap(), &file["docs"]));
         let got = canonical(&answer);
-        let ok = match c[2]["sha"].as_str() { _ if c[2].get("near").is_some() => close(&answer, &c[2]["near"]), Some(want) => sha(&got) == want, None => got == canonical(&c[2]) };
+        let ok = match c[2]["sha"].as_str() { _ if c[2].get("roughly").is_some() => life::roughly(&answer, &c[2]["roughly"]), _ if c[2].get("near").is_some() => close(&answer, &c[2]["near"]), Some(want) => sha(&got) == want, None => got == canonical(&c[2]) };
         if !ok { bad.push(format!("{name} {}\n   got  {}\n   want {}", js::head(&c[1].to_string(), 400), js::head(&got, 700), js::head(&canonical(&c[2]), 700))); }
     }
     assert!(cases.len() > 1500, "{}", cases.len());

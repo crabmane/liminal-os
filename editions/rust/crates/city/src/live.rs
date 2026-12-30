@@ -1,8 +1,8 @@
 //! What the city shows of the app's real activity (src/core/city/live.mjs). Recorded state goes in,
 //! numbers and sentences come out. A value the state does not carry is `None` and shown as no reading.
 use crate::{data::truthy, types::type_of};
-use liminal_base::js::{num_text, round};
-use serde_json::Value;
+use liminal_base::js::{self, num_text, round};
+use serde_json::{json, Value};
 
 type Num = Option<f64>;
 const BUSY: [&str; 5] = ["planning", "working", "tool", "collaborating", "testing"];
@@ -158,4 +158,16 @@ pub fn live_of(kind: &str, pulse: Option<&Pulse>) -> Option<Live> {
     let source = type_of(kind)?.live.clone()?;
     let m = read(&source, pulse?)?;
     Some(Live { source, state: m.state, share: m.share.map(|s| round(s.clamp(0.0, 1.0) * 100.0) / 100.0), line: m.line, readings: m.readings.into_iter().filter_map(|(label, v, unit)| Some(Reading { label, value: v?, unit })).collect() })
+}
+/// What the city shows of a pulse, as one text: two that are the same need nothing drawn again.
+pub fn pulse_key(pulse: Option<&Pulse>) -> String {
+    let Some(p) = pulse else { return String::new() };
+    let (n, or) = (|v: Num| v.map_or(Value::Null, js::num), |v: Num| v.unwrap_or(0.0));
+    let tenth = |v: Num| js::num(js::round(or(v) * 10.0));
+    let (a, t) = (&p.agents, &p.tasks);
+    let cards = p.graphics.as_ref().map(|c| c.iter().map(|c| json!([c.name, n(c.total_mb), c.used_mb.map(|u| js::num(js::round(u / c.total_mb.filter(|t| *t != 0.0).unwrap_or(1.0) * 10.0))), c.busy.map(|b| b > 0.0)])).collect::<Vec<_>>());
+    js::stringify(&json!([
+        { "total": js::num(a.total), "working": js::num(a.working), "review": js::num(a.review), "held": js::num(a.held), "scripted": js::num(a.scripted) }, { "open": js::num(t.open), "done": js::num(t.done), "listed": js::num(t.listed) }, js::num(p.approvals), n(p.projects), n(p.memories),
+        p.plugins.map(|[i, e, r]| json!({ "installed": n(i), "enabled": n(e), "running": n(r) })), p.backups.map(|(k, d)| json!({ "kept": js::num(k), "newestDays": n(d) })), p.lab.map(|[r, c, u]| json!({ "repos": n(r), "checks": n(c), "running": n(u) })), p.workers.map(|(e, o)| json!({ "enrolled": js::num(e), "online": js::num(o) })),
+        p.machine.as_ref().map(|m| json!([tenth(m.load_share), tenth(m.memory_share)])), p.inference.as_ref().map(|i| json!([js::num(i.calls), n(i.tokens_in), n(i.tokens_out), js::num(i.answering)])), cards]))
 }

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod app;
 mod city;
+mod city_life;
 mod city_view;
 mod cli;
 mod finder;

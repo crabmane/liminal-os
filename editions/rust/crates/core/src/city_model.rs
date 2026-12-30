@@ -1,7 +1,7 @@
 //! The gate for 3D models an owner brings in: the reading half of src/core/city/glb.mjs. It takes
 //! only static triangle meshes with positions and optional colours, follows no link out of the file,
 //! and refuses anything oversized, sparse, compressed or malformed. Writing a kit part as a file
-//! (`partToGlb`) is not here.
+//! is `liminal_city::glb`.
 use liminal_base::{js, Fail, Res, Value};
 use std::collections::HashSet;
 
@@ -181,4 +181,18 @@ fn check(bytes: &[u8], limits: &Limits) -> Try<Mesh> {
 /// A `.glb` file as the city keeps it, or a plain reason why not.
 pub fn from_glb(bytes: &[u8], max_bytes: usize, max_triangles: usize, max_side: f64) -> Res<Mesh> {
     check(bytes, &Limits { bytes: max_bytes, triangles: max_triangles, nodes: 500, depth: 16, extent: 1000.0, side: max_side }).map_err(|why| Fail(format!("This 3D file cannot be used: {why}")))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Every part the city writes comes through the same gate as a stranger's file, collision boxes left out.
+    #[test]
+    fn a_part_the_city_wrote_is_read_back() {
+        for p in liminal_city::kit::kit() {
+            let bytes = liminal_city::glb::part_to_glb(p.id, &[]).unwrap();
+            let m = from_glb(&bytes, 8 << 20, 100_000, 100.0).unwrap_or_else(|e| panic!("{}: {}", p.id, e.0));
+            assert!(m.triangles >= p.solids.len() * 8 && m.size.iter().all(|s| *s <= 60.0), "{}", p.id);
+            assert!(from_glb(&bytes[..bytes.len() - 4], 8 << 20, 100_000, 100.0).is_err());
+        }
+    }
 }

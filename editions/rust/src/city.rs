@@ -3,17 +3,26 @@
 //! into rooms, onto roofs and down to the trains, and the hour and the weather. `maps.rs` draws it.
 use crate::view3d::{CityCamera, CITY_ZOOM};
 use liminal_base::clock::Clock;
-use liminal_city::atmosphere::{hours_of, season_of, sky_of, weathered, Sky, When};
+use liminal_city::atmosphere::{CLOCKS, WEATHERS, hours_of, season_of, sky_of, weathered, Sky, When};
 use liminal_city::cull::Bounds;
 use liminal_city::districts::{district, district_at, outer_name, CHUNK, ROAD};
 use liminal_city::generate::{block_of, directory, Block, Building, Origin, SPAWN};
 use liminal_city::interior::{nearest, room_solid, Point, Room, Stand, To, More, REACH};
 use liminal_city::kit::hits;
-use liminal_city::people::{passer_at, passers_by, Person, Pose};
+use liminal_city::people::{passer_at, passers_by, Person};
+use liminal_city::rides::{bus_ride, lift_ride, monorail_ride};
+use liminal_city::schema::Edits;
+use crate::city_life::{figure, solid, Dress, Life, Record, Riding, SEE_TRAFFIC, WALKER};
+use liminal_city::game::Game;
+use liminal_city::scenes::Overlay;
+use liminal_city::live::live_of;
+use liminal_city::looks::theme;
+use liminal_core::city_prefs;
+use liminal_base::Value;
 use liminal_city::registry::access_of;
-use liminal_city::scene::{build_block, env_at, hex_rgb, preset, put_drops, put_part, Draw, Lists, Preset, INDOOR, STRIDE};
+use liminal_city::scene::{build_block, env_at, themed_env, hex_rgb, preset, put_drops, put_part, Draw, Lists, Preset, INDOOR, STRIDE};
 use liminal_city::spaces::{arrival, roof_solid, space_at, Place, Space};
-use liminal_city::transit::{bus_line, bus_line_name, bus_stop, monorail_cars, monorail_near, monorail_stops, monorail_words, station_near, stations_for, traffic, trip, BusStop, MonoStop, Station, Streets, MONORAIL};
+use liminal_city::transit::{bus_line, bus_line_name, bus_stop, monorail_cars, monorail_near, monorail_stops, monorail_words, station_near, stations_for, trip, BusStop, MonoStop, Station, MONORAIL};
 use liminal_city::types::{opens_of, Opens};
 use liminal_city::walk::{self, settle, step_free, step_walker, Flyer, Input, Walker};
 use liminal_city::{atmosphere::precipitation, DEFAULT_SEED, PANELS};
@@ -26,9 +35,6 @@ pub type At = (i64, i64);
 const KEEP: usize = 160;
 /// How near a door has to be to be used, and how near the buttons and cards find a building.
 const DOOR: f64 = 4.5;
-/// Metres: how far away people and traffic are drawn.
-const SEE_PEOPLE: f64 = 140.0;
-const SEE_TRAFFIC: f64 = 150.0;
 /// The longest single walking step, so nobody steps through a wall on a slow computer.
 const MAX_STEP: f64 = 0.05;
 /// The map key's own zoom: a few districts at once.
@@ -61,10 +67,11 @@ pub fn missing(has: impl Fn(At) -> Option<bool>, (cx, cz): At, radius: i64) -> V
     list
 }
 /// The generated blocks around the walker.
-pub struct World { pub seed: String, blocks: RefCell<HashMap<At, Rc<Block>>> }
+pub struct World { pub seed: String, /** What the owner changed, where a world is open. */ pub edits: Option<Edits>, blocks: RefCell<HashMap<At, Rc<Block>>> }
 impl World {
-    pub fn new(seed: &str) -> Self { Self { seed: seed.to_owned(), blocks: RefCell::default() } }
-    pub fn block(&self, cx: i64, cz: i64) -> Rc<Block> { self.blocks.borrow_mut().entry((cx, cz)).or_insert_with(|| Rc::new(block_of(&self.seed, cx, cz, None))).clone() }
+    pub fn new(seed: &str) -> Self { Self { seed: seed.to_owned(), edits: None, blocks: RefCell::default() } }
+    pub fn saved(seed: &str, edits: Edits) -> Self { Self { edits: Some(edits), ..Self::new(seed) } }
+    pub fn block(&self, cx: i64, cz: i64) -> Rc<Block> { self.blocks.borrow_mut().entry((cx, cz)).or_insert_with(|| Rc::new(block_of(&self.seed, cx, cz, self.edits.as_ref()))).clone() }
     pub fn under(&self, x: f64, z: f64) -> Rc<Block> { self.block(chunk_of(x), chunk_of(z)) }
     #[cfg(test)]
     pub fn loaded(&self) -> usize { self.blocks.borrow().len() }
@@ -121,10 +128,10 @@ impl Mode {
 }
 /// What the use key would do here.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Near { Door(Building), Stairs(Station), Bus(BusStop), Mono(MonoStop), Point(Point) }
+pub enum Near { /** Somebody of the street, who answers a greeting. */ Folk(String), /** An agent, whose record can be read. */ Agent(String), Door(Building), Stairs(Station), Bus(BusStop), Mono(MonoStop), Point(Point) }
 /// Somewhere to go: a ride's end, or a line of the travel list.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Goal { Building(Building), Station(Station), Platform(Station, String), Mono(MonoStop, Option<String>), Bus(BusStop, String) }
+pub enum Goal { Building(Building), Station(Station), Platform(Station, String), Mono(MonoStop, Option<(String, f64)>), Bus(BusStop, String, /** Where it leaves from. */ (f64, f64)) }
 /// A room, a roof or a platform, and where the street door leads back to.
 pub struct Indoors { pub place: Place, back: Stand, /** Set once its solids are with the renderer. */ pub shown: Cell<bool> }
 impl Indoors { pub fn room(&self) -> Option<&Room> { if let Space::Inside(r) = &self.place.space { Some(r) } else { None } } }
@@ -132,7 +139,8 @@ impl Indoors { pub fn room(&self) -> Option<&Room> { if let Space::Inside(r) = &
 pub struct City {
     pub world: World, pub mode: Mode, pub flat: bool, pub me: Walker, pub pitch: f64, pub free: Flyer, pub free_pitch: f64, pub zoom: f32, pub back: f32, pub pan: (f64, f64), stride: f64,
     pub inside: Option<Indoors>, pub near: Option<(Near, String, bool)>, pub rides: Option<(String, Vec<(String, Goal)>)>, pub card: Option<Building>, pub travel: Option<String>,
-    pub preset: &'static Preset, pub clock: &'static str, pub weather: &'static str, pub still: bool, /** Held still by the comfort choice, not by a press here. */ pub held: bool, pub traffic: bool, pub passers: bool, pub labels: bool,
+    pub preset: &'static Preset, pub clock: &'static str, pub weather: &'static str, pub still: bool, /** Held still by the comfort choice, not by a press here. */ pub held: bool, pub traffic: bool, pub passers: bool, pub labels: bool, pub minimap: bool, pub reactions: bool, /** The owner's choice of street life, as a factor. */ pub life_factor: f64, pub fov: f64, pub look_speed: f64, pub invert: bool, pub sprint_switch: bool, pub sprinting: bool, pub season_choice: String, /** The question the map answers in colour. */ pub question: String,
+    /** The choices as they are saved on this computer. */ pub prefs: Value, pub record: Record, pub life: Life, pub ride: Option<Riding>, pub game: Option<Game>, /** The agent whose card is open. */ pub who: Option<String>, /** An unmarked passage just found, for the saved city. */ pub found: Option<String>,
     pub people: Vec<Person>, pub say: Option<String>, /** A tool a building opened, for the app. */ pub tool: Option<String>, /** A room of the station a building leads to. */ pub floor: Option<String>,
     pub sky: Sky, pub hours: f64, pub season: &'static str, pub env: liminal_city::atmosphere::Env, sky_due: f64, places: Vec<(String, Goal)>,
 }
@@ -142,7 +150,8 @@ impl City {
         let season = season_of("auto", when);
         let mut c = Self {
             world: World::new(seed), mode: Mode::First, flat: false, me: Walker { x: SPAWN.0, z: SPAWN.1, yaw: SPAWN.2 }, pitch: 0.0, free: Flyer { x: SPAWN.0, y: 70.0, z: SPAWN.1 + 90.0, yaw: 0.0 }, free_pitch: -0.55, zoom: 70.0, back: 6.0, pan: (0.0, 0.0), stride: 0.0,
-            inside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true,
+            inside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true, minimap: true, reactions: true, life_factor: 1.0, fov: 70.0, look_speed: 1.0, invert: false, sprint_switch: false, sprinting: false, season_choice: "auto".into(), question: "none".into(),
+            prefs: city_prefs::defaults(), record: Record::default(), life: Life::default(), ride: None, game: None, who: None, found: None,
             people: vec![], say: None, tool: None, floor: None, sky: sky_of(seed, when, "auto", season, None), hours: 12.0, season, env: env_at(12.0), sky_due: 0.0, places: vec![],
         };
         c.air(when);
@@ -152,40 +161,75 @@ impl City {
     /// leaves have to be drawn again.
     pub fn air(&mut self, when: When) -> bool {
         self.hours = hours_of(self.clock, when);
-        let season = season_of("auto", when);
+        let season = season_of(&self.season_choice, when);
         self.sky = sky_of(&self.world.seed, when, self.weather, season, None);
-        self.env = weathered(env_at(self.hours), &self.sky);
+        self.env = weathered(themed_env(env_at(self.hours), self.theme()), &self.sky);
         std::mem::replace(&mut self.season, season) != season
     }
     /// The hour and the sky every twenty seconds, and at once after a choice.
     pub fn air_due(&mut self, seconds: f64) -> bool { if seconds < self.sky_due { return false; } self.sky_due = seconds + 20.0; self.air(now()) }
     pub fn air_soon(&mut self) { self.sky_due = 0.0; }
+    fn theme(&self) -> &'static liminal_city::looks::Theme { self.world.edits.as_ref().and_then(|e| theme(e.theme)).or_else(|| theme("standard")).expect("the standard theme") }
+    /// Takes the choices saved on this computer. The Cinematic look has a renderer of its own, which is not
+    /// here: where it is chosen, or "best for this device" is, the city is drawn in the usual look.
+    pub fn choose(&mut self, prefs: Value) {
+        let (word, on) = (|k: &str| prefs[k].as_str().unwrap_or("").to_owned(), |k: &str| prefs[k] == true);
+        let known = |list: &[&'static str], k: &str| list.iter().find(|w| prefs[k] == **w).copied();
+        self.flat = prefs["preset"] == "flat";
+        self.preset = preset(&word("preset")).filter(|p| !p.fine).or_else(|| preset(liminal_city::scene::DEFAULT_PRESET)).unwrap_or(self.preset);
+        if let Some(m) = Mode::ALL.into_iter().find(|m| prefs["mode"] == m.id()) { if m != self.mode { self.mode = m; self.pan = (0.0, 0.0); } }
+        self.clock = known(&CLOCKS, "clock").unwrap_or("local"); self.weather = known(&WEATHERS, "weather").unwrap_or("auto"); self.season_choice = word("season");
+        (self.labels, self.minimap, self.traffic, self.passers, self.reactions, self.invert, self.sprint_switch) = (on("labels"), on("minimap"), on("traffic"), on("passersBy"), on("reactions"), on("invertY"), on("toggleSprint"));
+        self.life_factor = city_prefs::STREET_LIFE.iter().find(|s| prefs["streetLife"] == s.0).map_or(1.0, |s| s.1);
+        self.fov = prefs["fov"].as_f64().unwrap_or(70.0); self.look_speed = prefs["sensitivity"].as_f64().unwrap_or(5.0) / 5.0;
+        if self.question != word("overlay") { self.question = word("overlay"); self.ask(); }
+        if self.prefs["streetLife"] != prefs["streetLife"] { self.life.edition += 1; self.life.again(); }
+        self.prefs = prefs;
+        self.air_soon();
+    }
+    /// The owner's saved city: its seed and what was changed in it. The walker stays where it can stand.
+    pub fn open_saved(&mut self, seed: &str, edits: Edits) {
+        let other = self.world.seed != seed;
+        self.world = World::saved(seed, edits); self.places.clear(); self.inside = None; self.ride = None; self.near = None; self.rides = None; self.card = None;
+        self.forget();
+        if other { self.put_street(SPAWN.0, SPAWN.1, SPAWN.2); } else { self.put_street(self.me.x, self.me.z, self.me.yaw); }
+        self.air_soon();
+    }
+    pub fn on_roof(&self) -> bool { self.roof().is_some() }
+    /// The building whose own room this is.
+    pub fn room_building(&self) -> Option<&str> { self.inside.as_ref().filter(|i| i.place.kind() == "room").and_then(|i| i.place.building.as_ref()).map(|b| b.id.as_str()) }
+    /// Another room around the rider, without going anywhere.
+    pub fn show_room(&mut self, room: Room) { if let Some(i) = &mut self.inside { i.place.space = Space::Inside(room); i.shown.set(false); } }
     pub fn light(&self) -> &liminal_city::atmosphere::Env { if self.room().is_some() { &INDOOR } else { &self.env } }
     pub fn room(&self) -> Option<&Room> { self.inside.as_ref().and_then(Indoors::room) }
     fn roof(&self) -> Option<&liminal_city::spaces::Roof> { match self.inside.as_ref().map(|i| &i.place.space) { Some(Space::Roof(r)) => Some(r), _ => None } }
     /// The camera in use: indoors it is always the walker's own eyes.
-    pub fn mode(&self) -> Mode { if self.flat { Mode::Top } else if self.room().is_some() { Mode::First } else { self.mode } }
+    pub fn mode(&self) -> Mode { if self.flat { Mode::Top } else if self.room().is_some() || self.ride.is_some() { Mode::First } else { self.mode } }
     /// What stops the walker: the room's walls and furniture inside, a roof's edge, the city's buildings and props outside.
     pub fn solid(&self, x: f64, z: f64, r: f64) -> bool {
         match (self.room(), self.roof()) { (Some(room), _) => room_solid(room, x, z, r), (_, Some(roof)) => roof_solid(roof, x, z, r), _ => self.world.solid(x, z, r) }
     }
     /// Time passed with these controls held. True when somebody moved.
     pub fn step(&mut self, held: Input, dt: f64) -> bool {
+        self.life.felt = (0.0, 0.0);
+        if self.ride.is_some() || self.game.is_some() { return false; }
         if self.mode() == Mode::Free { let was = self.free; step_free(&mut self.free, held, dt); return was != self.free; }
         let (mut me, was, mode, mut moved, mut left) = (self.me, self.me, self.mode().id(), 0.0, dt);
         while left > 1e-6 { moved += step_walker(&mut me, held, left.min(MAX_STEP), mode, |x, z, r| self.solid(x, z, r)); left -= MAX_STEP; }
         self.me = me;
         self.stride = if moved > 0.0 { self.pan = (0.0, 0.0); self.stride + moved * 2.4 } else { 0.0 };
+        if dt > 0.0 { self.life.felt = ((me.x - was.x) / dt, (me.z - was.z) / dt); }
+        self.life.still = if moved > 0.0 { 0.0 } else { self.life.still + dt };
         me != was
     }
     pub fn look(&mut self, yaw: f64, pitch: f64) {
         let (y, p) = if self.mode() == Mode::Free { (&mut self.free.yaw, &mut self.free_pitch) } else { (&mut self.me.yaw, &mut self.pitch) };
-        *y += yaw; *p = (*p + pitch).clamp(-1.2, 1.2);
+        *y += yaw * self.look_speed; *p = (*p + pitch * self.look_speed * if self.invert { -1.0 } else { 1.0 }).clamp(-1.2, 1.2);
     }
     pub fn closer(&mut self, by: f32) { if self.mode() == Mode::Third { self.back = (self.back * by).clamp(3.0, 16.0); } else { self.zoom = (self.zoom * by).clamp(CITY_ZOOM.0, CITY_ZOOM.1); } }
     /// The camera, the place it is over, and how many blocks around that have to be loaded.
     pub fn camera(&self, aspect: f32) -> (CityCamera, (f64, f64), i64) {
-        let (yaw, pitch, base) = (self.me.yaw as f32, self.pitch as f32, self.roof().map_or(0.0, |r| r.y as f32));
+        let (yaw, pitch, base) = (self.me.yaw as f32, self.pitch as f32, self.ride.as_ref().map(|r| r.y).or_else(|| self.roof().map(|r| r.y)).unwrap_or(0.0) as f32);
         let (camera, at) = match self.mode() {
             Mode::First => (CityCamera::First { yaw, pitch, base }, (self.me.x, self.me.z)),
             Mode::Third => (CityCamera::Third { yaw, pitch, base, back: self.back }, (self.me.x, self.me.z)),
@@ -198,43 +242,46 @@ impl City {
     }
     /// The solids of one block as it is drawn now.
     pub fn build(&self, (cx, cz): At, full: bool) -> (Bounds, Lists) {
-        let lists = build_block(&self.world.block(cx, cz), &Draw { season: self.season, ..Draw::new(self.preset, full, &|_| None) });
+        let lists = build_block(&self.world.block(cx, cz), &Draw { season: self.season, theme: self.theme(), ..Draw::new(self.preset, full, &|b| live_of(&b.kind, self.record.pulse.as_ref()).and_then(|l| l.share)) });
         (bounds_of(&lists, (cx, cz)), lists)
     }
     pub fn place_name(&self) -> String {
+        if let Some(r) = &self.ride { return r.words.clone(); }
         if let Some(i) = &self.inside { return match (&i.place.space, &i.place.building) { (Space::Inside(r), Some(b)) if r.more == More::Plain => format!("{} · {}", b.name, r.name), (Space::Inside(r), _) => r.name.clone(), (Space::Roof(r), _) => r.name.clone() }; }
         let at = district_at(chunk_of(self.me.x), chunk_of(self.me.z));
-        district(&self.world.under(self.me.x, self.me.z).district_id).map_or_else(|| outer_name(&self.world.seed, at.grid.0, at.grid.1), |d| format!("{} {}", d.n, d.name))
+        district(&self.world.under(self.me.x, self.me.z).district_id).map_or_else(|| self.world.edits.as_ref().and_then(|e| e.districts.get(&at.id)).map_or_else(|| outer_name(&self.world.seed, at.grid.0, at.grid.1), |d| d.name.clone()), |d| format!("{} {}", d.n, d.name))
     }
     /// What is within reach: its words for the button, and whether it can be used.
     pub fn look_around(&mut self) {
+        if self.ride.is_some() { self.near = None; return; }
         let (x, z) = (self.me.x, self.me.z);
         let points = self.room().map(|r| &r.points[..]).or_else(|| self.roof().map(|r| &r.points[..]));
         if let Some(points) = points {
             self.near = nearest(points, x, z, REACH).map(|p| {
                 let why = self.inside.as_ref().filter(|_| p.kind == "app").and_then(|i| closed_reason(i.place.building.as_ref()?));
                 (Near::Point(p.clone()), why.clone().unwrap_or_else(|| p.label.clone()), why.is_none())
-            });
+            }).or_else(|| self.near_agent());
             return;
         }
         let (door, spot) = (self.world.door(x, z), self.street_spot(x, z));
         self.near = match (door, spot) {
             (door, Some((n, words, d))) if door.as_ref().is_none_or(|b| d < b.1) => Some((n, words, true)),
             (Some((b, _)), _) => { let why = closed_reason(&b); let words = why.as_ref().map_or_else(|| format!("Enter {}", b.name), |w| format!("{} · {w}", b.name)); Some((Near::Door(b), words, why.is_none())) }
-            _ => None,
+            _ => self.near_agent().or_else(|| self.folk_near().map(|(id, role)| (Near::Folk(id), format!("Say hello to {role}"), true))),
         };
     }
+    fn near_agent(&self) -> Option<(Near, String, bool)> { self.agent_near(2.6).map(|(p, _)| (Near::Agent(p.id.clone()), format!("About {}", p.name), true)) }
     /// The stairs of a subway station, a bus stop or a monorail lift within reach on the street.
     fn street_spot(&self, x: f64, z: f64) -> Option<(Near, String, f64)> {
         let (seed, block) = (&self.world.seed, self.world.under(x, z));
         if let Some((ex, ez)) = block.entrance {
             let d = (ex as f64 - x).hypot(ez as f64 + 5.0 - z);
-            if d <= 4.0 { let st = station_near(seed, None, x, z); let words = format!("Stairs down to {} station", st.name); return Some((Near::Stairs(st), words, d)); }
+            if d <= 4.0 { let st = station_near(seed, self.world.edits.as_ref(), x, z); let words = format!("Stairs down to {} station", st.name); return Some((Near::Stairs(st), words, d)); }
         }
         if block.props.iter().any(|p| p.part == "bus_stop" && !p.owner && (p.x as f64 - x).hypot(p.z as f64 - z) <= 3.5) {
-            if let Some(s) = bus_stop(seed, None, block.cx, block.cz).filter(|s| !s.closed) { let words = format!("Take {} from this stop", bus_line_name(s.line)); let d = (s.x as f64 - x).hypot(s.z as f64 - z); return Some((Near::Bus(s), words, d)); }
+            if let Some(s) = bus_stop(seed, self.world.edits.as_ref(), block.cx, block.cz).filter(|s| !s.closed) { let words = format!("Take {} from this stop", bus_line_name(s.line)); let d = (s.x as f64 - x).hypot(s.z as f64 - z); return Some((Near::Bus(s), words, d)); }
         }
-        let m = monorail_near(seed, None, x, z, 3.5)?;
+        let m = monorail_near(seed, self.world.edits.as_ref(), x, z, 3.5)?;
         let (words, d) = (format!("Take the monorail from {}", m.name), (m.door().0 - x).hypot(m.door().1 - z));
         Some((Near::Mono(m), words, d))
     }
@@ -245,7 +292,7 @@ impl City {
         let (x, z) = settle(b.door.0 as f64, b.door.1 as f64, |x, z, r| self.world.solid(x, z, r));
         Stand { x, z, yaw: toward(b, x, z) + std::f64::consts::PI }
     }
-    fn station_door(&self, st: &Station) -> Stand {
+    pub fn station_door(&self, st: &Station) -> Stand {
         let (x, z) = st.entrance.map_or_else(|| settle((st.block.0 * CHUNK + 9) as f64, (st.block.1 * CHUNK + 30) as f64, |x, z, r| self.world.solid(x, z, r)), |e| (e.0 as f64, e.1 as f64 + 5.4));
         Stand { x, z, yaw: std::f64::consts::PI }
     }
@@ -266,7 +313,7 @@ impl City {
     /// Walks into a building: its room takes the street's place until the way out is used.
     pub fn enter(&mut self, b: &Building) {
         if self.flat { self.say = Some(format!("The 2D map has no interiors. Open {} from its card instead.", b.name)); return; }
-        match space_at(&self.world.seed, None, &To::Room(b.id.clone())) {
+        match space_at(&self.world.seed, self.world.edits.as_ref(), &To::Room(b.id.clone())) {
             Some(place) => { self.say = Some(format!("Inside {}: {}.", b.name, name_of(&place))); let back = self.door_back(b); self.arrive(place, None, back); }
             None => self.say = Some(format!("{} is a street terminal. It has no inside.", b.name)),
         }
@@ -298,39 +345,43 @@ impl City {
         }
     }
     pub fn use_near(&mut self) {
+        // A ride takes one action: the use key skips to where it leads.
+        if self.ride.is_some() { self.end_ride(); return; }
         let Some((near, _, true)) = self.near.clone() else { return };
         let seed = self.world.seed.clone();
         match near {
             Near::Door(b) => self.open(&b),
+            Near::Folk(id) => self.say_hello(&id),
+            Near::Agent(id) => { self.who = Some(id); self.card = None; }
             Near::Stairs(st) => {
                 let from = st.entrance.map(|e| To::Street((e.0 as f64, e.1 as f64 + 5.4)));
                 if self.flat { self.trains(&st, false); return; }
-                if let Some(place) = space_at(&seed, None, &To::Platform(st.grid)) { self.say = Some(format!("Down the stairs to {}.", name_of(&place))); let back = Stand { x: self.me.x, z: self.me.z, yaw: std::f64::consts::PI }; self.arrive(place, from.as_ref(), back); }
+                if let Some(place) = space_at(&seed, self.world.edits.as_ref(), &To::Platform(st.grid)) { self.say = Some(format!("Down the stairs to {}.", name_of(&place))); let back = Stand { x: self.me.x, z: self.me.z, yaw: std::f64::consts::PI }; self.arrive(place, from.as_ref(), back); }
             }
             Near::Bus(here) => {
-                let line: Vec<_> = bus_line(&seed, None, here.block.0, here.block.1, liminal_city::transit::BUS_REACH).into_iter().filter(|s| s.id != here.id).map(|s| {
+                let line: Vec<_> = bus_line(&seed, self.world.edits.as_ref(), here.block.0, here.block.1, liminal_city::transit::BUS_REACH).into_iter().filter(|s| s.id != here.id).map(|s| {
                     let n = s.block.1 - here.block.1;
                     let words = format!("{} {} {}", n.abs(), if n.abs() == 1 { "block" } else { "blocks" }, if n < 0 { "north" } else { "south" });
-                    (format!("{} · {words}", s.name), Goal::Bus(s, format!("{}, {words}", bus_line_name(here.line))))
+                    (format!("{} · {words}", s.name), Goal::Bus(s, format!("{}, {words}", bus_line_name(here.line)), (here.x as f64, here.z as f64)))
                 }).collect();
                 if line.is_empty() { self.say = Some(format!("{} has no other stop near here.", bus_line_name(here.line))); } else { self.rides = Some((bus_line_name(here.line), line)); }
             }
             Near::Mono(here) => {
-                let mut stops: Vec<_> = monorail_stops(&seed, None, here.grid).into_iter().filter(|s| s.id != here.id).collect();
+                let mut stops: Vec<_> = monorail_stops(&seed, self.world.edits.as_ref(), here.grid).into_iter().filter(|s| s.id != here.id).collect();
                 stops.sort_by_key(|s| ((s.grid - here.grid).abs(), s.grid));
-                self.rides = Some(("Monorail".into(), stops.into_iter().map(|s| { let words = monorail_words(&here, &s); (format!("{} · {words}", s.name), Goal::Mono(s, Some(words))) }).collect()));
+                self.rides = Some(("Monorail".into(), stops.into_iter().map(|s| { let words = monorail_words(&here, &s); (format!("{} · {words}", s.name), Goal::Mono(s, Some((words, here.x)))) }).collect()));
             }
             Near::Point(p) => match p.kind {
                 "exit" => { self.leave(); }
                 "app" => if let Some(b) = self.inside.as_ref().and_then(|i| i.place.building.clone()) { self.open(&b); },
                 "board" => if let Some(More::Platform(st)) = self.room().map(|r| r.more.clone()) { self.trains(&st, true); },
-                "game" => self.say = Some("The arcade's Lamp Round has not been moved into the native edition yet.".into()),
+                "game" => self.play(),
                 _ => self.follow(&p),
             },
         }
     }
     fn trains(&mut self, from: &Station, below: bool) {
-        let mut list: Vec<_> = stations_for(&self.world.seed, None, from.grid, 2).into_iter().filter(|s| s.id != from.id).map(|s| { let t = trip(from.grid, s.grid); (t.stops, s, t.words()) }).collect();
+        let mut list: Vec<_> = stations_for(&self.world.seed, self.world.edits.as_ref(), from.grid, 2).into_iter().filter(|s| s.id != from.id).map(|s| { let t = trip(from.grid, s.grid); (t.stops, s, t.words()) }).collect();
         list.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(&b.1.name)));
         self.rides = Some((format!("Trains from {}", from.name), list.into_iter().map(|(_, s, words)| (format!("{} · {words}", s.name), if below { Goal::Platform(s, words) } else { Goal::Station(s) })).collect()));
     }
@@ -340,33 +391,57 @@ impl City {
         if let To::Street((x, z)) = to { self.put_street(*x, *z, std::f64::consts::PI); self.say = Some("Up the stairs, back on the street.".into()); return; }
         let Some(here) = &self.inside else { return };
         let from = here.place.link().or_else(|| match here.room().map(|r| &r.more) { Some(More::Corridor { n }) => Some(To::Corridor(*n)), Some(More::Mall { n, .. }) => Some(To::Mall(*n)), _ => None });
-        let Some(mut place) = space_at(&self.world.seed, None, to) else { self.say = Some("That way is closed: what it led to is not there any more.".into()); return };
+        let Some(mut place) = space_at(&self.world.seed, self.world.edits.as_ref(), to) else { self.say = Some("That way is closed: what it led to is not there any more.".into()); return };
         let back = match (&place.building, &place.space) {
             (Some(b), _) => self.door_back(b),
             (_, Space::Inside(Room { more: More::Platform(st), .. })) => self.station_door(st),
             _ => here.back,
         };
         if place.building.is_none() && !matches!(place.kind(), "platform") { place.building = here.place.building.clone(); }
+        let here_id = here.place.building.as_ref().filter(|_| here.place.kind() == "room").map(|b| b.id.clone());
         let name = name_of(&place);
         let of = place.building.as_ref().map_or(String::new(), |b| b.name.clone());
         self.say = Some(match place.kind() {
             "room" => format!("Inside {of}: {name}."), "roof" => format!("On the roof of {of}."), "platform" => format!("On the platforms of {name}."), "passage" => "An unmarked passage. It is not on the map.".into(),
             "corridor" | "mall" => format!("{name}. Fiction: nothing here is real, and nothing is saved."), _ => format!("On the {name}."),
         });
+        if p.hidden { self.found = here_id; }
+        // The lift runs on the face of the building, out in the city: up to the roof, or down from it.
+        let (up, was) = (matches!(place.space, Space::Roof(_)), self.roof().map(|r| r.y));
+        let height = match &place.space { Space::Roof(r) => Some(r.y), _ => was.filter(|_| place.kind() == "room") };
+        if let (Some(h), Some(b)) = (height, place.building.clone()) {
+            let (door, words) = (self.door_back(&b), self.say.take());
+            self.inside = None;
+            self.start_ride(lift_ride((door.x, door.z), (door.yaw.sin(), -door.yaw.cos()), h, up), format!("The lift {} the face of {}", if up { "up" } else { "down" }, b.name), Box::new(move |c| { c.arrive(place, from.as_ref(), back); c.say = words; }));
+            return;
+        }
         self.arrive(place, from.as_ref(), back);
     }
     /// Goes somewhere at once, by the travel list or a ride. A ride is a change of place; no time passes.
     pub fn go(&mut self, goal: &Goal) {
+        let g = goal.clone();
+        match goal {
+            Goal::Platform(..) => { if !self.still && !self.flat && self.room().is_some() { self.start_train(g); return; } }
+            Goal::Bus(s, _, from) => { let to = (s.x as f64, s.z as f64); self.start_ride(bus_ride(*from, to), format!("{} to {}", bus_line_name(s.line), s.name), Box::new(move |c| c.arrive_at(&g))); return; }
+            Goal::Mono(s, Some((_, from))) => { let side = if s.x >= *from { MONORAIL.side } else { -MONORAIL.side }; self.start_ride(monorail_ride(*from, s.x, MONORAIL.z + side, MONORAIL.top), format!("Monorail to {}", s.name), Box::new(move |c| c.arrive_at(&g))); return; }
+            _ => {}
+        }
+        self.arrive_at(goal);
+    }
+    /// A round of the Arcade's one game. Closing it forgets the round.
+    pub fn play(&mut self) { self.game.get_or_insert_with(|| Game::start(liminal_city::game::lamp_round(&self.world.seed, 0))); }
+    pub fn arrive_at(&mut self, goal: &Goal) {
+        self.ride = None; self.who = None;
         self.rides = None; self.travel = None; self.card = None;
         if self.mode == Mode::Free { self.mode = Mode::First; }
         const NO_TIME: &str = "A ride is a change of place; no time passed.";
         self.say = Some(match goal {
             Goal::Building(b) => { self.put_street(b.door.0 as f64, b.door.1 as f64, 0.0); self.me.yaw = toward(b, self.me.x, self.me.z); format!("You are at {}.", b.name) }
             Goal::Station(st) => { let at = self.station_door(st); self.put_street(at.x, at.z, 0.0); format!("You are at the stairs of {} station.", st.name) }
-            Goal::Mono(s, words) => { let (x, z) = self.by_the_lift(s); self.put_street(x, z, 0.0); words.as_ref().map_or_else(|| format!("You are at the lift of the {} monorail stop.", s.name), |w| format!("You rode the monorail {w} to {}. {NO_TIME}", s.name)) }
-            Goal::Bus(s, words) => { self.put_street(s.x as f64, s.z as f64 + 3.0, 0.0); format!("You rode {words} to {}. {NO_TIME}", s.name) }
+            Goal::Mono(s, words) => { let (x, z) = self.by_the_lift(s); self.put_street(x, z, 0.0); words.as_ref().map_or_else(|| format!("You are at the lift of the {} monorail stop.", s.name), |(w, _)| format!("You rode the monorail {w} to {}. {NO_TIME}", s.name)) }
+            Goal::Bus(s, words, _) => { self.put_street(s.x as f64, s.z as f64 + 3.0, 0.0); format!("You rode {words} to {}. {NO_TIME}", s.name) }
             Goal::Platform(st, words) => {
-                let Some(place) = space_at(&self.world.seed, None, &To::Platform(st.grid)) else { return };
+                let Some(place) = space_at(&self.world.seed, self.world.edits.as_ref(), &To::Platform(st.grid)) else { return };
                 let back = self.station_door(st);
                 self.arrive(place, None, back);
                 format!("{words}: {} station. {NO_TIME}", st.name)
@@ -390,9 +465,9 @@ impl City {
     pub fn find(&mut self, words: &str) -> Vec<(String, Goal)> {
         if self.places.is_empty() {
             let seed = &self.world.seed;
-            self.places = directory(seed, None).into_iter().map(|b| (b.name.clone(), Goal::Building(b))).collect();
-            self.places.extend(liminal_city::transit::station_entries(seed, None).into_iter().filter(|s| s.at.entrance.is_some()).map(|s| (s.label, Goal::Station(s.at))));
-            self.places.extend(liminal_city::transit::monorail_entries(seed, None).into_iter().map(|s| (s.label, Goal::Mono(s.at, None))));
+            self.places = directory(seed, self.world.edits.as_ref()).into_iter().map(|b| (b.name.clone(), Goal::Building(b))).collect();
+            self.places.extend(liminal_city::transit::station_entries(seed, self.world.edits.as_ref()).into_iter().filter(|s| s.at.entrance.is_some()).map(|s| (s.label, Goal::Station(s.at))));
+            self.places.extend(liminal_city::transit::monorail_entries(seed, self.world.edits.as_ref()).into_iter().map(|s| (s.label, Goal::Mono(s.at, None))));
         }
         let words = words.trim().to_lowercase();
         self.places.iter().filter(|p| p.0.to_lowercase().contains(&words)).take(40).cloned().collect()
@@ -402,43 +477,22 @@ impl City {
     /// place the camera is over, `eye` where it stands, `seconds` the scenery's clock.
     pub fn moving(&self, focus: (f64, f64), eye: [f64; 3], reach: f64, seconds: f64) -> Lists {
         let (mut out, seed, t) = (Lists::default(), &self.world.seed, if self.still { 0.0 } else { seconds });
-        if self.mode() != Mode::First { figure(&mut out[0], [self.me.x, self.roof().map_or(0.2, |r| r.y), self.me.z], self.me.yaw, &WALKER, self.stride); }
-        let here = self.room().is_some().then(|| self.inside.as_ref()?.place.building.as_ref().filter(|_| self.inside.as_ref().is_some_and(|i| i.place.kind() == "room")).map(|b| b.id.as_str())).flatten();
-        for p in self.people.iter().filter(|p| self.sees(p, here, focus)) {
-            let (at, up) = (&p.place, if p.place.inside { 0.0 } else { 0.2 });
-            let look = Dress { skin: hex_rgb(&p.look.skin), top: hex_rgb(&p.look.top), bottom: p.look.bottom.as_deref().map_or(hex_rgb(&p.look.top).map(|v| v * 0.45), hex_rgb), hair: hex_rgb(&p.look.hair) };
-            if at.seated { seated(&mut out[0], [at.x, up, at.z], at.yaw, &look); } else { figure(&mut out[0], [at.x, up, at.z], at.yaw, &look, 0.0); }
-            // A light over the head only for a state the app recorded.
-            let light = match p.pose { Pose::Working => Some([0.45, 0.95, 0.6]), Pose::Waiting => Some([1.0, 0.82, 0.35]), Pose::Held => Some([1.0, 0.35, 0.3]), _ => None };
-            if let Some(c) = light { solid(&mut out[0], [at.x, up + if at.seated { 1.72 } else { 2.02 }, at.z], [0.16; 3], c, 0.0, true); }
-        }
+        if self.mode() != Mode::First { figure(&mut out[0], [self.me.x, self.roof().map_or(0.2, |r| r.y), self.me.z], self.me.yaw, &WALKER, self.stride, 1.0, None); }
+        self.draw_life(&mut out, focus, t);
         if self.room().is_some() { return out; }
         let (cx, cz) = (chunk_of(focus.0), chunk_of(focus.1));
-        if self.passers && self.preset.props {
-            for (i, j) in (-1..=1).flat_map(|j| (-1..=1).map(move |i| (i, j))) { for p in passers_by(seed, cx + i, cz + j, 1.0) {
+        if self.passers && !self.reactions && self.preset.props {
+            for (i, j) in (-1..=1).flat_map(|j| (-1..=1).map(move |i| (i, j))) { for p in passers_by(seed, cx + i, cz + j, self.life_factor) {
                 let (x, z, yaw, stride) = passer_at(&p, t);
                 let c = [[0.42, 0.43, 0.46], [0.36, 0.38, 0.42], [0.48, 0.46, 0.44], [0.33, 0.35, 0.38]][p.tone.rem_euclid(4) as usize];
-                figure(&mut out[0], [x, 0.2, z], yaw, &Dress { skin: c, top: c, bottom: c.map(|v| v * 0.7), hair: c.map(|v| v * 0.6) }, if self.still { 0.0 } else { stride });
+                figure(&mut out[0], [x, 0.2, z], yaw, &Dress { skin: c, top: c, bottom: c.map(|v| v * 0.7), hair: c.map(|v| v * 0.6), hat: "none", hat_colour: c }, if self.still { 0.0 } else { stride }, 1.0, None);
             } }
         }
         let beams = (focus.1 - MONORAIL.z).abs() < 320.0;
         if beams { self.monorail(&mut out, cx, ((reach / 64.0).ceil() as i64 + 1).clamp(2, 8)); }
-        if self.traffic && self.preset.props {
-            let bus = |cx: i64| (cz - 4..=cz + 4).any(|j| self.world.block(cx, j).props.iter().any(|p| p.part == "bus_stop" && !p.owner));
-            for v in traffic(seed, focus.0, focus.1, SEE_TRAFFIC, t, &Streets { closed: &|i, j| self.world.block(i, j).walk, has_bus: &bus, density: 1.0, held: None }) { put_part(&mut out, v.part, [v.x, 0.06, v.z], v.rot, &slots(v.paint)); }
-            if beams { for c in monorail_cars(seed, focus.0, SEE_TRAFFIC + 100.0, t) { put_part(&mut out, "monorail_car", [c.x, c.y, c.z], c.rot, &slots("#c9c4b5")); } }
-        }
+        if self.traffic && self.preset.props && beams && self.ride.as_ref().is_none_or(|r| r.kind() != "monorail") { for c in monorail_cars(seed, focus.0, SEE_TRAFFIC + 100.0, t) { put_part(&mut out, "monorail_car", [c.x, c.y, c.z], c.rot, &slots("#c9c4b5")); } }
         if self.preset.props { put_drops(&mut out[0], &precipitation(&self.sky, eye, t, self.preset.drops.unwrap_or(260) as f64), self.sky.fall == "snow", 1.0); }
         out
-    }
-    fn sees(&self, p: &Person, here: Option<&str>, focus: (f64, f64)) -> bool {
-        if self.room().is_some() { return p.place.inside && here == Some(p.place.building_id.as_str()); }
-        !p.place.inside && (p.place.x - focus.0).abs() <= SEE_PEOPLE && (p.place.z - focus.1).abs() <= SEE_PEOPLE
-    }
-    /// The agents in view, as where their name goes and what it says.
-    pub fn people_names(&self, focus: (f64, f64)) -> Vec<([f32; 3], String)> {
-        let here = self.inside.as_ref().filter(|i| i.place.kind() == "room").and_then(|i| i.place.building.as_ref()).map(|b| b.id.as_str());
-        self.people.iter().filter(|p| self.sees(p, here, focus)).take(12).map(|p| ([p.place.x as f32, if p.place.seated { 1.9 } else { 2.4 }, p.place.z as f32], format!("{} · {}", p.name, p.pose.words()))).collect()
     }
     /// The monorail: two beams on pillars over one street, a platform and a lift at each stop.
     fn monorail(&self, out: &mut Lists, c0: i64, reach: i64) {
@@ -449,7 +503,7 @@ impl City {
             let x = (cx * CHUNK) as f64;
             for side in [-m.side, m.side] { solid(list, [x + 32.0, m.beam, m.z + side], [64.0, m.top - m.beam, 0.6], rgb("#8f97a3"), 0.0, false); }
             for px in [x + 4.0, x + 36.0] { solid(list, [px, 0.0, m.z], [0.6, m.beam, 0.6], rgb("#6b6b70"), 0.0, false); solid(list, [px, m.beam - 0.3, m.z], [0.8, 0.3, 2.0 * m.side + 0.8], rgb("#6b6b70"), 0.0, false); }
-            if let Some(stop) = monorail_near(&self.world.seed, None, x + 36.0, m.door_z, 1.0) {
+            if let Some(stop) = monorail_near(&self.world.seed, self.world.edits.as_ref(), x + 36.0, m.door_z, 1.0) {
                 let (dx, dz) = stop.door();
                 solid(list, [stop.x, m.beam - 0.6, m.z], [18.0, 0.3, 2.0 * m.side + 3.4], rgb("#55565a"), 0.0, false);
                 solid(list, [dx, 0.0, dz - 0.4], [1.1, m.beam - 0.6, 1.1], rgb("#3f6f7a"), 0.0, false);
@@ -459,7 +513,7 @@ impl City {
     }
 }
 /// The part colours of a vehicle: its paint, and the kit's own colours for the rest.
-fn slots(paint: &str) -> [(&'static str, [f64; 3]); 1] { [("$wall", hex_rgb(paint))] }
+pub fn slots(paint: &str) -> [(&'static str, [f64; 3]); 1] { [("$wall", hex_rgb(paint))] }
 fn name_of(p: &Place) -> String { match &p.space { Space::Inside(r) => r.name.clone(), Space::Roof(r) => r.name.clone() } }
 fn toward(b: &Building, x: f64, z: f64) -> f64 { (b.x as f64 + b.w as f64 / 2.0 - x).atan2(-(b.z as f64 + b.d as f64 / 2.0 - z)) }
 /// Why a building opens nothing, in words.
@@ -467,29 +521,11 @@ pub fn closed_reason(b: &Building) -> Option<String> { access_of(b, |id| PANELS.
 /// This moment on the device's own calendar.
 pub fn now() -> When { let c = Clock::system(); let t = c.local(c.now()); When { year: t.year().into(), month: i64::from(t.month()) - 1, day: t.day().into(), hour: t.hour().into(), minute: t.minute().into() } }
 
-// ---- a person as boxes (src/ui/city/figure.mjs) ----------------------------------------------------
-struct Dress { skin: [f64; 3], top: [f64; 3], bottom: [f64; 3], hair: [f64; 3] }
-const WALKER: Dress = Dress { skin: [0.86, 0.72, 0.6], top: [0.92, 0.82, 0.5], bottom: [0.2, 0.22, 0.3], hair: [0.16, 0.13, 0.12] };
-fn solid(list: &mut Vec<f32>, [x, y, z]: [f64; 3], [w, h, d]: [f64; 3], c: [f64; 3], rot: f64, glow: bool) { list.extend([x, y, z, w, h, d, c[0], c[1], c[2], rot, if glow { 3.0 } else { 0.0 }, 0.0, 0.0, 0.0].map(|v| v as f32)); }
-fn limb(list: &mut Vec<f32>, [x, y, z]: [f64; 3], yaw: f64, [ox, oy, oz]: [f64; 3], size: [f64; 3], c: [f64; 3]) { let (s, k) = yaw.sin_cos(); solid(list, [x + ox * k + oz * s, y + oy, z + ox * s - oz * k], size, c, -yaw, false); }
-fn figure(list: &mut Vec<f32>, at: [f64; 3], yaw: f64, look: &Dress, stride: f64) {
-    let swing = stride.sin() * 0.22;
-    for (off, size, c) in [
-        ([-0.14, 0.0, swing], [0.2, 0.8, 0.22], look.bottom), ([0.14, 0.0, -swing], [0.2, 0.8, 0.22], look.bottom), ([0.0, 0.8, 0.0], [0.52, 0.62, 0.28], look.top),
-        ([-0.34, 0.82, -swing], [0.14, 0.58, 0.16], look.top), ([0.34, 0.82, swing], [0.14, 0.58, 0.16], look.top), ([0.0, 1.44, 0.0], [0.3; 3], look.skin), ([0.0, 1.74, 0.0], [0.32, 0.08, 0.32], look.hair),
-    ] { limb(list, at, yaw, off, size, c); }
-}
-fn seated(list: &mut Vec<f32>, at: [f64; 3], yaw: f64, look: &Dress) {
-    for (off, size, c) in [
-        ([-0.14, 0.42, 0.2], [0.2, 0.2, 0.5], look.bottom), ([0.14, 0.42, 0.2], [0.2, 0.2, 0.5], look.bottom), ([-0.14, 0.0, 0.4], [0.18, 0.44, 0.2], look.bottom), ([0.14, 0.0, 0.4], [0.18, 0.44, 0.2], look.bottom),
-        ([0.0, 0.5, 0.0], [0.52, 0.62, 0.28], look.top), ([-0.3, 0.86, 0.22], [0.14, 0.14, 0.5], look.top), ([0.3, 0.86, 0.22], [0.14, 0.14, 0.5], look.top), ([0.0, 1.14, 0.0], [0.3; 3], look.skin), ([0.0, 1.44, 0.0], [0.32, 0.08, 0.32], look.hair),
-    ] { limb(list, at, yaw, off, size, c); }
-}
 /// One rectangle of the flat map: west, north, width, depth in metres, and its colour.
 pub type Tile = ([f64; 4], u32);
 /// The city from above as rectangles (src/ui/city/map2d.mjs), for the flat view and the minimap. None
 /// when it is zoomed out past what is worth drawing.
-pub fn flat_map(world: &World, (x, z): (f64, f64), half: (f64, f64), selected: Option<&str>) -> Option<Vec<Tile>> {
+pub fn flat_map(world: &World, (x, z): (f64, f64), half: (f64, f64), selected: Option<&str>, overlay: Option<&Overlay>) -> Option<Vec<Tile>> {
     let (c0, c1) = ((chunk_of(x - half.0), chunk_of(z - half.1)), (chunk_of(x + half.0), chunk_of(z + half.1)));
     if (c1.0 - c0.0 + 1) * (c1.1 - c0.1 + 1) > 900 { return None; }
     let hex = |s: &str| u32::from_str_radix(s.trim_start_matches('#'), 16).unwrap_or(0);
@@ -500,7 +536,8 @@ pub fn flat_map(world: &World, (x, z): (f64, f64), half: (f64, f64), selected: O
         out.push(([bx, bz, side, side], 0x22252b));
         out.push(([bx + road, bz + road, side - road, side - road], if block.pattern == "park" { 0x2f5238 } else { d.map_or(0x4a4b50, |d| hex(d.ground)) }));
         for b in &block.buildings {
-            let ink = if selected == Some(b.id.as_str()) { 0xffffff } else if opens_of(b).is_some() { d.map_or(0x9fb3e8, |d| hex(d.color)) } else { 0x5d6068 };
+            let asked = overlay.map(|o| o.entries.iter().find(|e| e.building == b.id).map_or(0x3b3e46, |e| hex(e.color)));
+            let ink = if selected == Some(b.id.as_str()) { 0xffffff } else if let Some(c) = asked { c } else if opens_of(b).is_some() { d.map_or(0x9fb3e8, |d| hex(d.color)) } else { 0x5d6068 };
             out.push(([b.x as f64, b.z as f64, b.w as f64, b.d as f64], ink));
         }
     }
@@ -590,6 +627,7 @@ mod tests {
         // Some stations lie under a building and have no stairs of their own; this one has.
         let to = list.iter().find(|l| matches!(&l.1, Goal::Platform(s, _) if s.entrance.is_some())).expect("a station with stairs");
         c.go(&to.1);
+        c.end_ride(); // the ride can be watched; the use key skips it
         assert!(c.room().is_some() && c.place_name() != was);
         let up = c.room().and_then(|r| r.points.iter().find(|p| matches!(p.to, Some(To::Street(_)))).cloned()).expect("stairs up");
         (c.me.x, c.me.z) = (up.x, up.z);
@@ -611,12 +649,98 @@ mod tests {
         assert!(c.env.night < 0.1 && c.env.wet == 0.0);
         assert!(moving[0].len() > c.moving((c.me.x, c.me.z), [c.me.x, 1.7, c.me.z], 150.0, 4.0)[0].len(), "rain falls");
     }
+    fn record(state: &str, more: &str) -> Value { liminal_base::js::parse(&format!(r#"{{"agents":[{{"id":"ada","name":"Ada","profession":"Engineer","state":"{state}"}},{{"id":"bo","name":"Bo","profession":"Engineer","state":"working"}}],"projects":[{{"id":"p","name":"Atrium"}}],"tasks":[{{"id":"t","agentId":"bo","projectId":"p","status":"{more}","title":"Lamps"}}],"memories":3}}"#)).unwrap() }
+    #[test]
+    fn a_ride_is_watched_and_ends_where_it_leads() {
+        let mut c = city();
+        let (_, goal) = c.find("monorail").remove(0);
+        c.go(&goal); c.look_around(); c.use_near();
+        let to = c.rides.take().unwrap().1.remove(0);
+        c.go(&to.1);
+        assert!(c.ride.is_some() && c.say.take().is_some_and(|s| s.contains("skips the ride")));
+        let at = (c.me.x, c.me.z);
+        c.live(1.0, at, 1.0);
+        assert!(c.ride.as_ref().is_some_and(|r| r.y > 6.0) && (c.me.x, c.me.z) != at && !c.step(Input { forward: true, ..Input::default() }, 1.0), "the rider is carried and does not walk");
+        c.live(60.0, at, 60.0);
+        assert!(c.ride.is_none() && c.say.take().is_some_and(|s| s.contains("no time passed")) && !c.solid(c.me.x, c.me.z, RADIUS));
+        // With motion held still there is no ride to watch, only its end.
+        c.still = true; c.look_around(); c.use_near();
+        let back = c.rides.take().unwrap().1.remove(0);
+        c.go(&back.1);
+        assert!(c.ride.is_none());
+    }
+    #[test]
+    fn a_train_and_a_lift_carry_the_walker_too() {
+        let mut c = city();
+        let to = c.find("station").into_iter().find(|p| matches!(p.1, Goal::Station(_))).unwrap();
+        c.go(&to.1); c.look_around(); c.use_near();
+        let Some(More::Platform(st)) = c.room().map(|r| r.more.clone()) else { panic!("a platform") };
+        c.trains(&st, true);
+        let next = c.rides.take().unwrap().1.remove(0);
+        c.go(&next.1);
+        let parts = |c: &City| c.room().unwrap().parts.iter().filter(|p| p.part == "train_carriage").count();
+        assert!(c.ride.as_ref().is_some_and(|r| r.kind() == "train") && parts(&c) == 1, "the other carriage is the one the rider is in");
+        let tunnel = |c: &City| c.moving((c.me.x, c.me.z), [0.0; 3], 100.0, 0.0)[0].len();
+        assert!(tunnel(&c) > 1000);
+        c.use_near();
+        assert!(c.ride.is_none() && parts(&c) == 2 && c.room().is_some_and(|r| matches!(&r.more, More::Platform(s) if s.id != st.id)));
+        let b = directory(DEFAULT_SEED, None).into_iter().find(|b| b.id == "central.admin-tower").unwrap();
+        c.leave(); c.enter(&b);
+        let up = c.room().unwrap().points.iter().find(|p| matches!(p.to, Some(To::Roof(_)))).cloned().unwrap();
+        c.follow(&up);
+        assert!(c.ride.as_ref().is_some_and(|r| r.kind() == "lift"));
+        c.live(60.0, (0.0, 0.0), 1.0);
+        assert!(c.on_roof() && c.ride.is_none());
+    }
+    #[test]
+    fn an_agent_walks_only_when_its_record_changes() {
+        let mut c = city();
+        c.read(record("working", "running"), &Value::Null, 1000.0);
+        let was = c.where_is(&c.people[0]);
+        c.live(5.0, (c.me.x, c.me.z), 5.0);
+        assert_eq!(c.where_is(&c.people[0]), was);
+        c.read(record("idle", "running"), &Value::Null, 2000.0);
+        let now = c.where_is(&c.people[0]);
+        assert!((now.x, now.z) == (was.x, was.z) && now.inside, "it starts from its seat");
+        c.live(3.0, (c.me.x, c.me.z), 8.0);
+        assert!(c.where_is(&c.people[0]).stride > 0.0);
+        c.live(500.0, (c.me.x, c.me.z), 9.0);
+        let end = c.where_is(&c.people[0]);
+        assert!(!end.inside && (end.x, end.z) == (c.people[0].place.x, c.people[0].place.z));
+    }
+    #[test]
+    fn the_map_answers_a_question_and_a_sign_says_what_was_recorded() {
+        let mut c = city();
+        c.read(record("idle", "running"), &Value::Null, 1000.0);
+        assert!(c.record.overlay.is_none());
+        let mut p = c.prefs.clone(); p["overlay"] = "projects".into(); p["fov"] = 90.into(); p["preset"] = "cine".into();
+        c.choose(p);
+        assert_eq!((c.record.overlay.as_ref().map(|o| o.entries.len()), c.fov, c.preset.id), (Some(1), 90.0, "ps2"));
+        let lab = directory(DEFAULT_SEED, None).into_iter().find(|b| b.kind == "research_lab").unwrap();
+        assert!(c.scenes(&lab).iter().any(|s| s.on && s.line == "Open tasks: Atrium (1)."));
+        c.read(record("idle", "done"), &Value::Null, 2000.0);
+        assert!(!c.scenes(&lab).iter().any(|s| s.on) && c.record.overlay.as_ref().is_some_and(|o| o.entries.is_empty()));
+    }
+    #[test]
+    fn the_folk_answer_and_the_saved_city_is_drawn() {
+        let mut c = city();
+        for i in 0..40 { c.live(0.1, (c.me.x, c.me.z), f64::from(i) * 0.1); }
+        assert!(c.life.crowd.people.len() > 5);
+        let id = c.life.crowd.people[0].p.id.clone();
+        c.say_hello(&id);
+        assert!(c.say.take().is_some_and(|s| s.ends_with("(scenery: a written line)")));
+        let edits = liminal_city::schema::valid_edits(Some(&liminal_base::json!({ "buildings": [], "overrides": { "central.city-hall": { "name": "Mine" } }, "removed": [], "theme": "noir" }))).unwrap();
+        c.open_saved(DEFAULT_SEED, edits);
+        assert!(c.find("mine").iter().any(|p| p.0 == "Mine") && c.life.crowd.people.is_empty());
+        c.passers = false; c.live(0.1, (c.me.x, c.me.z), 9.0);
+        assert!(c.life.crowd.people.is_empty());
+    }
     #[test]
     fn nobody_is_drawn_as_an_agent_without_a_record() { assert!(city().people.is_empty() && city().people_names((SPAWN.0, SPAWN.1)).is_empty()); }
     #[test]
     fn the_flat_map_stops_when_it_is_too_far_out() {
         let w = World::new(DEFAULT_SEED);
-        assert!(flat_map(&w, (0.0, 0.0), (200.0, 100.0), None).is_some_and(|t| t.len() > 60));
-        assert!(flat_map(&w, (0.0, 0.0), (4000.0, 4000.0), None).is_none());
+        assert!(flat_map(&w, (0.0, 0.0), (200.0, 100.0), None, None).is_some_and(|t| t.len() > 60));
+        assert!(flat_map(&w, (0.0, 0.0), (4000.0, 4000.0), None, None).is_none());
     }
 }
