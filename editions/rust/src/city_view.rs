@@ -5,6 +5,7 @@ use crate::app::{ink, App, PAPER, QUIET};
 use crate::city::{chunk_of, closed_reason, flat_map, label_clear, missing, At, City, Goal, Mode};
 use crate::gpu::{picture_size, Air, Gpu, Look, Set};
 use crate::maps::{edged, no_card};
+use crate::safe_start::SAFE_CITY;
 use crate::view3d::city_eye;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense};
 use liminal_city::atmosphere::{CLOCKS, WEATHERS};
@@ -82,7 +83,8 @@ impl App {
         if v.read == Some(stamp) { return; }
         v.read = Some(stamp);
         if let Some(d) = &self.desk {
-            let prefs = city_prefs::load(&d.root);
+            let mut prefs = city_prefs::load(&d.root);
+            if d.safe { prefs["preset"] = "flat".into(); } // the lightest, and never saved
             if v.city.prefs != prefs { let still = v.city.still; v.city.choose(prefs); v.city.still = still; v.set.drop_blocks(|_| false); }
             match CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.read()) {
                 Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.set.drop_blocks(|_| false); } }
@@ -97,9 +99,11 @@ impl App {
     }
     /// A choice made in the view: checked, shown at once and kept for this computer where there is a profile.
     fn city_choose(&mut self, c: &mut City, change: &Value) {
+        let safe = self.desk.as_ref().is_some_and(|d| d.safe);
+        if safe && !change["preset"].is_null() { c.say = Some(SAFE_CITY.into()); return; }
         match city_prefs::merge(&c.prefs, change) {
             Ok(next) => {
-                let kept = match &self.desk { Some(d) if !d.look => city_prefs::save(&d.root, &next).map(|_| ()), _ => Ok(()) };
+                let kept = match &self.desk { Some(d) if !d.look => { let mut n = next.clone(); if safe { n["preset"] = city_prefs::load(&d.root)["preset"].clone(); } city_prefs::save(&d.root, &n).map(|_| ()) } _ => Ok(()) };
                 if let Err(e) = kept { c.say = Some(format!("Shown, but not kept: {e}")); }
                 c.choose(next);
             }

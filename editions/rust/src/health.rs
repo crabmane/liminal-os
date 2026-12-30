@@ -22,7 +22,8 @@ pub const REPAIRS: [(&str, &str, &str); 2] = [
 ];
 /// The settings files this edition reads: name, in the profile (else in the world), the version it
 /// writes, whether it may be set aside, and the most it holds. The Station Board starts a new seal itself.
-const SETTINGS: [(&str, bool, Option<i64>, bool, u64); 8] = [
+const SETTINGS: [(&str, bool, Option<i64>, bool, u64); 9] = [
+    (crate::safe_start::FILE, true, None, true, LIMIT),
     (display::FILE, true, None, true, LIMIT), (profiles::TASKS_FILE, true, None, true, LIMIT), (HISTORY, true, Some(1), true, LIMIT), (time_machine::RECORD, true, None, true, LIMIT), (time_machine::SETTINGS, true, Some(1), true, LIMIT),
     ("station.json", false, Some(1), true, LIMIT), ("seal.json", false, Some(1), false, 16 * 1024 * 1024), ("security.json", false, None, true, LIMIT),
 ];
@@ -89,7 +90,7 @@ fn schedules(d: &Desk, dispatch: bool) -> Res<Value> {
         let (Some(due), Some(x)) = (r["next_run_at"].as_i64(), r["schedule"].as_str().and_then(js::parse)) else { continue };
         if due <= at && automation::next_run(&x, due, &d.clock)?.is_some_and(|after| at - due > after - due) { late += 1; }
     }
-    Ok(json!({ "enabled": rows.len(), "late": late, "dispatch": dispatch, "elsewhere": !d.working().is_some_and(|w| w.active), "safe": false, "stopped": !dispatch }))
+    Ok(json!({ "enabled": rows.len(), "late": late, "dispatch": dispatch, "elsewhere": !d.working().is_some_and(|w| w.active), "safe": d.safe, "stopped": !dispatch }))
 }
 fn backup(d: &Desk) -> Value {
     match parsed(&d.root.join(time_machine::RECORD), LIMIT) {
@@ -108,8 +109,8 @@ pub fn run(d: &mut Desk, deep: bool) -> Res<String> {
     let repos = d.harness().projects()?.iter().filter(|p| p.workspace.join(".git").is_dir()).count();
     let mut read = json!({
         "settings": settings(d), "catalogue": { "worlds": d.worlds().worlds().len() },
-        "runner": d.working().map_or_else(|| json!({ "failed": "the agents have not reported yet" }), |w| json!({ "active": w.active, "paused": !dispatch, "owner": w.owner })),
-        "worker-link": { "failed": "worker machines have not been moved into the native edition yet" }, "schedules": told(schedules(d, dispatch)),
+        "runner": if d.safe { json!({ "safe": true, "active": false }) } else { d.working().map_or_else(|| json!({ "failed": "the agents have not reported yet" }), |w| json!({ "active": w.active, "paused": !dispatch, "owner": w.owner })) },
+        "worker-link": { "failed": "the link to worker machines has not been moved into the native edition yet" }, "schedules": told(schedules(d, dispatch)),
         "failures": told(d.harness().db().int("SELECT COUNT(*) AS n FROM tasks WHERE status='failed' AND COALESCE(finished_at, updated_at)>?", &[(d.clock.now() - DAY).into()]).map(|n| json!({ "count": n }))),
         "disk": { "failed": "the native edition cannot read how much space is free yet" }, "backup": backup(d), "record": seal_reading(d),
         "memory-growth": if d.health.sampled == 0 { json!({ "failed": "this program’s memory can only be read on Linux so far" }) } else { d.health.watch.verdict() },
@@ -122,6 +123,8 @@ pub fn run(d: &mut Desk, deep: bool) -> Res<String> {
     })?;
     Ok("Checking…".into())
 }
+/// Notes that this run was started in safe mode.
+pub fn started_safe(d: &Desk) { note(d, "start", "safe-mode", "attention", "Started in safe mode."); }
 pub fn running(d: &Desk) -> bool { d.out(RUN) }
 /// Takes in a result that has come, and one reading of the app's own memory a minute.
 pub fn tend(d: &mut Desk) {
@@ -182,7 +185,7 @@ pub fn report(d: &mut Desk) -> Res<String> {
     let mut l = vec!["# LIMINAL OS diagnostic report".to_owned(), String::new()];
     l.extend(list(&[("App", env!("CARGO_PKG_VERSION").into()), ("Edition", "native".into()), ("Platform", std::env::consts::OS.into()), ("Architecture", std::env::consts::ARCH.into()), ("Cores", std::thread::available_parallelism().map_or("not reported".into(), |n| n.to_string()))]));
     l.extend([String::new(), "## Settings".into()]);
-    l.extend(list(&[("display", js::stringify(&display::load(&d.root))), ("agent tasks at once", profiles::load_tasks(&d.root).tasks.to_string())]));
+    l.extend(list(&[("display", js::stringify(&display::load(&d.root))), ("agent tasks at once", profiles::load_tasks(&d.root).tasks.to_string()), ("safe mode", d.safe.to_string())]));
     l.extend([String::new(), "## Counts in this world".into()]);
     l.extend(list(&[("agents", n("agents")), ("tasks by state", js::stringify(&tasks.into())), ("projects", n("projects")), ("workflows", n("workflows"))]));
     l.extend([String::new(), "## Last health result".into()]);

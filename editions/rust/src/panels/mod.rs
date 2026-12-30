@@ -23,21 +23,26 @@ mod graph;
 mod home;
 mod hq;
 mod hr;
+mod intake;
 mod lab;
 mod layout;
 mod ledger;
 mod library;
 mod maintenance;
+mod market;
 mod memory;
 mod models;
 mod office;
 mod parts;
+mod performance;
 mod planning;
+mod relay;
 mod research;
 mod rooms;
 mod scout;
 mod sealed;
 mod security;
+mod server;
 mod settings;
 mod shared;
 mod sites;
@@ -49,6 +54,8 @@ mod office_tests;
 #[cfg(test)]
 mod studio_tests;
 #[cfg(test)]
+mod store_tests;
+#[cfg(test)]
 mod works_tests;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -56,7 +63,7 @@ mod timemachine;
 mod treasury;
 mod workflow;
 mod worlds;
-use crate::app::ink;
+use crate::theme::shade as ink;
 use crate::session::{Desk, LOOK_ONLY};
 use eframe::egui::{self, RichText, Ui};
 use liminal_base::{Res, Value};
@@ -127,6 +134,9 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "office" => Box::<office::Office>::default(),
         "models" => Box::<models::Models>::default(),
         "crew" => Box::<crew::Crew>::default(),
+        "market" => Box::<market::Market>::default(),
+        "server" => Box::<server::Server>::default(),
+        "relay" => Box::<relay::Relay>::default(),
         "station" => Box::<station::Station>::default(),
         "case" => Box::<case::Case>::default(),
         "ecosystem" => Box::<ecosystem::Ecosystem>::default(),
@@ -175,6 +185,7 @@ impl Panels {
     /// Another profile or world was opened: nothing typed or chosen before belongs to it.
     pub fn clear(&mut self) { self.made.clear(); self.hand.clear(); self.on = None; }
 }
+pub use chat::REPLY as CHAT_REPLY;
 pub use shared::save as save_new;
 pub use station::seal_reading;
 pub use settings::{hold, light};

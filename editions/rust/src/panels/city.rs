@@ -33,6 +33,7 @@ fn view(d: &Desk) -> Res<View> {
 }
 /// Changes one choice for this computer. A key map that cannot be used is refused with the reason.
 pub fn choose(d: &mut Desk, change: &Value) -> Res<String> {
+    if d.safe && !change["preset"].is_null() { liminal_base::fail!("{}", crate::safe_start::SAFE_CITY); }
     let next = city_prefs::merge(&city_prefs::load(&d.root), change)?;
     city_prefs::save(&d.root, &next)?;
     Ok("Kept for this computer.".into())

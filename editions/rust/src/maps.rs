@@ -330,10 +330,10 @@ fn colony_flat(ui: &mut egui::Ui, c: &mut Colony, rect: Rect, r: &egui::Response
 fn district_card(ui: &mut egui::Ui, c: &mut Colony, ms: f64, asks: &mut Vec<Ask>) {
     let Some(d) = district(c.chosen) else { return };
     ui.add_space(8.0);
-    ui.label(RichText::new(format!("{}  {}", d.n, d.name)).color(ink(d.color)).size(17.0).strong());
-    let small = |t: &str| RichText::new(t).small().color(ink(QUIET));
+    ui.label(RichText::new(format!("{}  {}", d.n, d.name)).color(crate::theme::shade(d.color)).size(17.0).strong());
+    let small = |t: &str| RichText::new(t).small().color(crate::theme::shade(QUIET));
     ui.label(d.role);
-    if let Some(s) = c.status.iter().find(|s| s.0 == d.id) { ui.colored_label(ink(if s.2 { 0xffd69f } else { 0xbaf4d1 }), &s.1); }
+    if let Some(s) = c.status.iter().find(|s| s.0 == d.id) { ui.colored_label(crate::theme::shade(if s.2 { 0xffd69f } else { 0xbaf4d1 }), &s.1); }
     ui.horizontal_wrapped(|ui| {
         for (name, id) in d.tool.iter().chain(d.more) { if ui.button(*name).clicked() { asks.push(Ask::Tool(id)); } }
         for (name, id) in d.enter { if ui.button(format!("Enter {name}")).clicked() { asks.push(Ask::Room(id)); } }

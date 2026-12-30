@@ -10,11 +10,14 @@ mod gpu;
 mod home;
 mod health;
 mod keep;
+mod local_models;
 mod panels;
 mod maps;
 mod profile;
+mod safe_start;
 mod session;
 mod stage;
+mod theme;
 mod view3d;
 use app::{App, Start, View};
 
@@ -24,6 +27,7 @@ fn window(args: &[String]) -> Result<Option<Start>, String> {
     let mut s = Start::default();
     let mut a = args.iter();
     while let Some(flag) = a.next() {
+        if flag == "--safe-mode" { s.safe = true; continue; }
         let v = a.next().ok_or_else(|| format!("{flag} needs a value. Run --help."))?;
         match flag.as_str() {
             "--profile" => s.profile = Some(v.into()),

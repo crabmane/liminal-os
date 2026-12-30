@@ -42,7 +42,7 @@ fn sentence(v: &Value) -> String {
 pub struct Machine { kept: Kept<Value>, ask: Ask, show: bool, gb: Form, second: String, path: String, picked: Option<String>, pass: String, made: Option<Value>, said: String, look: Option<Value>, compared: Option<Value>, flows: Option<Vec<Value>>, chosen: BTreeSet<String>, file: std::collections::HashMap<String, String>, name: String }
 fn secret(ui: &mut Ui, can: bool, label: &str, text: &mut String, show: bool) {
     let name = ui.label(label);
-    ui.scope(|ui| { ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, crate::app::ink(0x6f678f)); ui.add_enabled(can, egui::TextEdit::singleline(text).password(!show).char_limit(500).desired_width(f32::INFINITY)).labelled_by(name.id); });
+    ui.scope(|ui| { ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, crate::theme::shade(0x6f678f)); ui.add_enabled(can, egui::TextEdit::singleline(text).password(!show).char_limit(500).desired_width(f32::INFINITY)).labelled_by(name.id); });
 }
 impl Machine {
     fn pick(&mut self, file: Option<String>) { (self.picked, self.look, self.compared, self.flows) = (file, None, None, None); self.pass.clear(); self.said.clear(); self.chosen.clear(); }

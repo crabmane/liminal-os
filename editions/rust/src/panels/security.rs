@@ -118,7 +118,7 @@ impl Tool for Security {
             for l in list(r, "can") { ui.label(format!("• {}", word(l))); }
             if r["narrow"].is_null() { quiet(ui, "Nothing to narrow"); } else if button(ui, can, s(&r["narrow"], "label"), s(&r["narrow"], "label")) { c.act(|d| suspend(d, r)); }
         }); }
-        quiet(ui, "Worker computers, weather and Discord have not been moved into the native edition yet, so nothing here uses them and none is listed. A plugin can be turned off here; the Plugin Store, where one is installed or turned on, has not been moved.");
+        quiet(ui, "The link to worker computers, weather and Discord have not been moved into the native edition yet, so nothing here uses them and none is listed; the Relay Tower names the workers that were let in before. A plugin can be turned off here; the Plugin Store installs one or turns it on.");
 
         heading(ui, "Connections");
         match c.desk.log.clone() {

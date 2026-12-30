@@ -18,6 +18,8 @@ On Linux the window needs a graphics driver with Vulkan (`mesa-vulkan-drivers` c
 
 The tools that work here are one file each in `src/panels`; the others say that they have not been moved. An agent made here runs the scripted demo (not AI) unless you choose a model on this computer for it in Command Mode. An agent that was brought in with a model on its route is answered by that model, after you resume the world. The Communications Center gives another program on this computer access to one world: that program starts this app with `mcp serve --dir <world folder>` and the secret in `LIMINAL_MCP_SECRET`, and it is served only from a profile this edition made. Each connection leaves a line in `network-log.jsonl` in the profile: where to, why and how it ended, never what was said.
 
+`--safe-mode` (or `LIMINAL_SAFE_MODE=1`) starts the window with every agent, check, plugin and scheduled backup held until the next start. The window asks for it by itself when two starts in a row ended within their first 15 seconds.
+
 `--panel <id>` opens a tool, `--shot <file.png>` saves a picture of the window and closes it (in a profile that is removed again, unless a folder is named).
 
 Keys: arrows or W A S D move, + and - zoom, V changes the view, Q and E turn the 3D views, Enter opens a doorway. Drag to move the map; in the 3D mall hold the right button and drag to turn it.

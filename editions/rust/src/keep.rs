@@ -271,7 +271,7 @@ pub fn bring_workflows(d: &mut Desk, file: &str, pass: &str, ids: Vec<String>) -
 /// Looks at the schedule now and then while the window is open, for the world on screen. A missed day
 /// or week is made up once.
 pub fn tend(d: &mut Desk) {
-    if d.look { return; }
+    if d.look || d.safe { return; }
     if d.keep.scheduled { if d.back(WORK).is_some() || !d.out(WORK) { d.keep.scheduled = false; } return; }
     if d.keep.begun.elapsed() < START_AFTER || d.keep.looked.is_some_and(|t| t.elapsed() < EVERY) || d.out(WORK) { return; }
     d.keep.looked = Some(Instant::now());

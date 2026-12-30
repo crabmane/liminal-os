@@ -3,17 +3,21 @@
 use crate::gpu::{Gpu, Set};
 use crate::panels::{self, Panels};
 use crate::profile::{self, Copy};
+use crate::safe_start;
 use crate::session::{self, Desk, Place};
+use crate::theme::{self, shade};
 use crate::view3d::Walker;
 use eframe::egui::{self, Color32, Key, RichText, TextureHandle};
 use liminal_base::{Clock, Res};
 use liminal_core::display;
+use liminal_core::hold::hold_of;
 use liminal_core::reading::{text, Reading};
 use liminal_station::art::{self, describe, Label, Scene};
 use liminal_station::geo::{self, Camera, Tile, ROOMS};
 use liminal_station::solid;
 use std::path::PathBuf;
 use std::sync::mpsc;
+use std::time::Instant;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum View {
@@ -23,7 +27,7 @@ pub enum View {
 }
 /// What the command line may ask for when it opens the window.
 #[derive(Default, Debug, Clone)]
-pub struct Start { /** A saved profile to look at a copy of. */ pub profile: Option<PathBuf>, /** The tool that is open at first. */ pub panel: Option<String>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, pub at: Option<Tile> }
+pub struct Start { /** A saved profile to look at a copy of. */ pub profile: Option<PathBuf>, /** The tool that is open at first. */ pub panel: Option<String>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, /** No agent, plugin or schedule runs. */ pub safe: bool, pub at: Option<Tile> }
 
 pub(crate) fn ink(c: u32) -> Color32 { let [_, r, g, b] = c.to_be_bytes(); Color32::from_rgb(r, g, b) }
 pub(crate) const PAPER: u32 = 0xe9e4f7;
@@ -39,18 +43,16 @@ pub struct App {
     pub(crate) colony: Option<crate::maps::Colony>,
     pub(crate) city: Option<crate::city_view::CityView>,
     pub(crate) room_view: Option<crate::home::Home>,
+    /** The last two starts did not finish, and how to start is asked. */ asking: bool, /** Set once this run was marked as a start. */ began: Option<Instant>,
     pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, start: Start) -> Self { Self::with(&cc.egui_ctx, start) }
     pub fn with(ctx: &egui::Context, start: Start) -> Self {
-        let mut style = egui::Visuals::dark();
-        style.panel_fill = ink(0x17142a); style.window_fill = ink(0x1f1b38); style.override_text_color = Some(ink(PAPER)); style.extreme_bg_color = ink(0x0f0d1f);
-        style.selection.bg_fill = ink(0x6b5aa8); style.hyperlink_color = ink(0xffc999);
-        ctx.set_visuals(style);
+        ctx.set_visuals(theme::plain());
         let mut app = Self {
             desk: None, why: String::new(), shown: 0, panels: Panels::default(), copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
-            picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start,
+            picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start, asking: false, began: None,
             colony: None, city: None,
             room_view: None,
         };
@@ -58,7 +60,9 @@ impl App {
         if let Some(p) = profile::usual_place() { app.path = p.display().to_string(); }
         if let Some(p) = app.start.profile.clone() { app.open(p, world.as_deref()); }
         else {
-            app.home(ctx);
+            app.start.safe = safe_start::wanted(app.start.safe, std::env::var_os("LIMINAL_SAFE_MODE"));
+            app.asking = !app.start.safe && app.start.shot.is_none() && Place::usual().is_ok_and(|p| safe_start::ask(&p.root));
+            if !app.asking { app.home(ctx); }
             if let (Some(w), Some(d)) = (world, &mut app.desk) { if let Err(e) = d.enter(&w) { app.say = e.0; } }
         }
         app.refresh();
@@ -70,12 +74,23 @@ impl App {
     fn home(&mut self, ctx: &egui::Context) {
         self.desk = None; // the lock is given back before it is asked for again
         self.copy = None; self.reading = None; self.panel = None; self.panels.clear();
-        let own = if self.start.shot.is_some() && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else { Place::usual().and_then(|p| { let log = session::log_connections(&p)?; let mut d = Desk::open(&p, Clock::system())?; d.log = Some(log); Ok(d) }) };
+        let picture = self.start.shot.is_some();
+        let own = if picture && std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { Desk::throwaway(Clock::system()) } else {
+            Place::usual().and_then(|p| {
+                let log = session::log_connections(&p)?;
+                // A picture, and a profile that is opened again, is no start of its own.
+                let mut d = if picture || self.began.is_some() { Desk::open_again(&p, Clock::system(), self.start.safe)? } else { Desk::started(&p, Clock::system(), self.start.safe)? };
+                if self.began.is_none() { self.began = Some(Instant::now()); if self.start.safe { crate::health::started_safe(&d); } }
+                d.log = Some(log);
+                Ok(d)
+            })
+        };
         match own {
             Ok(d) => { panels::apply_display(ctx, &display::load(&d.root)); self.why.clear(); self.desk = Some(d); }
             Err(e) => self.why = format!("Your native profile is not open, so no tool can work. {e}"),
         }
         self.shown = 0;
+        theme::set(None);
     }
     fn open(&mut self, from: PathBuf, world: Option<&str>) {
         match Copy::take(&from).and_then(|c| Ok((c.read(world, None)?, c))) {
@@ -112,9 +127,11 @@ impl App {
     /// Reads the map again when something recorded changed.
     fn refresh(&mut self) {
         let Some(d) = &mut self.desk else { return };
+        if self.began.is_some_and(|t| t.elapsed() >= safe_start::FINISHED) { d.finish_start(); }
         if !d.look { d.pulse(); crate::keep::tend(d); crate::health::tend(d); }
         if d.stamp == self.shown { return; }
         self.shown = d.stamp;
+        theme::set(d.harness().plugin_theme().ok().flatten().as_ref());
         match d.reading() { Ok(r) => { let picked = self.picked.take(); self.show(r); self.picked = picked.filter(|p| self.scene.crew.iter().any(|m| m.id == *p)); } Err(e) => self.say = format!("This world could not be read. {e}") }
     }
     fn show(&mut self, r: Reading) {
@@ -134,8 +151,8 @@ impl App {
 
     fn top(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("LIMINAL OS").strong().size(17.0).color(ink(0xffc999)));
-            ui.label(RichText::new("native preview").size(12.0).color(ink(QUIET)));
+            ui.label(RichText::new("LIMINAL OS").strong().size(17.0).color(shade(0xffc999)));
+            ui.label(RichText::new("native preview").size(12.0).color(shade(QUIET)));
             ui.separator();
             for (v, name) in [(View::Flat, "2D mall"), (View::Solid, "3D mall"), (View::Walk, "Walk in 3D"),
                 (View::Colony, "Colony map"), (View::ColonySolid, "Colony in 3D"), (View::City, "City"),
@@ -145,8 +162,9 @@ impl App {
             if let Some(r) = &self.reading {
                 let list = egui::ComboBox::from_id_salt("world").selected_text(&r.label).show_ui(ui, |ui| for (id, label, archived) in &r.worlds { if ui.selectable_label(*id == r.world, if *archived { format!("{label} (archived)") } else { label.clone() }).clicked() { want = Some(id.clone()); } });
                 list.response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, format!("Current world: {}", r.label)));
-                if r.paused { ui.colored_label(ink(0xffd69f), "Paused"); }
-            } else { ui.label(RichText::new("Default station, no profile open").color(ink(QUIET))); }
+                if self.desk.as_ref().is_some_and(|d| d.safe) { ui.colored_label(shade(0xffd69f), "Safe mode"); }
+                if r.paused { ui.colored_label(shade(0xffd69f), "Paused"); }
+            } else { ui.label(RichText::new("Default station, no profile open").color(shade(QUIET))); }
             if let Some(id) = want {
                 self.panels.clear();
                 if let Some(c) = &self.copy { match c.read(Some(&id), None) { Ok(r) => self.look_at(r), Err(e) => self.say = profile::refused(&e) } }
@@ -154,14 +172,16 @@ impl App {
             }
             ui.separator();
             let whose = if self.copy.is_some() { "A copy, look only" } else if self.desk.is_some() { "Your native profile" } else { "No profile open" };
-            ui.label(RichText::new(whose).color(ink(QUIET)));
+            ui.label(RichText::new(whose).color(shade(QUIET)));
         });
     }
     /// Opens a tool of the app by its id. Places on the maps open tools here and nowhere else.
     pub(crate) fn open_tool(&mut self, id: &str) { if panels::known(id).is_some() { self.panel = Some(id.to_owned()); } }
     fn desk_side(&mut self, ui: &mut egui::Ui) {
-        let heading = |ui: &mut egui::Ui, t: &str| { ui.add_space(8.0); ui.label(RichText::new(t).strong().color(ink(0xffc999))); };
-        if !self.say.is_empty() { ui.label(RichText::new(&self.say).color(ink(0xbaf4d1))); }
+        let heading = |ui: &mut egui::Ui, t: &str| { ui.add_space(8.0); ui.label(RichText::new(t).strong().color(shade(0xffc999))); };
+        if !self.say.is_empty() { ui.label(RichText::new(&self.say).color(shade(0xbaf4d1))); }
+        if self.asking { return self.how(ui); }
+        if self.desk.as_ref().is_some_and(|d| d.safe) { ui.label(RichText::new(hold_of(true, self.reading.as_ref().is_some_and(|r| r.paused)).words).color(shade(0xffd69f))); }
         if let Some(id) = self.panel.clone() {
             let world = self.desk.as_ref().map(|d| d.world().to_owned());
             let mut open = None;
@@ -172,13 +192,13 @@ impl App {
             return;
         }
         self.panels.leave();
-        if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(ink(0xffd69f))); }
+        if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(shade(0xffd69f))); }
         if matches!(self.view, View::Colony | View::ColonySolid) { self.colony_desk(ui); return self.finder(ui); }
         if matches!(self.view, View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc) { return self.room_desk(ui); }
         let at = self.scene.selected;
         let facts = describe(&self.scene, at.0, at.1);
         heading(ui, &facts.title);
-        ui.label(RichText::new(format!("{} · tile {},{} · {}", facts.place, at.0, at.1, if facts.walkable { "open" } else { "not walkable" })).color(ink(QUIET)));
+        ui.label(RichText::new(format!("{} · tile {},{} · {}", facts.place, at.0, at.1, if facts.walkable { "open" } else { "not walkable" })).color(shade(QUIET)));
         for l in &facts.lines { ui.label(l); }
         if let Some(m) = self.picked.as_ref().and_then(|p| self.scene.crew.iter().find(|m| m.id == *p)) {
             heading(ui, &m.label);
@@ -186,7 +206,7 @@ impl App {
         }
         heading(ui, "Rooms");
         let mut go = None;
-        ui.horizontal_wrapped(|ui| for r in &ROOMS { if ui.selectable_label(self.scene.room == r.id, RichText::new(r.label).color(ink(r.color))).clicked() { go = Some(r.id); } });
+        ui.horizontal_wrapped(|ui| for r in &ROOMS { if ui.selectable_label(self.scene.room == r.id, RichText::new(r.label).color(shade(r.color))).clicked() { go = Some(r.id); } });
         if let Some(id) = go { self.go(id); }
         let here = self.scene.room.clone();
         if panels::has(&here) { if let Some(r) = geo::room(&here) { if ui.button(format!("Go into {}", r.label)).clicked() { self.panel = Some(here); } } }
@@ -197,25 +217,33 @@ impl App {
             for (n, one, many) in [(r.projects.len(), "saved copy", "saved copies"), (r.receipts.len(), "receipt", "receipts"), (r.jobs.len(), "night job", "night jobs"), (r.staff.len(), "crew member", "crew members"), (r.agents.len(), "agent", "agents"), (r.tasks.len(), "agent task", "agent tasks"), (r.approvals as usize, "approval waiting", "approvals waiting"), (r.buildings.len(), "building", "buildings")] { ui.label(format!("{n} {}", if n == 1 { one } else { many })); }
             if !r.projects.is_empty() { heading(ui, "Saved copies"); }
             for p in &r.projects { if ui.selectable_label(r.project.as_deref() == Some(text(p, "id")), format!("{} ({})", text(p, "label"), text(p, "mode"))).clicked() { pick = Some((r.world.clone(), text(p, "id").to_owned())); } }
-            for n in &r.notes { ui.colored_label(ink(0xff8f8f), n); }
+            for n in &r.notes { ui.colored_label(shade(0xff8f8f), n); }
         }
         if let Some((w, p)) = pick {
             if let Some(c) = &self.copy { match c.read(Some(&w), Some(&p)) { Ok(r) => self.look_at(r), Err(e) => self.say = profile::refused(&e) } }
             else if let Some(d) = &mut self.desk { d.project = Some(p); d.touched(); }
         }
         heading(ui, "Open a saved profile");
-        ui.label(RichText::new("It is copied first and only the copy is opened. Close the desktop edition before you do this.").size(12.0).color(ink(QUIET)));
+        ui.label(RichText::new("It is copied first and only the copy is opened. Close the desktop edition before you do this.").size(12.0).color(shade(QUIET)));
         let name = ui.label("Profile folder, or drop it on the window");
         ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(f32::INFINITY)).labelled_by(name.id);
         if ui.add_enabled(!self.path.trim().is_empty(), egui::Button::new("Open a copy")).clicked() { let p = PathBuf::from(self.path.trim()); self.open(p, None); }
         self.finder(ui);
     }
+    /// Asked once, before anything of the profile is opened.
+    fn how(&mut self, ui: &mut egui::Ui) {
+        ui.label(RichText::new("The last two starts did not finish.").strong().size(18.0).color(shade(0xffc999)));
+        ui.label("Safe mode keeps agents, schedules, plugins and links off for this run. Nothing saved is changed.");
+        ui.add_space(6.0);
+        let safe = ui.button("Start in safe mode").clicked();
+        if safe || ui.button("Start as usual").clicked() { self.asking = false; self.start.safe = safe; let ctx = ui.ctx().clone(); self.home(&ctx); }
+    }
     /// What can be done with the profile as a whole.
     fn whose(&mut self, ui: &mut egui::Ui) {
         if self.copy.is_some() {
             ui.add_space(8.0);
-            ui.label(RichText::new("This copy").strong().color(ink(0xffc999)));
-            ui.label(RichText::new("Bring it in to work in it here. Your native profile must still be empty. What was approved, waiting or running is not carried on.").size(12.0).color(ink(QUIET)));
+            ui.label(RichText::new("This copy").strong().color(shade(0xffc999)));
+            ui.label(RichText::new("Bring it in to work in it here. Your native profile must still be empty. What was approved, waiting or running is not carried on.").size(12.0).color(shade(QUIET)));
             if ui.button("Bring this copy in").clicked() { let ctx = ui.ctx().clone(); self.bring_in(&ctx, Place::usual()); }
             if ui.button("Back to my native profile").clicked() { let ctx = ui.ctx().clone(); self.say.clear(); self.home(&ctx); }
         } else if self.desk.is_none() && ui.button("Try to open my native profile again").clicked() { let ctx = ui.ctx().clone(); self.say.clear(); self.home(&ctx); }
@@ -278,10 +306,11 @@ impl eframe::App for App {
         // Agents record from a thread of their own, so the window looks again while they work.
         if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { ui.ctx().request_repaint_after(std::time::Duration::from_millis(if d.busy() { 200 } else { 1500 })); }
         self.keys(ui);
-        egui::Panel::top("top").show(ui, |ui| self.top(ui));
+        let ground = theme::ground(ui.style());
+        egui::Panel::top("top").frame(ground).show(ui, |ui| { theme::dress(ui); self.top(ui) });
         // An open tool gets a wider place of its own; the map stays beside it.
         let (place, size) = if self.panel.is_some() { ("tool", 580.0) } else { ("desk", 300.0) };
-        egui::Panel::right(place).default_size(size).show(ui, |ui| egui::ScrollArea::vertical().id_salt(self.panel.clone()).auto_shrink(false).show(ui, |ui| self.desk_side(ui)));
+        egui::Panel::right(place).default_size(size).frame(ground).show(ui, |ui| { theme::dress(ui); egui::ScrollArea::vertical().id_salt(self.panel.clone()).auto_shrink(false).show(ui, |ui| self.desk_side(ui)) });
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(ink(0x0c1226))).show(ui, |ui| match self.view {
             View::Flat => self.flat(ui),
             View::Colony | View::ColonySolid => self.colony(ui, frame),

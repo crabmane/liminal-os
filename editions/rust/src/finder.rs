@@ -1,7 +1,8 @@
 //! The Station Finder and its calculator: what "Find a tool" on the desk finds, in which order, and what it
 //! answers itself. Navigation only: a query never becomes an action. Counterpart of
 //! `src/ui/station-finder.mjs` and `src/ui/calculator.mjs`.
-use crate::app::{ink, App, View, QUIET};
+use crate::app::{App, View, QUIET};
+use crate::theme::shade as ink;
 use crate::maps::members;
 use eframe::egui::{self, RichText, Ui};
 use liminal_base::js;
