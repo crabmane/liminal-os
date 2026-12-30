@@ -341,6 +341,7 @@ impl Tool for Station {
         for z in list(&v.heat, "zones") {
             if s(z, "state") != "measured" { quiet(ui, format!("{}: unknown, this place records no events", s(z, "label"))); continue; }
             ui.label(format!("{}: {}", s(z, "label"), plural(n(z, "count"), "recorded event", "recorded events")));
+            if n(z, "count") == 0 { continue; } // a bar would draw a dot for nothing
             let bar = ui.add(egui::ProgressBar::new(z["intensity"].as_f64().unwrap_or(0.0) as f32).desired_height(6.0));
             let heard = format!("{}, compared with the busiest place", s(z, "label"));
             bar.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, &heard));

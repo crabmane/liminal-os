@@ -619,3 +619,31 @@ fn a_wing_is_entered_surveyed_and_fitted_out_and_pins_are_kept() {
     g.press("desktop", &mut d, "Pin Ledger, pinned");
     assert!(words(&g.draw("desktop", Some(&mut d), vec![])).contains("No pinned applications."));
 }
+
+#[test]
+fn command_mode_shows_territories_pairings_and_what_was_used_at_the_time() {
+    let mut d = new();
+    let mut g = Glass::new();
+    command::starter_crew(&mut d).unwrap();
+    d.pause(true).unwrap(); // the task stays queued
+    let home = command::create_project(&mut d, "Night log").unwrap().id;
+    command::create_project(&mut d, "Annex").unwrap();
+    let kit = agent(&d, "Kit");
+    command::queue_task(&mut d, &command::Draft { project: home.clone(), agent: kit, title: "Count".into(), goal: "Count.".into(), priority: String::new() }).unwrap();
+    reviewed(&d);
+    let p = crew::quarters(&d).unwrap()["pairs"][0].clone();
+    crew::pair(&mut d, &p).unwrap();
+    d.touched();
+    let seen = words(&g.draw("command", Some(&mut d), vec![]));
+    assert!(["June and Kit", "Kit and June"].iter().any(|p| seen.contains(&format!("Saved pairings, a suggestion for reviews: {p}. Nothing is assigned for you.")) && seen.contains(&format!("Pairing of {p} saved (a suggestion for future reviews)"))), "{seen}");
+    assert!(seen.contains("Treasury · historical usage") && seen.contains("Total (all entries)"), "{seen}");
+    g.press("command", &mut d, "Territory Annex: Idle, No tasks");
+    assert!(words(&g.draw("command", Some(&mut d), vec![])).contains("No task history for this project."));
+    let u = command::view(&d, &home, "", None).unwrap();
+    let (signal, usage) = (u.land[&home].signal(), &u.usage["projects"][&home]);
+    g.press("command", &mut d, &format!("Territory Night log: {signal}, {} / {} done", usage["done"], usage["tasks"]));
+    let seen = words(&g.draw("command", Some(&mut d), vec![]));
+    assert!(signal.starts_with("Queued ") && seen.contains("Assigned to open tasks · Kit") && seen.contains("Board project: Night log"), "{signal} {seen}");
+    g.press("command", &mut d, "All territories");
+    assert!(words(&g.draw("command", Some(&mut d), vec![])).contains("Board project: All projects"));
+}

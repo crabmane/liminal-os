@@ -72,8 +72,29 @@ pub fn asked_for(tool: &str) -> String { tool.replace('_', " ") }
 // What is shown
 
 pub struct View {
+    /** Saved pairings, two names each. */ pub pairings: Vec<String>, /** The open work of each project, over all its tasks. */ pub land: HashMap<String, Land>,
     pub agents: Vec<Agent>, pub names: HashMap<String, String>, pub projects: Vec<Project>, pub departments: Vec<(String, String)>, pub tasks: usize, pub titles: HashMap<String, String>, pub heard: HashMap<String, String>,
     pub approvals: Vec<Approval>, pub board: Vec<(&'static str, Vec<Task>)>, pub usage: Value, pub events: Vec<Event>, pub open: Option<Detail>, pub scripted_tasks: HashMap<String, bool>, /** Requests of tasks that no model works on. */ pub scripted_asks: Vec<String>,
+}
+/// What a project's recorded tasks add up to right now.
+#[derive(Clone, Default)]
+pub struct Land { pub queued: i64, pub running: i64, pub approval: i64, pub waiting: i64, pub assigned: Vec<String>, pub last: i64 }
+impl Land {
+    /// The one word of its tile: what needs an answer first, then what moves.
+    pub fn signal(&self) -> String { [("Review", self.approval), ("Running", self.running), ("Queued", self.queued), ("Waiting", self.waiting)].iter().find(|x| x.1 > 0).map_or("Idle".into(), |x| format!("{} {}", x.0, x.1)) }
+}
+/// Counts every task of the world, not only those the board lists.
+fn lands(d: &Desk) -> Res<HashMap<String, Land>> {
+    let mut out: HashMap<String, Land> = HashMap::new();
+    for r in d.harness().db().all("SELECT project_id, agent_id, status, COUNT(*) n, MAX(updated_at) last FROM tasks GROUP BY project_id, agent_id, status ORDER BY MIN(rowid)", &[])? {
+        let (l, count) = (out.entry(word(&r["project_id"])).or_default(), r["n"].as_i64().unwrap_or(0));
+        l.last = l.last.max(r["last"].as_i64().unwrap_or(0));
+        let at = match r["status"].as_str() { Some("queued") => &mut l.queued, Some("running") => &mut l.running, Some("approval") => &mut l.approval, Some("waiting") => &mut l.waiting, _ => continue };
+        *at += count;
+        let who = word(&r["agent_id"]);
+        if !l.assigned.contains(&who) { l.assigned.push(who); }
+    }
+    Ok(out)
 }
 pub struct Detail { pub task: Task, pub scripted: bool, pub messages: Vec<Value>, pub calls: Vec<ToolCall>, pub given: Vec<String>, pub events: Vec<Event> }
 
@@ -104,7 +125,8 @@ pub fn view(d: &Desk, project: &str, department: &str, open: Option<&str>) -> Re
     let last = h.db().int("SELECT COALESCE(MAX(id),0) n FROM events", &[])?;
     let mut events = h.events.list((last - 12).max(0), 12, None)?;
     events.reverse();
-    Ok(View { agents: h.agents()?, names, projects: h.projects()?, departments: h.departments()?.iter().map(|x| (s(x, "id").into(), s(x, "name").into())).collect(), tasks: pairs.len(), heard, titles: pairs.into_iter().collect(),
+    let pairings = h.pairings()?.iter().map(|p| list(p, "names").iter().map(word).collect::<Vec<_>>().join(" and ")).collect();
+    Ok(View { pairings, land: lands(d)?, agents: h.agents()?, names, projects: h.projects()?, departments: h.departments()?.iter().map(|x| (s(x, "id").into(), s(x, "name").into())).collect(), tasks: pairs.len(), heard, titles: pairs.into_iter().collect(),
         approvals, board, usage: h.usage()?, events, open: open.map(|id| detail(d, id)).transpose()?, scripted_tasks, scripted_asks })
 }
 /// One recorded event in words. Rooms that are not here yet have theirs named by their kind only.
@@ -136,8 +158,55 @@ pub fn event_text(e: &Event, v: &View) -> String {
         "harness.recovered" => format!("{} task(s) recovered after a restart", n(d, "tasks")),
         "harness.stop" => if d["stopped"] == true { "Agents stopped".into() } else { "Agents resumed".into() },
         "memory.created" => format!("Memory “{}” saved to {} memory{}{}", s(d, "title"), s(d, "scope"), if d["source"] == "agent" { format!(" by {who}") } else { String::new() }, if d["redacted"] == true { " (a secret was masked)" } else { "" }),
-        k => format!("{} · {task}", k.replace('.', " · ")).trim_end_matches(" · a task").to_owned(),
+        k => super::events::office(k, d, who, &task).unwrap_or_else(|| format!("{} · {task}", k.replace('.', " · ")).trim_end_matches(" · a task").to_owned()),
     }
+}
+
+/// A territory chooses existing project records for the board. It never changes a draft or an assignment.
+fn territories(ui: &mut Ui, c: &Ctx<'_>, v: &View, selected: &str) -> Option<String> {
+    let mut to = None;
+    heading(ui, "Project territories");
+    quiet(ui, "Choose a territory to filter the task board. Counts cover all departments. Your draft stays put.");
+    let twins: HashMap<&str, usize> = v.projects.iter().fold(HashMap::new(), |mut m, p| { *m.entry(p.name.as_str()).or_default() += 1; m });
+    ui.horizontal_wrapped(|ui| for p in &v.projects {
+        let (u, on) = (&v.usage["projects"][&p.id], p.id == selected);
+        let signal = v.land.get(&p.id).map_or("Idle".into(), Land::signal);
+        let done = if u.is_null() { "No tasks".into() } else { format!("{} / {} done", n(u, "done"), n(u, "tasks")) };
+        let r = ui.add(egui::Button::new(format!("{signal}\n{}\n{done}", p.name)).min_size(egui::vec2(120.0, 0.0)).selected(on));
+        let called = if twins[p.name.as_str()] > 1 { format!("{} ({})", p.name, short(&p.id)) } else { p.name.clone() };
+        r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, format!("Territory {called}: {signal}, {done}")));
+        if r.clicked() { to = Some(p.id.clone()); }
+    });
+    let Some(p) = v.projects.iter().find(|p| p.id == selected) else { return to };
+    let (u, land) = (&v.usage["projects"][&p.id], v.land.get(&p.id));
+    card(ui, |ui| {
+        ui.strong(&p.name);
+        if let (false, Some(l)) = (u.is_null(), land) {
+            ui.label(format!("{} done · {} failed or cancelled · {} open", n(u, "done"), n(u, "failed"), n(u, "open")));
+            ui.label(format!("Open work · {} queued · {} running · {} awaiting approval · {} waiting on dependencies", l.queued, l.running, l.approval, l.waiting));
+            let who: Vec<&str> = l.assigned.iter().map(|a| v.names.get(a).map_or("Unavailable agent", String::as_str)).collect();
+            ui.label(format!("Assigned to open tasks · {}", if who.is_empty() { "Nobody".into() } else { who.join(", ") }));
+            quiet(ui, format!("Tokens · {} in / {} out{} · {} s model time · cost unknown", count(n(u, "tokensIn")), count(n(u, "tokensOut")), if u["estimated"] == true { " (includes estimates)" } else { " (recorded)" }, word(&u["modelSeconds"])));
+            quiet(ui, format!("Last task update · {}", when(&c.desk.clock, l.last)));
+        } else { ui.label("No task history for this project."); }
+        if button(ui, true, "All territories", "All territories") { to = Some(String::new()); }
+    });
+    to
+}
+/// Recorded use by the department an agent was in when each step ran.
+fn historical(ui: &mut Ui, l: &Value) {
+    if l.is_null() { return; }
+    heading(ui, "Treasury · historical usage");
+    if l["available"] != true { quiet(ui, s(l, "reason")); return; }
+    // Six columns do not fit beside the desk, so each group is a line that wraps.
+    let row = |ui: &mut Ui, label: &str, e: &Value| { ui.label(format!("{label} · reported {} in / {} out · estimated {} in / {} out · {} · {} (not AI) · {:.1} s model time", count(n(e, "reportedTokensIn")), count(n(e, "reportedTokensOut")), count(n(e, "estimatedTokensIn")), count(n(e, "estimatedTokensOut")),
+        plural(n(e, "reportedSteps") + n(e, "estimatedSteps"), "model step", "model steps"), plural(n(e, "scriptedSteps"), "scripted step", "scripted steps"), n(e, "modelMs") as f64 / 1000.0)); };
+    quiet(ui, "By the department each agent was in when a step ran.");
+    for e in list(l, "rows") { row(ui, &match s(e, "attribution") { "legacy" => "Unknown historical department".into(), "unassigned" => "No department at dispatch".into(), _ => format!("{} ({})", s(e, "departmentName"), short(s(e, "departmentId"))) }, e); }
+    row(ui, "Total (all entries)", &l["totals"]);
+    quiet(ui, "Recorded steps only; failed or unreturned provider calls may not be counted. Old steps without a department snapshot stay unknown. Cost is not known; task token limits are not guaranteed spending limits.");
+    if n(l, "omittedDepartments") > 0 { quiet(ui, format!("{} older groups not listed; included in totals.", n(l, "omittedDepartments"))); }
+    if n(l, "unreadableSteps") > 0 { quiet(ui, format!("{} unreadable recorded steps excluded; report incomplete.", n(l, "unreadableSteps"))); }
 }
 
 #[derive(Default)]
@@ -240,6 +309,11 @@ impl Tool for Command {
         line(ui, can, "New department name", &mut self.department, 40, "");
         if button(ui, can, "Create department", "Create department") { let x = self.department.clone(); if c.act(|d| create_department(d, &x)) { self.department.clear(); } }
 
+        if !v.pairings.is_empty() {
+            quiet(ui, format!("Saved pairings, a suggestion for reviews: {}. Nothing is assigned for you. Change them in Crew Quarters.", v.pairings.join("; ")));
+            c.door(ui, "Open Crew Quarters", "crew");
+        }
+
         heading(ui, "Give a task");
         if v.projects.is_empty() { ui.label("A project is a folder inside this world where agents work. Name one to begin."); }
         line(ui, can, "New project name", &mut self.project, 60, "");
@@ -266,6 +340,7 @@ impl Tool for Command {
             }
         }
 
+        if !v.projects.is_empty() { if let Some(to) = territories(ui, c, v, &self.board.0) { self.board = (to, String::new()); stale = true; } }
         if v.tasks > 0 {
             heading(ui, "Task board");
             let mut projects = options([("", "All projects")]);
@@ -296,6 +371,7 @@ impl Tool for Command {
             table(ui, "usage", &["Who", "Tasks", "Done", "Stopped", "Open", "Tokens in", "Tokens out", "Model time"], &rows);
             quiet(ui, "Numbers are what model providers reported for each task. * means the harness estimated tokens where a provider gave none. Scripted steps use no model.");
         }
+        if v.tasks > 0 { historical(ui, &v.usage["historicalLedger"]); }
         if let Some(x) = &v.open {
             let t = &x.task;
             heading(ui, &format!("{} · {}{}", t.title, t.status, if x.scripted { " · scripted (not AI)" } else { "" }));

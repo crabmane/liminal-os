@@ -13,6 +13,7 @@ mod crew;
 mod crm;
 mod desktop;
 mod ecosystem;
+mod events;
 mod expansion;
 mod hq;
 mod hr;

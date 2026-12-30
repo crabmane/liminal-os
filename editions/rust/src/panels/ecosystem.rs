@@ -144,7 +144,7 @@ impl Ecosystem {
         if studios.is_empty() { quiet(ui, "No local studios yet."); }
         for x in studios { card(ui, |ui| {
             let (about, t) = (called.get(s(x, "id")).map_or("", String::as_str), TEMPLATES.iter().find(|t| x["template"] == t.0));
-            ui.strong(format!("{} · {}", s(x, "label"), t.map_or(s(x, "template"), |t| t.1)));
+            ui.strong(format!("{about} · {}", t.map_or(s(x, "template"), |t| t.1)));
             quiet(ui, format!("Storefront {}", short(s(x, "project"))));
             for (i, step) in t.into_iter().flat_map(|t| t.2).enumerate() { ui.label(format!("{}. {step}", i + 1)); }
             let latest = list(v, "receipts").iter().find(|r| r["project"] == x["project"]).map_or(String::new(), |r| word(&r["id"]));
@@ -161,7 +161,7 @@ impl Ecosystem {
         if studios.is_empty() { quiet(ui, "Create a studio and link a Closing Shift receipt first."); }
         for x in studios { card(ui, |ui| {
             let (about, id) = (called.get(s(x, "id")).map_or("", String::as_str), &x["id"]);
-            ui.strong(s(x, "label"));
+            ui.strong(about);
             let enrolled = !x["enrollment"].is_null();
             if enrolled { quiet(ui, "Documentation holdout track · Enrolled. New promotions require a passing holdout result."); } else {
                 quiet(ui, "Receipt-only track. Existing promotions remain valid if you enroll.");

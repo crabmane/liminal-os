@@ -258,6 +258,14 @@ fn a_saved_desktop_profile_is_the_same_byte_for_byte_after_looking_bringing_in_a
     // Every change is refused with the same sentence, from a press or straight from its function.
     let tries: [fn(&mut Desk) -> Res<String>; 7] = [command::starter_crew, |d| rooms::claim(d, "single"), |d| layout::undo(d), |d| worlds::create(d, "New"), worlds::stop_all, |d| staff::create(d, "Eve", "Builder"), |d| settings::change(d, &json!({ "scale": 150 })).map(|_| String::new())];
     for t in tries { assert_eq!(t(&mut d).unwrap_err().0, LOOK_ONLY); }
+    let offices: [fn(&mut Desk) -> Res<String>; 22] = [
+        |d| hq::found(d, &json!({})), |d| hr::hire(d, "x", "y", "Engineer", ""), |d| planning::create(d, &json!({})).map(|x| x.1), |d| treasury::limit(d, "organization", "", "day", "1", &Value::Null, true), |d| ledger::add(d, &ledger::Typed::default()),
+        |d| crm::add(d, &json!({})).map(|x| x.1), |d| campaigns::create(d, &json!({})).map(|x| x.1), |d| library::add(d, "colony", "", "policy", "a", "b"), |d| memory::create(d, "colony", "", "note", "a", "b"), |d| academy::add(d, "colony", "", "procedure", "a", "b"),
+        |d| office::assign(d, None, &Value::Null, &Value::Null), |d| models::add(d, "x", "ollama", "m", "", false, &Value::Null), |d| crew::pair(d, &json!({})), |d| station::put_up(d, "a", "check", ""), |d| station::begin_focus(d, "a"), |d| station::Keeper::default().restart(d),
+        |d| case::step(d, &json!({ "do": "shelve" })), |d| ecosystem::create(d, "documentation-release", "a"), |d| ecosystem::install(d, "sample:1.0.0", &Value::Null, &[], true), |d| expansion::visit(d, "N", 0), |d| expansion::survey(d, "N", 0, 1), |d| desktop::pin(d, "hq"),
+    ];
+    for (i, t) in offices.iter().enumerate() { assert_eq!(t(&mut d).unwrap_err().0, LOOK_ONLY, "office action {i}"); }
+    for w in &homes { d.enter(w).unwrap(); for f in ["seal.json", "station.json"] { assert!(!d.stores().folder.join(f).exists(), "a copy that is looked at is not sealed or written"); } }
     assert_eq!(d.pause(true).unwrap_err().0, LOOK_ONLY);
     let crew = |d: &mut Desk| homes.iter().map(|w| { d.enter(w).unwrap(); d.mall().unwrap().projects().unwrap().iter().map(|p| { d.project = p["id"].as_str().map(str::to_owned); staff::summary(d).unwrap()["profiles"].as_array().unwrap().len() }).sum::<usize>() }).collect::<Vec<_>>();
     let had = crew(&mut d);
