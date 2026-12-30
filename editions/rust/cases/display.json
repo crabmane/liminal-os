@@ -1,0 +1,5178 @@
+{
+ "source": "scripts/rust-cases/display.mjs",
+ "cases": [
+  {
+   "name": "the choices there are",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "about",
+     "want": {
+      "file": "display.json",
+      "choices": {
+       "motion": [
+        "system",
+        "reduce",
+        "full"
+       ],
+       "effects": [
+        "full",
+        "balanced",
+        "low"
+       ],
+       "lighting": [
+        "local",
+        "night",
+        "dusk",
+        "day"
+       ],
+       "scale": [
+        100,
+        125,
+        150
+       ],
+       "oledMinutes": [
+        0,
+        1,
+        3,
+        5
+       ],
+       "idleMinutes": [
+        0,
+        1,
+        3,
+        5,
+        10,
+        15,
+        30
+       ],
+       "gpu": [
+        "on",
+        "off"
+       ],
+       "map": [
+        "flat",
+        "3d"
+       ]
+      },
+      "cues": [
+       "approval",
+       "done",
+       "failed"
+      ],
+      "defaults": {
+       "motion": "system",
+       "effects": "full",
+       "lighting": "local",
+       "scale": 100,
+       "gpu": "on",
+       "idleMinutes": 5,
+       "map": "flat",
+       "oledMinutes": 0,
+       "desktopPins": [],
+       "sound": {
+        "on": false,
+        "volume": 50,
+        "approval": true,
+        "done": true,
+        "failed": true
+       }
+      },
+      "ids": [
+       "command",
+       "office",
+       "automation",
+       "workflows",
+       "graphs",
+       "lab",
+       "approvals",
+       "hq",
+       "planning",
+       "crm",
+       "campaigns",
+       "web",
+       "studio",
+       "ledger",
+       "treasury",
+       "memory",
+       "library",
+       "academy",
+       "research",
+       "models",
+       "hr",
+       "staff",
+       "crew",
+       "chat",
+       "station",
+       "server",
+       "comms",
+       "market",
+       "relay",
+       "scout",
+       "settings",
+       "maintenance",
+       "timemachine",
+       "security",
+       "home",
+       "city",
+       "worlds",
+       "layout",
+       "ecosystem",
+       "colony",
+       "case"
+      ]
+     }
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@files",
+     "want": {}
+    }
+   ]
+  },
+  {
+   "name": "anything becomes a whole set",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "normalize",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      null
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      []
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      "nonsense"
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      7
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {}
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "motion": "spin",
+       "effects": "ultra",
+       "lighting": "noon",
+       "scale": 175,
+       "gpu": true,
+       "theme": "x",
+       "map": "4d",
+       "sound": {
+        "on": "yes",
+        "volume": 101,
+        "approval": 0,
+        "extra": 1
+       }
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "scale": "125"
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "scale": 125,
+       "idleMinutes": "10",
+       "oledMinutes": true
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 125,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "sound": {
+        "volume": 12.5
+       }
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "sound": null
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "sound": []
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "sound": "loud"
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "motion": "wobble"
+      },
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      {
+       "sound": {
+        "on": 1,
+        "volume": "x",
+        "approval": 0
+       },
+       "scale": 90,
+       "desktopPins": "x"
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": true,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      {
+       "sound": {
+        "on": "",
+        "approval": false
+       }
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": false,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      {}
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a change keeps the rest",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "effects": "balanced",
+       "sound": {
+        "done": false
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "balanced",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": false,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "motion": "wobble",
+       "sound": {
+        "volume": -4
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      "nonsense"
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      null
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      []
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": null
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": []
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "on": null,
+        "approval": "no",
+        "failed": true
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "idleMinutes": 2
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "idleMinutes": 0
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 0,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "oledMinutes": "1"
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "junk": 1
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "motion": null
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "volumes the way JavaScript reads numbers",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": 0
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": 100
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 100,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": 101
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": -1
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "35"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": " 12 "
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 12,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "1e1"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 10,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "+5"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 5,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "-0"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": ".5e1"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 5,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "5."
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 5,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": ""
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "  "
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "x"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "1x"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "0x10"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 16,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "0b11"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 3,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "0o17"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 15,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "0x"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "0x+1"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "inf"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "Infinity"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": "nan"
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": null
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": true
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 1,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": false
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": []
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": [
+         7
+        ]
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 7,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": [
+         "8"
+        ]
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 8,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": [
+         [
+          9
+         ]
+        ]
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 9,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": [
+         null
+        ]
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 0,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": [
+         true
+        ]
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": [
+         1,
+         2
+        ]
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "sound": {
+        "volume": {}
+       }
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "pins are the names of panels",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": [
+        "command"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": [
+       "command"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        "command"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": [
+        "desktop"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        "desktop"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": [
+        "command",
+        "command"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        "command",
+        "command"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": [
+        "settings",
+        "city",
+        "command"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": [
+       "settings",
+       "city",
+       "command"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        "settings",
+        "city",
+        "command"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "settings",
+       "city",
+       "command"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": [
+        "expansion"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        "expansion"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": [
+        5
+       ]
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        5
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": [
+        null
+       ]
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        null
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": "command"
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": "command"
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": null
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": null
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "desktopPins": {}
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": {}
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        "command",
+        "office",
+        "automation",
+        "workflows",
+        "graphs",
+        "lab",
+        "approvals",
+        "hq",
+        "planning",
+        "crm",
+        "campaigns",
+        "web",
+        "studio",
+        "ledger",
+        "treasury",
+        "memory",
+        "library",
+        "academy",
+        "research",
+        "models",
+        "hr",
+        "staff",
+        "crew",
+        "chat",
+        "station",
+        "server",
+        "comms",
+        "market",
+        "relay",
+        "scout",
+        "settings",
+        "maintenance",
+        "timemachine",
+        "security",
+        "home",
+        "city",
+        "worlds",
+        "layout",
+        "ecosystem",
+        "colony",
+        "case"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "office",
+       "automation",
+       "workflows",
+       "graphs",
+       "lab",
+       "approvals",
+       "hq",
+       "planning",
+       "crm",
+       "campaigns",
+       "web",
+       "studio",
+       "ledger",
+       "treasury",
+       "memory",
+       "library",
+       "academy",
+       "research",
+       "models",
+       "hr",
+       "staff",
+       "crew",
+       "chat",
+       "station",
+       "server",
+       "comms",
+       "market",
+       "relay",
+       "scout",
+       "settings",
+       "maintenance",
+       "timemachine",
+       "security",
+       "home",
+       "city",
+       "worlds",
+       "layout",
+       "ecosystem",
+       "colony",
+       "case"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": [
+        "command",
+        "office",
+        "automation",
+        "workflows",
+        "graphs",
+        "lab",
+        "approvals",
+        "hq",
+        "planning",
+        "crm",
+        "campaigns",
+        "web",
+        "studio",
+        "ledger",
+        "treasury",
+        "memory",
+        "library",
+        "academy",
+        "research",
+        "models",
+        "hr",
+        "staff",
+        "crew",
+        "chat",
+        "station",
+        "server",
+        "comms",
+        "market",
+        "relay",
+        "scout",
+        "settings",
+        "maintenance",
+        "timemachine",
+        "security",
+        "home",
+        "city",
+        "worlds",
+        "layout",
+        "ecosystem",
+        "colony",
+        "case",
+        "command"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "desktopPins": []
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a low-power start is never saved",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "forSession",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      true
+     ],
+     "save": "low",
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "night",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "flat",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ],
+      "lowPower": true
+     }
+    },
+    {
+     "op": "forSession",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      false
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "$": "low"
+      },
+      true
+     ],
+     "save": "next",
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "$": "low"
+      },
+      false
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "night",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "flat",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      },
+      {
+       "map": "flat",
+       "motion": "full",
+       "oledMinutes": 5
+      },
+      true
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 5,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "$": "next"
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "$": "low"
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "night",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "flat",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "display.json": "{\n  \"motion\": \"reduce\",\n  \"effects\": \"low\",\n  \"lighting\": \"night\",\n  \"scale\": 150,\n  \"oledMinutes\": 3,\n  \"idleMinutes\": 10,\n  \"gpu\": \"off\",\n  \"map\": \"flat\",\n  \"sound\": {\n    \"on\": true,\n    \"volume\": 35,\n    \"approval\": false,\n    \"done\": true,\n    \"failed\": false\n  },\n  \"desktopPins\": [\n    \"command\",\n    \"city\"\n  ]\n}\n"
+     }
+    }
+   ]
+  },
+  {
+   "name": "saved whole and read back",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "save",
+     "args": [
+      {
+       "effects": "low",
+       "scale": 125,
+       "sound": {
+        "on": true
+       },
+       "junk": 1
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "low",
+      "lighting": "local",
+      "scale": 125,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": true,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "display.json": "{\n  \"motion\": \"system\",\n  \"effects\": \"low\",\n  \"lighting\": \"local\",\n  \"scale\": 125,\n  \"oledMinutes\": 0,\n  \"idleMinutes\": 5,\n  \"gpu\": \"on\",\n  \"map\": \"flat\",\n  \"sound\": {\n    \"on\": true,\n    \"volume\": 50,\n    \"approval\": true,\n    \"done\": true,\n    \"failed\": true\n  },\n  \"desktopPins\": []\n}\n"
+     }
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "low",
+      "lighting": "local",
+      "scale": 125,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": true,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "low",
+      "lighting": "local",
+      "scale": 125,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": true,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "lighting": "night"
+      }
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "night",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "night",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      null
+     ],
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "motion": "reduce",
+       "effects": "low",
+       "lighting": "day",
+       "scale": 150,
+       "oledMinutes": 3,
+       "idleMinutes": 10,
+       "gpu": "off",
+       "map": "3d",
+       "sound": {
+        "on": true,
+        "volume": 35,
+        "approval": false,
+        "done": true,
+        "failed": false
+       },
+       "desktopPins": [
+        "command",
+        "city"
+       ]
+      }
+     ],
+     "want": {
+      "motion": "reduce",
+      "effects": "low",
+      "lighting": "day",
+      "scale": 150,
+      "oledMinutes": 3,
+      "idleMinutes": 10,
+      "gpu": "off",
+      "map": "3d",
+      "sound": {
+       "on": true,
+       "volume": 35,
+       "approval": false,
+       "done": true,
+       "failed": false
+      },
+      "desktopPins": [
+       "command",
+       "city"
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "display.json": "{\n  \"motion\": \"reduce\",\n  \"effects\": \"low\",\n  \"lighting\": \"day\",\n  \"scale\": 150,\n  \"oledMinutes\": 3,\n  \"idleMinutes\": 10,\n  \"gpu\": \"off\",\n  \"map\": \"3d\",\n  \"sound\": {\n    \"on\": true,\n    \"volume\": 35,\n    \"approval\": false,\n    \"done\": true,\n    \"failed\": false\n  },\n  \"desktopPins\": [\n    \"command\",\n    \"city\"\n  ]\n}\n"
+     }
+    }
+   ]
+  },
+  {
+   "name": "files that are old or broken",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{ not json"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "[]"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "\"x\""
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{\"idleMinutes\":10}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 10,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{\"scale\":1.25e2,\"scale\":150.0}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 150,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "﻿{\"scale\":150}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{\"scale\":150} x"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "flat",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{\"theme\":\"\\ud83c\",\"map\":\"3d\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "3d",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{\"a\":1e999,\"map\":\"3d\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "3d",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{\"desktopPins\":[\"command\",\"gone\"],\"map\":\"3d\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "3d",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "display.json",
+      "{\"a\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"map\":\"3d\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "motion": "system",
+      "effects": "full",
+      "lighting": "local",
+      "scale": 100,
+      "oledMinutes": 0,
+      "idleMinutes": 5,
+      "gpu": "on",
+      "map": "3d",
+      "sound": {
+       "on": false,
+       "volume": 50,
+       "approval": true,
+       "done": true,
+       "failed": true
+      },
+      "desktopPins": []
+     }
+    }
+   ]
+  }
+ ]
+}

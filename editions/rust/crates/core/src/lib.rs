@@ -2,6 +2,7 @@
 //! recorded cases in `cases/` come from running that file (scripts/rust-cases.mjs).
 #![forbid(unsafe_code)]
 pub mod construction;
+pub mod display;
 pub mod layout;
 pub mod mall;
 pub mod reading;
