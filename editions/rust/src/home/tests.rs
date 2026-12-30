@@ -280,3 +280,23 @@ fn the_pages_of_the_station_are_walked_by_their_links() {
     g.press("Back"); g.press("Forward"); g.press("Home"); g.press("Help");
     assert!(g.words().contains("walks about the room"));
 }
+#[test]
+fn the_page_of_your_room_leads_to_the_room_and_to_its_pc() {
+    let mut g = Glass::own();
+    for (heard, to) in [("Go to your room", View::Room), ("Straight to the PC", View::RoomPc)] {
+        let (mut panels, mut open) = (crate::panels::Panels::default(), None);
+        let mut draw = |g: &mut Glass, events: Vec<Event>| {
+            let (ctx, app) = (g.ctx.clone(), &mut g.app);
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(620.0, 1400.0))), events, focused: true, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| { egui::CentralPanel::default().show(ui, |ui| { panels.show(ui, "home", app.desk.as_mut(), "", &mut app.say, &mut open); }); });
+            out.textures_delta.clear();
+            out.platform_output.accesskit_update.unwrap()
+        };
+        let t = draw(&mut g, vec![]);
+        assert_eq!(unnamed(&t), None);
+        let node = find(&t, heard).unwrap_or_else(|| panic!("{heard} is not among {:?}", t.nodes.iter().filter_map(|n| n.1.label()).collect::<Vec<_>>()));
+        draw(&mut g, vec![Event::AccessKitActionRequest(ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: node, data: None })]);
+        assert!(g.app.to_room(&open.expect("the button leads somewhere")));
+        assert_eq!(g.app.view, to);
+    }
+}

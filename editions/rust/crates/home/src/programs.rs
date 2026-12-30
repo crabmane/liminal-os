@@ -70,7 +70,10 @@ pub const SHIFTS: [(&str, &str, usize, usize); 3] = [("short", "Short shift", 3,
 pub fn press(board: Board, i: usize) -> Board {
     let (x, y) = (i % FLOOR, i / FLOOR);
     let mut m = 1 << i;
-    if x > 0 { m |= 1 << (i - 1); } if x < FLOOR - 1 { m |= 1 << (i + 1); } if y > 0 { m |= 1 << (i - FLOOR); } if y < FLOOR - 1 { m |= 1 << (i + FLOOR); }
+    if x > 0 { m |= 1 << (i - 1); }
+    if x < FLOOR - 1 { m |= 1 << (i + 1); }
+    if y > 0 { m |= 1 << (i - FLOOR); }
+    if y < FLOOR - 1 { m |= 1 << (i + FLOOR); }
     board ^ m
 }
 /// The fewest presses that darken every window, or none when nothing can. Once the top row is chosen every
