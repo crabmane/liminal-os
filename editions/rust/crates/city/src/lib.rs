@@ -1,7 +1,20 @@
 #![forbid(unsafe_code)]
-// First port of the shared liminal-city/1 contract. This core does not read
-// profiles, dispatch work, or grant permissions. Native views will consume it.
+//! The Infinite City's shared core: pure data and functions, one module per file of src/core/city.
+//! It does not read profiles, dispatch work, or grant permissions.
+//! Its tables are data.json, written from the original by scripts/rust-city.mjs.
 mod contract;
+pub mod data;
+pub mod districts;
+pub mod generate;
+pub mod interior;
+pub mod kit;
+pub mod live;
+pub mod looks;
+pub mod meshes;
+pub mod people;
+pub mod registry;
+pub mod schema;
+pub mod types;
 pub use contract::{CHUNK, DEFAULT_SEED, DISTRICT_CHUNKS, DISTRICTS, ORIGIN, PANELS};
 pub const GRID_LIMIT: i32 = 4000;
 
@@ -18,8 +31,12 @@ pub fn mix(mut h: u32, values: &[i32]) -> u32 {
     }
     h
 }
+/// `mix` over whole JavaScript numbers: each is cut to 32 bits, as `| 0` does.
+pub(crate) fn mixed(h: u32, values: &[i64]) -> u32 { values.iter().fold(h, |h, &v| mix(h, &[v as i32])) }
 pub struct Rng(u32);
 impl Rng {
+    /// The next draw taken modulo a small count.
+    pub(crate) fn below(&mut self, n: usize) -> usize { self.next_u32() as usize % n }
     pub fn new(seed: u32) -> Self { Self(if seed == 0 { 0x9e3779b9 } else { seed }) }
     pub fn next_u32(&mut self) -> u32 {
         self.0 ^= self.0 << 13;
