@@ -12,6 +12,7 @@ pub mod plain;
 #[cfg(any(test, feature = "replay"))]
 pub mod replay;
 pub mod secrets;
+pub mod unseen;
 
 pub use clock::Clock;
 pub use db::Db;

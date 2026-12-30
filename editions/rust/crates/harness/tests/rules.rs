@@ -71,13 +71,14 @@ fn a_model_at_a_spending_limit_is_not_asked() {
     assert_eq!((h.task(&t).expect("task").status.as_str(), *asked.borrow()), ("done", 1));
 }
 #[test]
-fn what_waits_in_a_room_that_has_not_moved_is_counted_and_said() {
+fn what_a_client_proposes_waits_beside_the_rest() {
     let f = Folder::new("waits");
     let h = f.open();
     assert_eq!(h.approval_queue().expect("queue"), json!({ "items": [], "calls": 0, "steps": 0, "requests": 0 }));
     h.events.db.exec("INSERT INTO mcp_requests VALUES('r','g','propose_task','{}','d','s','pending',NULL,NULL,1,NULL)").expect("request");
     let q = h.approval_queue().expect("queue");
-    assert_eq!((&q["requests"], q["elsewhere"].is_string()), (&json!(1), true));
+    // Its access is not on record, so it can be read here and not approved.
+    assert_eq!((&q["requests"], &q["items"][0]["kind"], &q["items"][0]["canApprove"]), (&json!(1), &json!("mcp"), &json!(false)));
 }
 #[test]
 fn a_reply_cut_off_at_the_budget_runs_nothing() {

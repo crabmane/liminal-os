@@ -1,6 +1,6 @@
 //! The connection log (src/core/net-log.js), kept in liminal-base, and how the runtime's own requests end in it.
 use crate::http::{Answer, Miss};
-pub use liminal_base::net_log::*;
+pub use liminal_base::net_log::{outcome, record, to, Address, Ended, NetLog, BY, FILE, MAX_FILE, OLDER, RESULT, WHY};
 
 /// Only the host and port ever leave this function, whatever address it is handed.
 pub fn target(to: &str) -> String { liminal_base::net_log::target(&to.into()) }

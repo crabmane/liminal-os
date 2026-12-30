@@ -1,8 +1,6 @@
 //! The Approval Office: everything that waits for the owner in one list, and what was decided. It
-//! decides nothing: `decide` does. Rust counterpart of `src/harness/approval-office.js`.
-//!
-//! Proposals from outside clients belong to a room that has not been moved. They are counted, and
-//! `elsewhere` says so where there are any.
+//! decides nothing: `decide`, `decide_step` and `decide_proposal` do, each bound to that exact call,
+//! step or proposal. Rust counterpart of `src/harness/approval-office.js`.
 use crate::index::{maybe, text, Harness, Row};
 use crate::tools::SUMMARY_MAX;
 use liminal_base::{fail, js, json, Res, Value};
@@ -29,19 +27,30 @@ impl Harness {
             let at = self.db().value("SELECT started_at FROM workflow_steps WHERE run_id=? AND step_id=?", &[w["runId"].clone(), w["step"].clone()])?;
             Ok(json!({ "kind": "step", "id": format!("{}:{}", w["runId"].as_str().unwrap_or(""), w["step"].as_str().unwrap_or("")), "runId": w["runId"], "stepId": w["step"], "at": at, "waitingMs": at.as_i64().map(|at| (now - at).max(0)), "workflow": w["workflow"], "title": w["title"], "stepKind": w["kind"], "summary": w["prompt"] }))
         }).collect::<Res<Vec<_>>>()?;
-        let requests = self.db().int("SELECT COUNT(*) n FROM mcp_requests WHERE status='pending'", &[])?;
-        let (calls, waits) = (items.len(), steps.len());
-        let mut items = [items, steps].concat();
+        // Proposals of outside clients, whole, as proposals.rs shows them: hidden characters are codes.
+        let requests: Vec<Value> = self.proposals("pending")?.into_iter().map(|r| {
+            let mut m = json!({ "kind": "mcp", "waitingMs": (now - r["at"].as_i64().unwrap_or(now)).max(0) });
+            if let (Some(m), Value::Object(r)) = (m.as_object_mut(), r) { m.extend(r); }
+            m
+        }).collect();
+        let (calls, waits, asked) = (items.len(), steps.len(), requests.len());
+        let mut items = [items, steps, requests].concat();
         items.sort_by(|a, b| a["at"].as_i64().unwrap_or(0).cmp(&b["at"].as_i64().unwrap_or(0)).then_with(|| js::cmp(a["id"].as_str().unwrap_or(""), b["id"].as_str().unwrap_or(""))));
-        let mut out = json!({ "items": items, "calls": calls, "steps": waits, "requests": requests });
-        if requests > 0 { out["elsewhere"] = "Proposals from outside clients are decided in the desktop edition: their room has not been moved to the native edition yet.".into(); }
-        Ok(out)
+        Ok(json!({ "items": items, "calls": calls, "steps": waits, "requests": asked }))
     }
     /// What was decided or set aside, the latest first.
     pub fn approval_history(&self, limit: i64) -> Res<Vec<Value>> {
         self.rows("SELECT a.id, a.status, a.summary, a.created_at, a.decided_at, c.tool, c.risk, t.id AS task_id, t.title AS task, g.name AS agent
             FROM approvals a JOIN tool_calls c ON c.id=a.call_id JOIN tasks t ON t.id=a.task_id JOIN agents g ON g.id=t.agent_id WHERE a.status<>'pending' ORDER BY COALESCE(a.decided_at, a.created_at) DESC, a.id LIMIT ?", &[limit.clamp(1, HISTORY_MAX).into()])?.iter()
             .map(|r| Ok(json!({ "id": r["id"], "status": r["status"], "tool": r["tool"], "risk": r["risk"], "summary": r["summary"], "agentName": r["agent"], "scripted": self.scripted_task(&text(r, "task_id"))?, "taskId": r["task_id"], "taskTitle": r["task"], "at": if r["decided_at"].is_null() { &r["created_at"] } else { &r["decided_at"] } }))).collect()
+    }
+    /// The office's whole screen: the queue, what was decided, the proposals that were, and who the clients are.
+    pub fn approval_view(&self) -> Res<Value> {
+        let mut v = self.approval_queue()?;
+        v["history"] = self.approval_history(30)?.into();
+        v["proposals"] = self.proposals("decided")?.into();
+        v["clients"] = self.grants()?.iter().map(|g| json!({ "id": g.id, "name": g.name, "createdAt": g.created_at })).collect();
+        Ok(v)
     }
     /// The whole of a file write whose summary shows only its beginning.
     pub fn approval_text(&self, approval: &str) -> Res<Value> {
