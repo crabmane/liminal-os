@@ -13,6 +13,7 @@ pub mod folk;
 pub mod furnish;
 pub mod game;
 pub mod generate;
+pub mod glb;
 pub mod interior;
 pub mod kit;
 pub mod live;

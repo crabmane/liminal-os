@@ -1,9 +1,9 @@
 //! What moves, plays and is told, as scripts/rust-city-life.mjs recorded it.
-use super::{building_by_id, directory, json, live, n, ns, people, spaces, transit, Args, Edits, Held, Streets, Value};
+use super::{building_by_id, directory, json, live, n, ns, people, sha, spaces, transit, Args, Edits, Held, Streets, Value};
 use liminal_base::js;
 use liminal_city::generate::block_of;
 use liminal_city::interior::interior;
-use liminal_city::{brakes::Brakes, folk, game, kit, records, rides, scenes, walks};
+use liminal_city::{brakes::Brakes, folk, game, glb, kit, records, rides, scenes, walks};
 
 /// The original kept these to seven digits after the point; a last digit may fall either way.
 pub fn roughly(got: &Value, want: &Value) -> bool {
@@ -138,6 +138,11 @@ pub fn call(name: &str, a: &Args) -> Value {
             walks::walk_between(&place_of(seed, a.v(1)), &place_of(seed, a.v(2)), &ground).map_or(Value::Null, |l| json!([l.iter().map(|l| json!({ "buildingId": l.room, "points": l.points.iter().copied().map(at).collect::<Value>(), "metres": n(l.metres) })).collect::<Value>(), n(walks::walk_length(&l)),
                 ([-1.0, 0.0, 0.5, 3.0, 7.7, 12.0, 19.0, 33.0, 60.0, 1e4].map(|m| { let p = walks::walk_at(&l, m).unwrap(); json!({ "buildingId": p.room, "x": n(p.x), "z": n(p.z), "yaw": n(p.yaw), "done": p.done }) }))]))
         }
+        "glb" => {
+            let slots: Vec<(&str, &'static str)> = a.v(1).as_object().unwrap().iter().map(|(k, v)| (k.as_str(), &*String::from(v.as_str().unwrap()).leak())).collect();
+            let b = glb::part_to_glb(a.s(0), &slots).unwrap();
+            json!([b.len(), sha(b)])
+        }
         "folk" => { let e = a.edits(1); a.square(2, |(x, z)| { let f = folk::folk_of(a.s(0), &block_of(a.s(0), x, z, e.as_ref()), a.f(5), a.f(6)); json!({ "people": f.people.iter().map(somebody).collect::<Value>(), "flocks": f.flocks.iter().map(|f| json!({ "id": f.id, "x": n(f.x), "z": n(f.z), "count": f.count, "turn": f.turn })).collect::<Value>() }) }) }
         "hours" => list(a.v(0)).iter().map(|h| h.as_f64().unwrap()).map(|h| json!([folk::part_of_day(h), n(folk::out_at(h))])).collect(),
         "wayWords" => list(a.v(0)).iter().map(spot).map(|(x, z)| json!(folk::way_words(x, z))).collect(),
@@ -145,3 +150,5 @@ pub fn call(name: &str, a: &Args) -> Value {
         _ => panic!("no replay for {name} of {}", js::stringify(a.v(0))),
     }
 }
+#[test]
+fn a_model_file_of_a_part_nobody_knows_is_refused() { assert_eq!(glb::part_to_glb("nope", &[]), Err("Unknown kit part: nope".into())); }

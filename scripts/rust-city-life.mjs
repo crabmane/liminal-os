@@ -1,7 +1,7 @@
 // The city's rules for what moves, plays and is told, recorded for the Rust edition: rust-city.mjs runs
 // this beside its own cases and writes both into cases/city.json. An answer that went through many sines
 // is { roughly }: the replay may differ from it in the seventh digit after the point.
-
+import { createHash } from 'node:crypto';
 import * as C from '../src/core/city/index.mjs';
 
 const list = (m) => [...m].map(([k, v]) => ({ building: k, ...v }));
@@ -40,6 +40,7 @@ export const CALLS = {
     const legs = C.walkBetween(stand(a), stand(b), { building: at, streetSolid: solid });
     return legs && [legs.map(({ space, ...l }) => l), C.walkLength(legs), [-1, 0, 0.5, 3, 7.7, 12, 19, 33, 60, 1e4].map((m) => { const { space, ...p } = C.walkAt(legs, m); return p; })];
   },
+  glb: (id, slots) => { const b = C.partToGlb(id, { slots }); return [b.length, createHash('sha256').update(b).digest('hex')]; },
   // The folk of some blocks, and a while of their street: the walker goes where each part says.
   folk: (seed, edits, x, z, n, density, hours) => street(seed, edits, x, z, n).map((b) => { const f = C.folkOf(seed, b, { density, hours }); return { people: f.people.map(someone), flocks: f.flocks }; }),
   hours: (l) => l.map((h) => [C.partOfDay(h), C.outAt(h)]), wayWords: (l) => l.map(([a, b]) => C.wayWords(a, b)),
@@ -105,6 +106,7 @@ export function cases(add, { SEEDS }) {
   for (const [from, to, step, field, budget] of [[[0, 0], [20, 14], 1, [10], 8000], [[0, 0], [20, 14], 0.5, [3], 8000], [[3, 2], [10, 7], 1, [10], 8000], [[-8.3, 4.4], [31.2, -9.9], 1, [14], 8000], [[0, 0], [0.2, 0.1], 1, [10], 8000], [[0, 0], [60, 60], 1, [10], 50], [[1, 1], [12, 9], 0.5, [0, 0, 14, 12], 8000], [[0, 0], [2, 9], 1, [0, 0, 1, 1], 8000], [[0, 0], [9000, 9000], 1, [10], 8000]]) add('pathOn', from, to, step, field, budget);
   const T = 'central.admin-tower', H = 'central.city-hall', S = 'central.user-settings';
   for (const [a, b] of [[['room', T, 3, 3], ['room', T, 9, 12, 1]], [['room', T, 3, 3], ['room', T, 3, 3, 1]], [['room', T, 3, 3], ['room', T, 3, 3]], [['room', T, 3, 3], ['door', T]], [['door', T], ['room', T, 9, 12, 1]], [['door', T], ['door', H]], [['room', T, 3, 3], ['room', H, 4, 6, 1]], [['door', S], ['room', H, 4, 6, 1]], [['room', S, 3, 3], ['room', T, 5, 5]], [['door', T], ['room', 'technology.data-center', 5, 5]], [['room', 'gone.x', 1, 1], ['room', T, 5, 5]]]) for (const seed of SEEDS.slice(0, 2)) add('walkBetween', seed, a, b);
+  for (const p of C.KIT) add('glb', p.id, {}); add('glb', 'car', { $paint: '#102030', $accent: '#ff00aa' }); add('glb', 'tree_large', { $leaf: '#ffffff' });
   for (const [x, z, density, walkers] of [[36, 36, 1, [[4, 30, 0]]], [36, 36, 2, [['car', 0, 6], ['car', 3, -7]]], [-500, 220, 2, [['car', 1, 3], ['car', 2, 9], ['car', 5, 14]]]]) for (const seed of SEEDS.slice(0, 2)) add('brakes', seed, x, z, density, walkers, Array.from({ length: 90 }, (_, i) => [i === 50 ? 2 : i % 9 ? 0.1 : 0.016, i % 60 < 45]));
   add('hours', [0, 4.9, 5, 6.5, 7, 8, 10, 12, 16.5, 20.9, 21, 22.9, 23, 24, 30, -1]); add('wayWords', [[0, 0], [10, 3], [64, 0], [-70, -60], [200, 10], [5, -900], [-300, 299]]);
   for (const seed of SEEDS) for (const [x, z, density, hours] of [[-4, -4, 1, 12], [0, 0, 2, 9], [3, 1, 0.5, 18.5], [-9, 6, 2, 22], [0, 0, 1, 3]]) add('folk', seed, seed === 'after-hours' ? '@rich' : null, x, z, 2, density, hours);
