@@ -171,6 +171,36 @@ const views = [[0, 0, 1, null], [500, -400, 2, null], [-90, 30, 0.1, { x0: 200, 
 
 const body = JSON.stringify({ districts: DISTRICTS, gates: GATES, doors: HIDDEN_DOORS, layers: LAYERS, caseAt: CASE_AT, routes, scenery, view: { home: HOME, limits: LIMITS, cams, fits, hull, plays }, flat: { people: crowd, status: board, flats, views } }) + '\n';
 if (process.argv.includes('--check')) {
-  if (fs.readFileSync(FILE, 'utf8').replaceAll('\r\n', '\n') !== body) { console.error('editions/rust/cases/colony-map.json is out of date: run node scripts/rust-colony-map.mjs'); process.exit(1); }
+  const expected = fs.readFileSync(FILE, 'utf8').replaceAll('\r\n', '\n');
+  if (expected !== body) {
+    console.error('editions/rust/cases/colony-map.json is out of date; inspect the difference before regenerating.');
+    // Diagnostic only: the byte-for-byte check remains the pass/fail gate.
+    // Print a bounded set of JSON paths instead of dumping the entire fixture.
+    const differences = [];
+    const compare = (a, b, path = '
+  console.log('colony-map.json is current');
+} else { fs.writeFileSync(FILE, body); console.log(body.length + ' bytes'); }
+) => {
+      if (differences.length >= 12 || Object.is(a, b)) return;
+      if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)) {
+        for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+          if (differences.length >= 12) break;
+          const next = path + '[' + JSON.stringify(key) + ']';
+          if (!Object.hasOwn(a, key) || !Object.hasOwn(b, key)) differences.push(next + ': missing from ' + (Object.hasOwn(a, key) ? 'generated' : 'committed'));
+          else compare(a[key], b[key], next);
+        }
+      } else {
+        const show = (v) => JSON.stringify(v)?.slice(0, 180) ?? 'undefined';
+        differences.push(path + ': committed=' + show(a) + ' generated=' + show(b) +
+          (typeof a === 'number' && typeof b === 'number' ? ' delta=' + (b - a) : ''));
+      }
+    };
+    try {
+      compare(JSON.parse(expected), JSON.parse(body));
+      if (differences.length === 0) console.error('JSON values match; check member ordering or serialization.');
+      else for (const difference of differences) console.error(difference);
+    } catch (error) { console.error('Could not parse the fixture for diagnostics:', error.message); }
+    process.exit(1);
+  }
   console.log('colony-map.json is current');
 } else { fs.writeFileSync(FILE, body); console.log(body.length + ' bytes'); }
