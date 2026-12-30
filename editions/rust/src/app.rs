@@ -1,13 +1,13 @@
 //! The window: the station in 2D or 3D on the left, the desk on the right. Both views show the same
 //! scene, read from a private copy of a saved profile or, without one, the untouched default station.
-use crate::gpu::{Gpu, EVENING};
+use crate::gpu::Gpu;
 use crate::profile::{self, Copy};
-use crate::view3d::{overseer, Eye, Walker};
-use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Rect, RichText, Sense, TextureHandle};
+use crate::view3d::Walker;
+use eframe::egui::{self, Color32, Key, RichText, TextureHandle};
 use liminal_city::{find_panels, PANELS};
 use liminal_core::reading::{text, Reading};
 use liminal_station::art::{self, describe, Label, Scene};
-use liminal_station::geo::{self, Camera, Tile, ROOMS, VIEW};
+use liminal_station::geo::{self, Camera, Tile, ROOMS};
 use liminal_station::solid;
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -18,17 +18,17 @@ pub enum View { Flat, Solid, Walk }
 #[derive(Default, Debug, Clone)]
 pub struct Start { pub profile: Option<PathBuf>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, pub at: Option<Tile> }
 
-fn ink(c: u32) -> Color32 { let [_, r, g, b] = c.to_be_bytes(); Color32::from_rgb(r, g, b) }
-const PAPER: u32 = 0xe9e4f7;
-const QUIET: u32 = 0xa9a3c4;
+pub(crate) fn ink(c: u32) -> Color32 { let [_, r, g, b] = c.to_be_bytes(); Color32::from_rgb(r, g, b) }
+pub(crate) const PAPER: u32 = 0xe9e4f7;
+pub(crate) const QUIET: u32 = 0xa9a3c4;
 
 pub struct App {
-    start: Start, copy: Option<Copy>, reading: Option<Reading>, scene: Scene, view: View, camera: Camera, walker: Walker, turn: f32, half: f32,
-    picked: Option<String>, say: String, find: String, path: String, panel: Option<&'static str>,
+    pub(crate) start: Start, pub(crate) copy: Option<Copy>, pub(crate) reading: Option<Reading>, pub(crate) scene: Scene, pub(crate) view: View, pub(crate) camera: Camera, pub(crate) walker: Walker, pub(crate) turn: f32, pub(crate) half: f32,
+    pub(crate) picked: Option<String>, pub(crate) say: String, pub(crate) find: String, pub(crate) path: String, pub(crate) panel: Option<&'static str>,
     /// The 2D picture and what it was painted for.
-    flat: Option<(TextureHandle, Vec<Label>, Camera, usize, (f64, f64), [usize; 2])>, revision: usize,
-    gpu: Option<Gpu>, texture: Option<egui::TextureId>, built: Option<(usize, i32, i32)>, names: Vec<([f32; 3], String, u32)>,
-    frames: u32, shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
+    pub(crate) flat: Option<(TextureHandle, Vec<Label>, Camera, usize, (f64, f64), [usize; 2])>, pub(crate) revision: usize,
+    pub(crate) gpu: Option<Gpu>, pub(crate) texture: Option<egui::TextureId>, pub(crate) built: Option<(usize, i32, i32)>, pub(crate) names: Vec<([f32; 3], String, u32)>,
+    pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, start: Start) -> Self {
@@ -56,13 +56,13 @@ impl App {
         self.scene.selected = if self.scene.world.walkable(selected.0, selected.1) { selected } else { (5, 8) };
         self.reading = Some(r); self.picked = None; self.revision += 1;
     }
-    fn select(&mut self, at: Tile) {
+    pub(crate) fn select(&mut self, at: Tile) {
         self.scene.selected = at;
         self.picked = art::crew_spots(&self.scene.crew).into_iter().find(|(_, p)| *p == at).map(|(i, _)| self.scene.crew[i].id.clone());
         if let Some(r) = describe(&self.scene, at.0, at.1).room { self.scene.room = r.into(); }
         self.panel = None; self.revision += 1;
     }
-    fn go(&mut self, id: &str) { if let Some(r) = geo::room(id) { self.select(r.at); self.camera.focus = geo::HOME; self.walker = Walker { x: solid::middle(r.at).0, z: solid::middle(r.at).1, ..self.walker }; } }
+    pub(crate) fn go(&mut self, id: &str) { if let Some(r) = geo::room(id) { self.select(r.at); self.camera.focus = geo::HOME; self.walker = Walker { x: solid::middle(r.at).0, z: solid::middle(r.at).1, ..self.walker }; } }
 
     fn top(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
@@ -142,77 +142,6 @@ impl App {
         if hit(Key::Minus) { self.camera.zoom = geo::clamp_zoom(self.camera.zoom / 1.25); self.half = (self.half * 1.25).clamp(5.0, 48.0); }
         if self.view != View::Flat { let t = axis([Key::E, Key::E], [Key::Q, Key::Q]) * 1.8 * dt; if t != 0.0 { if self.view == View::Walk { self.walker.yaw -= t; } else { self.turn += t; } ui.ctx().request_repaint(); } }
     }
-    fn flat(&mut self, ui: &mut egui::Ui) {
-        let (rect, r) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
-        // The drawing is fitted as fitMap does: a larger window shows more of the station.
-        let s = f64::from((rect.width() / VIEW.0 as f32).min(rect.height() / VIEW.1 as f32)).clamp(0.5, 1.5);
-        self.camera.pad = (((f64::from(rect.width()) / s - VIEW.0) / 2.0).max(0.0), ((f64::from(rect.height()) / s - VIEW.1) / 2.0).max(0.0));
-        if r.dragged() { let d = r.drag_delta(); self.camera.pan(f64::from(d.x) / s, f64::from(d.y) / s); }
-        if r.hovered() { let w = ui.input(|i| i.smooth_scroll_delta().y); if w != 0.0 { self.camera.zoom = geo::clamp_zoom(self.camera.zoom * f64::from(w / 400.0).exp()); } }
-        let z = geo::clamp_zoom(self.camera.zoom);
-        let frame = self.camera.frame();
-        if r.clicked() { if let Some(p) = r.interact_pointer_pos() { let (x, y) = (f64::from(p.x - rect.left()) / s - self.camera.pad.0, f64::from(p.y - rect.top()) / s - self.camera.pad.1); let at = self.camera.tile_at(x, y); self.select(at); } }
-        if self.flat.as_ref().is_none_or(|(_, _, c, n, ..)| *c != self.camera || *n != self.revision) {
-            let (canvas, labels) = art::paint(&self.scene, &self.camera, &[], self.picked.as_deref());
-            let image = egui::ColorImage::from_rgba_unmultiplied([canvas.w, canvas.h], &canvas.data);
-            let handle = match self.flat.take() { Some((mut h, ..)) => { h.set(image, egui::TextureOptions::NEAREST); h } None => ui.ctx().load_texture("flat", image, egui::TextureOptions::NEAREST) };
-            self.flat = Some((handle, labels, self.camera, self.revision, canvas.origin, [canvas.w, canvas.h]));
-        }
-        let Some((handle, labels, _, _, origin, size)) = &self.flat else { return };
-        let k = (z * s) as f32;
-        let to = |p: (f64, f64)| pos2(rect.left() + (p.0 - frame.left) as f32 * k, rect.top() + (p.1 - frame.top) as f32 * k);
-        let paint = ui.painter().with_clip_rect(rect);
-        paint.image(handle.id(), Rect::from_min_size(to(*origin), vec2(size[0] as f32 * 2.0 * k, size[1] as f32 * 2.0 * k)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-        let mut go = None;
-        for l in labels {
-            let (at, font) = (to(l.at), FontId::monospace((l.size as f32 * k).max(6.0)));
-            if let Some((w, edge)) = l.plate {
-                let plate = Rect::from_center_size(at - vec2(0.0, 2.5 * k), vec2(w as f32 * k, 23.0 * k));
-                paint.rect(plate, 3.0, ink(0x211937), egui::Stroke::new(1.0, ink(edge)), egui::StrokeKind::Inside);
-                paint.text(plate.center(), Align2::CENTER_CENTER, &l.text, font, ink(l.ink));
-                if r.clicked() && r.interact_pointer_pos().is_some_and(|p| plate.contains(p)) { go = l.room; }
-            } else { outlined(&paint, at, &l.text, font, ink(l.ink)); }
-        }
-        if let Some(id) = go { self.go(id); }
-    }
-    fn solid(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
-        let (rect, r) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
-        let Some(state) = frame.wgpu_render_state().cloned() else { ui.painter().text(rect.center(), Align2::CENTER_CENTER, "This computer has no graphics driver the 3D view can use. The 2D mall still works.", FontId::proportional(15.0), ink(PAPER)); return };
-        let aspect = rect.width() / rect.height().max(1.0);
-        let walking = self.view == View::Walk;
-        if r.dragged() {
-            let d = r.drag_delta();
-            if walking { self.walker.yaw -= d.x * 0.005; self.walker.pitch = (self.walker.pitch - d.y * 0.005).clamp(-1.3, 1.3); }
-            else if ui.input(|i| i.pointer.secondary_down()) { self.turn -= d.x * 0.006; }
-            else { // the ground follows the pointer
-                let k = 2.0 * self.half / rect.height() / solid::TILE;
-                let (s, c) = self.turn.sin_cos();
-                let (across, deep) = (d.x * k, d.y * k / 0.52f32.sin());
-                self.camera.focus = geo::clamp_focus((self.camera.focus.0 - f64::from(c * across + s * deep), self.camera.focus.1 - f64::from(c * deep - s * across)));
-            }
-        }
-        if r.hovered() && !walking { let w = ui.input(|i| i.smooth_scroll_delta().y); if w != 0.0 { self.half = (self.half * (-w / 400.0).exp()).clamp(5.0, 48.0); } }
-        let (eye, focus, reach): (Eye, _, i32) = if walking { let t = self.walker.tile(); (self.walker.eye(aspect), (f64::from(t.0), f64::from(t.1)), 40) } else { (overseer(self.camera.focus, self.turn, 0.52, self.half, aspect), self.camera.focus, (self.half * aspect.max(1.0) * 1.5) as i32 + 8) };
-        // Rebuilt when the scene changes and when the focus crosses into another block of tiles.
-        let key = (self.revision, (focus.0 / 7.0).floor() as i32 * 1000 + reach / 6, (focus.1 / 7.0).floor() as i32);
-        let gpu = self.gpu.get_or_insert_with(|| Gpu::new(&state.device));
-        if self.built != Some(key) { let s = solid::build(&self.scene, focus, reach + 7); gpu.upload(&state.device, &s); self.names = s.names; self.built = Some(key); }
-        let scale = ui.ctx().pixels_per_point().min(1.0);
-        let size = (((rect.width() * scale) as u32).clamp(16, 4096), ((rect.height() * scale) as u32).clamp(16, 4096));
-        let time = ui.input(|i| i.time) as f32;
-        if gpu.draw(&state.device, &state.queue, size, &eye, &EVENING, time) {
-            if let Some(v) = gpu.view() { let mut on = state.renderer.write(); match self.texture { Some(id) => on.update_egui_texture_from_wgpu_texture(&state.device, v, eframe::wgpu::FilterMode::Nearest, id), None => self.texture = Some(on.register_native_texture(&state.device, v, eframe::wgpu::FilterMode::Nearest)) } }
-        }
-        let paint = ui.painter().with_clip_rect(rect);
-        if let Some(id) = self.texture { paint.image(id, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE); }
-        let far = |p: &[f32; 3]| ((p[0] - eye.at[0]).powi(2) + (p[2] - eye.at[2]).powi(2)).sqrt();
-        for (p, t, c) in &self.names {
-            if walking && far(p) > 26.0 { continue; }
-            if let Some((x, y)) = eye.project(*p).filter(|q| q.0.abs() < 1.0 && q.1.abs() < 1.0) { outlined(&paint, pos2(rect.center().x + x * rect.width() / 2.0, rect.center().y - y * rect.height() / 2.0), t, FontId::monospace(10.0), ink(*c)); }
-        }
-        if r.clicked() { if let Some(at) = r.interact_pointer_pos().and_then(|p| eye.tile_at((p.x - rect.center().x) / rect.width() * 2.0, (rect.center().y - p.y) / rect.height() * 2.0)) { self.select(at); } }
-        if walking { paint.text(rect.left_bottom() + vec2(10.0, -10.0), Align2::LEFT_BOTTOM, "W A S D walk · drag looks around · Space hurries", FontId::proportional(12.0), ink(QUIET)); }
-    }
     /// Takes the picture that --shot asked for, once the window has settled.
     fn picture(&mut self, ui: &egui::Ui) {
         let Some(file) = self.start.shot.clone() else { return };
@@ -229,10 +158,6 @@ impl App {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         } else if self.frames > 900 { eprintln!("the window gave no picture"); ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close); }
     }
-}
-fn outlined(p: &egui::Painter, at: egui::Pos2, t: &str, font: FontId, c: Color32) {
-    for d in [vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(0.0, -1.0), vec2(0.0, 1.0)] { p.text(at + d, Align2::CENTER_BOTTOM, t, font.clone(), ink(0x101a33)); }
-    p.text(at, Align2::CENTER_BOTTOM, t, font, c);
 }
 pub fn save_png(file: &std::path::Path, w: u32, h: u32, rgba: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
     let mut e = png::Encoder::new(std::io::BufWriter::new(std::fs::File::create(file)?), w, h);

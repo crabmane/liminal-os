@@ -4,6 +4,7 @@ mod app;
 mod cli;
 mod gpu;
 mod profile;
+mod stage;
 mod view3d;
 use app::{App, Start, View};
 
