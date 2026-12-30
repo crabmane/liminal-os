@@ -49,8 +49,7 @@ pub(super) fn twins(t: &TreeUpdate) -> Option<String> {
 }
 pub(crate) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
 pub(super) fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
-    // Windows hosted runners can spend more than 20 seconds persisting a busy world.
-    let end = Instant::now() + Duration::from_secs(if cfg!(windows) { 60 } else { 20 });
+    let end = Instant::now() + Duration::from_secs(20);
     while !done(d) { assert!(Instant::now() < end, "waited too long for {what}"); std::thread::sleep(Duration::from_millis(30)); }
     d.pulse();
 }
