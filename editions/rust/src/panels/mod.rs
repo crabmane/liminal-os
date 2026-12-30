@@ -8,6 +8,7 @@ mod approvals;
 mod automation;
 mod campaigns;
 mod case;
+mod chat;
 mod colony;
 mod command;
 mod comms;
@@ -115,6 +116,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "studio" => Box::<studio::Studio>::default(),
         "comms" => Box::<comms::Comms>::default(),
         "research" => Box::<research::Lab>::default(),
+        "chat" => Box::<chat::Chat>::default(),
         "library" => Box::<library::Library>::default(),
         "memory" => Box::<memory::Memory>::default(),
         "academy" => Box::<academy::Academy>::default(),

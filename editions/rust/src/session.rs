@@ -211,7 +211,9 @@ impl Drop for Gone { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); }
 
 /// Something asked on a thread of its own, so the window never waits for the network. It holds the
 /// profile until it is answered, for it may still write what it learned.
-struct Errand { key: String, hear: mpsc::Receiver<Res<Value>> }
+struct Errand { key: String, hear: mpsc::Receiver<Res<Value>>, /** Set for one that Stop All ends. */ stop: Option<Stop> }
+/// Nobody waits for it any more, so what can be stopped is.
+impl Drop for Errand { fn drop(&mut self) { if let Some(s) = &self.stop { s.stop(); } } }
 
 /// The stores of the world that is open.
 pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: Rc<LayoutStore>, /** Your room, which is kept beside the housing. */ pub home: HomeStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub eco: Ecosystem, pub harness: Harness }
@@ -295,13 +297,19 @@ impl Desk {
     }
     /// Asks something that takes a while: `work` runs on a thread of its own and must open its own stores.
     /// Its answer comes back under `key`. One question of a kind is out at a time.
-    pub fn errand(&mut self, key: &str, work: impl FnOnce() -> Res<Value> + Send + 'static) -> Res<()> {
+    pub fn errand(&mut self, key: &str, work: impl FnOnce() -> Res<Value> + Send + 'static) -> Res<()> { self.sent(key, None, work) }
+    /// The same for a question to a model: Stop All ends it, and what it answers after that is not taken.
+    pub fn errand_until_stopped(&mut self, key: &str, work: impl FnOnce(&Stop) -> Res<Value> + Send + 'static) -> Res<()> {
+        let stop = Stop::default();
+        self.sent(key, Some(stop.clone()), move || work(&stop))
+    }
+    fn sent(&mut self, key: &str, stop: Option<Stop>, work: impl FnOnce() -> Res<Value> + Send + 'static) -> Res<()> {
         self.may()?;
         if self.out(key) { fail!("That is being asked already. Wait for its answer."); }
         let (say, hear) = mpsc::channel();
         let held = self.lock.clone();
         std::thread::Builder::new().name("errand".into()).spawn(move || { let _ = say.send(work()); drop(held); })?;
-        self.errands.push(Errand { key: key.into(), hear });
+        self.errands.push(Errand { key: key.into(), hear, stop });
         Ok(())
     }
     pub fn out(&self, key: &str) -> bool { self.errands.iter().any(|e| e.key == key) }
@@ -309,9 +317,9 @@ impl Desk {
     pub fn back(&mut self, key: &str) -> Option<Res<Value>> {
         let i = self.errands.iter().position(|e| e.key == key)?;
         let said = match self.errands[i].hear.try_recv() { Ok(x) => x, Err(mpsc::TryRecvError::Empty) => return None, Err(_) => Err(Fail::new("The answer was lost.")) };
-        self.errands.remove(i);
+        let e = self.errands.remove(i);
         self.touched();
-        Some(said)
+        Some(if e.stop.as_ref().is_some_and(Stop::stopped) { Err(Fail::new("Dispatch was stopped, so the reply was not kept.")) } else { said })
     }
     pub fn reading(&self) -> Res<Reading> { reading::read(&self.root, Some(&self.stores.id), self.project.as_deref()) }
 
@@ -328,6 +336,7 @@ impl Desk {
         self.may()?;
         if !paused && self.keep.writing { fail!("Files are being brought back from a backup. Wait for that to finish."); }
         if let (true, Some(e)) = (paused, &self.engine) { e.stop.stop(); }
+        if paused { for s in self.errands.iter().filter_map(|e| e.stop.as_ref()) { s.stop(); } }
         if paused { self.stores.harness.stop_checks(); } // the ones started from this window
         self.mall()?.pause(paused)?;
         if let Some(e) = &self.engine { let _ = e.tell.send(if paused { Word::Stop } else { Word::Resume }); }

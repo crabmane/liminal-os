@@ -292,3 +292,45 @@ fn research_is_kept_only_for_the_result_that_was_read() {
     assert!(t.contains("Kept: ") && t.contains("Open Memory Archive") && !t.contains("Discard result"), "{t}");
     assert_eq!(research::change(&mut d, "memory", "rollback", Some(&now)).unwrap(), "Saved artifact removed.");
 }
+#[test]
+fn the_crew_answers_through_a_local_model_for_one_message_and_stop_all_ends_it() {
+    let at = works_tests::stand_in::StandIn::listen().unwrap();
+    let port: u16 = at.here.rsplit_once(':').unwrap().1.parse().unwrap();
+    let raw = |v: Value| { let b = v.to_string(); json!({ "raw": format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\n\r\n{b}", b.len()) }) };
+    let tags = || raw(json!({ "models": [{ "name": "tide:1b", "model": "tide:1b", "digest": "a".repeat(64), "details": { "format": "gguf" } }] }));
+    let mut d = new();
+    let mut g = Glass::new();
+    assert!(words(&g.draw("chat", Some(&mut d), vec![])).contains("This edition does not start it"));
+    rooms::claim(&mut d, "two").unwrap();
+    staff::create(&mut d, "Ada", "Builder").unwrap();
+    d.touched();
+    g.panels.made.insert("chat".into(), Box::new(chat::Chat::on(port)));
+    assert!(words(&g.draw("chat", Some(&mut d), vec![])).contains("No messages yet. Say hello to Ada."));
+    let ada = s(&list(&colony::summary(&mut d).unwrap(), "crew")[0], "id").to_owned();
+    assert_eq!(chat::send(&mut d, &ada, "Hello", "", Some(port)).err().unwrap().0, "Choose an installed local model first.");
+    let until = |g: &mut Glass, d: &mut Desk, end: &str| { let by = std::time::Instant::now() + std::time::Duration::from_secs(20); while g.say != end { assert!(std::time::Instant::now() < by, "{}", g.say); g.draw("chat", Some(d), vec![]); std::thread::sleep(std::time::Duration::from_millis(10)); } };
+    at.give(&[tags()]);
+    g.press("chat", &mut d, "Find installed models");
+    until(&mut g, &mut d, "Local model list loaded.");
+    // The reply is kept with the name of the model that gave it.
+    let said = |t: &str| raw(json!({ "model": "tide:1b", "done": true, "message": { "role": "assistant", "content": t } }));
+    at.give(&[tags(), said("The lamps are fine.")]);
+    let (sent, words_) = chat::send(&mut d, &ada, "How are the lamps?", "tide:1b", Some(port)).unwrap();
+    assert_eq!(words_, "Waiting for Ada’s reply through Local Ollama. Stop All cancels it.");
+    let reply = loop { if let Some(x) = d.back("chat:reply") { break x.unwrap(); } std::thread::sleep(std::time::Duration::from_millis(10)); };
+    assert_eq!(chat::keep(&mut d, &sent, &reply).unwrap(), "Ada replied through Local Ollama (tide:1b).");
+    d.touched();
+    let t = words(&g.draw("chat", Some(&mut d), vec![]));
+    assert!(t.contains("How are the lamps?") && t.contains("Ada (tide:1b · Local Ollama)") && t.contains("The lamps are fine."), "{t}");
+    // Stopped while the model was answering: nothing is kept, also when dispatch is resumed at once.
+    at.give(&[tags(), json!({ "raw": "HTTP/1.1 200 OK\r\n\r\n", "rest": "{}", "pause": 400 })]);
+    chat::send(&mut d, &ada, "And the doors?", "tide:1b", Some(port)).unwrap();
+    d.pause(true).unwrap();
+    d.pause(false).unwrap();
+    let end = loop { if let Some(x) = d.back("chat:reply") { break x; } std::thread::sleep(std::time::Duration::from_millis(10)); };
+    assert_eq!(end.unwrap_err().0, "Dispatch was stopped, so the reply was not kept.");
+    d.pause(true).unwrap();
+    assert_eq!(chat::send(&mut d, &ada, "Hello?", "tide:1b", Some(port)).err().unwrap().0, "Dispatch is stopped. Resume dispatch to talk with the crew.");
+    let t = words(&g.draw("chat", Some(&mut d), vec![]));
+    assert!(!t.contains("And the doors?") && t.contains("Dispatch is stopped."));
+}
