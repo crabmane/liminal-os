@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "crates/base", "crates/city", "crates/colony", "crates/core", "crates/harness", "crates/station"]
+members = [".", "crates/base", "crates/city", "crates/colony", "crates/core", "crates/harness", "crates/home", "crates/station"]
 resolver = "2"
 
 [workspace.package]
@@ -14,6 +14,7 @@ liminal-harness = { path = "crates/harness" }
 liminal-station = { path = "crates/station" }
 liminal-city = { path = "crates/city" }
 liminal-colony = { path = "crates/colony" }
+liminal-home = { path = "crates/home" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 sha2 = "0.11"
@@ -34,6 +35,7 @@ liminal-core.workspace = true
 liminal-city.workspace = true
 liminal-station.workspace = true
 liminal-colony.workspace = true
+liminal-home.workspace = true
 liminal-harness.workspace = true
 serde_json.workspace = true
 eframe = "0.38.1"
@@ -50,6 +52,8 @@ sha2.workspace = true
 opt-level = 2
 # The same for the colony map's painter and for the city's blocks, which are built while someone walks.
 [profile.dev.package.liminal-colony]
+opt-level = 2
+[profile.dev.package.liminal-home]
 opt-level = 2
 [profile.dev.package.liminal-city]
 opt-level = 2

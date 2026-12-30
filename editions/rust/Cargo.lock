@@ -1901,6 +1901,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "liminal-home"
+version = "0.1.0"
+dependencies = [
+ "liminal-base",
+ "liminal-core",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "liminal-os"
 version = "0.1.0"
 dependencies = [
@@ -1911,6 +1921,7 @@ dependencies = [
  "liminal-colony",
  "liminal-core",
  "liminal-harness",
+ "liminal-home",
  "liminal-station",
  "png",
  "rusqlite",
