@@ -58,6 +58,7 @@ pub mod treasury;
 pub mod watch;
 pub mod weather;
 pub mod web_studio;
+pub mod workers;
 pub mod worktree;
 
 pub use index::{Harness, How};

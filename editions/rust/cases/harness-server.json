@@ -7183,6 +7183,235 @@
      ]
     }
    ]
+  },
+  {
+   "name": "the addresses of workers",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "serve",
+     "args": [
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "workers"
+     ],
+     "want": [
+      200,
+      {
+       "listening": false,
+       "host": null,
+       "port": null,
+       "saved": null,
+       "online": 0,
+       "enrolled": 0,
+       "codes": 0,
+       "refused": 0,
+       "queued": 0,
+       "running": 0,
+       "workers": []
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "worker-jobs"
+     ],
+     "want": [
+      200,
+      []
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "worker-jobs?limit=0"
+     ],
+     "want": [
+      400,
+      {
+       "error": "Ask for 1 to 200 jobs."
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "POST",
+      "workers/00000000-0000-4000-8000-000000000007/revoke",
+      {}
+     ],
+     "want": [
+      400,
+      {
+       "error": "No such worker."
+      }
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "INSERT INTO workers VALUES('00000000-0000-4000-8000-000000000007','Den',1,'active','{}','{\"needs\":[\"model:scripted\"],\"models\":[]}',1,5,6,'192.168.1.5',NULL)"
+     ],
+     "want": null
+    },
+    {
+     "op": "ask",
+     "args": [
+      "POST",
+      "workers/00000000-0000-4000-8000-000000000007/forget",
+      {}
+     ],
+     "want": [
+      400,
+      {
+       "error": "Revoke the worker before removing it from the list."
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "POST",
+      "workers/00000000-0000-4000-8000-000000000007/revoke",
+      {}
+     ],
+     "want": [
+      200,
+      {
+       "id": "00000000-0000-4000-8000-000000000007",
+       "name": "Den",
+       "status": "revoked",
+       "online": false,
+       "platform": {},
+       "needs": [
+        "model:scripted"
+       ],
+       "models": [],
+       "offers": [
+        "the scripted demo"
+       ],
+       "concurrency": 1,
+       "running": 0,
+       "load": null,
+       "freeMB": null,
+       "onlineSince": null,
+       "lastSeenAt": 6,
+       "address": "192.168.1.5",
+       "enrolledAt": 5,
+       "revokedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "workers"
+     ],
+     "want": [
+      200,
+      {
+       "listening": false,
+       "host": null,
+       "port": null,
+       "saved": null,
+       "online": 0,
+       "enrolled": 0,
+       "codes": 0,
+       "refused": 0,
+       "queued": 0,
+       "running": 0,
+       "workers": [
+        {
+         "id": "00000000-0000-4000-8000-000000000007",
+         "name": "Den",
+         "status": "revoked",
+         "online": false,
+         "platform": {},
+         "needs": [
+          "model:scripted"
+         ],
+         "models": [],
+         "offers": [
+          "the scripted demo"
+         ],
+         "concurrency": 1,
+         "running": 0,
+         "load": null,
+         "freeMB": null,
+         "onlineSince": null,
+         "lastSeenAt": 6,
+         "address": "192.168.1.5",
+         "enrolledAt": 5,
+         "revokedAt": 1767000000000
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "POST",
+      "workers/00000000-0000-4000-8000-000000000007/forget",
+      {}
+     ],
+     "want": [
+      200,
+      {
+       "removed": "00000000-0000-4000-8000-000000000007"
+      }
+     ]
+    },
+    {
+     "op": "ask",
+     "args": [
+      "GET",
+      "workers"
+     ],
+     "want": [
+      200,
+      {
+       "listening": false,
+       "host": null,
+       "port": null,
+       "saved": null,
+       "online": 0,
+       "enrolled": 0,
+       "codes": 0,
+       "refused": 0,
+       "queued": 0,
+       "running": 0,
+       "workers": []
+      }
+     ]
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "worker.revoked",
+       null,
+       null,
+       {
+        "worker": "00000000-0000-4000-8000-000000000007",
+        "name": "Den"
+       }
+      ]
+     ]
+    }
+   ]
   }
  ]
 }

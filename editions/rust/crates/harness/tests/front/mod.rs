@@ -87,7 +87,7 @@ impl Subject for Front {
     }
     fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> { self.answer(op, a) }
 }
-#[test] fn the_server_answers_as_recorded() { assert_eq!(run::<Front>(include_str!("../../../../cases/harness-server.json")), 7); }
+#[test] fn the_server_answers_as_recorded() { assert_eq!(run::<Front>(include_str!("../../../../cases/harness-server.json")), 8); }
 #[test]
 fn a_server_that_is_closed_lets_go_of_its_callers_and_its_place() {
     let token = "ab".repeat(32);

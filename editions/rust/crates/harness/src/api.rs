@@ -2,7 +2,7 @@
 //! loopback with the world's token; this file only maps requests onto harness calls. Rust counterpart
 //! of `src/harness/api.js`.
 //!
-//! Workers have not been moved: their addresses say so and do nothing. A plugin can be read and turned off
+//! Workers can be listed, revoked and removed; the link to them has not been moved, so enrolling one says so. A plugin can be read and turned off
 //! here; installing one and turning one on need the owner's look at what it asks for.
 use crate::index::{text, Harness};
 use crate::memory::Find;
@@ -149,13 +149,17 @@ impl Api<'_, '_> {
             "GET plugins" => json!({ "installed": h.plugins()?, "catalog": h.plugin_catalog(), "themes": h.plugin_themes()?, "theme": h.plugin_theme()? }),
             "GET plugins/:pid" => h.plugin(id)?,
             "POST plugins/:pid/off" => h.enable_plugin(id, false)?,
+            "GET workers" => { let mut s = h.workers_status()?; s["workers"] = h.workers()?.into(); s }
+            "POST workers/:id/revoke" => h.revoke_worker(id)?,
+            "POST workers/:id/forget" => h.forget_worker(id)?,
+            "GET worker-jobs" => h.worker_jobs(q.int("limit", 30)?)?.into(),
             "POST stop" => { self.runner.stop_all()?; self.runner_state() }
             "POST resume" => { self.runner.resume()?; self.runner_state() }
             _ => fail!("{NO_WORKERS}"),
         })
     }
 }
-/// What the addresses of the workers say. server.rs answers it with a status of its own.
+/// What the address that enrolls a worker says. server.rs answers it with a status of its own.
 pub(crate) const NO_WORKERS: &str = "Workers on other devices have not been moved to the native edition yet. Open this world in the desktop edition.";
 
 impl Harness {

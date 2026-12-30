@@ -11,6 +11,9 @@ liminal-base.workspace = true
 liminal-city.workspace = true
 serde_json.workspace = true
 rusqlite.workspace = true
+sha2.workspace = true
+# The key of a worker's link, derived as the original derives it.
+hmac = { version = "0.13", default-features = false }
 # Runs the code of plugins. It interprets: nothing of a plugin becomes machine code of this program.
 wasmi = { version = "2.0.6", default-features = false, features = ["std", "stable", "validate", "auto-dispatch", "simd"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }

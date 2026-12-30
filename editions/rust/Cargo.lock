@@ -2101,12 +2101,14 @@ dependencies = [
 name = "liminal-harness"
 version = "0.1.0"
 dependencies = [
+ "hmac",
  "liminal-base",
  "liminal-city",
  "rusqlite",
  "rustls",
  "rustls-platform-verifier",
  "serde_json",
+ "sha2",
  "wasmi",
 ]
 

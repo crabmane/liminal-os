@@ -21,7 +21,7 @@ const KINDS: &[(&str, &str, &[&str])] = &[
     ("worker", "On a worker machine (Relay Tower)", &["kind", "worker", "provider"]),
 ];
 /// What a worker machine may run: models on that machine only, never a URL the coordinator chose.
-const ON_WORKER: &[&str] = &["ollama", "claude-code", "scripted"];
+pub(crate) const ON_WORKER: &[&str] = &["ollama", "claude-code", "scripted"];
 const MAX_SCRIPT: usize = 50;
 
 struct Rules { uuid: Pattern, model: Pattern, key: Pattern, claude: Pattern, local: Pattern, cloud: Pattern }

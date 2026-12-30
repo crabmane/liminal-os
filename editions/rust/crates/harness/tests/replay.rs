@@ -16,6 +16,7 @@ mod rooms;
 mod samples;
 mod stand_in;
 mod tower;
+mod workers;
 use stand_in::StandIn;
 
 fn s(a: &[Value], i: usize) -> &str { a.get(i).and_then(Value::as_str).unwrap_or("") }
