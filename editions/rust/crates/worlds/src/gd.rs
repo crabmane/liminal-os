@@ -194,6 +194,19 @@ impl Reader {
     }
 }
 
+/// A saved number without a fraction between the two, whole or decimal.
+pub fn whole(v: Option<&Value>, low: i64, high: i64) -> Option<i64> {
+    v.and_then(Value::as_f64).filter(|f| f.fract() == 0.0 && *f >= low as f64 && *f <= high as f64).map(|f| f as i64)
+}
+/// `int(value)` of a number that was checked before.
+pub fn int(v: &Value) -> i64 { v.as_i64().unwrap_or_else(|| v.as_f64().unwrap_or(0.0) as i64) }
+/// `value in [1, 2]`: a list finds only its own kind of number, so the decimal 1.0 is not in it.
+pub fn among(v: Option<&Value>, list: &[i64]) -> bool { v.is_some_and(|v| v.as_i64().is_some_and(|n| list.contains(&n))) }
+/// `a == b` of two single values: 1 and 1.0 are the same number there.
+pub fn same(a: Option<&Value>, b: Option<&Value>) -> bool {
+    match (a.and_then(Value::as_f64), b.and_then(Value::as_f64)) { (Some(a), Some(b)) => a == b, _ => a.unwrap_or(&Value::Null) == b.unwrap_or(&Value::Null) }
+}
+
 /// `strip_edges`: everything up to the space goes, a no-break space stays.
 pub fn strip(s: &str) -> &str { s.trim_matches(|c: char| c <= ' ') }
 /// `length()` counts code points.

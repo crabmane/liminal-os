@@ -38,7 +38,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `abyssal.gd` | b | Citations: a line of a chosen note or file with its hash and the person's own judgement | not yet |
 | `abyssal_panel.gd` | c | Its screen; also reads a long file in parts | |
 | `afterhours.gd` | b | Handoffs between departments, linked to tasks; at most 48 rows, reports | not yet |
-| `agent_policy.gd` | b | Switches that deny a crew member a provider or a tool, with a log of 48 changes | not yet |
+| `agent_policy.gd` | b | Switches that deny a crew member a provider or a tool, with a log of 48 changes | **ported** `agent_policy.rs` |
 | `approved_handoff.gd` | b | One saved approval for a worker without a window, good for ten minutes | not yet |
 | `atlas.gd` | b | Twelve districts, three services, the way with fewest stops; light of the hour | **ported** `atlas.rs` |
 | `board_clearing.gd` | b | Takes finished tasks off a full board after saving a copy | not yet |
@@ -57,13 +57,13 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `crew_chat.gd` | b | One request to one provider, kept for five turns, never sent again by itself | not yet; nearest are `core/crew_chat.rs` and `harness/providers.rs` |
 | `crew_life.gd` | a | `core/crew_life.rs`; names only, at most 60 friendships, touches no task | |
 | `crew_life_panel.gd` | c | Its screen | |
-| `crew_memory.gd` | b | Per crew member references to notes, never sent anywhere | not yet |
+| `crew_memory.gd` | b | Per crew member references to notes, never sent anywhere | **ported** `crew_memory.rs` |
 | `crossroads.gd` | b | A writing notebook: drafts, published canon and which characters know it | not yet |
 | `crossroads_panel.gd` | c | Its screen | |
 | `custom_crew.gd` | b | At most 16 sub-agents, staff files and who reports to whom | **ported** `custom_crew.rs` |
 | `dead_signal.gd` | b | Counts four fixed text patterns in chosen notes and files; a report holds no text | not yet |
 | `dead_signal_panel.gd` | c | Its screens, and taking files from one chosen folder | |
-| `demo_check.gd` | b | The bundled Arcade link check: one fixed answer, no file read | not yet |
+| `demo_check.gd` | b | The bundled Arcade link check: one fixed answer, no file read | **ported** `demo_check.rs` |
 | `discord_status.gd` | a | The desktop's `presence.js`, which is not in Rust yet either; off until turned on, fixed texts only | |
 | `electron_memory.gd` | b | Exports one note as `liminal-memory/1` for the desktop | not yet; the reader belongs to the harness |
 | `exact_text.gd` | b | JSON that every reader takes, and characters that cannot be seen | **ported** `exact_text.rs`; writing files is left out |
@@ -83,14 +83,14 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `multiverse.gd` | b | Where each traveler is, rides, the journal of three SOMNIA sites; keeps what a newer build wrote | **ported** `multiverse.rs` |
 | `offline_worker.gd` | d | Command line: runs one fixed check | |
 | `painted_text.gd` | d | Writes a line on a canvas and notes it for the contrast check | |
-| `poolnet.gd` | b | Focus sessions by the clock, a desk and a volume | not yet |
+| `poolnet.gd` | b | Focus sessions by the clock, a desk and a volume | **ported** `poolnet.rs` |
 | `poolnet_panel.gd` | c | Its screen and sounds | |
 | `portraits.gd` | c | Crew portraits | |
 | `profile.gd` | b | The profile file and its safety rules | **ported** `profile.rs`; reads a copy, keeps the text it would write |
 | `profile_lease.gd` | b | One writer at a time | **partly**: whether a profile is in use; taking and stopping a lease are left out |
 | `providers.gd` | a | `harness/providers.rs`; five fixed addresses, one request form each | |
 | `rail_desk.gd` | b | A desk on the train: a page of words for each traveler | not yet |
-| `recovery_check.gd` | b | Says whether a chosen file is a paused recovery copy | not yet; it needs `workbench.gd` |
+| `recovery_check.gd` | b | Says whether a chosen file is a paused recovery copy | **ported** `recovery_check.rs`; it only reads the chosen file |
 | `reply_wait.gd` | b | Four limits for one reply: 2, 5, 10 or 30 minutes | not yet |
 | `research.gd` | a | `core/colony_research.rs`; kept inside the profile | |
 | `research_panel.gd` | c | Its screen | |
@@ -99,8 +99,8 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `server_room.gd` | b | Numbers measured when the page is opened; nothing saved | not yet |
 | `session_capture.gd` | a | `core/session_import.rs`; counts only, not attached to a staff session | not yet where it differs |
 | `session_capture_panel.gd` | c | Its screen | |
-| `somnia.gd` | b | Outposts planned from a seed, and who was put where by hand | not yet |
-| `somnia_life.gd` | b | A made-up day at the outpost: a routine for each room and three supplies | not yet |
+| `somnia.gd` | b | Outposts planned from a seed, and who was put where by hand | **ported** `somnia.rs` |
+| `somnia_life.gd` | b | A made-up day at the outpost: a routine for each room and three supplies | **ported** `somnia_life.rs` |
 | `somnia_panel.gd` | c | Its screen | |
 | `spoken.gd` | d | What a screen reader is told of a painted view | |
 | `station.gd` | c | Every page and the window | |
@@ -111,7 +111,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `wing_buildings.gd` | a | `core/construction.rs`; one building in a wing, at most 64 | |
 | `wings.gd` | a | `crates/station`; one seed, one wing at a time, at most 256 nooks | |
 | `wings_panel.gd` | c | Its screen | |
-| `workbench.gd` | b | The task board: at most 64 tasks, fixed recipes, an approval for each run | not yet; six files above need it |
+| `workbench.gd` | b | The task board: at most 64 tasks, fixed recipes, an approval for each run | **ported** `workbench.rs`; a model task only changes its state, no request is made |
 | `worker_once.gd` | d | Command line: starts `worker_run.gd` from the source tree | |
 | `worker_run.gd` | d | Runs one approved task without a window | |
 | `world_art.gd` | c | The seven worlds | |

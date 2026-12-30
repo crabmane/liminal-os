@@ -4,14 +4,22 @@
 //! A Godot profile is read from a copy and never written: `profile::Profile` holds what that edition
 //! would save as text, and nothing in this crate opens a file for writing.
 #![forbid(unsafe_code)]
+pub mod agent_policy;
 pub mod atlas;
 pub mod classes;
 pub mod community_layout;
+pub mod crew_memory;
 pub mod custom_crew;
+pub mod demo_check;
 pub mod exact_text;
 pub mod gd;
 pub mod multiverse;
+pub mod poolnet;
 pub mod profile;
+pub mod recovery_check;
+pub mod somnia;
+pub mod somnia_life;
+pub mod workbench;
 pub mod world_bundle;
 pub mod world_packages;
 pub mod world_registry;

@@ -3,12 +3,15 @@
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, json, Fail, Res, Value};
 use liminal_worlds::multiverse::{self, Multiverse};
+use liminal_worlds::workbench::Workbench;
+use liminal_worlds::{agent_policy as policy, crew_memory as memory, demo_check as demo, poolnet, somnia, somnia_life as life};
 use liminal_worlds::{atlas::Atlas, classes, community_layout as layout, custom_crew as crew, exact_text as exact, gd, profile::{Kept, Profile}, world_bundle as bundle, world_packages as packages, world_registry::Registry};
 
-fn replay(group: &str) {
+fn replay(group: &str) { replay_with::<Godot>(group); }
+fn replay_with<S: Subject>(group: &str) {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../cases/godot-{group}.json"));
     match std::fs::read_to_string(&file) {
-        Ok(text) => assert!(run::<Godot>(&text) > 0, "no cases"),
+        Ok(text) => assert!(run::<S>(&text) > 0, "no cases"),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => eprintln!("SKIPPED: cases/godot-{group}.json is not recorded yet; godot-cases/record_{group}.gd writes it."),
         Err(e) => panic!("{e}"),
     }
@@ -18,6 +21,7 @@ fn replay(group: &str) {
 #[test] fn crew_as_recorded() { replay("crew"); }
 #[test] fn transit_as_recorded() { replay("transit"); }
 #[test] fn packages_as_recorded() { replay("packages"); }
+#[test] fn outpost_as_recorded() { replay_with::<Records>("outpost"); }
 
 struct Godot { p: Profile, file: Option<String>, rail: Option<Multiverse>, pending: Vec<(&'static str, Value)> }
 fn told(kept: Kept) -> Value { json!(kept.err().map_or("OK".into(), |e| e.to_string())) }
@@ -133,6 +137,102 @@ impl Subject for Godot {
             "bundle.apply" => done(bundle::apply(p, s(0), s(1)))?,
             "bundle.export" => json!(bundle::export_room(p, s(0)).unwrap_or_default()),
             "bundle.reviewed" => json!(bundle::reviewed_export(p, s(0), s(1)).unwrap_or_default()),
+            other => fail!("unknown step {other}"),
+        })
+    }
+}
+
+/// The records a profile keeps, with the task board as it was opened. The recorders write a time of day
+/// and what is drawn at random as fixed words, and fields in the order of their names; so does this.
+struct Records { p: Profile, file: Option<String>, board: Workbench, stamp: i64 }
+const NOW: &str = "2026-12-30T12:00:00";
+fn sorted(v: Value) -> Value {
+    match v {
+        Value::Object(m) => { let mut rows: Vec<_> = m.into_iter().collect(); rows.sort_by(|a, b| a.0.cmp(&b.0)); Value::Object(rows.into_iter().map(|(k, v)| (k, sorted(v))).collect()) }
+        Value::Array(l) => Value::Array(l.into_iter().map(sorted).collect()),
+        v => v,
+    }
+}
+/// A generation of approvals is drawn at random.
+fn masked(text: &str) -> String {
+    let key = "\"worker_epoch\":\"";
+    let mut out = String::new();
+    for (i, part) in text.split(key).enumerate() { if i == 0 { out.push_str(part); } else { out.push_str(key); out.push_str(&"e".repeat(32)); out.push_str(&part[32..]); } }
+    out
+}
+fn count(r: Res<i64>) -> Res<Value> { r.map(|id| json!({"ok": true, "id": id})) }
+impl Records {
+    fn opened(&mut self) -> Value { self.board = Workbench::open(&mut self.p, true, NOW); json!(self.p.load_error) }
+}
+impl Subject for Records {
+    fn open(_: &Stage) -> Res<Self> { let mut p = Profile::new(); let board = Workbench::open(&mut p, true, NOW); Ok(Self { p, file: None, board, stamp: 1000 }) }
+    fn call(&mut self, op: &str, args: &[Value]) -> Res<Value> { self.told(op, args).map(sorted) }
+}
+impl Records {
+    fn told(&mut self, op: &str, args: &[Value]) -> Res<Value> {
+        let s = |i: usize| args[i].as_str().unwrap_or_else(|| panic!("{op}: text argument {i}"));
+        let n = |i: usize| args[i].as_f64().expect("number") as i64;
+        let yes = |i: usize| args[i] == true;
+        let parsed = |i: usize| gd::parse(s(i)).expect("JSON");
+        let time = Some(self.stamp);
+        let (p, b) = (&mut self.p, &mut self.board);
+        Ok(match op {
+            "load" => { self.file = Some(s(0).into()); self.p = Profile::of(s(0)); self.opened() }
+            "reopen" => { self.p = self.p.saved().or(self.file.as_deref()).map_or_else(Profile::new, Profile::of); self.opened() }
+            "read_only" => { p.read_only = yes(0); Value::Null }
+            "saved" => json!(p.saved().or(self.file.as_deref()).map(masked)),
+            "set" => told(p.set_value(s(0), s(1), parsed(2))),
+            "section" => json!(p.section(s(0))),
+            "clock" => { self.stamp = n(0); Value::Null }
+            "adopt" => { crew::adopt(p, s(0), s(1))?; json!({"ok": true, "id": s(0)}) }
+            "among" => { let v = match s(1) { "1" => json!(1), "1.0" => json!(1.0), _ => args[0].clone() }; json!([gd::among(Some(&v), &[1, 2]), gd::same(Some(&v), None)]) }
+            "demo" => json!([demo::approval(), demo::run(&demo::approval(), NOW), demo::run("other", NOW)]),
+            // Focus sessions.
+            "pool.current" => poolnet::current(p, time).map_or(json!({}), |(o, e)| json!({"started_at": o.started, "duration_seconds": o.seconds, "elapsed_seconds": e, "remaining_seconds": o.seconds - e, "due": e == o.seconds, "clock_available": self.stamp >= 0})),
+            "pool.history" => json!(poolnet::history(p).iter().map(poolnet::told).collect::<Vec<_>>()),
+            "pool.unreadable" => json!(poolnet::unreadable(p)),
+            "pool.start" => done(poolnet::start(p, n(0), time))?,
+            "pool.stop" => done(poolnet::stop(p, time))?,
+            "pool.complete" => done(poolnet::complete(p, time))?,
+            "pool.desk" => { let d = poolnet::desk(p)?; json!({"draft": d.draft, "minutes": d.minutes, "show_history": d.show_history, "revision": d.revision}) }
+            "pool.save_desk" => done(poolnet::save_desk(p, s(0), n(1), yes(2), s(3)))?,
+            "pool.volume" => done(poolnet::save_volume(p, n(0)))?,
+            "pool.level" => json!([poolnet::volume(p), poolnet::volume_unreadable(p)]),
+            // The task board.
+            "board" => json!([b.board, b.unreadable]),
+            "board.add" => count(b.add(p, s(0), s(1), s(2), s(3), n(4), &parsed(5), NOW))?,
+            "board.preview" => b.preview(p, n(0))?.told(),
+            "board.run" => count(b.run(p, n(0), s(1), NOW))?,
+            "board.start" => count(b.start_model(p, n(0), s(1), NOW))?,
+            "board.finish" => count(b.finish_model(p, n(0), parsed(1), NOW))?,
+            "board.cancel" => count(b.cancel(p, n(0), NOW))?,
+            "board.pause" => done(b.pause(p, yes(0), NOW))?,
+            "board.without" => b.without_queued_work(s(0), NOW),
+            "policy.rules" => json!(policy::rules(p, s(0))),
+            "policy.check" => done(policy::check(p, s(0), s(1), yes(2)))?,
+            "policy.set" => done(policy::set_permission(p, s(0), s(1), yes(2), NOW))?,
+            "policy.audit" => json!(policy::audit(p)),
+            "policy.without" => policy::without(p, s(0), NOW),
+            "ticket" => told(p.set_value("worker_handoff", "", json!({"version": n(0), "id": n(1), "provider": s(2)}))),
+            "memory.preview" => { let (body, proof) = memory::preview(p, s(0), s(1), s(2))?; json!({"title": s(1), "kind": s(2), "body": body, "proof": proof}) }
+            "memory.remember" => done(memory::remember(p, s(0), s(1), s(2), s(3), NOW))?,
+            "memory.forget" => done(memory::forget(p, s(0), s(1), s(2), s(3)))?,
+            "memory.entries" => json!(memory::entries(p, s(0))),
+            // The outpost.
+            "camp.layout" => somnia::layout(p).map_or(json!({}), |o| o.told()),
+            "camp.layout_of" => somnia::layout_of(s(0)).map_or(json!({}), |o| o.told()),
+            "camp.assignments" => json!(somnia::assignments(p)),
+            "camp.preview" => { let (o, clears) = somnia::preview(p, s(0))?; json!({"ok": true, "layout": o.told(), "clears_assignments": clears}) }
+            "camp.regenerate" => json!({"ok": true, "layout": somnia::regenerate(p, s(0), yes(1))?.told()}),
+            "camp.assign" => done(somnia::assign(p, s(0), s(1)))?,
+            "camp.unassign" => done(somnia::unassign(p, s(0)))?,
+            "camp.collaborations" => json!(somnia::collaborations(p, b)),
+            "camp.sources" => json!(somnia::followup_sources(p, b, s(0)).into_iter().map(|(id, crew)| json!({"id": id, "crew": crew})).collect::<Vec<_>>()),
+            "camp.preview_followup" => somnia::preview_followup(p, b, n(0), s(1), s(2))?,
+            "camp.queue" => count(somnia::queue_followup(p, b, n(0), s(1), s(2), s(3), NOW))?,
+            "life.view" => life::view(p)?,
+            "life.pass" => done(life::pass_day(p, s(0)))?,
+            "life.start" => done(life::start_here(p))?,
             other => fail!("unknown step {other}"),
         })
     }
