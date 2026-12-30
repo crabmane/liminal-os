@@ -3,15 +3,21 @@
 //!
 //! What a tool does to records is a plain function over `Desk`, which answers the sentence to show or
 //! refuses with one. Drawing only calls those, so everything can be tested without a window.
+mod academy;
 mod approvals;
 mod campaigns;
 mod colony;
 mod command;
+mod crew;
 mod crm;
 mod hq;
 mod hr;
 mod layout;
 mod ledger;
+mod library;
+mod memory;
+mod models;
+mod office;
 mod parts;
 mod planning;
 mod rooms;
@@ -70,6 +76,12 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "ledger" => Box::<ledger::Ledger>::default(),
         "crm" => Box::<crm::Crm>::default(),
         "campaigns" => Box::<campaigns::Campaigns>::default(),
+        "library" => Box::<library::Library>::default(),
+        "memory" => Box::<memory::Memory>::default(),
+        "academy" => Box::<academy::Academy>::default(),
+        "office" => Box::<office::Office>::default(),
+        "models" => Box::<models::Models>::default(),
+        "crew" => Box::<crew::Crew>::default(),
         "atrium" => Box::new(rooms::Room::Atrium),
         "shop" => Box::new(rooms::Room::Shop),
         "arcade" => Box::new(rooms::Room::Arcade),

@@ -3,6 +3,7 @@
 //! it. The desktop edition's own folder is never opened from here, whatever path or link leads to it.
 use liminal_base::{fail, files, ids, js, json, Clock, Fail, Res, Value};
 use liminal_core::colony::Colony;
+use liminal_core::crew_life::CrewLife;
 use liminal_core::layout::LayoutStore;
 use liminal_core::mall::Mall;
 use liminal_core::multiverse::{Multiverse, DEFAULT};
@@ -14,6 +15,7 @@ use liminal_harness::{Harness, How, Runner};
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+use std::rc::Rc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -161,11 +163,12 @@ struct Gone(PathBuf);
 impl Drop for Gone { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 
 /// The stores of the world that is open.
-pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: LayoutStore, pub staff: StaffDesk, pub colony: Colony, pub harness: Harness }
+pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: LayoutStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub harness: Harness }
 impl Stores {
     fn open(id: &str, folder: PathBuf, clock: &Clock) -> Res<Self> {
         own_files(&folder)?;
-        Ok(Self { id: id.into(), layout: LayoutStore::open(&folder)?, staff: StaffDesk::open(&folder, clock.clone())?, colony: Colony::open(&folder, clock.clone())?,
+        let colony = Rc::new(Colony::open(&folder, clock.clone())?);
+        Ok(Self { id: id.into(), life: CrewLife::open(colony.clone(), clock.clone())?, colony, layout: LayoutStore::open(&folder)?, staff: StaffDesk::open(&folder, clock.clone())?,
             harness: Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?, folder })
     }
 }

@@ -40,6 +40,40 @@ pub fn fill(d: &mut Desk) {
     let project = d.harness().projects().unwrap()[0].id.clone();
     let (id, _) = campaigns::create(d, &json!({ "projectId": project, "name": "Winter lights", "goal": "Fill the late hours.", "audience": "Night owls", "startsOn": parts::date("2026-12-01"), "endsOn": null })).unwrap();
     for _ in 0..2 { campaigns::add_piece(d, &id, &json!({ "kind": "post", "channel": "blog", "title": "Open late", "body": "We are open late.", "dueDay": parts::date("2026-12-24") })).unwrap(); }
+    library::add(d, "colony", "", "policy", "Closing hours", "We close at two.\n\nThe last tram leaves at half past two.").unwrap();
+    library::add(d, "project", &project, "report", "Closing hours", "A report of its own.").unwrap();
+    let id = d.harness().documents(liminal_harness::library::Shelf { scope: Some("colony"), owner: None, kind: None }).unwrap()["documents"][0]["id"].as_str().unwrap().to_owned();
+    library::revise(d, &id, "Closing hours", "policy", "We close at three.").unwrap();
+    for i in 0..23 { memory::create(d, "colony", "", "note", &format!("Lamp {i}"), &format!("Lamp {} is lit.", i / 2)).unwrap(); }
+    let m = memory::create(d, "colony", "", "decision", "Keep the lamps", "All of them.").unwrap();
+    memory::change(d, &m, "Keep the lamps", "All but one.", "decision", &json!(1)).unwrap();
+    memory::retain(d, "user", "", "30", &Value::Null).unwrap();
+    let june = agent(d, "June");
+    academy::add(d, "colony", "", "procedure", "Say what you did", "End with one line on what changed.").unwrap();
+    hr::review(d, &june, "corrected", "Name the file you changed.", "").unwrap();
+    hr::review(d, &june, "corrected", "Keep it short.", "").unwrap();
+    let old = academy_id(d);
+    academy::add(d, "agent", &june, "instruction", "Say what you did", "In your own words.").unwrap();
+    academy::retire(d, &old, &json!(1), true).unwrap();
+    office::assign(d, Some(&june), &Value::Null, &Value::Null).unwrap();
+    given_model(d, "Moss");
+    models::add(d, &agent(d, "Moss"), "ollama", "qwen3:4b", "", false, &rev_of(d, "Moss")).unwrap();
+    reviewed(d);
+    let p = crew::quarters(d).unwrap()["pairs"][0].clone();
+    crew::pair(d, &p).unwrap();
+}
+fn academy_id(d: &Desk) -> String { s(&d.harness().instructions(false).unwrap()[0], "id").to_owned() }
+fn rev_of(d: &Desk, name: &str) -> Value { d.harness().route(&agent(d, name)).unwrap()["revision"].clone() }
+/// An agent of a saved world that another edition gave a model. It is never run here.
+fn given_model(d: &Desk, name: &str) { d.harness().db().run("UPDATE agents SET provider=? WHERE name=?", &[json!({ "kind": "ollama", "model": "qwen3:8b" }).to_string().into(), name.into()]).unwrap(); }
+/// Kit's finished work and June's finished review of it, as another edition would have recorded a hand-off.
+fn reviewed(d: &Desk) {
+    let h = d.harness();
+    let (p, june, kit) = (h.projects().unwrap()[0].id.clone(), agent(d, "June"), agent(d, "Kit"));
+    let make = |a: &str, title: &str| { let t = h.create_task(&json!({ "projectId": p, "agentId": a, "title": title, "goal": "Do it.", "priority": "normal" })).unwrap().id; h.db().run("UPDATE tasks SET status='done', finished_at=created_at, result='Done.' WHERE id=?", &[t.as_str().into()]).unwrap(); t };
+    let work = make(&kit, "Fix the lamp");
+    let review = make(&june, "Review the lamp");
+    h.db().run("UPDATE tasks SET parent_id=?, depth=1 WHERE id=?", &[work.into(), review.into()]).unwrap();
 }
 /// A folder of its own that goes again.
 struct Room(std::path::PathBuf);
@@ -83,6 +117,136 @@ fn a_contact_is_kept_moved_asked_about_exported_and_deleted_and_nothing_is_sent(
     assert_eq!(crm::away(&mut d, &id, &r, true).unwrap(), "Put away. Nothing was deleted.");
     let r = rev(&d);
     assert_eq!(crm::remove(&mut d, &id, &r).unwrap(), "Deleted. 1 task for it that had not ended was cancelled. 1 task written for it keeps its own record in Command Mode.");
+}
+#[test]
+fn a_document_is_filed_revised_read_and_removed() {
+    let mut d = new();
+    assert_eq!(library::add(&mut d, "colony", "", "policy", "Hours", "We close at two.").unwrap(), "Filed “Hours” as 1 part.");
+    let id = d.harness().documents(liminal_harness::library::Shelf { scope: None, owner: None, kind: None }).unwrap()["documents"][0]["id"].as_str().unwrap().to_owned();
+    assert_eq!(library::revise(&mut d, &id, "Hours", "report", "We close at two.").unwrap(), "Saved. The wording is the same, so the revision is too.");
+    assert_eq!(library::revise(&mut d, &id, "Hours", "report", "We close at three.").unwrap(), "Saved as revision 2, 1 part.");
+    d.touched();
+    let mut g = Glass::new();
+    g.press("library", &mut d, "Read Hours");
+    let t = g.draw("library", Some(&mut d), vec![]);
+    assert!(words(&t).contains("Revision 2 (current)"));
+    let old = words(&t).lines().find(|l| l.starts_with("Read revision 1 of Hours")).unwrap().to_owned();
+    g.press("library", &mut d, &old);
+    assert!(words(&g.draw("library", Some(&mut d), vec![])).contains("Revision 1 (earlier wording)"));
+    assert_eq!(library::adopt(&mut d).unwrap(), "Filed 0 documents.");
+    assert_eq!(library::remove(&mut d, &id).unwrap(), "Removed, with 1 part.");
+}
+#[test]
+fn a_memory_is_kept_reworded_merged_moved_between_files_and_deleted() {
+    let mut d = new();
+    let room = Room::new();
+    let id = memory::create(&mut d, "colony", "", "note", "Lamps", "All lit.").unwrap();
+    assert_eq!(memory::change(&mut d, &id, "Lamps", "All lit.", "decision", &json!(1)).unwrap(), "Memory saved. The words are the same, so the version is too.");
+    assert_eq!(memory::change(&mut d, &id, "Lamps", "One is out.", "decision", &json!(1)).unwrap(), "Memory saved as a new version.");
+    assert!(no(memory::change(&mut d, &id, "Lamps", "Older words.", "note", &json!(1))).starts_with("This memory changed since you opened it."));
+    memory::create(&mut d, "colony", "", "note", "Lamps again", "one is OUT.").unwrap();
+    d.touched();
+    let mut g = Glass::new();
+    g.press("memory", &mut d, "Find exact duplicates");
+    assert!(g.say.starts_with("1 group of duplicates found."), "{}", g.say);
+    g.press("memory", &mut d, "Merge these duplicates");
+    assert_eq!(g.say, "1 duplicate memory merged.");
+    assert_eq!(memory::export(&mut d, &room.at("m.json")).unwrap(), "1 memories exported.");
+    assert_eq!(memory::delete(&mut d, &id).unwrap(), "Memory deleted.");
+    assert_eq!(memory::import(&mut d, &room.at("m.json")).unwrap(), "1 memories imported, 0 skipped.");
+    std::fs::write(room.0.join("x.json"), "not json").unwrap();
+    assert_eq!(no(memory::import(&mut d, &room.at("x.json"))), "That file is not a memory archive.");
+    // Only files inside the project's own workspace can be taken in.
+    command::starter_crew(&mut d).unwrap();
+    let p = command::create_project(&mut d, "Night log").unwrap();
+    d.pause(true).unwrap();
+    std::fs::write(p.workspace.join("plan.md"), "Light the lamps.").unwrap();
+    assert_eq!(memory::from_project(&mut d, &p.id, "plan.md").unwrap(), "Filed 1 part of “plan.md”.");
+    for bad in ["../../mall.db", "/etc/hostname", "none.md"] { assert!(memory::from_project(&mut d, &p.id, bad).is_err(), "{bad}"); }
+    assert_eq!(memory::paste(&mut d, "colony", "", " Notes ", "Some words.").unwrap(), "Filed 1 part of “Notes”.");
+    let june = agent(&d, "June");
+    assert!(memory::summarize(&mut d, &june, &p.id, "colony").unwrap().contains(" from 2 memories. The report is filed when the task is done."));
+    assert_eq!(memory::retain(&mut d, "user", "", "30", &Value::Null).unwrap(), "Rule saved: kept 30 days. Nothing is past it now.");
+    assert!(memory::retain(&mut d, "user", "", "0", &Value::Null).is_err());
+    assert_eq!(memory::expire(&mut d).unwrap(), "Nothing is past a rule.");
+    let r = d.harness().retention().unwrap()["rules"][0].clone();
+    assert_eq!(memory::unretain(&mut d, s(&r, "id"), &r["revision"]).unwrap(), "Rule removed. Nothing was deleted.");
+}
+#[test]
+fn an_instruction_is_written_reworded_retired_and_made_from_a_correction() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    assert_eq!(academy::add(&mut d, "colony", "", "instruction", "Be brief", "One page.").unwrap(), "Saved \"Be brief\". Tasks started from now on are given it.");
+    assert_eq!(no(academy::add(&mut d, "agent", "", "instruction", "Be brief", "One page.")), "Choose the agent this instruction is for.");
+    let id = academy_id(&d);
+    assert_eq!(academy::reword(&mut d, &id, "Be brief", "Half a page.", &json!(1)).unwrap(), "Saved as version 2. Earlier tasks keep the wording they were given.");
+    assert!(academy::reword(&mut d, &id, "Be brief", "Old.", &json!(1)).is_err());
+    assert_eq!(academy::retire(&mut d, &id, &json!(2), true).unwrap(), "Retired. No further task is given it.");
+    assert_eq!(academy::retire(&mut d, &id, &json!(2), false).unwrap(), "Switched on. Tasks started from now on are given it.");
+    let june = agent(&d, "June");
+    hr::review(&mut d, &june, "corrected", "Name the file.", "").unwrap();
+    d.touched();
+    let mut g = Glass::new();
+    g.press("academy", &mut d, "Make this a standing instruction for June");
+    assert_eq!(g.say, "Saved \"Correction: Name the file.\" for June.");
+}
+#[test]
+fn a_desk_is_given_and_vacated_and_starts_nothing() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    d.touched();
+    let june = agent(&d, "June");
+    assert_eq!(office::assign(&mut d, Some(&june), &Value::Null, &Value::Null).unwrap(), "Office assignment saved. No work started.");
+    assert_eq!(no(office::assign(&mut d, None, &Value::Null, &Value::Null)), "This office has changed. Open it again.");
+    d.touched();
+    let mut g = Glass::new();
+    g.press("office", &mut d, "Open assigned employee in Command Mode");
+    assert_eq!(g.open.as_deref(), Some("command"));
+    g.press("office", &mut d, "Vacate office");
+    assert_eq!(g.say, "Office vacated; the employee and records stay.");
+}
+#[test]
+fn a_route_takes_only_models_of_this_computer_unless_the_owner_allows_more() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    let june = agent(&d, "June");
+    let rev = |d: &Desk| rev_of(d, "June");
+    let r = rev(&d);
+    assert!(no(models::add(&mut d, &june, "ollama", "qwen3:4b", "", false, &r)).contains("runs a script, not a model"));
+    given_model(&d, "June");
+    assert_eq!(models::add(&mut d, &june, "ollama", "qwen3:4b", "", false, &r).unwrap(), "June now falls back to 1 model.");
+    let r = rev(&d);
+    assert!(no(models::add(&mut d, &june, "claude-code", "sonnet", "", false, &r)).contains("Say that you allow this"));
+    assert!(models::add(&mut d, &june, "openai-compatible", "big", "https://models.example.com/v1", true, &r).is_err(), "never an endpoint on another machine");
+    assert_eq!(models::add(&mut d, &june, "claude-code", "sonnet", "", true, &r).unwrap(), "June now falls back to 2 models.");
+    assert!(no(models::check(&mut d, &june)).contains("has not been moved to the native edition yet"));
+    let r = rev(&d);
+    assert_eq!(models::drop_last(&mut d, &june, &r).unwrap(), "Fallback removed.");
+    d.touched();
+    assert!(words(&Glass::new().draw("models", Some(&mut d), vec![])).contains("The native edition runs scripted agents only (not AI)."));
+}
+#[test]
+fn a_pairing_is_a_record_and_a_friendship_is_a_story() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    command::create_project(&mut d, "Night log").unwrap();
+    d.pause(true).unwrap();
+    let p = json!({ "a": { "id": agent(&d, "June"), "name": "June" }, "b": { "id": agent(&d, "Kit"), "name": "Kit" } });
+    assert!(no(crew::pair(&mut d, &p)).starts_with("Save a pairing after one of the two has completed a review"));
+    assert!(no(crew::offer(&mut d, &p)).starts_with("A shared scene is offered to a saved pairing."));
+    reviewed(&d);
+    let p = crew::quarters(&d).unwrap()["pairs"][0].clone();
+    assert!(crew::pair(&mut d, &p).unwrap().ends_with("saved as a suggestion for future reviews. A shared scene at home is on offer (simulation)."));
+    d.touched();
+    let mut g = Glass::new();
+    let who = format!("{} and {}", s(&p["a"], "name"), s(&p["b"], "name"));
+    g.press("crew", &mut d, &format!("Watch the scene of {who}"));
+    assert_eq!(g.say, "Scene watched (simulation).");
+    assert!(words(&g.draw("crew", Some(&mut d), vec![])).contains("June reviewed Kit’s finished work (“Fix the lamp”) through a hand-off."));
+    assert_eq!(crew::unpair(&mut d, &p).unwrap(), format!("Pairing of {who} removed. Their friendship is unchanged."));
+    assert_eq!(crew::forget(&mut d, &p).unwrap(), format!("Friendship of {who} forgotten (simulation). Their pairing is unchanged."));
+    assert_eq!(no(crew::forget(&mut d, &p)), "Nothing has been offered to that pair.");
+    assert_eq!((crew::off_duty("June", "Archivist", 7), crew::off_duty("Ren", "Engineer", 23)), ("Hunting old shop directories along the Infinite Mall", "Asleep at home"));
 }
 #[test]
 fn an_approval_is_for_the_exact_wording_and_nothing_is_published() {

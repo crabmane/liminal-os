@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;
@@ -115,8 +115,8 @@ fn every_tool_draws_on_an_empty_and_on_a_busy_world_and_every_control_has_a_name
             assert_eq!(unnamed(&t), None, "{id} on the {kind} world has a control without a name when opened");
             if NEW.contains(&id) { assert_eq!(twins(&t), None, "{id} on the {kind} world has two controls with one name"); }
             // And with a record of it opened, if it opens records.
-            let first = t.nodes.iter().filter_map(|(_, n)| n.label().filter(|l| l.starts_with("Open ") && n.role() == egui::Role::Button)).find(|l| *l != "Open Command Mode").map(str::to_owned);
-            if let (true, Some(first)) = (NEW.contains(&id), first) {
+            let first = t.nodes.iter().filter_map(|(_, n)| n.label().filter(|l| ["Open ", "Read ", "View "].iter().any(|w| l.starts_with(w)) && n.role() == egui::Role::Button)).find(|l| !["Open Command Mode", "Open the memory archive"].contains(l)).map(str::to_owned);
+            if let (true, Some(first)) = (["planning", "crm", "campaigns", "library", "memory"].contains(&id), first) {
                 let mut one = Glass::new();
                 one.press(id, &mut d, &first);
                 ALL_OPEN.with(|o| o.set(true));
