@@ -16,6 +16,7 @@ pub mod events;
 mod fold;
 pub mod hr;
 pub mod index;
+pub mod integrations;
 pub mod ledger;
 pub mod library;
 mod link;

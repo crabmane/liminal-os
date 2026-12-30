@@ -340,6 +340,13 @@ impl World {
             "crm.exportCsv" => { let (csv, count) = h.export_contacts(v(a, 0)["archived"] == true)?; json!({ "csv": csv, "count": count }) }
             "crm.importCsv" => h.import_contacts(&a[0])?,
             "csv" => { let hex = s(a, 0); json!(crm::parse_csv(&crm::decode_csv(&(0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex")).collect::<Vec<_>>())?)?) }
+            "integrations" => {
+                const LOOKED_UP: &[&str] = &["files", "discord-status", "github", "google-drive", "gmail", "google-calendar", "discord-messages", "notion", "databases"];
+                h.integrations_with(&|k| a[0][k].as_str().is_some_and(|v| !v.is_empty())).into_iter().filter_map(|r| {
+                    let id = r["id"].as_str().expect("an id");
+                    if LOOKED_UP.contains(&id) { Some(r) } else if id.starts_with("models-") { Some(json!([r["id"], r["name"], r["group"], r["now"], r["where"]])) } else { None }
+                }).collect()
+            }
             "parseDay" => json!(crm::parse_day(s(a, 0))),
             "campaigns.list" => h.campaigns()?.into(),
             "campaigns.get" => h.campaign(&a[0])?,
@@ -398,3 +405,4 @@ impl Subject for World {
 #[test] fn contact_drafts_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-drafts.json")), 5); }
 #[test] fn the_campaign_desk_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-campaigns.json")), 3); }
 #[test] fn campaign_proposals_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-proposals.json")), 5); }
+#[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 2); }
