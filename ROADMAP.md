@@ -14,3 +14,7 @@ This file is an index. Each roadmap keeps its own plan, acceptance checks and ve
 | Master roadmap | [docs/master-roadmap/README.md](docs/master-roadmap/README.md) | Proposed improvements and briefs. |
 
 Nothing here is a release. Publishing is the owner's step.
+
+## Unified Rust edition (owner directive, 2026-12-29)
+
+See [the Rust migration gates](docs/rust/ROADMAP.md) for the incremental replacement of the existing desktop, 2D and 3D editions with one Rust application, without dropping features or writing existing profiles before verified migration.

@@ -26,6 +26,8 @@ Essential tools remain available through conventional menus without game objecti
 
 Try the [Brief foundry](docs/INDUSTRIAL_DISTRICT.md) in Electron under **Command Mode → Automation Plant**. Follow a brief through five agent tasks, inspect the split and merge on the conveyor map and decide whether to archive the result.
 
+**Rust unification in progress:** [migration roadmap and first native core](docs/rust/ROADMAP.md). Existing editions remain supported during migration; the Rust core is not yet a desktop or visual replacement.
+
 ## Choose an edition
 
 | Edition | What is available | Start here |
