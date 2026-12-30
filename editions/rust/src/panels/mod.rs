@@ -6,6 +6,7 @@
 mod approvals;
 mod colony;
 mod command;
+mod home;
 mod layout;
 mod parts;
 mod rooms;
@@ -48,6 +49,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "colony" => Box::<colony::ColonyDesk>::default(),
         "worlds" => Box::<worlds::Worlds>::default(),
         "layout" => Box::<layout::Studio>::default(),
+        "home" => Box::<home::Page>::default(),
         "settings" => Box::<settings::Comfort>::default(),
         "atrium" => Box::new(rooms::Room::Atrium),
         "shop" => Box::new(rooms::Room::Shop),
