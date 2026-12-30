@@ -107,14 +107,14 @@ impl Tool for Network {
 
         heading(ui, "What these worlds keep");
         quiet(ui, "One file of this world, railway.json, in the form of a Godot 2D profile. It comes along when a copy of this profile is brought in. The Time Machine does not back it up yet. A Godot profile keeps a colony, a casebook, a Research Lab, wings and night checks of its own; this app has the first three of its own world, and those of a Godot profile stay in its file unseen.");
-        fold(ui, "rail import", "Take in a copy of a Godot 2D profile", self.found.is_some(), |ui| self.import(ui, c));
+        fold(ui, "rail import", "Take in a Godot 2D profile or paused recovery copy", self.found.is_some(), |ui| self.import(ui, c));
     }
 }
 impl Network {
     fn import(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
         quiet(ui, "The file is read once and never written. Close the Godot edition first. Nothing is taken before you have seen what is in it.");
-        let path = self.form.line(ui, can, "Whole path of colony-v1.json", 1000, "", "/home/you/…/colony-v1.json");
+        let path = self.form.line(ui, can, "Whole path of Godot profile or recovery JSON", 1000, "", "/home/you/…/colony-v1.json or profile.json");
         if button(ui, can && !path.trim().is_empty(), "Read this file", "Read this Godot profile") { self.found = match railway::look_in(&path) { Ok(f) => { *c.say = "Read. Nothing was taken yet.".into(); Some(f) } Err(e) => { *c.say = e.0; None } }; }
         let Some(found) = self.found.take() else { return };
         ui.label(format!("In {}:", found.from));

@@ -67,6 +67,20 @@ fn plain(file: &Path) -> Res<Option<Stamp>> {
 /// Checks an existing profile file without reading its contents. An absent file is allowed;
 /// aliases, unsupported file types and failed metadata checks are refused.
 pub fn private_file_present(file: &Path) -> Res<bool> { Ok(plain(file)?.is_some()) }
+/// Reads one explicitly chosen profile file into memory, bounded before and during the read.
+/// The opened handle must match the preflight and the subsequent path lookup.
+pub fn private_snapshot(file: &Path, max: u64) -> Res<Option<Vec<u8>>> {
+    let Some(expected) = plain(file)? else { return Ok(None); };
+    if expected.meta.len() > max { fail!("The chosen profile is too large."); }
+    let input = open_source(file)?;
+    if !same(&expected, &stamped(&input)?) { return Err(changed()); }
+    let mut bytes = Vec::new();
+    (&input).take(max.saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > max { fail!("The chosen profile is too large."); }
+    if bytes.len() as u64 != expected.meta.len() || !same(&expected, &stamped(&input)?) ||
+        !plain(file)?.is_some_and(|m| same(&expected, &m)) { return Err(changed()); }
+    Ok(Some(bytes))
+}
 /// Checks the last component of a profile directory without following a redirect.
 pub fn ordinary_folder_present(folder: &Path) -> Res<bool> { directory(folder) }
 

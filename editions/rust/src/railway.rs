@@ -99,18 +99,28 @@ pub struct Found { pub from: String, text: String, pub lines: Vec<String> }
 /// Reads the file once. Only the file itself: no link, no folder, no more than a profile may hold.
 pub fn look_in(typed: &str) -> Res<Found> {
     let path = Path::new(typed.trim());
-    if !path.is_absolute() || path.file_name().is_none_or(|n| n != "colony-v1.json") { fail!("Type the whole path of a file named colony-v1.json, from the top folder down."); }
+    let recovery = path.file_name().is_some_and(|n| n == "profile.json");
+    if !path.is_absolute() || (!recovery && path.file_name().is_none_or(|n| n != "colony-v1.json")) { fail!("Type the whole path of a file named colony-v1.json, from the top folder down."); }
     let meta = std::fs::symlink_metadata(path).map_err(|_| Fail::new("There is no such file."))?;
     if !meta.is_file() { fail!("That is a link or a folder, not the profile file itself, so it was not read."); }
-    use std::io::Read;
-    let mut bytes = vec![];
-    std::fs::File::open(path)?.take(profile::MAX_BYTES as u64 + 1).read_to_end(&mut bytes)?;
-    if bytes.len() > profile::MAX_BYTES { fail!("Local profile is too large."); }
-    let p = Profile::of(&String::from_utf8_lossy(&bytes));
+    if meta.len() > profile::MAX_BYTES as u64 { fail!("Local profile is too large."); }
+    let bytes = liminal_core::reading::private_snapshot(path, profile::MAX_BYTES as u64)?
+        .ok_or_else(|| Fail::new("There is no such file."))?;
+    let text = std::str::from_utf8(&bytes).map_err(|_| Fail::new("Local profile is not valid UTF-8. It was not taken."))?;
+    let p = Profile::of(text);
     if !p.load_error.is_empty() { fail!("{}", p.load_error.replace(" The app will not write it.", " It was not taken.")); }
+    // Godot's Save Recovery Copy names the file profile.json. Accept that name only
+    // for a genuinely paused, readable board without any saved one-use authority.
+    if recovery {
+        if p.section("workbench").get("paused") != Some(&Value::Bool(true)) || !p.section("worker_handoff").is_empty() {
+            fail!("This is not a paused recovery copy without a saved worker approval.");
+        }
+        if board(&p).unreadable { fail!("The recovery copy's Workbench records could not be read."); }
+    }
     // The copy with its one-use approval taken out and its board paused, as that edition makes one.
     let text = p.recovery_copy()?;
     let mut lines = facts(&p);
+    if recovery { lines.insert(0, "Paused Godot recovery copy — no saved worker approval.".into()); }
     if profile::occupied(path) { lines.push("A Godot window is using this profile now, or was cut off while it did. What it saves later is not in this copy.".into()); }
     Ok(Found { from: path.display().to_string(), text, lines })
 }
@@ -264,4 +274,56 @@ mod tests {
         assert!(crate::session::bring_in(&copy, &place, &Clock::system()).err().unwrap().0.starts_with("Your native profile already holds work of its own"));
         std::fs::remove_dir_all(dir).unwrap();
     }
+    #[test]
+    fn a_godot_recovery_copy_can_be_previewed_and_adopted_without_changing_the_source() {
+        let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let from = std::env::temp_dir().join(format!("liminal-godot-recovery-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&from).unwrap();
+        let file = from.join("profile.json");
+        let mut p = Profile::new();
+        p.set_value("notes", "arrival", json!("Keep my note")).unwrap();
+        p.set_value("worker_handoff", "", json!({"task":1})).unwrap();
+        let recovery = p.recovery_copy().unwrap();
+        std::fs::write(&file, &recovery).unwrap();
+        let found = look_in(&file.display().to_string()).unwrap();
+        assert!(found.lines[0].contains("Paused Godot recovery copy"));
+        assert!(!used(&d));
+        take(&mut d, &found, false).unwrap();
+        read(&mut d, |p, _, _| {
+            assert_eq!(p.section("notes")["arrival"], "Keep my note");
+            assert_eq!(p.section("workbench")["paused"], true);
+            assert!(p.section("worker_handoff").is_empty());
+        });
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), recovery);
+        // Same filename is not enough: an active or granted profile must not pass as a recovery.
+        std::fs::write(&file, p.saved().unwrap()).unwrap();
+        assert!(look_in(&file.display().to_string()).is_err());
+        let mut granted = Profile::of(&recovery);
+        granted.set_value("worker_handoff", "", json!({"task":1})).unwrap();
+        std::fs::write(&file, granted.saved().unwrap()).unwrap();
+        assert!(look_in(&file.display().to_string()).unwrap_err().0.contains("worker approval"));
+        let mut active = Profile::of(&recovery);
+        active.set_value("workbench", "paused", json!(false)).unwrap();
+        std::fs::write(&file, active.saved().unwrap()).unwrap();
+        assert!(look_in(&file.display().to_string()).unwrap_err().0.contains("paused recovery copy"));
+        std::fs::write(&file, b"{\"version\":1,\"notes\":{\"bad\":\"\xff\"}}").unwrap();
+        assert!(look_in(&file.display().to_string()).unwrap_err().0.contains("UTF-8"));
+        std::fs::remove_dir_all(from).unwrap();
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn a_hardlinked_godot_profile_is_not_previewed() {
+        let from = std::env::temp_dir().join(format!("liminal-godot-link-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&from).unwrap();
+        let outside = from.join("outside.json");
+        let chosen = from.join("colony-v1.json");
+        let recovery = Profile::new().recovery_copy().unwrap();
+        std::fs::write(&outside, &recovery).unwrap();
+        std::fs::hard_link(&outside, &chosen).unwrap();
+        assert!(look_in(&chosen.display().to_string()).is_err());
+        assert_eq!(std::fs::read_to_string(&outside).unwrap(), recovery);
+        std::fs::remove_dir_all(from).unwrap();
+    }
+
 }
