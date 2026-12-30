@@ -1,0 +1,130 @@
+//! What can stand in the owner's room, and its finishes, light and views (src/core/home/catalog.mjs):
+//! the facts the rules of a room need. The solids a piece is drawn from are not here.
+//! The recorded case "the catalogue" holds this table to the original.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sits { Floor, Rug, Top, Wall, Ceiling }
+use Sits::{Ceiling, Rug, Top, Wall};
+/// Sizes are metres: width, height, depth. `tops` are the surfaces small things rest on, `[x, z, w, d,
+/// height]`; `feet` is what stops someone walking, `[x, z, w, d]`, and the whole footprint when empty.
+pub struct Part {
+    pub id: &'static str, pub name: &'static str, pub size: [f64; 3], pub colors: &'static [(&'static str, &'static str)], pub sits: Sits, pub tops: &'static [[f64; 5]], pub feet: &'static [[f64; 4]],
+    blocks: Option<bool>,
+    /// A thing with a switch, and whether it starts out on.
+    pub switch: Option<bool>,
+    pub text: bool, pub picture: bool, pub y: f64,
+}
+const fn part(id: &'static str, name: &'static str, size: [f64; 3], colors: &'static [(&'static str, &'static str)]) -> Part {
+    Part { id, name, size, colors, sits: Sits::Floor, tops: &[], feet: &[], blocks: None, switch: None, text: false, picture: false, y: 1.2 }
+}
+impl Part {
+    /// Whether it stands in the way of someone walking.
+    pub fn blocks(&self) -> bool { self.blocks.unwrap_or(self.sits == Sits::Floor && self.size[1] > 0.3) }
+}
+pub fn find(id: &str) -> Option<&'static Part> { CATALOG.iter().find(|p| p.id == id) }
+/// Finishes: the id and its two colours.
+pub const WALLS: &[(&str, &str, &str)] = &[("paint", "#6f5a7d", "#5d4a6b"), ("stripes", "#7c5a78", "#6a4a68"), ("wainscot", "#5f7a72", "#7a5236"), ("brick", "#9a5444", "#c4ae98"), ("tiles", "#8fc0bc", "#d8e8e4"), ("boards", "#8a6344", "#6b4a30"), ("metal", "#7d829c", "#4d5168"), ("dots", "#d8b48a", "#a8605a"), ("stars", "#252a55", "#f2d98a"), ("sunset", "#f48b6a", "#5a3f7a"), ("diamonds", "#39555e", "#d9953f"), ("concrete", "#8d8a86", "#76736f")];
+pub const FLOORS: &[(&str, &str, &str)] = &[("planks", "#8a6344", "#7a5539"), ("parquet", "#a4713f", "#7a5236"), ("checker", "#d8d2c4", "#35303f"), ("mall", "#c9bfae", "#8f8678"), ("carpet", "#4a5a86", "#56689a"), ("confetti", "#221c3a", "#ff5fb0"), ("deck", "#6b7086", "#484c60"), ("mats", "#b5a45a", "#3a5238"), ("concrete", "#77736e", "#66625e"), ("garden", "#8f9484", "#4f6e42"), ("terrazzo", "#d8ccbc", "#a8605a"), ("border", "#7a3f55", "#d9b05a")];
+pub const VIEWS: &[&str] = &["city", "rain", "space", "forest", "sea", "atrium", "suburb"];
+pub const MOODS: &[&str] = &["warm", "day", "dusk", "night", "neon", "moon", "green"];
+pub const CATALOG: &[Part] = &[
+    part("bed_single", "Single bed", [1.05, 0.85, 2.1], &[("$a", "#3f6f9e"), ("$b", "#e8dcc6"), ("$c", "#7a5236")]),
+    part("bed_double", "Double bed", [1.7, 1.0, 2.15], &[("$a", "#8e4560"), ("$b", "#e0a34a"), ("$c", "#4a3428")]),
+    part("bed_bunk", "Bunk bed", [1.05, 1.75, 2.1], &[("$a", "#2f8f8a"), ("$b", "#d9644a"), ("$c", "#8a5a34")]),
+    Part { blocks: Some(false), ..part("bed_futon", "Floor futon", [1.1, 0.34, 2.0], &[("$a", "#5a5f9e"), ("$b", "#f2c14e"), ("$c", "#b59a64")]) },
+    Part { switch: Some(true), ..part("bed_pod", "Sleep pod", [1.25, 1.35, 2.25], &[("$a", "#c4bccb"), ("$b", "#34479c"), ("$c", "#a4eae0")]) },
+    Part { feet: &[[0.0, 0.0, 0.4, 0.4]], ..part("chair_desk", "Desk chair", [0.6, 1.02, 0.62], &[("$a", "#d9644a"), ("$b", "#33363d")]) },
+    part("chair_wood", "Wooden chair", [0.5, 0.95, 0.5], &[("$a", "#a4713f"), ("$b", "#5a8f52")]),
+    part("chair_arm", "Armchair", [0.95, 0.92, 0.85], &[("$a", "#3f7a6a"), ("$b", "#5fa08a")]),
+    part("sofa_long", "Sofa", [1.9, 0.88, 0.88], &[("$a", "#7a3f66"), ("$b", "#a0587e"), ("$c", "#f2c14e")]),
+    part("booth_seat", "Diner booth", [1.3, 1.15, 0.66], &[("$a", "#a8323e"), ("$b", "#e2574c")]),
+    Part { tops: &[[0.0, 0.0, 0.3, 0.3, 0.5]], ..part("stool_round", "Stool", [0.38, 0.5, 0.38], &[("$a", "#e0a34a"), ("$b", "#4a3428")]) },
+    part("beanbag", "Beanbag", [0.9, 0.5, 0.9], &[("$a", "#7a3fa0"), ("$b", "#c367c9")]),
+    part("cushion_floor", "Floor cushion", [0.62, 0.16, 0.62], &[("$a", "#d9953f"), ("$b", "#8e4560")]),
+    part("bench_wait", "Waiting bench", [1.4, 0.82, 0.55], &[("$a", "#b87a45"), ("$b", "#565064")]),
+    Part { tops: &[[0.0, 0.0, 1.6, 0.75, 0.75]], ..part("desk_night", "Night desk", [1.6, 0.75, 0.75], &[("$a", "#a4713f"), ("$b", "#4a3830")]) },
+    Part { tops: &[[0.0, 0.0, 2.2, 0.7, 0.76]], feet: &[[-1.02, 0.0, 0.12, 0.66], [1.02, 0.0, 0.12, 0.66], [0.0, 0.0, 2.2, 0.6]], ..part("desk_corner", "Long work desk", [2.2, 0.76, 0.7], &[("$a", "#e8dcc6"), ("$b", "#33363d")]) },
+    Part { tops: &[[0.0, 0.0, 1.1, 0.6, 0.4]], ..part("table_coffee", "Coffee table", [1.1, 0.4, 0.6], &[("$a", "#8a5a34"), ("$b", "#3a2c26")]) },
+    Part { tops: &[[0.0, 0.0, 0.62, 0.62, 0.74]], feet: &[[0.0, 0.0, 0.55, 0.55]], ..part("table_round", "Round cafe table", [0.8, 0.74, 0.8], &[("$a", "#f6f0e2"), ("$b", "#565064")]) },
+    Part { tops: &[[0.0, 0.0, 1.7, 0.72, 0.9]], ..part("table_work", "Workbench", [1.7, 0.96, 0.72], &[("$a", "#b87a45"), ("$b", "#565064")]) },
+    part("table_draw", "Drawing table", [1.0, 1.05, 0.72], &[("$a", "#d8cfb8"), ("$b", "#8a5a34")]),
+    Part { tops: &[[0.0, 0.0, 1.0, 0.36, 1.9]], ..part("bookcase_tall", "Bookcase", [1.0, 1.9, 0.36], &[("$a", "#8a5a34"), ("$b", "#3a2c26")]) },
+    Part { tops: &[[0.0, 0.0, 1.3, 0.36, 0.8]], ..part("bookcase_low", "Low bookcase", [1.3, 0.8, 0.36], &[("$a", "#d8cfb8"), ("$b", "#6a5a78")]) },
+    Part { sits: Wall, tops: &[[0.16, 0.0, 0.76, 0.26, 0.11]], y: 1.45, ..part("shelf_wall", "Wall shelf", [1.1, 0.34, 0.26], &[("$a", "#a4713f"), ("$b", "#33363d")]) },
+    Part { tops: &[[0.0, 0.0, 0.48, 0.56, 1.1]], ..part("cabinet_file", "Filing cabinet", [0.48, 1.1, 0.6], &[("$a", "#5f7f7a"), ("$b", "#8aa8a0")]) },
+    Part { tops: &[[0.0, 0.0, 1.2, 0.5, 0.85]], ..part("dresser_wide", "Dresser", [1.2, 0.85, 0.5], &[("$a", "#34607a"), ("$b", "#4d8098")]) },
+    part("wardrobe_tall", "Wardrobe", [1.1, 2.0, 0.6], &[("$a", "#8a5a34"), ("$b", "#5c3d28")]),
+    Part { tops: &[[0.0, 0.0, 1.2, 0.45, 1.8]], ..part("locker_row", "Lockers", [1.2, 1.8, 0.45], &[("$a", "#d9953f"), ("$b", "#565064")]) },
+    Part { tops: &[[0.0, 0.0, 0.5, 0.46, 0.46]], ..part("crate_wood", "Crate", [0.55, 0.46, 0.5], &[("$a", "#b87a45"), ("$b", "#8a5a34")]) },
+    Part { tops: &[[0.0, 0.0, 1.2, 0.4, 0.8]], ..part("shelf_cube", "Record shelf", [1.2, 0.8, 0.4], &[("$a", "#e8dcc6"), ("$b", "#6a5a78")]) },
+    Part { sits: Top, switch: Some(true), ..part("pc_tower", "Nightdesk PC", [0.62, 0.56, 0.6], &[("$a", "#d8cfb8"), ("$b", "#a89c82"), ("$screen", "#8ff0d0")]) },
+    Part { sits: Top, switch: Some(true), ..part("laptop_chunky", "Chunky laptop", [0.52, 0.36, 0.44], &[("$a", "#565064"), ("$b", "#2b2838"), ("$screen", "#a8c6f5")]) },
+    Part { sits: Top, switch: Some(true), ..part("terminal_cube", "Cube terminal", [0.46, 0.5, 0.46], &[("$a", "#e0a34a"), ("$b", "#33363d"), ("$screen", "#a5d46a")]) },
+    Part { sits: Wall, switch: Some(true), y: 0.9, ..part("terminal_wall", "Wall terminal", [0.62, 0.72, 0.2], &[("$a", "#8b8499"), ("$b", "#c4bccb"), ("$screen", "#f2c14e")]) },
+    Part { sits: Top, switch: Some(true), ..part("tv_crt", "Tube television", [0.72, 0.72, 0.52], &[("$a", "#8a5a34"), ("$b", "#d8cfb8"), ("$screen", "#a8c6f5")]) },
+    Part { sits: Top, switch: Some(true), ..part("radio_desk", "Desk radio", [0.46, 0.42, 0.18], &[("$a", "#a8323e"), ("$b", "#e8dcc6")]) },
+    Part { sits: Top, switch: Some(true), ..part("boombox", "Boombox", [0.7, 0.38, 0.2], &[("$a", "#34479c"), ("$b", "#e2574c")]) },
+    Part { sits: Top, switch: Some(true), ..part("record_player", "Record player", [0.52, 0.2, 0.4], &[("$a", "#8a5a34"), ("$b", "#e2574c")]) },
+    Part { feet: &[[0.0, 0.0, 0.3, 0.3]], switch: Some(true), ..part("lamp_floor", "Floor lamp", [0.5, 1.75, 0.5], &[("$a", "#ffd79a"), ("$b", "#33363d")]) },
+    Part { sits: Top, switch: Some(true), ..part("lamp_desk", "Desk lamp", [0.34, 0.52, 0.42], &[("$a", "#2f8f8a"), ("$b", "#ffe9b8")]) },
+    Part { sits: Top, switch: Some(true), ..part("lamp_mushroom", "Mushroom lamp", [0.36, 0.38, 0.36], &[("$a", "#ff9a62"), ("$b", "#f6f0e2")]) },
+    Part { sits: Top, switch: Some(true), ..part("lamp_lava", "Blob lamp", [0.22, 0.54, 0.22], &[("$a", "#e05ac8"), ("$b", "#8b8499"), ("$c", "#ffd166")]) },
+    Part { sits: Top, switch: Some(true), ..part("lamp_candles", "Candle tray", [0.42, 0.32, 0.26], &[("$a", "#f0e2c4"), ("$b", "#6b4a30")]) },
+    Part { sits: Ceiling, switch: Some(true), ..part("lamp_lantern", "Paper lantern", [0.5, 0.9, 0.5], &[("$a", "#ff8a5c"), ("$b", "#4a3428")]) },
+    Part { sits: Ceiling, switch: Some(true), ..part("lamp_tube", "Ceiling tube light", [1.4, 0.2, 0.3], &[("$a", "#dff4ff"), ("$b", "#c4bccb")]) },
+    Part { sits: Wall, switch: Some(true), y: 2.0, ..part("lamp_strings", "String lights", [2.0, 0.3, 0.1], &[("$a", "#ffd166"), ("$b", "#ff7a9c"), ("$c", "#6fe0d0")]) },
+    Part { blocks: Some(false), ..part("plant_fern", "Potted fern", [0.62, 0.62, 0.62], &[("$a", "#3d8a4e"), ("$b", "#b5603c")]) },
+    Part { feet: &[[0.0, 0.0, 0.4, 0.4]], ..part("plant_tall", "Big leaf plant", [0.8, 1.55, 0.8], &[("$a", "#2f7a46"), ("$b", "#e8dcc6")]) },
+    Part { blocks: Some(false), ..part("plant_cactus", "Cactus", [0.44, 0.78, 0.34], &[("$a", "#4f9a5a"), ("$b", "#d9953f")]) },
+    Part { sits: Ceiling, ..part("plant_hanging", "Hanging plant", [0.5, 1.0, 0.5], &[("$a", "#3d8a4e"), ("$b", "#c367c9")]) },
+    part("plant_planter", "Planter box", [1.2, 0.72, 0.36], &[("$a", "#3d8a4e"), ("$b", "#8a5a34"), ("$c", "#5c3d28")]),
+    Part { feet: &[[0.0, 0.0, 0.55, 0.55]], ..part("plant_tree", "Indoor tree", [1.0, 2.1, 1.0], &[("$a", "#2f7a46"), ("$b", "#565064")]) },
+    Part { sits: Wall, picture: true, y: 1.25, ..part("frame_square", "Picture frame", [0.7, 0.7, 0.06], &[("$a", "#8a5a34"), ("$b", "#f6f0e2")]) },
+    Part { sits: Wall, picture: true, y: 1.4, ..part("frame_small", "Small frame", [0.38, 0.38, 0.05], &[("$a", "#d9953f"), ("$b", "#f6f0e2")]) },
+    Part { sits: Wall, picture: true, y: 1.1, ..part("poster_square", "Poster", [0.78, 1.0, 0.03], &[("$a", "#34479c"), ("$b", "#f2c14e")]) },
+    Part { sits: Wall, picture: true, y: 0.85, ..part("canvas_big", "Big canvas", [1.3, 1.3, 0.08], &[("$a", "#b87a45"), ("$b", "#f2c14e")]) },
+    Part { sits: Wall, switch: Some(true), text: true, y: 1.75, ..part("neon_sign", "Neon sign", [1.3, 0.55, 0.1], &[("$a", "#ff5fb0"), ("$b", "#1b1a2c"), ("$c", "#6fe0ff")]) },
+    Part { sits: Wall, text: true, y: 1.3, ..part("letter_board", "Letter board", [0.8, 0.6, 0.05], &[("$a", "#b87a45"), ("$b", "#2b2838")]) },
+    Part { sits: Wall, text: true, y: 1.55, ..part("door_plate", "Door plate", [0.5, 0.18, 0.04], &[("$a", "#d9953f"), ("$b", "#f6f0e2")]) },
+    Part { sits: Wall, text: true, y: 1.3, ..part("sticky_note", "Sticky note", [0.24, 0.26, 0.03], &[("$a", "#fae89a"), ("$b", "#f2c14e")]) },
+    Part { sits: Wall, y: 1.75, ..part("clock_wall", "Wall clock", [0.46, 0.46, 0.07], &[("$a", "#a8323e"), ("$b", "#8b8499")]) },
+    Part { sits: Wall, y: 0.6, ..part("mirror_oval", "Mirror", [0.56, 1.2, 0.06], &[("$a", "#d9953f")]) },
+    Part { sits: Wall, y: 1.15, ..part("pegboard_tools", "Tool board", [1.2, 0.8, 0.09], &[("$a", "#b59a64"), ("$b", "#d9644a")]) },
+    Part { sits: Wall, y: 1.2, ..part("map_star", "Star chart", [1.1, 0.75, 0.04], &[("$a", "#1d2252"), ("$b", "#f2c14e")]) },
+    Part { sits: Wall, tops: &[[0.0, 0.01, 1.1, 0.14, 0.07]], y: 0.9, ..part("window_square", "Window", [1.2, 1.2, 0.16], &[("$a", "#e8dcc6")]) },
+    Part { sits: Wall, tops: &[[0.0, 0.01, 1.7, 0.14, 0.08]], y: 0.8, ..part("window_wide", "Wide window", [2.4, 1.3, 0.16], &[("$a", "#d8cfb8"), ("$b", "#8e4560")]) },
+    Part { sits: Wall, y: 1.15, ..part("window_porthole", "Porthole", [0.9, 0.9, 0.14], &[("$a", "#8b8499"), ("$b", "#f2c14e")]) },
+    Part { sits: Wall, tops: &[[0.0, 0.01, 0.7, 0.12, 0.07]], y: 0.35, ..part("window_tall", "Tall window", [0.8, 1.9, 0.14], &[("$a", "#4a3428")]) },
+    Part { sits: Wall, y: 0.0, ..part("door_wood", "Wooden door", [1.0, 2.15, 0.1], &[("$a", "#8a5a34"), ("$b", "#5c3d28")]) },
+    Part { sits: Wall, switch: Some(true), y: 0.0, ..part("door_station", "Sliding door", [1.2, 2.25, 0.14], &[("$a", "#8b8499"), ("$b", "#565064"), ("$c", "#8ff0d0")]) },
+    Part { sits: Rug, ..part("rug_woven", "Woven rug", [2.0, 0.03, 1.4], &[("$a", "#8e4560"), ("$b", "#e8dcc6"), ("$c", "#e0a34a")]) },
+    Part { sits: Rug, ..part("rug_round", "Round rug", [1.6, 0.03, 1.6], &[("$a", "#2f6e7a"), ("$b", "#e8dcc6"), ("$c", "#d9644a")]) },
+    Part { sits: Rug, ..part("rug_runner", "Runner rug", [0.8, 0.03, 2.6], &[("$a", "#a8323e"), ("$b", "#f2c14e")]) },
+    Part { sits: Rug, ..part("rug_checker", "Checker rug", [1.6, 0.02, 1.6], &[("$a", "#f6f0e2"), ("$b", "#2b2838")]) },
+    Part { sits: Rug, ..part("rug_mats", "Reed mats", [1.8, 0.02, 1.8], &[("$a", "#b5a45a"), ("$b", "#2f4a32")]) },
+    Part { sits: Top, ..part("mug_cocoa", "Mug", [0.238, 0.28, 0.182], &[("$a", "#d9644a"), ("$b", "#f6f0e2")]) },
+    Part { sits: Top, tops: &[[0.0, 0.0, 0.264, 0.198, 0.22]], ..part("books_stack", "Stack of books", [0.374, 0.242, 0.286], &[("$a", "#34479c"), ("$b", "#a8323e"), ("$c", "#2f6e4a")]) },
+    Part { sits: Top, ..part("globe_desk", "Globe", [0.3, 0.42, 0.3], &[("$a", "#3f7ac0"), ("$b", "#d9953f")]) },
+    Part { sits: Top, ..part("dome_snow", "Snow dome", [0.286, 0.312, 0.286], &[("$a", "#a8323e"), ("$b", "#d9953f")]) },
+    Part { sits: Top, ..part("clock_alarm", "Alarm clock", [0.312, 0.286, 0.156], &[("$a", "#2f8f8a"), ("$b", "#ff7a5c")]) },
+    Part { sits: Top, ..part("vase_flowers", "Vase of flowers", [0.345, 0.529, 0.345], &[("$a", "#5c82e0"), ("$b", "#f48b6a"), ("$c", "#f4a8d8")]) },
+    Part { sits: Top, ..part("teapot_set", "Tea set", [0.46, 0.23, 0.299], &[("$a", "#2f6e7a"), ("$b", "#f6f0e2")]) },
+    Part { sits: Top, ..part("plush_bear", "Plush bear", [0.32, 0.38, 0.28], &[("$a", "#b87a45"), ("$b", "#f0d9b0")]) },
+    Part { switch: Some(true), ..part("arcade_cabinet", "Arcade cabinet", [0.74, 1.8, 0.8], &[("$a", "#34479c"), ("$b", "#ff5fb0"), ("$c", "#2b2838"), ("$screen", "#6fe0d0")]) },
+    Part { switch: Some(true), ..part("pinball_table", "Pinball table", [0.72, 1.55, 1.35], &[("$a", "#7a3fa0"), ("$b", "#1f6f86"), ("$screen", "#ffb45a")]) },
+    Part { switch: Some(true), ..part("claw_machine", "Claw machine", [0.86, 1.9, 0.8], &[("$a", "#e2574c"), ("$b", "#ffe08a")]) },
+    Part { switch: Some(true), ..part("vending_machine", "Vending machine", [0.95, 1.86, 0.75], &[("$a", "#2f8f8a"), ("$b", "#c4bccb")]) },
+    Part { sits: Top, switch: Some(true), ..part("tank_fish", "Fish tank", [0.9, 0.62, 0.4], &[("$a", "#2a8fb8"), ("$b", "#2b2838"), ("$c", "#a4eae0")]) },
+    Part { sits: Top, ..part("cat_station", "Sleeping station cat", [0.64, 0.28, 0.52], &[("$a", "#d9953f"), ("$b", "#5a5f9e"), ("$c", "#8e93c9")]) },
+    Part { sits: Top, switch: Some(true), ..part("robot_pet", "Robot pet", [0.34, 0.48, 0.42], &[("$a", "#c4bccb"), ("$b", "#8ff0d0")]) },
+    Part { picture: true, ..part("easel_stand", "Easel", [0.8, 1.6, 0.6], &[("$a", "#b87a45"), ("$b", "#f6f0e2")]) },
+    Part { blocks: Some(false), ..part("guitar_stand", "Guitar", [0.42, 1.1, 0.3], &[("$a", "#d9953f"), ("$b", "#4a3428")]) },
+    Part { tops: &[[0.0, 0.0, 1.0, 0.18, 1.1]], ..part("wall_half", "Half wall", [1.0, 1.1, 0.18], &[("$a", "#a08ab0"), ("$b", "#e8dcc6")]) },
+    part("wall_full", "Partition wall", [1.0, 2.6, 0.16], &[("$a", "#8a78a0"), ("$b", "#e8dcc6")]),
+    part("column_round", "Column", [0.46, 2.6, 0.46], &[("$a", "#d9d2c4"), ("$b", "#8b8499")]),
+    part("platform_low", "Platform", [2.0, 0.16, 1.6], &[("$a", "#a4713f"), ("$b", "#5c3d28")]),
+    part("divider_screen", "Folding screen", [1.5, 1.7, 0.3], &[("$a", "#f0e2c4"), ("$b", "#4a3428"), ("$c", "#d9644a")]),
+    part("railing_post", "Railing", [1.5, 0.95, 0.1], &[("$a", "#a4713f"), ("$b", "#8b8499")]),
+    Part { sits: Ceiling, ..part("beam_ceiling", "Ceiling beam", [3.0, 0.22, 0.22], &[("$a", "#8a5a34"), ("$b", "#33363d")]) },
+    part("stairs_deco", "Little stairs", [1.0, 1.45, 1.5], &[("$a", "#a4713f"), ("$b", "#5c3d28")]),
+    Part { feet: &[[-0.63, 0.0, 0.16, 0.24], [0.63, 0.0, 0.16, 0.24]], ..part("arch_door", "Doorway arch", [1.5, 2.55, 0.24], &[("$a", "#d8cfb8"), ("$b", "#8e4560")]) },
+];

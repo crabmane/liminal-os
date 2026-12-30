@@ -1,0 +1,2264 @@
+{
+ "source": "scripts/rust-cases/home-store.mjs",
+ "cases": [
+  {
+   "name": "a new world has a furnished room",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]},\"revision\":0,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":false,\"canRedo\":false}"
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_notes": {
+       "sql": "CREATE TABLE home_notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_pictures": {
+       "sql": "CREATE TABLE home_pictures (id INTEGER PRIMARY KEY, name TEXT NOT NULL, side INTEGER NOT NULL, dots TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_state": {
+       "sql": "CREATE TABLE home_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), step INTEGER NOT NULL, desk TEXT NOT NULL, revision INTEGER NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "step": 1,
+         "desk": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"}",
+         "revision": 0
+        }
+       ]
+      },
+      "home_steps": {
+       "sql": "CREATE TABLE home_steps (id INTEGER PRIMARY KEY, room TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]}"
+        }
+       ]
+      },
+      "home_talks": {
+       "sql": "CREATE TABLE home_talks (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, message TEXT NOT NULL, sent_at TEXT NOT NULL) WITHOUT ROWID",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    },
+    {
+     "op": "undo",
+     "error": "There is nothing to undo."
+    },
+    {
+     "op": "redo",
+     "error": "There is nothing to redo."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "lamp_floor",
+       "x": 2,
+       "z": 3
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0},{\"id\":\"t20\",\"part\":\"lamp_floor\",\"x\":2,\"z\":3,\"rot\":0}]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0},{\"id\":\"t20\",\"part\":\"lamp_floor\",\"x\":2,\"z\":3,\"rot\":0}]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    }
+   ]
+  },
+  {
+   "name": "steps back and forth",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "change",
+     "args": [
+      [
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 2,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 3,
+        "z": 3
+       }
+      ]
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":2,\"z\":3,\"rot\":0},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":3,\"z\":3,\"rot\":0}]},\"revision\":2,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "change",
+       "id": "t2",
+       "on": false
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":2,\"z\":3,\"rot\":0},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":3,\"z\":3,\"rot\":0,\"on\":false}]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":4,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "redo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":2,\"z\":3,\"rot\":0},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":3,\"z\":3,\"rot\":0,\"on\":false}]},\"revision\":5,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "redo",
+     "error": "There is nothing to redo."
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":6,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "lamp_floor",
+       "x": 5,
+       "z": 3
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":7,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "lamp_floor",
+       "x": 6,
+       "z": 3
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":6,\"z\":3,\"rot\":0}]},\"revision\":8,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":9,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "change",
+       "id": "t1",
+       "on": false
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0,\"on\":false}]},\"revision\":10,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "redo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0,\"on\":false},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":6,\"z\":3,\"rot\":0}]},\"revision\":11,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0,\"on\":false}]},\"revision\":12,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "change",
+       "id": "t1",
+       "on": true
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":13,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "change",
+       "id": "t1",
+       "on": true
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":13,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "setting",
+       "name": "My room"
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":13,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":14,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "lamp_floor",
+       "x": 4,
+       "z": 3
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":4,\"z\":3,\"rot\":0}]},\"revision\":15,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "redo",
+     "error": "There is nothing to redo."
+    },
+    {
+     "op": "change",
+     "args": [
+      [
+       {
+        "do": "change",
+        "id": "t1",
+        "on": false
+       },
+       {
+        "do": "change",
+        "id": "t2",
+        "on": false
+       }
+      ]
+     ],
+     "error": "That thing is not in your room any more."
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":16,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]},\"revision\":17,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":false,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "error": "There is nothing to undo."
+    },
+    {
+     "op": "undo",
+     "error": "There is nothing to undo."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_notes": {
+       "sql": "CREATE TABLE home_notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_pictures": {
+       "sql": "CREATE TABLE home_pictures (id INTEGER PRIMARY KEY, name TEXT NOT NULL, side INTEGER NOT NULL, dots TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_state": {
+       "sql": "CREATE TABLE home_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), step INTEGER NOT NULL, desk TEXT NOT NULL, revision INTEGER NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "step": 1,
+         "desk": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"}",
+         "revision": 17
+        }
+       ]
+      },
+      "home_steps": {
+       "sql": "CREATE TABLE home_steps (id INTEGER PRIMARY KEY, room TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]}"
+        },
+        {
+         "id": 2,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]}"
+        },
+        {
+         "id": 3,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":4,\"z\":3,\"rot\":0}]}"
+        }
+       ]
+      },
+      "home_talks": {
+       "sql": "CREATE TABLE home_talks (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, message TEXT NOT NULL, sent_at TEXT NOT NULL) WITHOUT ROWID",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "changes that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "change",
+     "args": [
+      []
+     ],
+     "error": "Your room takes 1 to 60 changes at a time."
+    },
+    {
+     "op": "change",
+     "args": [
+      [
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 1,
+        "z": 3
+       }
+      ]
+     ],
+     "error": "Your room takes 1 to 60 changes at a time."
+    },
+    {
+     "op": "change",
+     "args": [
+      [
+       {
+        "do": "add",
+        "part": "lamp_floor",
+        "x": 2,
+        "z": 3
+       },
+       {
+        "do": "add",
+        "part": "throne",
+        "x": 1,
+        "z": 1
+       }
+      ]
+     ],
+     "error": "There is no such thing in the catalogue."
+    },
+    {
+     "op": "change",
+     "args": [
+      null
+     ],
+     "error": "Your room has no such change."
+    },
+    {
+     "op": "change",
+     "args": [
+      "x"
+     ],
+     "error": "Your room has no such change."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "explode"
+      }
+     ],
+     "error": "Your room has no such change."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "change",
+       "id": "t9",
+       "on": true
+      }
+     ],
+     "error": "That thing is not in your room any more."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "frame_square",
+       "x": 1,
+       "z": 0,
+       "pic": "p1"
+      }
+     ],
+     "error": "That picture is not in your room's album any more."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "frame_square",
+       "x": 1,
+       "z": 0,
+       "pic": 5
+      }
+     ],
+     "error": "That picture is not in your room's album any more."
+    },
+    {
+     "op": "idea",
+     "args": [
+      "castle"
+     ],
+     "error": "Choose a listed room idea."
+    },
+    {
+     "op": "idea",
+     "args": [
+      null
+     ],
+     "error": "Choose a listed room idea."
+    },
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    }
+   ]
+  },
+  {
+   "name": "eighty steps and no more",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "WITH RECURSIVE n(i) AS (SELECT 3 UNION ALL SELECT i+1 FROM n WHERE i<80) INSERT INTO home_steps SELECT i,replace(room,'My room','Room '||i) FROM n,home_steps WHERE id=2; UPDATE home_state SET step=80"
+     ],
+     "want": null
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "setting",
+       "name": "A"
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"A\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":2,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DELETE FROM home_steps WHERE id BETWEEN 5 AND 77"
+     ],
+     "want": null
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Room 80\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Room 79\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":4,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Room 78\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":5,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Room 4\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":6,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Room 3\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":7,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":8,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":false,\"canRedo\":true}"
+    },
+    {
+     "op": "redo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Room 3\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":9,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":10,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":10,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    }
+   ]
+  },
+  {
+   "name": "ideas and a new start",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "setting",
+       "name": "Mine",
+       "me": {
+        "hat": "cap"
+       }
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Mine\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"cap\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "idea",
+     "args": [
+      "vapor"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Mine\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"sunset\",\"a\":\"#ff9ab0\",\"b\":\"#6a4a9a\"},\"floor\":{\"id\":\"checker\",\"a\":\"#e8c8e0\",\"b\":\"#5ab8c0\"},\"trim\":\"#6fe0d0\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"dusk\",\"view\":\"sea\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"cap\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.5,\"z\":0.08,\"rot\":0,\"y\":0.8,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#3fb5c4\"}},{\"id\":\"t2\",\"part\":\"column_round\",\"x\":1.5,\"z\":0.25,\"rot\":0,\"c\":{\"$a\":\"#f4c8d8\",\"$b\":\"#c367c9\"}},{\"id\":\"t3\",\"part\":\"column_round\",\"x\":5.5,\"z\":0.25,\"rot\":0,\"c\":{\"$a\":\"#f4c8d8\",\"$b\":\"#c367c9\"}},{\"id\":\"t4\",\"part\":\"plant_tall\",\"x\":0.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#2f8f6a\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t5\",\"part\":\"plant_tall\",\"x\":6.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#2f8f6a\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t6\",\"part\":\"table_coffee\",\"x\":3.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#c367c9\"}},{\"id\":\"t7\",\"part\":\"tv_crt\",\"x\":3.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#c4bccb\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t8\",\"part\":\"rug_round\",\"x\":3.5,\"z\":2.6,\"rot\":0,\"c\":{\"$a\":\"#c367c9\",\"$b\":\"#a4eae0\",\"$c\":\"#f48b6a\"}},{\"id\":\"t9\",\"part\":\"sofa_long\",\"x\":3.5,\"z\":3.5,\"rot\":2,\"c\":{\"$a\":\"#3fb5c4\",\"$b\":\"#7fd0d8\",\"$c\":\"#f4a8d8\"}},{\"id\":\"t10\",\"part\":\"desk_corner\",\"x\":0.4,\"z\":2.8,\"rot\":3,\"c\":{\"$a\":\"#f4a8d8\",\"$b\":\"#7a3fa0\"}},{\"id\":\"t11\",\"part\":\"laptop_chunky\",\"x\":0.4,\"z\":2.8,\"rot\":3},{\"id\":\"t12\",\"part\":\"lamp_lava\",\"x\":0.4,\"z\":2.05,\"rot\":0},{\"id\":\"t13\",\"part\":\"record_player\",\"x\":0.4,\"z\":3.5,\"rot\":3},{\"id\":\"t14\",\"part\":\"chair_desk\",\"x\":1.15,\"z\":2.8,\"rot\":1,\"c\":{\"$a\":\"#3fb5c4\",\"$b\":\"#f6f0e2\"}},{\"id\":\"t15\",\"part\":\"lamp_floor\",\"x\":6.5,\"z\":3.4,\"rot\":0,\"c\":{\"$a\":\"#ff9ab0\",\"$b\":\"#7a3fa0\"}},{\"id\":\"t16\",\"part\":\"neon_sign\",\"x\":6.95,\"z\":2,\"rot\":1,\"y\":1.75,\"c\":{\"$a\":\"#6fe0ff\",\"$c\":\"#ff5fb0\"},\"text\":\"stay a while\"},{\"id\":\"t17\",\"part\":\"frame_square\",\"x\":0.03,\"z\":4.6,\"rot\":3,\"y\":1.25,\"c\":{\"$a\":\"#f4a8d8\"}},{\"id\":\"t18\",\"part\":\"beanbag\",\"x\":5.8,\"z\":4.8,\"rot\":2,\"c\":{\"$a\":\"#f48b6a\",\"$b\":\"#f9c5a0\"}},{\"id\":\"t19\",\"part\":\"bookcase_low\",\"x\":6.8,\"z\":4.5,\"rot\":1,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#c367c9\"}},{\"id\":\"t20\",\"part\":\"tank_fish\",\"x\":6.8,\"z\":4.5,\"rot\":1},{\"id\":\"t21\",\"part\":\"door_wood\",\"x\":1.4,\"z\":5.95,\"rot\":2,\"y\":0,\"c\":{\"$a\":\"#c367c9\",\"$b\":\"#7a3fa0\"}}]},\"revision\":2,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Mine\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"cap\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Mine\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"sunset\",\"a\":\"#ff9ab0\",\"b\":\"#6a4a9a\"},\"floor\":{\"id\":\"checker\",\"a\":\"#e8c8e0\",\"b\":\"#5ab8c0\"},\"trim\":\"#6fe0d0\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"dusk\",\"view\":\"sea\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"cap\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.5,\"z\":0.08,\"rot\":0,\"y\":0.8,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#3fb5c4\"}},{\"id\":\"t2\",\"part\":\"column_round\",\"x\":1.5,\"z\":0.25,\"rot\":0,\"c\":{\"$a\":\"#f4c8d8\",\"$b\":\"#c367c9\"}},{\"id\":\"t3\",\"part\":\"column_round\",\"x\":5.5,\"z\":0.25,\"rot\":0,\"c\":{\"$a\":\"#f4c8d8\",\"$b\":\"#c367c9\"}},{\"id\":\"t4\",\"part\":\"plant_tall\",\"x\":0.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#2f8f6a\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t5\",\"part\":\"plant_tall\",\"x\":6.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#2f8f6a\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t6\",\"part\":\"table_coffee\",\"x\":3.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#c367c9\"}},{\"id\":\"t7\",\"part\":\"tv_crt\",\"x\":3.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#c4bccb\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t8\",\"part\":\"rug_round\",\"x\":3.5,\"z\":2.6,\"rot\":0,\"c\":{\"$a\":\"#c367c9\",\"$b\":\"#a4eae0\",\"$c\":\"#f48b6a\"}},{\"id\":\"t9\",\"part\":\"sofa_long\",\"x\":3.5,\"z\":3.5,\"rot\":2,\"c\":{\"$a\":\"#3fb5c4\",\"$b\":\"#7fd0d8\",\"$c\":\"#f4a8d8\"}},{\"id\":\"t10\",\"part\":\"desk_corner\",\"x\":0.4,\"z\":2.8,\"rot\":3,\"c\":{\"$a\":\"#f4a8d8\",\"$b\":\"#7a3fa0\"}},{\"id\":\"t11\",\"part\":\"laptop_chunky\",\"x\":0.4,\"z\":2.8,\"rot\":3},{\"id\":\"t12\",\"part\":\"lamp_lava\",\"x\":0.4,\"z\":2.05,\"rot\":0},{\"id\":\"t13\",\"part\":\"record_player\",\"x\":0.4,\"z\":3.5,\"rot\":3},{\"id\":\"t14\",\"part\":\"chair_desk\",\"x\":1.15,\"z\":2.8,\"rot\":1,\"c\":{\"$a\":\"#3fb5c4\",\"$b\":\"#f6f0e2\"}},{\"id\":\"t15\",\"part\":\"lamp_floor\",\"x\":6.5,\"z\":3.4,\"rot\":0,\"c\":{\"$a\":\"#ff9ab0\",\"$b\":\"#7a3fa0\"}},{\"id\":\"t16\",\"part\":\"neon_sign\",\"x\":6.95,\"z\":2,\"rot\":1,\"y\":1.75,\"c\":{\"$a\":\"#6fe0ff\",\"$c\":\"#ff5fb0\"},\"text\":\"stay a while\"},{\"id\":\"t17\",\"part\":\"frame_square\",\"x\":0.03,\"z\":4.6,\"rot\":3,\"y\":1.25,\"c\":{\"$a\":\"#f4a8d8\"}},{\"id\":\"t18\",\"part\":\"beanbag\",\"x\":5.8,\"z\":4.8,\"rot\":2,\"c\":{\"$a\":\"#f48b6a\",\"$b\":\"#f9c5a0\"}},{\"id\":\"t19\",\"part\":\"bookcase_low\",\"x\":6.8,\"z\":4.5,\"rot\":1,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#c367c9\"}},{\"id\":\"t20\",\"part\":\"tank_fish\",\"x\":6.8,\"z\":4.5,\"rot\":1},{\"id\":\"t21\",\"part\":\"door_wood\",\"x\":1.4,\"z\":5.95,\"rot\":2,\"y\":0,\"c\":{\"$a\":\"#c367c9\",\"$b\":\"#7a3fa0\"}}]},\"revision\":4,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":5,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"Mine\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"sunset\",\"a\":\"#ff9ab0\",\"b\":\"#6a4a9a\"},\"floor\":{\"id\":\"checker\",\"a\":\"#e8c8e0\",\"b\":\"#5ab8c0\"},\"trim\":\"#6fe0d0\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"dusk\",\"view\":\"sea\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"cap\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.5,\"z\":0.08,\"rot\":0,\"y\":0.8,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#3fb5c4\"}},{\"id\":\"t2\",\"part\":\"column_round\",\"x\":1.5,\"z\":0.25,\"rot\":0,\"c\":{\"$a\":\"#f4c8d8\",\"$b\":\"#c367c9\"}},{\"id\":\"t3\",\"part\":\"column_round\",\"x\":5.5,\"z\":0.25,\"rot\":0,\"c\":{\"$a\":\"#f4c8d8\",\"$b\":\"#c367c9\"}},{\"id\":\"t4\",\"part\":\"plant_tall\",\"x\":0.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#2f8f6a\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t5\",\"part\":\"plant_tall\",\"x\":6.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#2f8f6a\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t6\",\"part\":\"table_coffee\",\"x\":3.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#c367c9\"}},{\"id\":\"t7\",\"part\":\"tv_crt\",\"x\":3.5,\"z\":0.5,\"rot\":0,\"c\":{\"$a\":\"#c4bccb\",\"$b\":\"#f4a8d8\"}},{\"id\":\"t8\",\"part\":\"rug_round\",\"x\":3.5,\"z\":2.6,\"rot\":0,\"c\":{\"$a\":\"#c367c9\",\"$b\":\"#a4eae0\",\"$c\":\"#f48b6a\"}},{\"id\":\"t9\",\"part\":\"sofa_long\",\"x\":3.5,\"z\":3.5,\"rot\":2,\"c\":{\"$a\":\"#3fb5c4\",\"$b\":\"#7fd0d8\",\"$c\":\"#f4a8d8\"}},{\"id\":\"t10\",\"part\":\"desk_corner\",\"x\":0.4,\"z\":2.8,\"rot\":3,\"c\":{\"$a\":\"#f4a8d8\",\"$b\":\"#7a3fa0\"}},{\"id\":\"t11\",\"part\":\"laptop_chunky\",\"x\":0.4,\"z\":2.8,\"rot\":3},{\"id\":\"t12\",\"part\":\"lamp_lava\",\"x\":0.4,\"z\":2.05,\"rot\":0},{\"id\":\"t13\",\"part\":\"record_player\",\"x\":0.4,\"z\":3.5,\"rot\":3},{\"id\":\"t14\",\"part\":\"chair_desk\",\"x\":1.15,\"z\":2.8,\"rot\":1,\"c\":{\"$a\":\"#3fb5c4\",\"$b\":\"#f6f0e2\"}},{\"id\":\"t15\",\"part\":\"lamp_floor\",\"x\":6.5,\"z\":3.4,\"rot\":0,\"c\":{\"$a\":\"#ff9ab0\",\"$b\":\"#7a3fa0\"}},{\"id\":\"t16\",\"part\":\"neon_sign\",\"x\":6.95,\"z\":2,\"rot\":1,\"y\":1.75,\"c\":{\"$a\":\"#6fe0ff\",\"$c\":\"#ff5fb0\"},\"text\":\"stay a while\"},{\"id\":\"t17\",\"part\":\"frame_square\",\"x\":0.03,\"z\":4.6,\"rot\":3,\"y\":1.25,\"c\":{\"$a\":\"#f4a8d8\"}},{\"id\":\"t18\",\"part\":\"beanbag\",\"x\":5.8,\"z\":4.8,\"rot\":2,\"c\":{\"$a\":\"#f48b6a\",\"$b\":\"#f9c5a0\"}},{\"id\":\"t19\",\"part\":\"bookcase_low\",\"x\":6.8,\"z\":4.5,\"rot\":1,\"c\":{\"$a\":\"#f6f0e2\",\"$b\":\"#c367c9\"}},{\"id\":\"t20\",\"part\":\"tank_fish\",\"x\":6.8,\"z\":4.5,\"rot\":1},{\"id\":\"t21\",\"part\":\"door_wood\",\"x\":1.4,\"z\":5.95,\"rot\":2,\"y\":0,\"c\":{\"$a\":\"#c367c9\",\"$b\":\"#7a3fa0\"}}]},\"revision\":6,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":7,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":8,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "redo",
+     "error": "There is nothing to redo."
+    },
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":8,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    }
+   ]
+  },
+  {
+   "name": "pictures",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "One",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      }
+     ],
+     "want": "{\"pictures\":[{\"id\":\"p1\",\"name\":\"One\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"}],\"id\":\"p1\"}"
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "picture": "p1"
+      }
+     ],
+     "want": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":\"p1\",\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"}"
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000001500
+     ],
+     "want": null
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "Two",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+       "id": "p1"
+      }
+     ],
+     "want": "{\"pictures\":[{\"id\":\"p1\",\"name\":\"Two\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:01.500Z\"}],\"id\":\"p1\"}"
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "x",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+       "id": "p99"
+      }
+     ],
+     "error": "That picture is not here any more."
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "x",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+       "id": "n1"
+      }
+     ],
+     "error": "That picture is not here any more."
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "x",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+       "id": "p01"
+      }
+     ],
+     "error": "That picture is not here any more."
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "x",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+       "id": 7
+      }
+     ],
+     "error": "That picture is not here any more."
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "x",
+       "side": 17,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      }
+     ],
+     "error": "A picture is 16, 24 or 32 dots wide."
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      null
+     ],
+     "error": "That is not a picture."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "frame_square",
+       "x": 2,
+       "z": 0,
+       "pic": "p1"
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25,\"pic\":\"p1\"}]},\"revision\":2,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":\"p1\",\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "lamp_floor",
+       "x": 5,
+       "z": 3
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25,\"pic\":\"p1\"},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":\"p1\",\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "removePicture",
+     "args": [
+      "p2"
+     ],
+     "error": "That picture is not here any more."
+    },
+    {
+     "op": "removePicture",
+     "args": [
+      "x"
+     ],
+     "error": "That picture is not here any more."
+    },
+    {
+     "op": "removePicture",
+     "args": [
+      null
+     ],
+     "error": "That picture is not here any more."
+    },
+    {
+     "op": "removePicture",
+     "args": [
+      "p1"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "Another",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      }
+     ],
+     "want": "{\"pictures\":[{\"id\":\"p1\",\"name\":\"Another\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:01.500Z\"}],\"id\":\"p1\"}"
+    },
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25},{\"id\":\"t2\",\"part\":\"lamp_floor\",\"x\":5,\"z\":3,\"rot\":0}]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[{\"id\":\"p1\",\"name\":\"Another\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:01.500Z\"}],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25}]},\"revision\":4,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":5,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "redo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25}]},\"revision\":6,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "Third",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      }
+     ],
+     "want": "{\"pictures\":[{\"id\":\"p1\",\"name\":\"Another\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:01.500Z\"},{\"id\":\"p2\",\"name\":\"Third\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:01.500Z\"}],\"id\":\"p2\"}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "change",
+       "id": "t1",
+       "pic": "p2"
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25,\"pic\":\"p2\"}]},\"revision\":7,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "change",
+       "id": "t1",
+       "pic": "p1"
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25,\"pic\":\"p1\"}]},\"revision\":8,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25,\"pic\":\"p2\"}]},\"revision\":9,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "removePicture",
+     "args": [
+      "p2"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25}]},\"revision\":9,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[{\"id\":\"p1\",\"name\":\"Another\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:01.500Z\"}],\"notes\":[],\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":10,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "redo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25}]},\"revision\":11,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_notes": {
+       "sql": "CREATE TABLE home_notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_pictures": {
+       "sql": "CREATE TABLE home_pictures (id INTEGER PRIMARY KEY, name TEXT NOT NULL, side INTEGER NOT NULL, dots TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "name": "Another",
+         "side": 16,
+         "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+         "changed_at": "2025-12-29T09:20:01.500Z"
+        }
+       ]
+      },
+      "home_state": {
+       "sql": "CREATE TABLE home_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), step INTEGER NOT NULL, desk TEXT NOT NULL, revision INTEGER NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "step": 4,
+         "desk": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"}",
+         "revision": 11
+        }
+       ]
+      },
+      "home_steps": {
+       "sql": "CREATE TABLE home_steps (id INTEGER PRIMARY KEY, room TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]}"
+        },
+        {
+         "id": 2,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]}"
+        },
+        {
+         "id": 4,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25}]}"
+        },
+        {
+         "id": 5,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"frame_square\",\"x\":2,\"z\":0.03,\"rot\":0,\"y\":1.25,\"pic\":\"p1\"}]}"
+        }
+       ]
+      },
+      "home_talks": {
+       "sql": "CREATE TABLE home_talks (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, message TEXT NOT NULL, sent_at TEXT NOT NULL) WITHOUT ROWID",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "forty pictures and sixty notes",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<39) INSERT INTO home_pictures SELECT i,'n',16,'.','x' FROM n; WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<59) INSERT INTO home_notes SELECT i,'n','','x' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "last",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      }
+     ],
+     "want": "{\"pictures\":[{\"id\":\"p1\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p2\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p3\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p4\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p5\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p6\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p7\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p8\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p9\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p10\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p11\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p12\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p13\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p14\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p15\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p16\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p17\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p18\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p19\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p20\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p21\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p22\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p23\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p24\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p25\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p26\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p27\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p28\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p29\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p30\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p31\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p32\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p33\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p34\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p35\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p36\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p37\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p38\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p39\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p40\",\"name\":\"last\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"}],\"id\":\"p40\"}"
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "more",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      }
+     ],
+     "error": "Your album holds 40 pictures. Remove one first."
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "changed",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+       "id": "p3"
+      }
+     ],
+     "want": "{\"pictures\":[{\"id\":\"p1\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p2\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p3\",\"name\":\"changed\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"},{\"id\":\"p4\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p5\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p6\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p7\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p8\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p9\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p10\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p11\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p12\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p13\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p14\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p15\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p16\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p17\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p18\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p19\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p20\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p21\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p22\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p23\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p24\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p25\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p26\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p27\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p28\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p29\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p30\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p31\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p32\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p33\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p34\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p35\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p36\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p37\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p38\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p39\",\"name\":\"n\",\"side\":16,\"dots\":\".\",\"changedAt\":\"x\"},{\"id\":\"p40\",\"name\":\"last\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"}],\"id\":\"p3\"}"
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "last",
+       "text": "words"
+      }
+     ],
+     "want": "{\"notes\":[{\"id\":\"n1\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n2\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n3\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n4\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n5\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n6\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n7\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n8\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n9\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n10\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n11\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n12\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n13\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n14\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n15\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n16\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n17\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n18\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n19\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n20\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n21\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n22\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n23\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n24\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n25\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n26\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n27\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n28\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n29\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n30\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n31\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n32\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n33\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n34\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n35\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n36\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n37\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n38\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n39\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n40\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n41\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n42\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n43\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n44\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n45\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n46\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n47\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n48\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n49\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n50\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n51\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n52\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n53\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n54\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n55\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n56\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n57\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n58\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n59\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n60\",\"title\":\"last\",\"text\":\"words\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"}],\"id\":\"n60\"}"
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "more",
+       "text": "words"
+      }
+     ],
+     "error": "The PC keeps 60 notes. Remove one first."
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "changed",
+       "text": "words",
+       "id": "n3"
+      }
+     ],
+     "want": "{\"notes\":[{\"id\":\"n1\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n2\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n3\",\"title\":\"changed\",\"text\":\"words\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"},{\"id\":\"n4\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n5\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n6\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n7\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n8\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n9\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n10\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n11\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n12\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n13\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n14\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n15\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n16\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n17\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n18\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n19\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n20\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n21\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n22\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n23\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n24\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n25\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n26\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n27\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n28\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n29\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n30\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n31\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n32\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n33\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n34\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n35\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n36\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n37\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n38\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n39\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n40\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n41\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n42\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n43\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n44\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n45\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n46\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n47\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n48\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n49\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n50\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n51\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n52\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n53\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n54\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n55\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n56\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n57\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n58\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n59\",\"title\":\"n\",\"text\":\"\",\"changedAt\":\"x\"},{\"id\":\"n60\",\"title\":\"last\",\"text\":\"words\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"}],\"id\":\"n3\"}"
+    }
+   ]
+  },
+  {
+   "name": "notes",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "notes",
+     "want": "[]"
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "A",
+       "text": "a\r\nb"
+      }
+     ],
+     "want": "{\"notes\":[{\"id\":\"n1\",\"title\":\"A\",\"text\":\"a\\nb\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"}],\"id\":\"n1\"}"
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000001
+     ],
+     "want": null
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "B",
+       "text": "",
+       "id": "n1"
+      }
+     ],
+     "want": "{\"notes\":[{\"id\":\"n1\",\"title\":\"B\",\"text\":\"\",\"changedAt\":\"2025-12-29T09:20:00.001Z\"}],\"id\":\"n1\"}"
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "B",
+       "text": "words",
+       "id": "n2"
+      }
+     ],
+     "error": "That note is not here any more."
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "B",
+       "text": "words",
+       "id": "p1"
+      }
+     ],
+     "error": "That note is not here any more."
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "B",
+       "text": "words",
+       "id": null
+      }
+     ],
+     "want": "{\"notes\":[{\"id\":\"n1\",\"title\":\"B\",\"text\":\"\",\"changedAt\":\"2025-12-29T09:20:00.001Z\"},{\"id\":\"n2\",\"title\":\"B\",\"text\":\"words\",\"changedAt\":\"2025-12-29T09:20:00.001Z\"}],\"id\":\"n2\"}"
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      {
+       "title": "",
+       "text": "words"
+      }
+     ],
+     "error": "A note's title has 1 to 60 characters."
+    },
+    {
+     "op": "saveNote",
+     "args": [
+      null
+     ],
+     "error": "That is not a note."
+    },
+    {
+     "op": "removeNote",
+     "args": [
+      "n3"
+     ],
+     "error": "That note is not here any more."
+    },
+    {
+     "op": "removeNote",
+     "args": [
+      "n1"
+     ],
+     "want": "{\"notes\":[{\"id\":\"n2\",\"title\":\"B\",\"text\":\"words\",\"changedAt\":\"2025-12-29T09:20:00.001Z\"}]}"
+    },
+    {
+     "op": "removeNote",
+     "args": [
+      "n1"
+     ],
+     "error": "That note is not here any more."
+    },
+    {
+     "op": "removeNote",
+     "args": [
+      1
+     ],
+     "error": "That note is not here any more."
+    },
+    {
+     "op": "notes",
+     "want": "[{\"id\":\"n2\",\"title\":\"B\",\"text\":\"words\",\"changedAt\":\"2025-12-29T09:20:00.001Z\"}]"
+    },
+    {
+     "op": "pictures",
+     "want": "[]"
+    }
+   ]
+  },
+  {
+   "name": "the PC",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "name": "Mine",
+       "icons": {
+        "crm": [
+         1,
+         2
+        ]
+       }
+      }
+     ],
+     "want": "{\"name\":\"Mine\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{\"crm\":[1,2]},\"look\":\"3d\",\"light\":\"auto\"}"
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "icons": {
+        "lab": [
+         0,
+         0
+        ]
+       },
+       "scan": false
+      }
+     ],
+     "want": "{\"name\":\"Mine\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":false,\"picture\":null,\"icons\":{\"lab\":[0,0]},\"look\":\"3d\",\"light\":\"auto\"}"
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "picture": "p1"
+      }
+     ],
+     "error": "That picture is not in your room's album any more."
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "paper": "x"
+      }
+     ],
+     "error": "Choose a listed wallpaper."
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "more": 1
+      }
+     ],
+     "error": "The PC's settings has no \"more\"."
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      null
+     ],
+     "error": "Those are not the PC's settings."
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      []
+     ],
+     "error": "Those are not the PC's settings."
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      "x"
+     ],
+     "error": "Those are not the PC's settings."
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {}
+     ],
+     "want": "{\"name\":\"Mine\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":false,\"picture\":null,\"icons\":{\"lab\":[0,0]},\"look\":\"3d\",\"light\":\"auto\"}"
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]},\"revision\":0,\"desk\":{\"name\":\"Mine\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":false,\"picture\":null,\"icons\":{\"lab\":[0,0]},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":false,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_state SET desk='{\"name\":'"
+     ],
+     "want": null
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "look": "2d"
+      }
+     ],
+     "want": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"2d\",\"light\":\"auto\"}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_state SET desk='{\"name\":\"old\"}'"
+     ],
+     "want": null
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "accent": "ice"
+      }
+     ],
+     "want": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"ice\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"}"
+    }
+   ]
+  },
+  {
+   "name": "the chat",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "talks",
+     "args": [
+      "00000000-0000-4000-8000-000000000009"
+     ],
+     "want": "[]"
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000009",
+      "Hello"
+     ],
+     "want": "[{\"taskId\":\"00000000-0000-4000-8000-000000000001\",\"message\":\"Hello\",\"sentAt\":\"2025-12-29T09:20:00.000Z\"}]"
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000001000
+     ],
+     "want": null
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000002",
+      "00000000-0000-4000-8000-000000000009",
+      " Again "
+     ],
+     "want": "[{\"taskId\":\"00000000-0000-4000-8000-000000000001\",\"message\":\"Hello\",\"sentAt\":\"2025-12-29T09:20:00.000Z\"},{\"taskId\":\"00000000-0000-4000-8000-000000000002\",\"message\":\" Again \",\"sentAt\":\"2025-12-29T09:20:01.000Z\"}]"
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000003",
+      "00000000-0000-4000-8000-000000000008",
+      "You there?"
+     ],
+     "want": "[{\"taskId\":\"00000000-0000-4000-8000-000000000003\",\"message\":\"You there?\",\"sentAt\":\"2025-12-29T09:20:01.000Z\"}]"
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000003",
+      "00000000-0000-4000-8000-000000000008",
+      "Twice"
+     ],
+     "error": "UNIQUE constraint failed: home_talks.task_id"
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "x",
+      "00000000-0000-4000-8000-000000000009",
+      "Hello"
+     ],
+     "error": "That is not a task of an agent."
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000004",
+      null,
+      "Hello"
+     ],
+     "error": "That is not a task of an agent."
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000004",
+      "00000000-0000-4000-8000-000000000009",
+      " "
+     ],
+     "error": "A message has 1 to 2000 characters."
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000004",
+      "00000000-0000-4000-8000-000000000009",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "error": "A message has 1 to 2000 characters."
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000004",
+      "00000000-0000-4000-8000-000000000009",
+      5
+     ],
+     "error": "A message has 1 to 2000 characters."
+    },
+    {
+     "op": "talks",
+     "args": [
+      "x"
+     ],
+     "error": "Choose one of your agents."
+    },
+    {
+     "op": "forgetTalks",
+     "args": [
+      null
+     ],
+     "error": "Choose one of your agents."
+    },
+    {
+     "op": "forgetTalks",
+     "args": [
+      "00000000-0000-4000-8000-000000000009"
+     ],
+     "want": "[]"
+    },
+    {
+     "op": "talks",
+     "args": [
+      "00000000-0000-4000-8000-000000000009"
+     ],
+     "want": "[]"
+    },
+    {
+     "op": "talks",
+     "args": [
+      "00000000-0000-4000-8000-000000000008"
+     ],
+     "want": "[{\"taskId\":\"00000000-0000-4000-8000-000000000003\",\"message\":\"You there?\",\"sentAt\":\"2025-12-29T09:20:01.000Z\"}]"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<400) INSERT INTO home_talks SELECT 'task '||i,'00000000-0000-4000-8000-000000000007','m','2020-01-01T00:00:00.'||(100+i)||'Z' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "keepTalk",
+     "args": [
+      "00000000-0000-4000-8000-000000000005",
+      "00000000-0000-4000-8000-000000000007",
+      "The newest"
+     ],
+     "want": "[{\"taskId\":\"task 372\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.472Z\"},{\"taskId\":\"task 373\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.473Z\"},{\"taskId\":\"task 374\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.474Z\"},{\"taskId\":\"task 375\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.475Z\"},{\"taskId\":\"task 376\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.476Z\"},{\"taskId\":\"task 377\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.477Z\"},{\"taskId\":\"task 378\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.478Z\"},{\"taskId\":\"task 379\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.479Z\"},{\"taskId\":\"task 380\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.480Z\"},{\"taskId\":\"task 381\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.481Z\"},{\"taskId\":\"task 382\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.482Z\"},{\"taskId\":\"task 383\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.483Z\"},{\"taskId\":\"task 384\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.484Z\"},{\"taskId\":\"task 385\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.485Z\"},{\"taskId\":\"task 386\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.486Z\"},{\"taskId\":\"task 387\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.487Z\"},{\"taskId\":\"task 388\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.488Z\"},{\"taskId\":\"task 389\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.489Z\"},{\"taskId\":\"task 390\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.490Z\"},{\"taskId\":\"task 391\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.491Z\"},{\"taskId\":\"task 392\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.492Z\"},{\"taskId\":\"task 393\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.493Z\"},{\"taskId\":\"task 394\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.494Z\"},{\"taskId\":\"task 395\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.495Z\"},{\"taskId\":\"task 396\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.496Z\"},{\"taskId\":\"task 397\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.497Z\"},{\"taskId\":\"task 398\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.498Z\"},{\"taskId\":\"task 399\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.499Z\"},{\"taskId\":\"task 400\",\"message\":\"m\",\"sentAt\":\"2020-01-01T00:00:00.500Z\"},{\"taskId\":\"00000000-0000-4000-8000-000000000005\",\"message\":\"The newest\",\"sentAt\":\"2025-12-29T09:20:01.000Z\"}]"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DELETE FROM home_talks WHERE task_id LIKE 'task %' AND sent_at>'2020-01-01T00:00:00.103Z'"
+     ],
+     "want": null
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_notes": {
+       "sql": "CREATE TABLE home_notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_pictures": {
+       "sql": "CREATE TABLE home_pictures (id INTEGER PRIMARY KEY, name TEXT NOT NULL, side INTEGER NOT NULL, dots TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_state": {
+       "sql": "CREATE TABLE home_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), step INTEGER NOT NULL, desk TEXT NOT NULL, revision INTEGER NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "step": 1,
+         "desk": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"}",
+         "revision": 0
+        }
+       ]
+      },
+      "home_steps": {
+       "sql": "CREATE TABLE home_steps (id INTEGER PRIMARY KEY, room TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]}"
+        }
+       ]
+      },
+      "home_talks": {
+       "sql": "CREATE TABLE home_talks (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, message TEXT NOT NULL, sent_at TEXT NOT NULL) WITHOUT ROWID",
+       "rows": [
+        {
+         "task_id": "00000000-0000-4000-8000-000000000003",
+         "agent_id": "00000000-0000-4000-8000-000000000008",
+         "message": "You there?",
+         "sent_at": "2025-12-29T09:20:01.000Z"
+        },
+        {
+         "task_id": "00000000-0000-4000-8000-000000000005",
+         "agent_id": "00000000-0000-4000-8000-000000000007",
+         "message": "The newest",
+         "sent_at": "2025-12-29T09:20:01.000Z"
+        },
+        {
+         "task_id": "task 3",
+         "agent_id": "00000000-0000-4000-8000-000000000007",
+         "message": "m",
+         "sent_at": "2020-01-01T00:00:00.103Z"
+        }
+       ]
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a room that cannot be read",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_steps SET room='{\"name\":\"x\"}' WHERE id=2"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "Your saved room could not be read (That is not a room size.). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "lamp_floor",
+       "x": 2,
+       "z": 3
+      }
+     ],
+     "error": "Your saved room could not be read (That is not a room size.). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "idea",
+     "args": [
+      "night"
+     ],
+     "error": "Your saved room could not be read (That is not a room size.). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_steps SET room='null' WHERE id=2"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "Your saved room could not be read (That is not a room.). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_steps SET room='{\"name\":\"x\",\"éééééééééééééééééééééééééééééééééééééééé\":1}' WHERE id=2"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "Your saved room could not be read (A room has no \"??????????????????????????????\".). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_steps SET room=replace(room,'\"x\"','\"y\"')"
+     ],
+     "want": null
+    },
+    {
+     "op": "undo",
+     "error": "No earlier room can be read."
+    },
+    {
+     "op": "redo",
+     "error": "There is nothing to redo."
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":2,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "change",
+     "args": [
+      {
+       "do": "add",
+       "part": "lamp_floor",
+       "x": 2,
+       "z": 3
+      }
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":2,\"z\":3,\"rot\":0}]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":4,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "error": "No earlier room can be read."
+    },
+    {
+     "op": "redo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"lamp_floor\",\"x\":2,\"z\":3,\"rot\":0}]},\"revision\":5,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":6,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "error": "No earlier room can be read."
+    },
+    {
+     "op": "undo",
+     "error": "No earlier room can be read."
+    }
+   ]
+  },
+  {
+   "name": "records that are missing",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_state SET step=9"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "Your saved room could not be read (its record is missing). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":2,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DELETE FROM home_state"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "Your saved room could not be read (its record is missing). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "undo",
+     "error": "There is nothing to undo."
+    },
+    {
+     "op": "redo",
+     "error": "Your saved room could not be read (its record is missing). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "setDesk",
+     "args": [
+      {
+       "look": "2d"
+      }
+     ],
+     "want": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"2d\",\"light\":\"auto\"}"
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "Your saved room could not be read (its record is missing). It was left unchanged. \"Start over\" makes a new room; the unreadable one stays in the history."
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DELETE FROM home_state; DELETE FROM home_steps"
+     ],
+     "want": null
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":false,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DROP TABLE home_state; DROP TABLE home_steps; DROP TABLE home_talks; DROP TABLE home_notes; DROP TABLE home_pictures"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "state",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":6,\"d\":5,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"night\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[{\"id\":\"t1\",\"part\":\"window_wide\",\"x\":3.2,\"z\":0.08,\"rot\":0,\"y\":0.8},{\"id\":\"t2\",\"part\":\"desk_night\",\"x\":3.2,\"z\":0.4,\"rot\":0},{\"id\":\"t3\",\"part\":\"pc_tower\",\"x\":3,\"z\":0.36,\"rot\":0},{\"id\":\"t4\",\"part\":\"lamp_desk\",\"x\":3.75,\"z\":0.36,\"rot\":0},{\"id\":\"t5\",\"part\":\"mug_cocoa\",\"x\":2.55,\"z\":0.55,\"rot\":0},{\"id\":\"t6\",\"part\":\"chair_desk\",\"x\":3,\"z\":1.1,\"rot\":2},{\"id\":\"t7\",\"part\":\"bed_single\",\"x\":0.55,\"z\":1.1,\"rot\":0},{\"id\":\"t8\",\"part\":\"shelf_wall\",\"x\":0.13,\"z\":1.4,\"rot\":3,\"y\":1.45},{\"id\":\"t9\",\"part\":\"poster_square\",\"x\":0.9,\"z\":0.015,\"rot\":0,\"y\":1.1},{\"id\":\"t10\",\"part\":\"lamp_floor\",\"x\":5.55,\"z\":0.45,\"rot\":0},{\"id\":\"t11\",\"part\":\"plant_tall\",\"x\":5.5,\"z\":1.4,\"rot\":0},{\"id\":\"t12\",\"part\":\"rug_round\",\"x\":3.1,\"z\":2.6,\"rot\":0},{\"id\":\"t13\",\"part\":\"lamp_lantern\",\"x\":3.1,\"z\":2.7,\"rot\":0,\"c\":{\"$a\":\"#ffb070\"}},{\"id\":\"t14\",\"part\":\"lamp_strings\",\"x\":0.05,\"z\":1.3,\"rot\":3,\"y\":2},{\"id\":\"t15\",\"part\":\"table_coffee\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t16\",\"part\":\"lamp_mushroom\",\"x\":0.6,\"z\":2.55,\"rot\":0},{\"id\":\"t17\",\"part\":\"bookcase_tall\",\"x\":5.8,\"z\":3.1,\"rot\":1},{\"id\":\"t18\",\"part\":\"door_wood\",\"x\":4.8,\"z\":4.95,\"rot\":2,\"y\":0},{\"id\":\"t19\",\"part\":\"cat_station\",\"x\":1.1,\"z\":3.2,\"rot\":0}]},\"revision\":0,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":false,\"canRedo\":false}"
+    }
+   ]
+  },
+  {
+   "name": "steps that nobody can read are passed by",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "idea",
+     "args": [
+      "empty"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":1,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_steps SET room='{}' WHERE id=1"
+     ],
+     "want": null
+    },
+    {
+     "op": "undo",
+     "error": "No earlier room can be read."
+    },
+    {
+     "op": "startOver",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":2,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":false}"
+    },
+    {
+     "op": "undo",
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "undo",
+     "error": "No earlier room can be read."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE home_steps SET room='7' WHERE id=3"
+     ],
+     "want": null
+    },
+    {
+     "op": "redo",
+     "error": "No later room can be read."
+    },
+    {
+     "op": "savePicture",
+     "args": [
+      {
+       "name": "One",
+       "side": 16,
+       "dots": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      }
+     ],
+     "want": "{\"pictures\":[{\"id\":\"p1\",\"name\":\"One\",\"side\":16,\"dots\":\"1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\",\"changedAt\":\"2025-12-29T09:20:00.000Z\"}],\"id\":\"p1\"}"
+    },
+    {
+     "op": "removePicture",
+     "args": [
+      "p1"
+     ],
+     "want": "{\"format\":\"liminal-room/1\",\"room\":{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]},\"revision\":3,\"desk\":{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"},\"pictures\":[],\"notes\":[],\"canUndo\":true,\"canRedo\":true}"
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_notes": {
+       "sql": "CREATE TABLE home_notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_pictures": {
+       "sql": "CREATE TABLE home_pictures (id INTEGER PRIMARY KEY, name TEXT NOT NULL, side INTEGER NOT NULL, dots TEXT NOT NULL, changed_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "home_state": {
+       "sql": "CREATE TABLE home_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), step INTEGER NOT NULL, desk TEXT NOT NULL, revision INTEGER NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "step": 2,
+         "desk": "{\"name\":\"NIGHTDESK\",\"paper\":\"skyline\",\"accent\":\"amber\",\"scan\":true,\"picture\":null,\"icons\":{},\"look\":\"3d\",\"light\":\"auto\"}",
+         "revision": 3
+        }
+       ]
+      },
+      "home_steps": {
+       "sql": "CREATE TABLE home_steps (id INTEGER PRIMARY KEY, room TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "room": "{}"
+        },
+        {
+         "id": 2,
+         "room": "{\"name\":\"My room\",\"size\":{\"w\":7,\"d\":6,\"h\":3},\"finish\":{\"wall\":{\"id\":\"paint\",\"a\":\"#6f5a7d\",\"b\":\"#5d4a6b\"},\"floor\":{\"id\":\"planks\",\"a\":\"#8a6344\",\"b\":\"#7a5539\"},\"trim\":\"#e8dcc6\",\"ceiling\":\"#d9d2c4\"},\"mood\":\"warm\",\"view\":\"city\",\"me\":{\"skin\":\"#dbb899\",\"hair\":\"#2b211d\",\"top\":\"#e0a34a\",\"bottom\":\"#33384d\",\"hat\":\"none\",\"hatColor\":\"#7a4fd0\"},\"things\":[]}"
+        },
+        {
+         "id": 3,
+         "room": "7"
+        }
+       ]
+      },
+      "home_talks": {
+       "sql": "CREATE TABLE home_talks (task_id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, message TEXT NOT NULL, sent_at TEXT NOT NULL) WITHOUT ROWID",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

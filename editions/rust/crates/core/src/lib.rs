@@ -5,6 +5,8 @@ pub mod colony;
 pub mod construction;
 pub mod crew_life;
 pub mod display;
+pub mod home;
+pub mod home_store;
 pub mod layout;
 pub mod mall;
 pub mod reading;
