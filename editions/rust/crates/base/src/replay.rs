@@ -45,7 +45,8 @@ fn listing(root: &Path) -> Res<Value> {
 
 /// Runs every case of a recorded file. Panics with the first difference and where it is.
 pub fn run<S: Subject>(recorded: &str) -> usize {
-    let suite: Value = serde_json::from_str(recorded).expect("recorded cases");
+    // Not serde_json: it may read the last digit of a decimal differently than it was written.
+    let suite = js::parse(recorded).expect("recorded cases");
     let cases = suite["cases"].as_array().expect("cases");
     for case in cases {
         let name = case["name"].as_str().unwrap_or("?");

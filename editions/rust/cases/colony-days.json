@@ -1,0 +1,8387 @@
+{
+ "source": "scripts/rust-cases/colony-days.mjs",
+ "cases": [
+  {
+   "name": "ticks are owed by elapsed time and capped",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000029999
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000210005
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 7,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 75,
+       "parts": 20
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 66,
+        "mood": 74,
+        "social": 46
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 66,
+        "mood": 74,
+        "social": 46
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 66,
+        "mood": 68,
+        "social": 46
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 66,
+        "mood": 59,
+        "social": 46
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 66,
+        "mood": 74,
+        "social": 46
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 66,
+        "mood": 68,
+        "social": 46
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000240000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 8,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 80,
+       "parts": 22
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 64,
+        "mood": 77,
+        "social": 44
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 64,
+        "mood": 77,
+        "social": 44
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 64,
+        "mood": 69,
+        "social": 44
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 64,
+        "mood": 59,
+        "social": 44
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 64,
+        "mood": 77,
+        "social": 44
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 64,
+        "mood": 69,
+        "social": 44
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767150000000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 128,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 348,
+       "parts": 188
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 44,
+        "mood": 23,
+        "social": 33
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 74,
+        "mood": 15,
+        "social": 27
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 44,
+        "mood": 23,
+        "social": 33
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -9
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 9
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 49
+       }
+      ],
+      "events": [
+       {
+        "id": 6,
+        "tick": 117,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 5,
+        "tick": 101,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 4,
+        "tick": 97,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 3,
+        "tick": 88,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 2,
+        "tick": 33,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 1,
+        "tick": 14,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 128,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 348,
+       "parts": 188
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 44,
+        "mood": 23,
+        "social": 33
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 74,
+        "mood": 15,
+        "social": 27
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 44,
+        "mood": 23,
+        "social": 33
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -9
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 9
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 49
+       }
+      ],
+      "events": [
+       {
+        "id": 6,
+        "tick": 117,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 5,
+        "tick": 101,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 4,
+        "tick": 97,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 3,
+        "tick": 88,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 2,
+        "tick": 33,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 1,
+        "tick": 14,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 128,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 348,
+       "parts": 188
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 44,
+        "mood": 23,
+        "social": 33
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 74,
+        "mood": 15,
+        "social": 27
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 42,
+        "mood": 55,
+        "social": 31
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 44,
+        "mood": 23,
+        "social": 33
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -9
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 9
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 49
+       }
+      ],
+      "events": [
+       {
+        "id": 6,
+        "tick": 117,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 5,
+        "tick": 101,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 4,
+        "tick": 97,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 3,
+        "tick": 88,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 2,
+        "tick": 33,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 1,
+        "tick": 14,
+        "at": 1767150000000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "p1",
+         "tick": 14,
+         "at": 1767150000000,
+         "kind": "sim",
+         "text": "A power surge tripped the breakers."
+        },
+        {
+         "id": 2,
+         "project": "p1",
+         "tick": 33,
+         "at": 1767150000000,
+         "kind": "sim",
+         "text": "A power surge tripped the breakers."
+        },
+        {
+         "id": 3,
+         "project": "p1",
+         "tick": 88,
+         "at": 1767150000000,
+         "kind": "sim",
+         "text": "A pump broke down; spare parts fixed it."
+        },
+        {
+         "id": 4,
+         "project": "p1",
+         "tick": 97,
+         "at": 1767150000000,
+         "kind": "sim",
+         "text": "Static Choir and Lantern Guild quarreled in the commons."
+        },
+        {
+         "id": 5,
+         "project": "p1",
+         "tick": 101,
+         "at": 1767150000000,
+         "kind": "sim",
+         "text": "Static Choir and Lantern Guild quarreled in the commons."
+        },
+        {
+         "id": 6,
+         "project": "p1",
+         "tick": 117,
+         "at": 1767150000000,
+         "kind": "sim",
+         "text": "A supply drop docked: rations and spare parts."
+        }
+       ]
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": [
+        {
+         "project": "p1",
+         "tick": 128,
+         "at": 1767150000000,
+         "rations": 0,
+         "power": 348,
+         "parts": 188
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "energy": 42,
+         "mood": 55.186666666666575,
+         "social": 31,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "energy": 44,
+         "mood": 23.33500000000006,
+         "social": 33,
+         "duty": "socialize",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "energy": 74,
+         "mood": 15.111999999999988,
+         "social": 27,
+         "duty": "wander",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "B9",
+         "energy": 42,
+         "mood": 55.186666666666575,
+         "social": 31,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "d4",
+         "energy": 42,
+         "mood": 55.186666666666575,
+         "social": 31,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "e5",
+         "energy": 44,
+         "mood": 23.33500000000006,
+         "social": 33,
+         "duty": "socialize",
+         "job": "auto"
+        }
+       ]
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "faction": "choir"
+        },
+        {
+         "project": "p1",
+         "staff": "B9",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "d4",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "e5",
+         "faction": "tidewater"
+        }
+       ]
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": [
+        {
+         "project": "p1",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 49
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "lantern",
+         "value": -9
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 9
+        }
+       ]
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": [
+        {
+         "project": "p1",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p1",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "long days while relations are cold",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "w0",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=-20"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767003600000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w0",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 120,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 238,
+       "parts": 170
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 57,
+        "mood": 15,
+        "social": 28
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 57,
+        "mood": 15,
+        "social": 28
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 67,
+        "mood": 16,
+        "social": 29
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 93,
+        "mood": 2,
+        "social": 28
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 57,
+        "mood": 15,
+        "social": 28
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 67,
+        "mood": 16,
+        "social": 29
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -21
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": -13
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 15
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "tick": 72,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 2,
+        "tick": 30,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 1,
+        "tick": 12,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=-20"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767007200000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w0",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 240,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 188
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 44,
+        "mood": 0,
+        "social": 33
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 56,
+        "mood": 0,
+        "social": 27
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "rest",
+        "job": "auto",
+        "energy": 73,
+        "mood": 0,
+        "social": 17
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 41,
+        "mood": 0,
+        "social": 30
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -16
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": -15
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": -18
+       }
+      ],
+      "events": [
+       {
+        "id": 9,
+        "tick": 227,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 8,
+        "tick": 218,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 7,
+        "tick": 215,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 6,
+        "tick": 187,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 5,
+        "tick": 139,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 4,
+        "tick": 132,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Eli had a burst of inspiration."
+       },
+       {
+        "id": 3,
+        "tick": 72,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 2,
+        "tick": 30,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 1,
+        "tick": 12,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=-20"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767010800000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w0",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 360,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 190
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 86,
+        "mood": 0,
+        "social": 33
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "rest",
+        "job": "auto",
+        "energy": 79,
+        "mood": 0,
+        "social": 17
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 53,
+        "mood": 0,
+        "social": 27
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 83,
+        "mood": 0,
+        "social": 30
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -20
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": -13
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": -25
+       }
+      ],
+      "events": [
+       {
+        "id": 14,
+        "tick": 357,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 13,
+        "tick": 351,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 12,
+        "tick": 311,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 11,
+        "tick": 288,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 10,
+        "tick": 282,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 9,
+        "tick": 227,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 8,
+        "tick": 218,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 7,
+        "tick": 215,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 6,
+        "tick": 187,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 5,
+        "tick": 139,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 4,
+        "tick": 132,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Eli had a burst of inspiration."
+       },
+       {
+        "id": 3,
+        "tick": 72,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 2,
+        "tick": 30,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 1,
+        "tick": 12,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "long days while relations are warm",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "w1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=45"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767003600000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 120,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 350,
+       "parts": 180
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 98,
+        "social": 25
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 98,
+        "social": 25
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 77,
+        "social": 25
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 49,
+        "social": 25
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 98,
+        "social": 25
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 86,
+        "social": 25
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 62
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 72
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 79
+       }
+      ],
+      "events": [
+       {
+        "id": 9,
+        "tick": 120,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 8,
+        "tick": 103,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 7,
+        "tick": 84,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 6,
+        "tick": 62,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Cy had a burst of inspiration."
+       },
+       {
+        "id": 5,
+        "tick": 61,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 4,
+        "tick": 26,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 3,
+        "tick": 17,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 2,
+        "tick": 16,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 1,
+        "tick": 13,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=45"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767007200000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 240,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 3,
+       "power": 78,
+       "parts": 266
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 34,
+        "mood": 100,
+        "social": 23
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 34,
+        "mood": 100,
+        "social": 23
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 44,
+        "mood": 36,
+        "social": 24
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 34,
+        "mood": 100,
+        "social": 23
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 51
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 56
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 84
+       }
+      ],
+      "events": [
+       {
+        "id": 17,
+        "tick": 227,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 16,
+        "tick": 223,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 15,
+        "tick": 216,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Eli had a burst of inspiration."
+       },
+       {
+        "id": 14,
+        "tick": 213,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 13,
+        "tick": 179,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 12,
+        "tick": 157,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 11,
+        "tick": 155,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 10,
+        "tick": 124,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 9,
+        "tick": 120,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 8,
+        "tick": 103,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 7,
+        "tick": 84,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 6,
+        "tick": 62,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Cy had a burst of inspiration."
+       },
+       {
+        "id": 5,
+        "tick": 61,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 4,
+        "tick": 26,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 3,
+        "tick": 17,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 2,
+        "tick": 16,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 1,
+        "tick": 13,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=45"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767010800000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 360,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 304
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 58,
+        "mood": 14,
+        "social": 25
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 63,
+        "mood": 10,
+        "social": 30
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 93,
+        "mood": 0,
+        "social": 24
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 58,
+        "mood": 14,
+        "social": 25
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 46
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 46
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 69
+       }
+      ],
+      "events": [
+       {
+        "id": 19,
+        "tick": 305,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 18,
+        "tick": 292,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 17,
+        "tick": 227,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 16,
+        "tick": 223,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 15,
+        "tick": 216,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Eli had a burst of inspiration."
+       },
+       {
+        "id": 14,
+        "tick": 213,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 13,
+        "tick": 179,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 12,
+        "tick": 157,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 11,
+        "tick": 155,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 10,
+        "tick": 124,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 9,
+        "tick": 120,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 8,
+        "tick": 103,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 7,
+        "tick": 84,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 6,
+        "tick": 62,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Cy had a burst of inspiration."
+       },
+       {
+        "id": 5,
+        "tick": 61,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 4,
+        "tick": 26,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 3,
+        "tick": 17,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 2,
+        "tick": 16,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 1,
+        "tick": 13,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "long days while relations are at their best",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "w2",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=100"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767003600000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w2",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 120,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 360,
+       "parts": 176
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 97,
+        "social": 25
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 100,
+        "social": 25
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 86,
+        "social": 25
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 59,
+        "mood": 16,
+        "social": 30
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 100,
+        "social": 25
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 71,
+        "social": 25
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 100
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 100
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 100
+       }
+      ],
+      "events": [
+       {
+        "id": 10,
+        "tick": 118,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 9,
+        "tick": 116,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Ada had a burst of inspiration."
+       },
+       {
+        "id": 8,
+        "tick": 111,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Eli had a burst of inspiration."
+       },
+       {
+        "id": 7,
+        "tick": 102,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 6,
+        "tick": 96,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 5,
+        "tick": 81,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 4,
+        "tick": 73,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild shared a meal."
+       },
+       {
+        "id": 3,
+        "tick": 68,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 2,
+        "tick": 67,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 1,
+        "tick": 44,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=100"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767007200000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w2",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 240,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 38,
+       "parts": 256
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 34,
+        "mood": 100,
+        "social": 23
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 34,
+        "mood": 28,
+        "social": 23
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 77,
+        "mood": 15,
+        "social": 30
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 34,
+        "mood": 94,
+        "social": 23
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 100
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 100
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 100
+       }
+      ],
+      "events": [
+       {
+        "id": 23,
+        "tick": 239,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild shared a meal."
+       },
+       {
+        "id": 22,
+        "tick": 224,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 21,
+        "tick": 220,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       },
+       {
+        "id": 20,
+        "tick": 215,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 19,
+        "tick": 204,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 18,
+        "tick": 203,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 17,
+        "tick": 187,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild shared a meal."
+       },
+       {
+        "id": 16,
+        "tick": 162,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 15,
+        "tick": 154,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 14,
+        "tick": 152,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 13,
+        "tick": 140,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 12,
+        "tick": 138,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 11,
+        "tick": 137,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 10,
+        "tick": 118,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 9,
+        "tick": 116,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Ada had a burst of inspiration."
+       },
+       {
+        "id": 8,
+        "tick": 111,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Eli had a burst of inspiration."
+       },
+       {
+        "id": 7,
+        "tick": 102,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 6,
+        "tick": 96,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 5,
+        "tick": 81,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 4,
+        "tick": 73,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild shared a meal."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=100"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767010800000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w2",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 360,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 307
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 38,
+        "mood": 14,
+        "social": 28
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 52,
+        "mood": 13,
+        "social": 33
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 24,
+        "mood": 3,
+        "social": 32
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 38,
+        "mood": 14,
+        "social": 28
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 100
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 100
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 100
+       }
+      ],
+      "events": [
+       {
+        "id": 30,
+        "tick": 340,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 29,
+        "tick": 319,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild shared a meal."
+       },
+       {
+        "id": 28,
+        "tick": 263,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Eli had a burst of inspiration."
+       },
+       {
+        "id": 27,
+        "tick": 260,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 26,
+        "tick": 256,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 25,
+        "tick": 252,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 24,
+        "tick": 244,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 23,
+        "tick": 239,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild shared a meal."
+       },
+       {
+        "id": 22,
+        "tick": 224,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 21,
+        "tick": 220,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       },
+       {
+        "id": 20,
+        "tick": 215,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 19,
+        "tick": 204,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 18,
+        "tick": 203,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle shared a meal."
+       },
+       {
+        "id": 17,
+        "tick": 187,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild shared a meal."
+       },
+       {
+        "id": 16,
+        "tick": 162,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 15,
+        "tick": 154,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 14,
+        "tick": 152,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 13,
+        "tick": 140,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 12,
+        "tick": 138,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 11,
+        "tick": 137,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "long days while relations are at their worst",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "w3",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=-100"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767003600000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w3",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 120,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 104,
+       "parts": 144
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 71,
+        "mood": 16,
+        "social": 33
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 71,
+        "mood": 16,
+        "social": 33
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 83,
+        "mood": 15,
+        "social": 27
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "rest",
+        "job": "auto",
+        "energy": 80,
+        "mood": 0,
+        "social": 24
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 71,
+        "mood": 16,
+        "social": 33
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 83,
+        "mood": 15,
+        "social": 27
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -100
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": -100
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": -79
+       }
+      ],
+      "events": [
+       {
+        "id": 8,
+        "tick": 115,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 7,
+        "tick": 85,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 6,
+        "tick": 74,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 5,
+        "tick": 60,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 4,
+        "tick": 52,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 3,
+        "tick": 40,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 2,
+        "tick": 12,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Cy had a burst of inspiration."
+       },
+       {
+        "id": 1,
+        "tick": 5,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=-100"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767007200000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w3",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 240,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 164
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 39,
+        "mood": 0,
+        "social": 32
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 55,
+        "mood": 0,
+        "social": 30
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 76,
+        "mood": 0,
+        "social": 33
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 40,
+        "mood": 0,
+        "social": 33
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -93
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": -98
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": -100
+       }
+      ],
+      "events": [
+       {
+        "id": 18,
+        "tick": 231,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 17,
+        "tick": 220,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 16,
+        "tick": 202,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 15,
+        "tick": 197,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 14,
+        "tick": 158,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 13,
+        "tick": 156,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 12,
+        "tick": 153,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       },
+       {
+        "id": 11,
+        "tick": 147,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Ada had a burst of inspiration."
+       },
+       {
+        "id": 10,
+        "tick": 138,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Cy had a burst of inspiration."
+       },
+       {
+        "id": 9,
+        "tick": 125,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 8,
+        "tick": 115,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 7,
+        "tick": 85,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 6,
+        "tick": 74,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 5,
+        "tick": 60,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 4,
+        "tick": 52,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 3,
+        "tick": 40,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 2,
+        "tick": 12,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Cy had a burst of inspiration."
+       },
+       {
+        "id": 1,
+        "tick": 5,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=-100"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767010800000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w3",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 360,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 166
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 81,
+        "mood": 0,
+        "social": 32
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "rest",
+        "job": "auto",
+        "energy": 87,
+        "mood": 0,
+        "social": 20
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 28,
+        "mood": 0,
+        "social": 33
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 82,
+        "mood": 0,
+        "social": 33
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -97
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": -100
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": -100
+       }
+      ],
+      "events": [
+       {
+        "id": 25,
+        "tick": 347,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Ada had a burst of inspiration."
+       },
+       {
+        "id": 24,
+        "tick": 323,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 23,
+        "tick": 321,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 22,
+        "tick": 320,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 21,
+        "tick": 316,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 20,
+        "tick": 315,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Static Choir and Lantern Guild quarreled in the commons."
+       },
+       {
+        "id": 19,
+        "tick": 280,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 18,
+        "tick": 231,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 17,
+        "tick": 220,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Lantern Guild and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 16,
+        "tick": 202,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 15,
+        "tick": 197,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 14,
+        "tick": 158,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 13,
+        "tick": 156,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 12,
+        "tick": 153,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       },
+       {
+        "id": 11,
+        "tick": 147,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Ada had a burst of inspiration."
+       },
+       {
+        "id": 10,
+        "tick": 138,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Cy had a burst of inspiration."
+       },
+       {
+        "id": 9,
+        "tick": 125,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 8,
+        "tick": 115,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 7,
+        "tick": 85,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Static Choir and Tidewater Circle quarreled in the commons."
+       },
+       {
+        "id": 6,
+        "tick": 74,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "long days while relations are even",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "w4",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=0"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767003600000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w4",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 120,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 360,
+       "parts": 174
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 72,
+        "social": 25
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 72,
+        "social": 25
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 51,
+        "social": 25
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 71,
+        "mood": 13,
+        "social": 33
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 72,
+        "social": 25
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 54,
+        "mood": 51,
+        "social": 25
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 13
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 13
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 38
+       }
+      ],
+      "events": [
+       {
+        "id": 4,
+        "tick": 76,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 3,
+        "tick": 60,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 2,
+        "tick": 59,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 1,
+        "tick": 42,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=0"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767007200000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w4",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 240,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 235
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 35,
+        "mood": 11,
+        "social": 33
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 51,
+        "mood": 8,
+        "social": 31
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "rest",
+        "job": "auto",
+        "energy": 73,
+        "mood": 0,
+        "social": 26
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 37,
+        "mood": 11,
+        "social": 26
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 5
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 1
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 12
+       }
+      ],
+      "events": [
+       {
+        "id": 11,
+        "tick": 195,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 10,
+        "tick": 189,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 9,
+        "tick": 187,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 8,
+        "tick": 184,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 7,
+        "tick": 151,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 6,
+        "tick": 149,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 5,
+        "tick": 126,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       },
+       {
+        "id": 4,
+        "tick": 76,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 3,
+        "tick": 60,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 2,
+        "tick": 59,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 1,
+        "tick": 42,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=0"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767010800000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "w4",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "B9",
+         "label": "Dot",
+         "role": "Coordinator"
+        },
+        {
+         "id": "d4",
+         "label": "Eli",
+         "role": "Builder"
+        },
+        {
+         "id": "e5",
+         "label": "Fay 🌃",
+         "role": "Reviewer"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        },
+        {
+         "id": "s2",
+         "staff": "e5",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 360,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 237
+      },
+      "crew": [
+       {
+        "id": "B9",
+        "label": "Dot",
+        "role": "Coordinator",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 77,
+        "mood": 6,
+        "social": 33
+       },
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 92,
+        "mood": 0,
+        "social": 30
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 52,
+        "mood": 3,
+        "social": 26
+       },
+       {
+        "id": "d4",
+        "label": "Eli",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 79,
+        "mood": 6,
+        "social": 26
+       },
+       {
+        "id": "e5",
+        "label": "Fay 🌃",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 0,
+        "mood": 0,
+        "social": 0
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 3
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 6
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 1
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 1
+       }
+      ],
+      "events": [
+       {
+        "id": 17,
+        "tick": 353,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 16,
+        "tick": 334,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 15,
+        "tick": 330,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 14,
+        "tick": 328,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 13,
+        "tick": 301,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 12,
+        "tick": 277,
+        "at": 1767010800000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 11,
+        "tick": 195,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 10,
+        "tick": 189,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 9,
+        "tick": 187,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 8,
+        "tick": 184,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 7,
+        "tick": 151,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Bo had a burst of inspiration."
+       },
+       {
+        "id": 6,
+        "tick": 149,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       },
+       {
+        "id": 5,
+        "tick": 126,
+        "at": 1767007200000,
+        "kind": "sim",
+        "text": "Dot had a burst of inspiration."
+       },
+       {
+        "id": 4,
+        "tick": 76,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       },
+       {
+        "id": 3,
+        "tick": 60,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A supply drop docked: rations and spare parts."
+       },
+       {
+        "id": 2,
+        "tick": 59,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "Fay 🌃 had a burst of inspiration."
+       },
+       {
+        "id": 1,
+        "tick": 42,
+        "at": 1767003600000,
+        "kind": "sim",
+        "text": "A pump broke down; spare parts fixed it."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "every job, and a crew that is worn out",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "a1",
+       "job": "hydroponics"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "hydroponics",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "b2",
+       "job": "archive"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "hydroponics",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "archive",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "c3",
+       "job": "generator"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "hydroponics",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "archive",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "generator",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000090000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 48,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "hydroponics",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "archive",
+        "energy": 74,
+        "mood": 63,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "generator",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "c3",
+       "job": "auto"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 48,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "hydroponics",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "archive",
+        "energy": 74,
+        "mood": 63,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE crew_needs SET energy=10,mood=2,social=2; UPDATE colony_state SET rations=0,power=0,parts=0"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000120000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 4,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 0
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "rest",
+        "job": "hydroponics",
+        "energy": 17,
+        "mood": 0,
+        "social": 1
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "rest",
+        "job": "archive",
+        "energy": 17,
+        "mood": 0,
+        "social": 1
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "rest",
+        "job": "auto",
+        "energy": 17,
+        "mood": 0,
+        "social": 1
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000600000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 20,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 0,
+       "parts": 0
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "wander",
+        "job": "hydroponics",
+        "energy": 87,
+        "mood": 0,
+        "social": 25
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "wander",
+        "job": "archive",
+        "energy": 87,
+        "mood": 0,
+        "social": 25
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "wander",
+        "job": "auto",
+        "energy": 87,
+        "mood": 0,
+        "social": 25
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 3
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 13
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 14,
+        "at": 1767000600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE crew_needs SET energy=95.25,mood=99.5,social=20,duty='rest'; UPDATE colony_state SET rations=998.5,power=998,parts=999"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000630000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 21,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 997,
+       "power": 997,
+       "parts": 999
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "socialize",
+        "job": "hydroponics",
+        "energy": 95,
+        "mood": 100,
+        "social": 29
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "socialize",
+        "job": "archive",
+        "energy": 95,
+        "mood": 100,
+        "social": 29
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "socialize",
+        "job": "auto",
+        "energy": 95,
+        "mood": 100,
+        "social": 29
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 4
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 14
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 14,
+        "at": 1767000600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000660000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 22,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 999,
+       "power": 995,
+       "parts": 999
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "hydroponics",
+        "energy": 93,
+        "mood": 100,
+        "social": 27
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "archive",
+        "energy": 93,
+        "mood": 100,
+        "social": 27
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 93,
+        "mood": 100,
+        "social": 27
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 4
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 14
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 14,
+        "at": 1767000600000,
+        "kind": "sim",
+        "text": "A power surge tripped the breakers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "p1",
+         "tick": 14,
+         "at": 1767000600000,
+         "kind": "sim",
+         "text": "A power surge tripped the breakers."
+        }
+       ]
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": [
+        {
+         "project": "p1",
+         "tick": 22,
+         "at": 1767000660000,
+         "rations": 999,
+         "power": 995,
+         "parts": 999
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "energy": 93.25,
+         "mood": 100,
+         "social": 27,
+         "duty": "job",
+         "job": "hydroponics"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "energy": 93.25,
+         "mood": 100,
+         "social": 27,
+         "duty": "job",
+         "job": "archive"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "energy": 93.25,
+         "mood": 99.94,
+         "social": 27,
+         "duty": "job",
+         "job": "auto"
+        }
+       ]
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "faction": "choir"
+        }
+       ]
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": [
+        {
+         "project": "p1",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 14
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "lantern",
+         "value": -10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 4
+        }
+       ]
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": [
+        {
+         "project": "p1",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p1",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

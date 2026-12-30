@@ -1,0 +1,8604 @@
+{
+ "source": "scripts/rust-cases/colony.mjs",
+ "cases": [
+  {
+   "name": "a new colony",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      null,
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": []
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": []
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": []
+      }
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p2",
+      {
+       "profiles": [],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 0
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 0
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 0
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": [
+        {
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "rations": 40,
+         "power": 40,
+         "parts": 6
+        },
+        {
+         "project": "p2",
+         "tick": 0,
+         "at": 1767000000000,
+         "rations": 40,
+         "power": 40,
+         "parts": 6
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        }
+       ]
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "faction": "choir"
+        }
+       ]
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": [
+        {
+         "project": "p1",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "lantern",
+         "value": -10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 0
+        },
+        {
+         "project": "p2",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 10
+        },
+        {
+         "project": "p2",
+         "a": "choir",
+         "b": "lantern",
+         "value": -10
+        },
+        {
+         "project": "p2",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 0
+        }
+       ]
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": [
+        {
+         "project": "p1",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p1",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        },
+        {
+         "project": "p2",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p2",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p2",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "real sessions move the game once",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s1",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "done",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s2",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000090000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s2",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 45,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 71,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s2",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "done",
+         "history": [
+          {
+           "kind": "handoff",
+           "staff": "a1",
+           "prior": "b2"
+          },
+          {
+           "kind": "handoff",
+           "staff": "a1",
+           "prior": null
+          },
+          {
+           "kind": "handoff",
+           "staff": "a1",
+           "prior": "a1"
+          },
+          {
+           "kind": "handoff",
+           "staff": "c3",
+           "prior": "gone"
+          },
+          {
+           "kind": "status",
+           "staff": "c3",
+           "prior": "b2"
+          }
+         ]
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 45,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "work",
+        "job": "auto",
+        "energy": 71,
+        "mood": 80,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 16
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada finished a real session: Ship the dock"
+       }
+      ]
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s2",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "done",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 45,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "work",
+        "job": "auto",
+        "energy": 71,
+        "mood": 80,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 16
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada finished a real session: Ship the dock"
+       }
+      ]
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s3",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "active",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 45,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": true,
+        "duty": "work",
+        "job": "auto",
+        "energy": 71,
+        "mood": 80,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 16
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada finished a real session: Ship the dock"
+       }
+      ]
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s3",
+         "staff": "a1",
+         "title": "Ship the dock",
+         "status": "blocked",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 45,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "work",
+        "job": "auto",
+        "energy": 71,
+        "mood": 72,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 16
+       }
+      ],
+      "events": [
+       {
+        "id": 2,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada hit a block in a real session: Ship the dock"
+       },
+       {
+        "id": 1,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada finished a real session: Ship the dock"
+       }
+      ]
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s3",
+         "staff": "gone",
+         "title": "Ship the dock",
+         "status": "queued",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 45,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "work",
+        "job": "auto",
+        "energy": 71,
+        "mood": 72,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 16
+       }
+      ],
+      "events": [
+       {
+        "id": 2,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada hit a block in a real session: Ship the dock"
+       },
+       {
+        "id": 1,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada finished a real session: Ship the dock"
+       }
+      ]
+     }
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [
+        {
+         "id": "s3",
+         "staff": "gone",
+         "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+         "status": "done",
+         "history": []
+        }
+       ],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 3,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 45,
+       "power": 45,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "work",
+        "job": "auto",
+        "energy": 71,
+        "mood": 72,
+        "social": 54
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 74,
+        "mood": 60,
+        "social": 54
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 16
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Crew finished a real session: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       },
+       {
+        "id": 2,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada hit a block in a real session: Ship the dock"
+       },
+       {
+        "id": 1,
+        "tick": 3,
+        "at": 1767000090000,
+        "kind": "real",
+        "text": "Ada finished a real session: Ship the dock"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "p1",
+         "tick": 3,
+         "at": 1767000090000,
+         "kind": "real",
+         "text": "Ada finished a real session: Ship the dock"
+        },
+        {
+         "id": 2,
+         "project": "p1",
+         "tick": 3,
+         "at": 1767000090000,
+         "kind": "real",
+         "text": "Ada hit a block in a real session: Ship the dock"
+        },
+        {
+         "id": 3,
+         "project": "p1",
+         "tick": 3,
+         "at": 1767000090000,
+         "kind": "real",
+         "text": "Crew finished a real session: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+       ]
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": [
+        {
+         "project": "p1",
+         "session": "s1",
+         "status": "done"
+        },
+        {
+         "project": "p1",
+         "session": "s2",
+         "status": "done"
+        },
+        {
+         "project": "p1",
+         "session": "s3",
+         "status": "done"
+        }
+       ]
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": [
+        {
+         "project": "p1",
+         "tick": 3,
+         "at": 1767000090000,
+         "rations": 44.5,
+         "power": 44.5,
+         "parts": 6
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "energy": 71,
+         "mood": 72,
+         "social": 54,
+         "duty": "work",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "energy": 74,
+         "mood": 60.300000000000004,
+         "social": 54,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "energy": 74,
+         "mood": 59.699999999999996,
+         "social": 54,
+         "duty": "job",
+         "job": "auto"
+        }
+       ]
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "faction": "choir"
+        }
+       ]
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": [
+        {
+         "project": "p1",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 16
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "lantern",
+         "value": -10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 0
+        }
+       ]
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": [
+        {
+         "project": "p1",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p1",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "people who leave and arrive",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "chatSave",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "b2",
+      "hello",
+      {
+       "route": "local",
+       "model": "m",
+       "text": "hi"
+      }
+     ],
+     "want": [
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "hello",
+       "at": 1767000000000
+      },
+      {
+       "who": "crew",
+       "route": "local",
+       "model": "m",
+       "text": "hi",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 0
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 0
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "chatLog",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "b2"
+     ],
+     "want": []
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "z9",
+         "label": "Zed",
+         "role": "Stranger"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "z9",
+        "label": "Zed",
+        "role": "Stranger",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 2
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "DELETE FROM factions WHERE id='lantern'"
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        },
+        {
+         "id": "y8",
+         "label": "Yo",
+         "role": "Builder"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "y8",
+        "label": "Yo",
+        "role": "Builder",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 2
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "DELETE FROM factions; DELETE FROM faction_members"
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": null,
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": null,
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": null,
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000060000
+     ],
+     "want": null
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 2,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 43,
+       "power": 45,
+       "parts": 8
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": null,
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 76,
+        "mood": 60,
+        "social": 56
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": null,
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 76,
+        "mood": 60,
+        "social": 56
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": null,
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 76,
+        "mood": 60,
+        "social": 56
+       }
+      ],
+      "factions": [],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "factions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": "red"
+      }
+     ],
+     "error": "Choose a faction color."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "lantern guild",
+       "color": "#112233"
+      }
+     ],
+     "error": "That faction already exists."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Bad\u0007",
+       "color": "#112233"
+      }
+     ],
+     "error": "Enter a faction name (1–40 characters)."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "",
+       "color": "#112233"
+      }
+     ],
+     "error": "Enter a faction name (1–40 characters)."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "color": "#112233"
+      }
+     ],
+     "error": "Enter a faction name (1–40 characters)."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": "#11223"
+      }
+     ],
+     "error": "Choose a faction color."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": "#11223g"
+      }
+     ],
+     "error": "Choose a faction color."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": 5
+      }
+     ],
+     "error": "Choose a faction color."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": "#112233",
+       "motto": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "Enter a motto (1–80 characters)."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": "#112233",
+       "motto": null
+      }
+     ],
+     "error": "Enter a motto (1–80 characters)."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": "#112233",
+       "motto": " "
+      }
+     ],
+     "error": "Enter a motto (1–80 characters)."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Rust",
+       "color": "#112233",
+       "id": "x"
+      }
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "color": "#112233"
+      }
+     ],
+     "error": "Enter a faction name (1–40 characters)."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      null
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      []
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "x"
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": " Rust Weavers ",
+       "color": "#AA3311",
+       "motto": "Mend it twice."
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "f-00000000",
+        "name": "Rust Weavers",
+        "color": "#aa3311",
+        "motto": "Mend it twice.",
+        "members": 0
+       },
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "f-00000000",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Rust Weavers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Four",
+       "color": "#000000"
+      }
+     ],
+     "error": "UNIQUE constraint failed: factions.project, factions.id"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE factions SET id='f-aaaa' WHERE id='f-00000000'; UPDATE faction_relations SET a='f-aaaa' WHERE a='f-00000000'; UPDATE faction_relations SET b='f-aaaa' WHERE b='f-00000000'"
+     ],
+     "want": null
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Four",
+       "color": "#000000",
+       "motto": ""
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "f-00000000",
+        "name": "Four",
+        "color": "#000000",
+        "motto": "",
+        "members": 0
+       },
+       {
+        "id": "f-aaaa",
+        "name": "Rust Weavers",
+        "color": "#aa3311",
+        "motto": "Mend it twice.",
+        "members": 0
+       },
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "f-00000000",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-aaaa",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-aaaa",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": [
+       {
+        "id": 2,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Four."
+       },
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Rust Weavers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE factions SET id='f-0aaa' WHERE id='f-00000000'; UPDATE faction_relations SET a='f-0aaa' WHERE a='f-00000000'; UPDATE faction_relations SET b='f-0aaa' WHERE b='f-00000000'"
+     ],
+     "want": null
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Five",
+       "color": "#abcdef"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "f-00000000",
+        "name": "Five",
+        "color": "#abcdef",
+        "motto": "",
+        "members": 0
+       },
+       {
+        "id": "f-0aaa",
+        "name": "Four",
+        "color": "#000000",
+        "motto": "",
+        "members": 0
+       },
+       {
+        "id": "f-aaaa",
+        "name": "Rust Weavers",
+        "color": "#aa3311",
+        "motto": "Mend it twice.",
+        "members": 0
+       },
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "f-00000000",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "f-0aaa",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "f-0aaa",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-0aaa",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "f-0aaa",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-0aaa",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-aaaa",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-aaaa",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Five."
+       },
+       {
+        "id": 2,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Four."
+       },
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Rust Weavers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Seven",
+       "color": "#000000"
+      }
+     ],
+     "error": "A colony holds up to 6 factions."
+    },
+    {
+     "op": "assignFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "c3",
+       "faction": "f-0aaa"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "f-0aaa",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "f-00000000",
+        "name": "Five",
+        "color": "#abcdef",
+        "motto": "",
+        "members": 0
+       },
+       {
+        "id": "f-0aaa",
+        "name": "Four",
+        "color": "#000000",
+        "motto": "",
+        "members": 1
+       },
+       {
+        "id": "f-aaaa",
+        "name": "Rust Weavers",
+        "color": "#aa3311",
+        "motto": "Mend it twice.",
+        "members": 0
+       },
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 0
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "f-00000000",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "f-0aaa",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "f-0aaa",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-0aaa",
+        "b": "f-aaaa",
+        "value": 0
+       },
+       {
+        "a": "f-0aaa",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-0aaa",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-aaaa",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-aaaa",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Five."
+       },
+       {
+        "id": 2,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Four."
+       },
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Rust Weavers."
+       }
+      ]
+     }
+    },
+    {
+     "op": "assignFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "c3",
+       "faction": "nope"
+      }
+     ],
+     "error": "Choose a faction in this project."
+    },
+    {
+     "op": "assignFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "nope",
+       "faction": "f-0aaa"
+      }
+     ],
+     "error": "Choose a crew member in this project."
+    },
+    {
+     "op": "assignFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": 5,
+       "faction": "f-0aaa"
+      }
+     ],
+     "error": "Choose a crew member in this project."
+    },
+    {
+     "op": "assignFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "c3"
+      }
+     ],
+     "error": "Choose a faction in this project."
+    },
+    {
+     "op": "assignFaction",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "c3",
+       "faction": "f-0aaa",
+       "x": 1
+      }
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "createFaction",
+     "args": [
+      "p2",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "name": "Four",
+       "color": "#000000"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "f-00000000",
+        "name": "Four",
+        "color": "#000000",
+        "motto": "",
+        "members": 0
+       },
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "f-00000000",
+        "value": 0
+       },
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "lantern",
+        "value": 0
+       },
+       {
+        "a": "f-00000000",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": [
+       {
+        "id": 4,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "A new faction formed: Four."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "kind": "sim",
+         "text": "A new faction formed: Rust Weavers."
+        },
+        {
+         "id": 2,
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "kind": "sim",
+         "text": "A new faction formed: Four."
+        },
+        {
+         "id": 3,
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "kind": "sim",
+         "text": "A new faction formed: Five."
+        },
+        {
+         "id": 4,
+         "project": "p2",
+         "tick": 0,
+         "at": 1767000000000,
+         "kind": "sim",
+         "text": "A new faction formed: Four."
+        }
+       ]
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": [
+        {
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "rations": 40,
+         "power": 40,
+         "parts": 6
+        },
+        {
+         "project": "p2",
+         "tick": 0,
+         "at": 1767000000000,
+         "rations": 40,
+         "power": 40,
+         "parts": 6
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p2",
+         "staff": "a1",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p2",
+         "staff": "b2",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p2",
+         "staff": "c3",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        }
+       ]
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "faction": "f-0aaa"
+        },
+        {
+         "project": "p2",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p2",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p2",
+         "staff": "c3",
+         "faction": "choir"
+        }
+       ]
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": [
+        {
+         "project": "p1",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "lantern",
+         "value": -10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "f-aaaa",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-aaaa",
+         "b": "lantern",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-aaaa",
+         "b": "tidewater",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "f-0aaa",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-0aaa",
+         "b": "f-aaaa",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-0aaa",
+         "b": "lantern",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-0aaa",
+         "b": "tidewater",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "f-00000000",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-00000000",
+         "b": "f-0aaa",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-00000000",
+         "b": "f-aaaa",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-00000000",
+         "b": "lantern",
+         "value": 0
+        },
+        {
+         "project": "p1",
+         "a": "f-00000000",
+         "b": "tidewater",
+         "value": 0
+        },
+        {
+         "project": "p2",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 10
+        },
+        {
+         "project": "p2",
+         "a": "choir",
+         "b": "lantern",
+         "value": -10
+        },
+        {
+         "project": "p2",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 0
+        },
+        {
+         "project": "p2",
+         "a": "choir",
+         "b": "f-00000000",
+         "value": 0
+        },
+        {
+         "project": "p2",
+         "a": "f-00000000",
+         "b": "lantern",
+         "value": 0
+        },
+        {
+         "project": "p2",
+         "a": "f-00000000",
+         "b": "tidewater",
+         "value": 0
+        }
+       ]
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": [
+        {
+         "project": "p1",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p1",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        },
+        {
+         "project": "p1",
+         "id": "f-aaaa",
+         "name": "Rust Weavers",
+         "color": "#aa3311",
+         "motto": "Mend it twice.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "f-0aaa",
+         "name": "Four",
+         "color": "#000000",
+         "motto": "",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "f-00000000",
+         "name": "Five",
+         "color": "#abcdef",
+         "motto": "",
+         "created": 1767000000000
+        },
+        {
+         "project": "p2",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p2",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p2",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        },
+        {
+         "project": "p2",
+         "id": "f-00000000",
+         "name": "Four",
+         "color": "#000000",
+         "motto": "",
+         "created": 1767000000000
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "jobs that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "a1",
+       "job": "shell"
+      }
+     ],
+     "error": "Choose a colony job."
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "a1",
+       "job": "toString"
+      }
+     ],
+     "error": "Choose a colony job."
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "a1"
+      }
+     ],
+     "error": "Choose a colony job."
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "zz",
+       "job": "generator"
+      }
+     ],
+     "error": "Choose a crew member in this project."
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "job": "generator"
+      }
+     ],
+     "error": "Choose a crew member in this project."
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "staff": "a1",
+       "job": "generator",
+       "run": "x"
+      }
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      null
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "assignJob",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      []
+     ],
+     "error": "Invalid colony action."
+    }
+   ]
+  },
+  {
+   "name": "truces cost rations",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "choir",
+       "b": "choir"
+      }
+     ],
+     "error": "Choose two different factions."
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "choir",
+       "b": "nope"
+      }
+     ],
+     "error": "Choose a faction in this project."
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": 5,
+       "b": "choir"
+      }
+     ],
+     "error": "Choose a faction in this project."
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "choir"
+      }
+     ],
+     "error": "Choose a faction in this project."
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "choir",
+       "b": "lantern",
+       "c": 1
+      }
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      null
+     ],
+     "error": "Invalid colony action."
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "lantern",
+       "b": "choir"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 30,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 5
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": [
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "UPDATE faction_relations SET value=95"
+     ],
+     "want": null
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "choir",
+       "b": "lantern"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 20,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 100
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 95
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 95
+       }
+      ],
+      "events": [
+       {
+        "id": 2,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       },
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "DELETE FROM faction_relations"
+     ],
+     "want": null
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "tidewater",
+       "b": "lantern"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 10,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [],
+      "events": [
+       {
+        "id": 3,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Lantern Guild and Tidewater Circle."
+       },
+       {
+        "id": 2,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       },
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       }
+      ]
+     }
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "lantern",
+       "b": "choir"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [],
+      "events": [
+       {
+        "id": 4,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       },
+       {
+        "id": 3,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Lantern Guild and Tidewater Circle."
+       },
+       {
+        "id": 2,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       },
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       }
+      ]
+     }
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "lantern",
+       "b": "choir"
+      }
+     ],
+     "error": "A truce feast needs 10 rations."
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 0,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [],
+      "events": [
+       {
+        "id": 4,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       },
+       {
+        "id": 3,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Lantern Guild and Tidewater Circle."
+       },
+       {
+        "id": 2,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       },
+       {
+        "id": 1,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "talking with the crew",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "chatLog",
+     "args": [
+      null,
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "a1"
+     ],
+     "want": []
+    },
+    {
+     "op": "chatLog",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "zz"
+     ],
+     "error": "Choose a crew member in this project."
+    },
+    {
+     "op": "chatLog",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      null
+     ],
+     "error": "Choose a crew member in this project."
+    },
+    {
+     "op": "chatLog",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "a1"
+     ],
+     "want": []
+    },
+    {
+     "op": "chatSave",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "zz",
+      "x",
+      {
+       "route": "local",
+       "model": "m",
+       "text": "y"
+      }
+     ],
+     "error": "Choose a crew member in this project."
+    },
+    {
+     "op": "chatSave",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "a1",
+      "How is it going?",
+      {
+       "route": "local",
+       "model": "llama",
+       "text": "Slowly. 🌃"
+      }
+     ],
+     "want": [
+      {
+       "who": "you",
+       "route": "local",
+       "model": "llama",
+       "text": "How is it going?",
+       "at": 1767000000000
+      },
+      {
+       "who": "crew",
+       "route": "local",
+       "model": "llama",
+       "text": "Slowly. 🌃",
+       "at": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000000009
+     ],
+     "want": null
+    },
+    {
+     "op": "chatSave",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "a1",
+      "And now?",
+      {
+       "route": "cloud",
+       "model": "m",
+       "text": "Fine."
+      }
+     ],
+     "want": [
+      {
+       "who": "you",
+       "route": "local",
+       "model": "llama",
+       "text": "How is it going?",
+       "at": 1767000000000
+      },
+      {
+       "who": "crew",
+       "route": "local",
+       "model": "llama",
+       "text": "Slowly. 🌃",
+       "at": 1767000000000
+      },
+      {
+       "who": "you",
+       "route": "cloud",
+       "model": "m",
+       "text": "And now?",
+       "at": 1767000000009
+      },
+      {
+       "who": "crew",
+       "route": "cloud",
+       "model": "m",
+       "text": "Fine.",
+       "at": 1767000000009
+      }
+     ]
+    },
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 64,
+        "social": 90
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "WITH RECURSIVE n(i) AS (SELECT 5 UNION ALL SELECT i+1 FROM n WHERE i<40) INSERT INTO crew_chat SELECT i,'p1','a1',1,'you','local','m','line '||i FROM n; INSERT INTO crew_chat VALUES(41,'p1','b2',1,'you','local','m','other')"
+     ],
+     "want": null
+    },
+    {
+     "op": "chatSave",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "a1",
+      "last",
+      {
+       "route": "local",
+       "model": "m",
+       "text": "one"
+      }
+     ],
+     "want": [
+      {
+       "who": "you",
+       "route": "cloud",
+       "model": "m",
+       "text": "And now?",
+       "at": 1767000000009
+      },
+      {
+       "who": "crew",
+       "route": "cloud",
+       "model": "m",
+       "text": "Fine.",
+       "at": 1767000000009
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 5",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 6",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 7",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 8",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 9",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 10",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 11",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 12",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 13",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 14",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 15",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 16",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 17",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 18",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 19",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 20",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 21",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 22",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 23",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 24",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 25",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 26",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 27",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 28",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 29",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 30",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 31",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 32",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 33",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 34",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 35",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 36",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 37",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 38",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 39",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "line 40",
+       "at": 1
+      },
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "last",
+       "at": 1767000000009
+      },
+      {
+       "who": "crew",
+       "route": "local",
+       "model": "m",
+       "text": "one",
+       "at": 1767000000009
+      }
+     ]
+    },
+    {
+     "op": "chatLog",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      "b2"
+     ],
+     "want": [
+      {
+       "who": "you",
+       "route": "local",
+       "model": "m",
+       "text": "other",
+       "at": 1
+      }
+     ]
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": [
+        {
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "rations": 40,
+         "power": 40,
+         "parts": 6
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 3,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1767000000009,
+         "who": "you",
+         "route": "cloud",
+         "model": "m",
+         "text": "And now?"
+        },
+        {
+         "id": 4,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1767000000009,
+         "who": "crew",
+         "route": "cloud",
+         "model": "m",
+         "text": "Fine."
+        },
+        {
+         "id": 5,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 5"
+        },
+        {
+         "id": 6,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 6"
+        },
+        {
+         "id": 7,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 7"
+        },
+        {
+         "id": 8,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 8"
+        },
+        {
+         "id": 9,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 9"
+        },
+        {
+         "id": 10,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 10"
+        },
+        {
+         "id": 11,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 11"
+        },
+        {
+         "id": 12,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 12"
+        },
+        {
+         "id": 13,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 13"
+        },
+        {
+         "id": 14,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 14"
+        },
+        {
+         "id": 15,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 15"
+        },
+        {
+         "id": 16,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 16"
+        },
+        {
+         "id": 17,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 17"
+        },
+        {
+         "id": 18,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 18"
+        },
+        {
+         "id": 19,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 19"
+        },
+        {
+         "id": 20,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 20"
+        },
+        {
+         "id": 21,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 21"
+        },
+        {
+         "id": 22,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 22"
+        },
+        {
+         "id": 23,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 23"
+        },
+        {
+         "id": 24,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 24"
+        },
+        {
+         "id": 25,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 25"
+        },
+        {
+         "id": 26,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 26"
+        },
+        {
+         "id": 27,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 27"
+        },
+        {
+         "id": 28,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 28"
+        },
+        {
+         "id": 29,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 29"
+        },
+        {
+         "id": 30,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 30"
+        },
+        {
+         "id": 31,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 31"
+        },
+        {
+         "id": 32,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 32"
+        },
+        {
+         "id": 33,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 33"
+        },
+        {
+         "id": 34,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 34"
+        },
+        {
+         "id": 35,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 35"
+        },
+        {
+         "id": 36,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 36"
+        },
+        {
+         "id": 37,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 37"
+        },
+        {
+         "id": 38,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 38"
+        },
+        {
+         "id": 39,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 39"
+        },
+        {
+         "id": 40,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "line 40"
+        },
+        {
+         "id": 41,
+         "project": "p1",
+         "staff": "b2",
+         "at": 1,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "other"
+        },
+        {
+         "id": 42,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1767000000009,
+         "who": "you",
+         "route": "local",
+         "model": "m",
+         "text": "last"
+        },
+        {
+         "id": 43,
+         "project": "p1",
+         "staff": "a1",
+         "at": 1767000000009,
+         "who": "crew",
+         "route": "local",
+         "model": "m",
+         "text": "one"
+        }
+       ]
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "energy": 80,
+         "mood": 66,
+         "social": 100,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        }
+       ]
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "faction": "choir"
+        }
+       ]
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": [
+        {
+         "project": "p1",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "lantern",
+         "value": -10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 0
+        }
+       ]
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": [
+        {
+         "project": "p1",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p1",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "sixty events are kept",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "sync",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 40,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": -10
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "colony.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO colony_events SELECT i,'p1',0,0,'sim','e' FROM n; INSERT INTO colony_events VALUES(61,'p2',0,0,'sim','other')"
+     ],
+     "want": null
+    },
+    {
+     "op": "truce",
+     "args": [
+      "p1",
+      {
+       "profiles": [
+        {
+         "id": "a1",
+         "label": "Ada",
+         "role": "Builder"
+        },
+        {
+         "id": "b2",
+         "label": "Bo",
+         "role": "Reviewer"
+        },
+        {
+         "id": "c3",
+         "label": "Cy",
+         "role": "Researcher"
+        }
+       ],
+       "sessions": [],
+       "receipts": []
+      },
+      {
+       "a": "lantern",
+       "b": "choir"
+      }
+     ],
+     "want": {
+      "simulation": true,
+      "tick": 0,
+      "tickMs": 30000,
+      "jobs": {
+       "auto": "Role default",
+       "hydroponics": "Hydroponics",
+       "generator": "Generator",
+       "workshop": "Workshop",
+       "archive": "Archive"
+      },
+      "resources": {
+       "rations": 30,
+       "power": 40,
+       "parts": 6
+      },
+      "crew": [
+       {
+        "id": "a1",
+        "label": "Ada",
+        "role": "Builder",
+        "faction": "lantern",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "b2",
+        "label": "Bo",
+        "role": "Reviewer",
+        "faction": "tidewater",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       },
+       {
+        "id": "c3",
+        "label": "Cy",
+        "role": "Researcher",
+        "faction": "choir",
+        "working": false,
+        "duty": "job",
+        "job": "auto",
+        "energy": 80,
+        "mood": 60,
+        "social": 60
+       }
+      ],
+      "factions": [
+       {
+        "id": "lantern",
+        "name": "Lantern Guild",
+        "color": "#ffcf6e",
+        "motto": "We keep the lights on.",
+        "members": 1
+       },
+       {
+        "id": "tidewater",
+        "name": "Tidewater Circle",
+        "color": "#6ee7d8",
+        "motto": "Slow water carves stone.",
+        "members": 1
+       },
+       {
+        "id": "choir",
+        "name": "Static Choir",
+        "color": "#c792ff",
+        "motto": "Every signal is a song.",
+        "members": 1
+       }
+      ],
+      "relations": [
+       {
+        "a": "choir",
+        "b": "lantern",
+        "value": 5
+       },
+       {
+        "a": "choir",
+        "b": "tidewater",
+        "value": 0
+       },
+       {
+        "a": "lantern",
+        "b": "tidewater",
+        "value": 10
+       }
+      ],
+      "events": [
+       {
+        "id": 62,
+        "tick": 0,
+        "at": 1767000000000,
+        "kind": "sim",
+        "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+       },
+       {
+        "id": 60,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 59,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 58,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 57,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 56,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 55,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 54,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 53,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 52,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 51,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 50,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 49,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 48,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 47,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 46,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 45,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 44,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 43,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       },
+       {
+        "id": 42,
+        "tick": 0,
+        "at": 0,
+        "kind": "sim",
+        "text": "e"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 2,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 3,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 4,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 5,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 6,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 7,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 8,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 9,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 10,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 11,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 12,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 13,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 14,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 15,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 16,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 17,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 18,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 19,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 20,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 21,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 22,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 23,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 24,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 25,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 26,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 27,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 28,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 29,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 30,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 31,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 32,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 33,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 34,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 35,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 36,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 37,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 38,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 39,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 40,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 41,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 42,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 43,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 44,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 45,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 46,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 47,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 48,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 49,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 50,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 51,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 52,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 53,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 54,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 55,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 56,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 57,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 58,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 59,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 60,
+         "project": "p1",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "e"
+        },
+        {
+         "id": 61,
+         "project": "p2",
+         "tick": 0,
+         "at": 0,
+         "kind": "sim",
+         "text": "other"
+        },
+        {
+         "id": 62,
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "kind": "sim",
+         "text": "You hosted a truce feast for Static Choir and Lantern Guild."
+        }
+       ]
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": [
+        {
+         "project": "p1",
+         "tick": 0,
+         "at": 1767000000000,
+         "rations": 30,
+         "power": 40,
+         "parts": 6
+        }
+       ]
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "energy": 80,
+         "mood": 60,
+         "social": 60,
+         "duty": "job",
+         "job": "auto"
+        }
+       ]
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": [
+        {
+         "project": "p1",
+         "staff": "a1",
+         "faction": "lantern"
+        },
+        {
+         "project": "p1",
+         "staff": "b2",
+         "faction": "tidewater"
+        },
+        {
+         "project": "p1",
+         "staff": "c3",
+         "faction": "choir"
+        }
+       ]
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": [
+        {
+         "project": "p1",
+         "a": "lantern",
+         "b": "tidewater",
+         "value": 10
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "lantern",
+         "value": 5
+        },
+        {
+         "project": "p1",
+         "a": "choir",
+         "b": "tidewater",
+         "value": 0
+        }
+       ]
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": [
+        {
+         "project": "p1",
+         "id": "lantern",
+         "name": "Lantern Guild",
+         "color": "#ffcf6e",
+         "motto": "We keep the lights on.",
+         "created": 1767000000000
+        },
+        {
+         "project": "p1",
+         "id": "tidewater",
+         "name": "Tidewater Circle",
+         "color": "#6ee7d8",
+         "motto": "Slow water carves stone.",
+         "created": 1767000000001
+        },
+        {
+         "project": "p1",
+         "id": "choir",
+         "name": "Static Choir",
+         "color": "#c792ff",
+         "motto": "Every signal is a song.",
+         "created": 1767000000002
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
