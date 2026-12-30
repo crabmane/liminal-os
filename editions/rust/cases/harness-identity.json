@@ -1,0 +1,1790 @@
+{
+ "source": "scripts/rust-cases/harness-identity.mjs",
+ "cases": [
+  {
+   "name": "what a crew file may say",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"},{\"id\":\"fedcba98-7654-3210-fedc-ba9876543210\",\"name\":\"Sable Ito\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren"
+       },
+       {
+        "id": "fedcba98-7654-3210-fedc-ba9876543210",
+        "name": "Sable Ito"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\n  \"format\": \"liminal-identity/1\",\n  \"edition\": \"godot\",\n  \"exportedAt\": \"2026-12-22T14:00:00.000Z\",\n  \"identities\": [\n    {\n      \"id\": \"0123abcd-4567-89ab-cdef-0123456789ab\",\n      \"name\": \"Wren\"\n    }\n  ]\n}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-012345678910\",\"name\":\"T0\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678911\",\"name\":\"T1\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678912\",\"name\":\"T2\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678913\",\"name\":\"T3\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678914\",\"name\":\"T4\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678915\",\"name\":\"T5\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678916\",\"name\":\"T6\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678917\",\"name\":\"T7\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678918\",\"name\":\"T8\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678919\",\"name\":\"T9\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678920\",\"name\":\"T10\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678921\",\"name\":\"T11\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678922\",\"name\":\"T12\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678923\",\"name\":\"T13\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678924\",\"name\":\"T14\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678925\",\"name\":\"T15\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678910",
+        "name": "T0"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678911",
+        "name": "T1"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678912",
+        "name": "T2"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678913",
+        "name": "T3"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678914",
+        "name": "T4"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678915",
+        "name": "T5"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678916",
+        "name": "T6"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678917",
+        "name": "T7"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678918",
+        "name": "T8"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678919",
+        "name": "T9"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678920",
+        "name": "T10"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678921",
+        "name": "T11"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678922",
+        "name": "T12"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678923",
+        "name": "T13"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678924",
+        "name": "T14"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-012345678925",
+        "name": "T15"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-012345678910\",\"name\":\"T0\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678911\",\"name\":\"T1\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678912\",\"name\":\"T2\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678913\",\"name\":\"T3\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678914\",\"name\":\"T4\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678915\",\"name\":\"T5\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678916\",\"name\":\"T6\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678917\",\"name\":\"T7\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678918\",\"name\":\"T8\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678919\",\"name\":\"T9\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678920\",\"name\":\"T10\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678921\",\"name\":\"T11\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678922\",\"name\":\"T12\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678923\",\"name\":\"T13\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678924\",\"name\":\"T14\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678925\",\"name\":\"T15\"},{\"id\":\"0123abcd-4567-89ab-cdef-012345678926\",\"name\":\"T16\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"éééééééééééééééééééééééééééééééé\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "éééééééééééééééééééééééééééééééé"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"ééééééééééééééééééééééééééééééééé\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      ""
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "[]"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "null"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "﻿{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/2\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot-3d\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"electron\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "This crew file was written by the Electron edition. Only a traveler made in the Godot edition can be taken in this way."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"electron\",\"exportedAt\":1,\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "This crew file was written by the Electron edition. Only a traveler made in the Godot edition can be taken in this way."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}],\"grants\":[\"shell\"]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-13-40T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-02-29T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2024-02-29T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2024-02-29T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T24:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:60:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:60.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22t14:00:00.000z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-00T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":1,\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":null,\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":{\"0\":{}}}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[\"Wren\"]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\",\"profession\":\"Oracle\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"crew-0123abcd456789abcdef0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123ABCD-4567-89AB-CDEF-0123456789AB\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab \",\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":7,\"name\":\"Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":[\"Wren\"]}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\" Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren \"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\" Wren\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\\nIto\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\\tIto\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren‮oracle\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren⁦x\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren x\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wrenx\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren​x\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren​x"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren�\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren�"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\\ud800\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\\uFFFD\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren�"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\\ud83c\\udf03\"}]}"
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren🌃"
+       }
+      ]
+     }
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"},{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Sable\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "read",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"},{\"id\":\"fedcba98-7654-3210-fedc-ba9876543210\",\"name\":\"WREN\"}]}"
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "readLong",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}",
+      65372
+     ],
+     "want": {
+      "exportedAt": "2026-12-22T14:00:00.000Z",
+      "identities": [
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren"
+       }
+      ]
+     }
+    },
+    {
+     "op": "readLong",
+     "args": [
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}",
+      65373
+     ],
+     "error": "Not a supported Godot crew file."
+    }
+   ]
+  },
+  {
+   "name": "reading one from disk",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "file",
+     "args": [
+      "crew.json",
+      "crew.json"
+     ],
+     "error": "crew.json was not found."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "crew.json",
+      "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "crew.json",
+      "crew.json"
+     ],
+     "want": "{\"format\":\"liminal-identity/1\",\"edition\":\"godot\",\"exportedAt\":\"2026-12-22T14:00:00.000Z\",\"identities\":[{\"id\":\"0123abcd-4567-89ab-cdef-0123456789ab\",\"name\":\"Wren\"}]}"
+    },
+    {
+     "op": "@write",
+     "args": [
+      "bom.json",
+      "﻿{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bom.json",
+      "bom.json"
+     ],
+     "want": "﻿{}"
+    },
+    {
+     "op": "@write",
+     "args": [
+      "folder/x",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "folder",
+      "folder"
+     ],
+     "error": "folder is not a regular file, so it was not read."
+    },
+    {
+     "op": "fill64",
+     "args": [
+      "full.json",
+      65536
+     ],
+     "want": null
+    },
+    {
+     "op": "fileLong",
+     "args": [
+      "full.json",
+      "full.json"
+     ],
+     "want": 65536
+    },
+    {
+     "op": "fill64",
+     "args": [
+      "more.json",
+      65537
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "more.json",
+      "more.json"
+     ],
+     "error": "more.json is larger than the 64 KiB a crew file can be."
+    },
+    {
+     "op": "bytes",
+     "args": [
+      "odd.json",
+      "ff7b7d"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "odd.json",
+      "odd.json"
+     ],
+     "error": "Not a supported Godot crew file."
+    }
+   ]
+  },
+  {
+   "name": "a link is not followed",
+   "only": "unix",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "crew.json",
+      "{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "crew.json",
+      "link.json"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "link.json",
+      "link.json"
+     ],
+     "error": "link.json is not a regular file, so it was not read."
+    }
+   ]
+  },
+  {
+   "name": "who is on staff",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "identityCard",
+     "error": "There is no agent on staff to export."
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Atlas",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hi."
+         }
+        ]
+       },
+       "profession": "Architect"
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Atlas",
+      "profession": "Architect",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hi."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#f6d7b8",
+       "hair": "swept",
+       "hairColor": "#f4f1ea",
+       "outfit": "#3b6fd8",
+       "accessory": "glasses"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000061001
+     ],
+     "want": null
+    },
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Bo",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hi."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Bo",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hi."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000061001,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "identityCard",
+     "want": {
+      "format": "liminal-identity/1",
+      "edition": "electron",
+      "exportedAt": "2025-12-29T09:21:01.001Z",
+      "identities": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Atlas",
+        "profession": "Architect"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Bo",
+        "profession": "Engineer"
+       }
+      ]
+     }
+    },
+    {
+     "op": "identityCard",
+     "args": [
+      {
+       "$": "b.id"
+      }
+     ],
+     "want": {
+      "format": "liminal-identity/1",
+      "edition": "electron",
+      "exportedAt": "2025-12-29T09:21:01.001Z",
+      "identities": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Bo",
+        "profession": "Engineer"
+       }
+      ]
+     }
+    },
+    {
+     "op": "identityCard",
+     "args": [
+      "none"
+     ],
+     "error": "No such agent."
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "name": "Atlas",
+        "profession": "Architect",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1767000061001,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000002",
+       null,
+       {
+        "name": "Bo",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "2 476a7266bb298e885b5d6bbd8f37a43e5b036e3874491f223f612770a2fd9e98",
+      "events": "2 d0d81d9b955920a9efa1b36a76f34c3f64e0bf02e98a4521197ac2fe58289059"
+     }
+    }
+   ]
+  },
+  {
+   "name": "taking a traveler in",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Atlas",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hi."
+         }
+        ]
+       },
+       "profession": "Architect"
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Atlas",
+      "profession": "Architect",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hi."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#f6d7b8",
+       "hair": "swept",
+       "hairColor": "#f4f1ea",
+       "outfit": "#3b6fd8",
+       "accessory": "glasses"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+       "name": "Wren"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "want": {
+      "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+      "name": "Wren",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+       "name": "Wren"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "This traveler is already on staff here as Wren."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+       "name": "Someone Else"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "This traveler is already on staff here as Wren."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": {
+        "$": "a.id"
+       },
+       "name": "Borrowed"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "This traveler is already on staff here as Atlas."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "wren"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "An agent with that name already exists."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "ATLAS"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "An agent with that name already exists."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" is longer than the 40 characters an agent name can have here. Rename the traveler in the Godot edition and export again."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable"
+      },
+      {}
+     ],
+     "error": "Choose a provider."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable"
+      },
+      {
+       "provider": {
+        "kind": "no-such-kind"
+       }
+      }
+     ],
+     "error": "Choose a provider: ollama, magnitude, openai-compatible, claude-code, scripted, worker."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       },
+       "profession": "ppppppppppppppppppppppppppppppppppppppppp"
+      }
+     ],
+     "error": "Enter a profession name (1–40 characters)."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "crew-fedcba9876543210fedcba9876543210",
+       "name": "Sable"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable‮"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "Not a supported Godot crew file."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      null,
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "Invalid agent."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable"
+      },
+      null
+     ],
+     "error": "Invalid agent."
+    },
+    {
+     "op": "identityRefusal",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "identityRefusal",
+     "args": [
+      null
+     ],
+     "want": "Invalid agent."
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "fedcba98-7654-3210-fedc-ba9876543210"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "fedcba98-7654-3210-fedc-ba9876543210",
+      "folder": "fedcba98-7654-3210-fedc-ba9876543210",
+      "workspace": "<profile>/world/workspaces/fedcba98-7654-3210-fedc-ba9876543210",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "identityRefusal",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable"
+      }
+     ],
+     "want": "This world already holds records under that ID, so the traveler was not added."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "fedcba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "This world already holds records under that ID, so the traveler was not added."
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": "feddba98-7654-3210-fedc-ba9876543210",
+       "name": "Sable Ito"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       },
+       "profession": "Oracle",
+       "avatar": {
+        "hair": "bun"
+       }
+      }
+     ],
+     "want": {
+      "id": "feddba98-7654-3210-fedc-ba9876543210",
+      "name": "Sable Ito",
+      "profession": "Oracle",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#e8b98f",
+       "hair": "long",
+       "hairColor": "#6a5acd",
+       "outfit": "#7d4cc9",
+       "accessory": "hat"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000000000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "createTask",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "agentId": "0123abcd-4567-89ab-cdef-0123456789ab",
+       "title": "Say",
+       "goal": "Hello"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000003",
+      "agentId": "0123abcd-4567-89ab-cdef-0123456789ab",
+      "parentId": null,
+      "depth": 0,
+      "title": "Say",
+      "goal": "Hello",
+      "status": "queued",
+      "priority": "normal",
+      "budget": {
+       "maxSteps": 12,
+       "maxTokens": 60000,
+       "maxMs": 600000,
+       "callTimeoutMs": 180000
+      },
+      "usage": {
+       "steps": 0,
+       "tokensIn": 0,
+       "tokensOut": 0,
+       "estimated": false,
+       "ms": 0
+      },
+      "result": null,
+      "error": null,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "finishedAt": null
+     }
+    },
+    {
+     "op": "work",
+     "want": []
+    },
+    {
+     "op": "hire",
+     "args": [
+      {
+       "leadId": {
+        "$": "a.id"
+       },
+       "name": "Ren",
+       "profession": "Oracle"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Ren",
+      "profession": "Oracle",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hi."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#e8b98f",
+       "hair": "long",
+       "hairColor": "#6a5acd",
+       "outfit": "#7d4cc9",
+       "accessory": "hat"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1767000000000,
+      "leadId": "00000000-0000-4000-8000-000000000001",
+      "firedAt": null,
+      "employmentVersion": 1
+     }
+    },
+    {
+     "op": "hr.review",
+     "args": [
+      {
+       "$": "r.id"
+      }
+     ],
+     "save": "v",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Ren",
+      "version": 1,
+      "tasks": [],
+      "workflows": [],
+      "runs": []
+     }
+    },
+    {
+     "op": "hr.fire",
+     "args": [
+      {
+       "$": "v"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Ren"
+     }
+    },
+    {
+     "op": "adoptIdentity",
+     "args": [
+      {
+       "id": {
+        "$": "r.id"
+       },
+       "name": "Ren Again"
+      },
+      {
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "error": "Ren was let go from this world under this ID. Rehire them in HR instead."
+    },
+    {
+     "op": "identityCard",
+     "want": {
+      "format": "liminal-identity/1",
+      "edition": "electron",
+      "exportedAt": "2025-12-29T09:20:00.000Z",
+      "identities": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Atlas",
+        "profession": "Architect"
+       },
+       {
+        "id": "0123abcd-4567-89ab-cdef-0123456789ab",
+        "name": "Wren",
+        "profession": "Engineer"
+       },
+       {
+        "id": "feddba98-7654-3210-fedc-ba9876543210",
+        "name": "Sable Ito",
+        "profession": "Oracle"
+       }
+      ]
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000001",
+       null,
+       {
+        "name": "Atlas",
+        "profession": "Architect",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.created",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       null,
+       {
+        "name": "Wren",
+        "profession": "Engineer",
+        "provider": "scripted (not AI)",
+        "origin": "godot"
+       }
+      ],
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "fedcba98-7654-3210-fedc-ba9876543210"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.created",
+       "feddba98-7654-3210-fedc-ba9876543210",
+       null,
+       {
+        "name": "Sable Ito",
+        "profession": "Oracle",
+        "provider": "scripted (not AI)",
+        "origin": "godot"
+       }
+      ],
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "task.created",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "title": "Say",
+        "parentId": null,
+        "scripted": true,
+        "priority": "normal"
+       }
+      ],
+      [
+       1767000000000,
+       "task.state",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "status": "running"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "state": "planning"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "state": "working"
+       }
+      ],
+      [
+       1767000000000,
+       "step.model",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "seq": 1,
+        "provider": "scripted",
+        "model": "script",
+        "tokensIn": 0,
+        "tokensOut": 0,
+        "estimated": false,
+        "ms": 0,
+        "toolCalls": 0,
+        "departmentId": null,
+        "departmentName": null
+       }
+      ],
+      [
+       1767000000000,
+       "task.state",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "status": "done"
+       }
+      ],
+      [
+       1767000000000,
+       "memory.created",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "scope": "project",
+        "title": "Say",
+        "source": "task",
+        "redacted": false
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "0123abcd-4567-89ab-cdef-0123456789ab",
+       "00000000-0000-4000-8000-000000000004",
+       {
+        "state": "completed"
+       }
+      ],
+      [
+       1767000000000,
+       "agent.created",
+       "00000000-0000-4000-8000-000000000006",
+       null,
+       {
+        "name": "Ren",
+        "profession": "Oracle",
+        "provider": "scripted (not AI)"
+       }
+      ],
+      [
+       1767000000000,
+       "hr.hired",
+       "00000000-0000-4000-8000-000000000006",
+       null,
+       {
+        "name": "Ren",
+        "leadId": "00000000-0000-4000-8000-000000000001",
+        "rehire": false
+       }
+      ],
+      [
+       1767000000000,
+       "agent.state",
+       "00000000-0000-4000-8000-000000000006",
+       null,
+       {
+        "state": "offline"
+       }
+      ],
+      [
+       1767000000000,
+       "hr.fired",
+       "00000000-0000-4000-8000-000000000006",
+       null,
+       {
+        "name": "Ren",
+        "leadId": "00000000-0000-4000-8000-000000000001",
+        "cancelled": 0,
+        "workflows": 0
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "agents": "4 382a8b365c13db19014423f4b41a6019aac6329e89a774f5cea25308cb4f822b",
+      "events": "17 7bd2e09b1f4a0a0a4b3634c482a97099500788f188b1bed1b5f95bdcfd535e12",
+      "memories": "1 8783705be14a4fdc76a3389e7e6bc75f9cd457596bb0202cdeea88c8b4e2742e",
+      "memory_fts": "1 e67b9ddbb7781bb687898ebea62ce5f3a1d3fadb31e149eac74e6a68e8dbdfaf",
+      "messages": "3 17c3876520326aa04059be12551113ac755be10dd367a3fcd000378a4b308d36",
+      "projects": "2 61cb824e5cf7347d9dcae9eff1bd402bab7e07aa2591f548143b56b1c0aaa860",
+      "tasks": "1 35aa6ecb4629c161c83e727b4666c23897595cbdd265345c820832774b04bf5f"
+     }
+    }
+   ]
+  }
+ ]
+}

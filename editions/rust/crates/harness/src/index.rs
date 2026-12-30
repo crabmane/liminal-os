@@ -187,7 +187,10 @@ impl Harness {
     // Agents
     pub fn create_agent(&self, input: &Value) -> Res<Agent> {
         let Value::Object(given) = input else { fail!("Invalid agent.") };
-        let id = ids::uuid(); // first, as in the original: the ids of a recorded case are counted
+        self.insert_agent(given, ids::uuid(), None) // the id first, as in the original: the ids of a recorded case are counted
+    }
+    /// The one place an agent's row is written. The id and where it came from are never of a caller's input.
+    pub(crate) fn insert_agent(&self, given: &Row, id: String, origin: Option<&str>) -> Res<Agent> {
         let name = clean_name(given.get("name"), "agent", 40)?;
         let engineer = Value::from("Engineer");
         let profession = clean_name(Some(given.get("profession").filter(|p| providers::js_true(p)).unwrap_or(&engineer)), "profession", 40)?;
@@ -199,7 +202,9 @@ impl Harness {
         self.events.transaction(|| {
             self.run("INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
                 &[id.as_str().into(), name.as_str().into(), profession.as_str().into(), js::stringify(&provider).into(), js::stringify(&look).into(), "idle".into(), at.into(), at.into()])?;
-            self.events.append("agent.created", json!({ "name": name, "profession": profession, "provider": providers::label(&provider) }), About::agent(&id))
+            let mut data = json!({ "name": name, "profession": profession, "provider": providers::label(&provider) });
+            if let Some(o) = origin { data["origin"] = o.into(); }
+            self.events.append("agent.created", data, About::agent(&id))
         })?;
         self.changed();
         self.agent(&id)

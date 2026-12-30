@@ -23,6 +23,7 @@ mod fold;
 mod http;
 pub mod graphics;
 pub mod hr;
+pub mod identity;
 pub mod index;
 pub mod integrations;
 pub mod ledger;
