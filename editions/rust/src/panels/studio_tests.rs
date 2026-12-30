@@ -1,6 +1,6 @@
 //! The studios and what is said to the outside: websites, media, clients, research and the crew's chat.
 use super::parts::*;
-use super::tests::{words, Glass};
+use super::tests::{twins, unnamed, words, Glass, ALL_OPEN};
 use super::*;
 use liminal_base::{ids, json, Clock};
 
@@ -30,6 +30,24 @@ pub fn fill(d: &mut Desk) {
         studio::register(d, &id, name, &r).unwrap();
         tended(d, "media").unwrap();
     }
+}
+/// An access that may suggest work, and what it proposed through the same road an outside program has.
+fn suggested(d: &mut Desk, name: &str, title: &str) -> (String, String) {
+    let ask = comms::Ask { name: name.into(), project: "*".into(), days: "30".into(), may: ["projects.read", "agents.read", "propose"].map(String::from).to_vec() };
+    let secret = comms::give(d, &ask, true).unwrap().secret;
+    let h = d.harness();
+    let grant = h.authenticate_grant(Some(&secret)).unwrap().expect("open");
+    let said = h.client_call(&grant, "propose_task", &json!({ "project_id": h.projects().unwrap()[0].id, "agent_id": h.agents().unwrap()[0].id, "title": title, "goal": "Count the lamps." })).unwrap_or_else(|_| panic!("refused"));
+    assert!(!said.is_error, "{}", said.text);
+    d.touched();
+    (secret, grant)
+}
+/// Two clients of one name that wait, and one that is over.
+pub fn clients(d: &mut Desk) {
+    for _ in 0..2 { suggested(d, "Desk helper", "Count the lamps"); }
+    let gone = suggested(d, "Old helper", "Sweep").1;
+    comms::revoke(d, &gone).unwrap();
+    d.touched();
 }
 /// The answer of what runs on a thread of its own.
 fn tended(d: &mut Desk, key: &str) -> Res<String> {
@@ -174,4 +192,82 @@ fn a_file_is_brought_in_on_a_thread_approved_and_carried_by_a_piece() {
     assert_eq!(tended(&mut d, "media").unwrap(), "Recorded as published by you. The app published nothing. Each attached file was read again and is the approved one.");
     let t = words(&g.draw("campaigns", Some(&mut d), vec![]));
     assert!(t.contains("File 1: Atrium · Image · version 1 · PNG image · media/atrium.png · approved") && !t.contains("Detach file 1"), "{t}");
+}
+
+#[test]
+fn an_access_is_asked_about_its_secret_is_shown_once_and_it_opens_only_what_was_given() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    let p = project(&mut d);
+    let ask = comms::Ask { name: "Desk helper".into(), project: p.clone(), days: "7".into(), may: vec!["tasks.read".into()] };
+    assert_eq!(comms::give(&mut d, &ask, false).err().unwrap().0, "Read what this opens and confirm it first.");
+    let (title, words) = comms::question(&d, &ask).unwrap();
+    assert_eq!(title, "Give “Desk helper” access to the project “Night log”?");
+    assert!(words.contains("It may send what it reads to a cloud model.") && words.ends_with("It ends after 7 days, or when you revoke it."));
+    assert!(comms::question(&d, &comms::Ask { project: String::new(), ..ask.clone() }).is_err(), "nothing is covered until it is chosen");
+    // On the page: asked once more, then the secret, once.
+    let mut g = Glass::new();
+    g.panels.hand.clear();
+    g.draw("comms", Some(&mut d), vec![]);
+    g.panels.made.insert("comms".into(), Box::new(comms::Comms::with(ask)));
+    g.press("comms", &mut d, "Give access…");
+    assert!(d.harness().grants().unwrap().is_empty());
+    g.press("comms", &mut d, "Yes, give this access");
+    assert_eq!(g.say, "Access given. Its secret is on this page, once.");
+    let t = words_of(&mut g, &mut d);
+    let secret = t.lines().find(|l| l.starts_with("lmcp_")).expect("shown").to_owned();
+    assert!(t.contains("\"serve\"") && t.contains("LIMINAL_MCP_SECRET"));
+    g.draw("web", Some(&mut d), vec![]);
+    assert!(!words_of(&mut g, &mut d).contains("lmcp_"), "another page was opened, so it is gone");
+    for r in d.harness().db().all("SELECT data FROM events", &[]).unwrap() { assert!(!r["data"].to_string().contains(&secret)); }
+    // The world is served from a profile of this edition alone.
+    let dir = d.stores().folder.join("harness");
+    assert_eq!(crate::session::served(&dir).unwrap(), liminal_base::files::real(&dir).unwrap());
+    let room = Room::new();
+    std::fs::create_dir(room.0.join("harness")).unwrap();
+    std::fs::write(room.0.join("harness/harness.db"), "").unwrap();
+    assert_eq!(crate::session::served(&room.0.join("harness")).unwrap_err().0, "That world is not in a profile of the native edition, so it was not opened.");
+    assert_eq!(crate::session::served(&room.0).unwrap_err().0, "There is no world in that folder.");
+}
+fn words_of(g: &mut Glass, d: &mut Desk) -> String { words(&g.draw("comms", Some(d), vec![])) }
+#[test]
+fn a_proposal_is_decided_as_it_was_read_in_either_office_and_revoking_sets_the_rest_aside() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    project(&mut d);
+    let (secret, grant) = suggested(&mut d, "Desk helper", "Count the lamps");
+    let x = d.harness().proposals("pending").unwrap()[0].clone();
+    assert_eq!(no(comms::decide(&mut d, s(&x, "id"), true, "another mark")), "This is not what you were shown any more, so nothing was decided. Read it again as it is now.");
+    assert_eq!(d.harness().proposals_waiting().unwrap(), 1);
+    let mut g = Glass::new();
+    let t = words(&g.draw("approvals", Some(&mut d), vec![]));
+    assert!(t.contains("“Desk helper” proposes") && t.contains("This is text written by an outside client") && t.contains("Count the lamps."), "{t}");
+    let tasks = |d: &Desk| d.harness().db().int("SELECT COUNT(*) n FROM tasks", &[]).unwrap();
+    assert_eq!(tasks(&d), 0);
+    let name = format!("“Desk helper”’s proposal of {} ({})", s(&x, "what"), short(s(&x, "id")));
+    g.press("approvals", &mut d, &format!("Approve {name}"));
+    assert_eq!(tasks(&d), 1);
+    assert!(words(&g.draw("approvals", Some(&mut d), vec![])).contains("Proposals of outside clients, decided (1)"));
+    suggested(&mut d, "Other", "Sweep");
+    let other = d.harness().grants().unwrap().into_iter().find(|g| g.name == "Other").unwrap().id;
+    comms::revoke(&mut d, &other).unwrap();
+    assert_eq!((d.harness().proposals_waiting().unwrap(), tasks(&d)), (0, 1));
+    comms::revoke(&mut d, &grant).unwrap();
+    assert_eq!(d.harness().authenticate_grant(Some(&secret)).unwrap(), None);
+}
+#[test]
+fn two_clients_of_one_name_are_told_apart_in_both_offices() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    project(&mut d);
+    clients(&mut d);
+    ALL_OPEN.with(|o| o.set(true));
+    for id in ["comms", "approvals"] {
+        let mut g = Glass::new();
+        g.draw(id, Some(&mut d), vec![]);
+        let t = g.draw(id, Some(&mut d), vec![]);
+        assert_eq!((unnamed(&t), twins(&t)), (None, None), "{id}");
+        assert!(words(&t).contains("Desk helper ("), "{id}");
+    }
+    ALL_OPEN.with(|o| o.set(false));
 }

@@ -172,6 +172,7 @@ impl App {
             if self.desk.as_ref().map(|d| d.world().to_owned()) != world { self.panels.clear(); }
             return;
         }
+        self.panels.leave();
         if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(ink(0xffd69f))); }
         if matches!(self.view, View::Colony | View::ColonySolid) { return self.colony_desk(ui); }
         if matches!(self.view, View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc) { return self.room_desk(ui); }

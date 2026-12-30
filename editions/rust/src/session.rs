@@ -99,6 +99,17 @@ pub fn new_outside(root: &Path, path: &str) -> Res<PathBuf> {
     Ok(at)
 }
 
+/// The records of a world that another program was given access to: a world of a profile this edition made,
+/// and never the desktop edition's, for opening one brings its records up to date.
+pub fn served(dir: &Path) -> Res<PathBuf> {
+    let at = Place::at(dir.to_owned()).checked()?;
+    let world = at.parent().filter(|_| at.file_name().is_some_and(|n| n == "harness") && at.join("harness.db").is_file());
+    let Some(world) = world else { fail!("There is no world in that folder.") };
+    if ![Some(world), world.ancestors().nth(2)].into_iter().flatten().any(|r| r.join(MARK).is_file()) { fail!("That world is not in a profile of the native edition, so it was not opened."); }
+    own_files(world)?;
+    Ok(at)
+}
+
 /// Held while a window owns the profile. The operating system drops it when its owner ends, however
 /// it ends, so a lock file left by a crash never keeps anyone out.
 struct Lock { file: fs::File }

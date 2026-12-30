@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio", "comms"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;
@@ -42,7 +42,7 @@ pub(crate) fn unnamed(t: &TreeUpdate) -> Option<String> {
     t.nodes.iter().map(|n| &n.1).find(|n| n.role() != egui::Role::Label && (n.supports_action(Action::Click) || n.supports_action(Action::Focus)) && n.label().is_none_or(|l| l.trim().is_empty()) && n.labelled_by().is_empty()).map(|n| format!("{n:?}"))
 }
 fn named(t: &TreeUpdate, heard: &str) -> Option<NodeId> { t.nodes.iter().find(|(_, n)| n.label() == Some(heard) && n.supports_action(Action::Click)).map(|n| n.0) }
-fn twins(t: &TreeUpdate) -> Option<String> {
+pub(super) fn twins(t: &TreeUpdate) -> Option<String> {
     let mut heard: Vec<&str> = t.nodes.iter().filter(|(_, n)| n.role() != egui::Role::Label && n.supports_action(Action::Click)).filter_map(|(_, n)| n.label()).collect();
     heard.sort_unstable();
     heard.windows(2).find(|w| w[0] == w[1]).map(|w| w[0].to_owned())
@@ -66,7 +66,7 @@ fn busy() -> Desk { fill(Desk::throwaway(Clock::system()).unwrap()) }
 /// Makes a busy world to take pictures of: LIMINAL_NATIVE_PROFILE=<new folder> cargo test -- --ignored a_busy_world
 #[test]
 #[ignore = "only for pictures"]
-fn a_busy_world_is_kept_for_pictures() { fill(Desk::open(&Place::at(std::env::var_os("LIMINAL_NATIVE_PROFILE").expect("a folder").into()), Clock::system()).unwrap()); }
+fn a_busy_world_is_kept_for_pictures() { super::studio_tests::clients(&mut fill(Desk::open(&Place::at(std::env::var_os("LIMINAL_NATIVE_PROFILE").expect("a folder").into()), Clock::system()).unwrap())); }
 fn fill(mut d: Desk) -> Desk {
     assert_eq!(command::starter_crew(&mut d).unwrap(), "3 agents joined the colony.");
     assert_eq!(command::starter_crew(&mut d).unwrap(), "0 agents joined the colony.");
