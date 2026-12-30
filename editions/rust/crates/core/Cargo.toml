@@ -17,6 +17,10 @@ hmac = { version = "0.13", default-features = false }
 aes-gcm.workspace = true
 scrypt.workspace = true
 
+[target.'cfg(windows)'.dependencies]
+# Already in the locked graph via same-file; safe handle metadata without new unsafe code.
+winapi-util = "=0.1.11"
+
 [dev-dependencies]
 # Only the tests: a backup is told the harness's rules by whoever has a harness.
 liminal-harness.workspace = true

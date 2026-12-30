@@ -22,16 +22,53 @@ fn directory(path: &Path) -> Res<bool> {
     if redirected(&m) || !m.is_dir() { fail!("{} is not an ordinary profile folder.", path.display()); }
     Ok(true)
 }
-fn plain(file: &Path) -> Res<Option<fs::Metadata>> {
+// Keep the file identity from the same handle that is read. Windows metadata alone
+// exposes neither its hardlink count nor stable identity on stable Rust.
+struct Stamp {
+    meta: fs::Metadata,
+    #[cfg(windows)]
+    identity: (u64, u64),
+}
+fn open_source(file: &Path) -> Res<fs::File> {
+    let mut how = fs::OpenOptions::new();
+    how.read(true);
+    #[cfg(windows)]
+    { use std::os::windows::fs::OpenOptionsExt; how.custom_flags(0x00200000); }
+    Ok(liminal_base::plain::try_open(&mut how, file)?)
+}
+fn stamped(input: &fs::File) -> Res<Stamp> {
+    let meta = input.metadata()?;
+    if redirected(&meta) || !meta.is_file() || files::links(&meta) != 1 { return Err(changed()); }
+    #[cfg(windows)]
+    {
+        // Already locked transitively; safe wrapper for GetFileInformationByHandle.
+        let info = winapi_util::file::information(input)?;
+        if info.number_of_links() != 1 || info.file_attributes() & 0x400 != 0 ||
+            info.file_size() != meta.len() || !winapi_util::file::typ(input)?.is_disk() {
+            return Err(changed());
+        }
+        Ok(Stamp { meta, identity: (info.volume_serial_number(), info.file_index()) })
+    }
+    #[cfg(not(windows))]
+    { Ok(Stamp { meta }) }
+}
+fn plain(file: &Path) -> Res<Option<Stamp>> {
     let m = match fs::symlink_metadata(file) { Ok(m) => m, Err(e) if files::missing(&e) => return Ok(None), Err(e) => return Err(e.into()) };
     if redirected(&m) || !m.is_file() || files::links(&m) != 1 { fail!("{} is a link or not a plain file, so it was not read.", file.display()); }
-    Ok(Some(m))
+    #[cfg(windows)]
+    {
+        let stamp = stamped(&open_source(file)?)?;
+        if !same_meta(&m, &stamp.meta) { return Err(changed()); }
+        Ok(Some(stamp))
+    }
+    #[cfg(not(windows))]
+    { Ok(Some(Stamp { meta: m })) }
 }
 #[derive(Default)]
-struct Plan { files: Vec<(PathBuf, fs::Metadata)>, dirs: Vec<PathBuf> }
+struct Plan { files: Vec<(PathBuf, Stamp)>, dirs: Vec<PathBuf> }
 fn add(plan: &mut Plan, file: PathBuf, most: Option<u64>) -> Res<()> {
     if let Some(m) = plain(&file)? {
-        if most.is_none_or(|limit| m.len() <= limit) { plan.files.push((file, m)); }
+        if most.is_none_or(|limit| m.meta.len() <= limit) { plan.files.push((file, m)); }
     }
     Ok(())
 }
@@ -68,7 +105,7 @@ fn planned(from: &Path) -> Res<Plan> {
     plan.dirs.sort();
     Ok(plan)
 }
-fn same(a: &fs::Metadata, b: &fs::Metadata) -> bool {
+fn same_meta(a: &fs::Metadata, b: &fs::Metadata) -> bool {
     if redirected(a) || redirected(b) || !a.is_file() || !b.is_file() || files::links(a) != 1 || files::links(b) != 1 ||
         a.len() != b.len() || !matches!((a.modified(), b.modified()), (Ok(x), Ok(y)) if x == y) { return false; }
     #[cfg(unix)]
@@ -76,6 +113,13 @@ fn same(a: &fs::Metadata, b: &fs::Metadata) -> bool {
     #[cfg(windows)]
     { use std::os::windows::fs::MetadataExt; a.creation_time() == b.creation_time() }
     #[cfg(not(any(unix, windows)))]
+    { true }
+}
+fn same(a: &Stamp, b: &Stamp) -> bool {
+    if !same_meta(&a.meta, &b.meta) { return false; }
+    #[cfg(windows)]
+    { a.identity == b.identity }
+    #[cfg(not(windows))]
     { true }
 }
 fn changed() -> Fail { Fail::new("The saved profile changed while it was being copied. Close the other edition and try again.") }
@@ -93,33 +137,28 @@ fn confined(from: &Path, source: &Path) -> Res<()> {
     if !files::real(source)?.starts_with(from) { return Err(changed()); }
     Ok(())
 }
-fn copy_file(from: &Path, source: &Path, target: &Path, expected: &fs::Metadata) -> Res<()> {
+fn copy_file(from: &Path, source: &Path, target: &Path, expected: &Stamp) -> Res<()> {
     confined(from, source)?;
     if !plain(source)?.is_some_and(|m| same(expected, &m)) { return Err(changed()); }
-    let mut how = fs::OpenOptions::new();
-    how.read(true);
-    // Open the reparse point itself on Windows; do not follow a last-component redirect.
-    #[cfg(windows)]
-    { use std::os::windows::fs::OpenOptionsExt; how.custom_flags(0x00200000); }
-    let input = liminal_base::plain::try_open(&mut how, source)?;
-    if !same(expected, &input.metadata()?) { return Err(changed()); }
+    let input = open_source(source)?;
+    if !same(expected, &stamped(&input)?) { return Err(changed()); }
     if let Some(dir) = target.parent() { fs::create_dir_all(dir)?; }
     let mut out = fs::OpenOptions::new();
     out.write(true).create_new(true);
     #[cfg(unix)]
     { use std::os::unix::fs::OpenOptionsExt; out.mode(0o600); }
     let mut out = out.open(target)?;
-    let count = std::io::copy(&mut (&input).take(expected.len().saturating_add(1)), &mut out)?;
+    let count = std::io::copy(&mut (&input).take(expected.meta.len().saturating_add(1)), &mut out)?;
     out.sync_all()?;
     confined(from, source)?;
-    if count != expected.len() || !same(expected, &input.metadata()?) || !plain(source)?.is_some_and(|m| same(expected, &m)) {
+    if count != expected.meta.len() || !same(expected, &stamped(&input)?) || !plain(source)?.is_some_and(|m| same(expected, &m)) {
         return Err(changed());
     }
     Ok(())
 }
 /// Copies what this edition reads into a fresh private folder, or an existing ordinary empty folder.
 /// This is a best-effort stable snapshot, not an atomic snapshot of a running SQLite application.
-/// It refuses observed membership, size, time and (on Unix) file identity changes. Callers discard a
+/// It refuses observed membership, size, time and available native file identity changes. Callers discard a
 /// failed staging copy; the original is never opened for writing, and no link is accepted knowingly.
 pub fn copy(profile: &Path, to: &Path) -> Res<()> {
     let at = fs::symlink_metadata(profile).map_err(|_| Fail::new("There is no folder there."))?;
@@ -239,4 +278,32 @@ mod copy_tests {
         assert_eq!(fs::read_to_string(&file).unwrap(), "different length");
         fs::remove_dir_all(root).unwrap();
     }
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn replacing_a_planned_file_with_the_same_size_and_time_is_refused() {
+        let root = std::env::temp_dir().join(format!("liminal-copy-replaced-{}", liminal_base::ids::uuid()));
+        fs::create_dir(&root).unwrap();
+        let from = root.join("source");
+        fs::create_dir(&from).unwrap();
+        let from = files::real(&from).unwrap();
+        let file = from.join("mall.db");
+        fs::write(&file, "one").unwrap();
+        let plan = planned(&from).unwrap();
+        let time = plan.files[0].1.meta.modified().unwrap();
+        fs::rename(&file, from.join("kept-original")).unwrap();
+        fs::write(&file, "two").unwrap();
+        fs::OpenOptions::new().write(true).open(&file).unwrap().set_modified(time).unwrap();
+        let replacement = plain(&file).unwrap().unwrap();
+        assert_eq!(replacement.meta.len(), plan.files[0].1.meta.len());
+        assert_eq!(replacement.meta.modified().unwrap(), time);
+        #[cfg(windows)]
+        assert_ne!(replacement.identity, plan.files[0].1.identity);
+        let target = root.join("copy");
+        assert!(copy_file(&from, &file, &target, &plan.files[0].1).is_err());
+        assert!(!target.exists());
+        assert_eq!(fs::read_to_string(from.join("kept-original")).unwrap(), "one");
+        assert_eq!(fs::read_to_string(&file).unwrap(), "two");
+        fs::remove_dir_all(root).unwrap();
+    }
+
 }
