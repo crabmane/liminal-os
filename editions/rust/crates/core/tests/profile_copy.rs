@@ -71,3 +71,23 @@ fn hardlinked_database_and_nested_world_ancestor_are_refused_before_copy() {
     assert!(!to.exists());
     assert_eq!(fs::read_to_string(outside.join("harness.db")).unwrap(), "outside-sentinel");
 }
+
+#[cfg(windows)]
+#[test]
+fn windows_hardlinked_store_is_refused_before_destination_creation() {
+    let room = Room::new();
+    let from = room.0.join("source");
+    let to = room.0.join("copy");
+    fs::create_dir(&from).unwrap();
+    let outside = room.0.join("outside.db");
+    fs::write(from.join("mall.db"), "fixture").unwrap();
+    fs::write(&outside, "outside-sentinel").unwrap();
+    fs::hard_link(&outside, from.join("staff.db")).unwrap();
+    assert!(copy(&from, &to).is_err());
+    assert!(!to.exists());
+    assert_eq!(fs::read_to_string(&outside).unwrap(), "outside-sentinel");
+    fs::remove_file(from.join("staff.db")).unwrap();
+    copy(&from, &to).unwrap();
+    assert_eq!(fs::read_to_string(to.join("mall.db")).unwrap(), "fixture");
+    assert!(!to.join("staff.db").exists());
+}

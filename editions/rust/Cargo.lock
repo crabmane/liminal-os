@@ -2096,6 +2096,7 @@ dependencies = [
  "scrypt",
  "serde_json",
  "sha2",
+ "winapi-util",
 ]
 
 [[package]]
