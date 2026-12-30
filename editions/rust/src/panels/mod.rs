@@ -15,6 +15,7 @@ mod desktop;
 mod ecosystem;
 mod events;
 mod expansion;
+mod home;
 mod hq;
 mod hr;
 mod layout;
@@ -74,6 +75,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "colony" => Box::<colony::ColonyDesk>::default(),
         "worlds" => Box::<worlds::Worlds>::default(),
         "layout" => Box::<layout::Studio>::default(),
+        "home" => Box::<home::Page>::default(),
         "settings" => Box::<settings::Comfort>::default(),
         "hq" => Box::<hq::Hq>::default(),
         "hr" => Box::<hr::Hr>::default(),

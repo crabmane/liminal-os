@@ -5,6 +5,7 @@ mod city;
 mod city_view;
 mod cli;
 mod gpu;
+mod home;
 mod panels;
 mod maps;
 mod profile;
@@ -27,7 +28,8 @@ fn window(args: &[String]) -> Result<Option<Start>, String> {
             "--shot" => s.shot = Some(v.into()),
             "--view" => s.view = Some(match v.as_str() { "2d" => View::Flat, "3d" => View::Solid, "walk" => View::Walk,
                 "colony" => View::Colony, "colony3d" => View::ColonySolid, "city" => View::City,
-                _ => return Err("--view is 2d, 3d, walk, colony, colony3d or city.".into()) }),
+                "room" => View::RoomFlat, "room3d" => View::RoomSolid, "pc" => View::RoomPc,
+                _ => return Err("--view is 2d, 3d, walk, colony, colony3d, city, room, room3d or pc.".into()) }),
             "--at" => s.at = Some(v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))).ok_or("--at is a tile, such as 5,8.")?),
             _ => return Err("Unknown command or wrong argument count. Run --help.".into()),
         }

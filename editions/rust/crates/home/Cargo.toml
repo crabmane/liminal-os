@@ -1,0 +1,15 @@
+[package]
+name = "liminal-home"
+description = "The owner's own room as it is drawn: its patterns, letters and solids, the 2D picture and the 3D scene, ported from src/core/home and src/ui/home"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+
+[dependencies]
+liminal-base.workspace = true
+liminal-core.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2.workspace = true
