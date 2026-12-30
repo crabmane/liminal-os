@@ -106,10 +106,20 @@ fn given_model(d: &Desk, name: &str) { d.harness().db().run("UPDATE agents SET p
 fn reviewed(d: &Desk) {
     let h = d.harness();
     let (p, june, kit) = (h.projects().unwrap()[0].id.clone(), agent(d, "June"), agent(d, "Kit"));
-    let make = |a: &str, title: &str| { let t = h.create_task(&json!({ "projectId": p, "agentId": a, "title": title, "goal": "Do it.", "priority": "normal" })).unwrap().id; h.db().run("UPDATE tasks SET status='done', finished_at=created_at, result='Done.' WHERE id=?", &[t.as_str().into()]).unwrap(); t };
-    let work = make(&kit, "Fix the lamp");
-    let review = make(&june, "Review the lamp");
-    h.db().run("UPDATE tasks SET parent_id=?, depth=1 WHERE id=?", &[work.into(), review.into()]).unwrap();
+    // These are historical fixture records, not work for the live background runner.
+    // Publish both completed tasks and the hand-off together, never a queued intermediate row.
+    h.events.transaction(|| {
+        let make = |a: &str, title: &str| -> Res<String> {
+            let t = h.create_task(&json!({ "projectId": p, "agentId": a, "title": title, "goal": "Do it.", "priority": "normal" }))?.id;
+            h.db().run("UPDATE tasks SET status='done', finished_at=created_at, result='Done.' WHERE id=?", &[t.as_str().into()])?;
+            Ok(t)
+        };
+        let work = make(&kit, "Fix the lamp")?;
+        let review = make(&june, "Review the lamp")?;
+        h.db().run("UPDATE tasks SET parent_id=?, depth=1 WHERE id=?", &[work.as_str().into(), review.as_str().into()])?;
+        Ok(())
+    }).unwrap();
+    assert!(h.crew_reviews().unwrap().iter().any(|r| r["author"]["id"] == kit.as_str() && r["reviewer"]["id"] == june.as_str()), "the historical hand-off must exist before pairing");
 }
 /// A folder of its own that goes again.
 struct Room(std::path::PathBuf);
