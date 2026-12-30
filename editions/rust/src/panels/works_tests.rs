@@ -270,6 +270,21 @@ fn the_lab_keeps_a_repository_and_runs_only_a_confirmed_check() {
 }
 
 #[test]
+fn a_plugin_is_listed_in_the_security_center_and_can_only_be_turned_off() {
+    use liminal_harness::plugins::{catalog_package, digest_of};
+    let mut d = new();
+    let pack = catalog_package("text-tally").unwrap();
+    d.harness().install_plugin(&pack, &digest_of(&pack), "catalog").unwrap();
+    let mut g = Glass::new();
+    let seen = words(&g.draw("security", Some(&mut d), vec![]));
+    assert!(seen.contains("Plugin: Text Tally · On") && seen.contains("• Files match what was installed") && !seen.contains("The files of the plugin"), "{seen}");
+    std::fs::write(d.stores().folder.join("harness/plugins/text-tally/1.0.0/tally.wat"), "changed").unwrap();
+    g.press("security", &mut d, "Turn off Text Tally");
+    assert_eq!(g.say, "Turn off Text Tally: done.");
+    let seen = words(&Glass::new().draw("security", Some(&mut d), vec![]));
+    assert!(seen.contains("Plugin: Text Tally · Off") && seen.contains("• Files do not match what was installed") && seen.contains("The files of the plugin Text Tally changed or cannot be read."), "{seen}");
+}
+#[test]
 fn the_security_center_reads_narrows_and_keeps_what_was_dismissed() {
     let (mut d, room) = (new(), Room::new());
     d.log = Some(std::sync::Arc::new(liminal_harness::net_log::NetLog::open(room.0.clone(), Clock::system())));

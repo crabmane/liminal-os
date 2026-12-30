@@ -2,13 +2,13 @@
 //! loopback with the world's token; this file only maps requests onto harness calls. Rust counterpart
 //! of `src/harness/api.js`.
 //!
-//! Workers have not been moved: their addresses say so and do nothing. Nor have plugins: they have no
-//! address here yet, and the state counts those that are on record.
+//! Workers can be listed, revoked and removed; the link to them has not been moved, so enrolling one says so. A plugin can be read and turned off
+//! here; installing one and turning one on need the owner's look at what it asks for.
 use crate::index::{text, Harness};
 use crate::memory::Find;
 use crate::runner::Runner;
 use crate::{db, devtools};
-use liminal_base::{fail, js, json, Map, Res, Value};
+use liminal_base::{fail, json, Map, Res, Value};
 
 /// Which addresses a server has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,6 +29,7 @@ const ALL: &[&str] = &[
     // Development tools. Reading, committing and running checks the user already defined; the API
     // cannot define a check or import a folder (those need the owner's confirmation).
     "GET projects/:id/repo", "GET projects/:id/repo/diff", "GET projects/:id/repo/log", "POST projects/:id/repo/commit", "GET projects/:id/repo/patch", "GET projects/:id/checks", "GET projects/:id/check-runs", "POST checks/:id/run", "GET check-runs/:id", "POST check-runs/:id/cancel",
+    "GET plugins", "GET plugins/:pid", "POST plugins/:pid/off",
     "GET workers", "POST workers/enroll", "POST workers/:id/revoke", "POST workers/:id/forget", "GET worker-jobs", "POST stop", "POST resume",
 ];
 /// One request that has a route: which, and the id in its address.
@@ -41,7 +42,7 @@ pub(crate) fn find(routes: Routes, method: &str, path: &str) -> Option<Found> {
         let want: Vec<&str> = want.split('/').collect();
         if m != method || want.len() != given.len() { return None; }
         let mut id = String::new();
-        for (w, g) in want.iter().zip(&given) { match *w { ":id" if liminal_base::ids::is_uuid(g) => id = (*g).into(), w if w == *g => {} _ => return None } }
+        for (w, g) in want.iter().zip(&given) { match *w { ":id" if liminal_base::ids::is_uuid(g) => id = (*g).into(), ":pid" if crate::plugins::is_id(g) => id = (*g).into(), w if w == *g => {} _ => return None } }
         Some(Found { route, id })
     })
 }
@@ -145,13 +146,20 @@ impl Api<'_, '_> {
             "POST checks/:id/run" => { if self.runner.status().paused { fail!("Stop All is on. Resume first."); } json!({ "id": h.run_check(id)? }) }
             "GET check-runs/:id" => h.check_run(id)?,
             "POST check-runs/:id/cancel" => { h.cancel_check(id)?; json!({ "id": id }) }
+            "GET plugins" => json!({ "installed": h.plugins()?, "catalog": h.plugin_catalog(), "themes": h.plugin_themes()?, "theme": h.plugin_theme()? }),
+            "GET plugins/:pid" => h.plugin(id)?,
+            "POST plugins/:pid/off" => h.enable_plugin(id, false)?,
+            "GET workers" => { let mut s = h.workers_status()?; s["workers"] = h.workers()?.into(); s }
+            "POST workers/:id/revoke" => h.revoke_worker(id)?,
+            "POST workers/:id/forget" => h.forget_worker(id)?,
+            "GET worker-jobs" => h.worker_jobs(q.int("limit", 30)?)?.into(),
             "POST stop" => { self.runner.stop_all()?; self.runner_state() }
             "POST resume" => { self.runner.resume()?; self.runner_state() }
             _ => fail!("{NO_WORKERS}"),
         })
     }
 }
-/// What the addresses of the workers say. server.rs answers it with a status of its own.
+/// What the address that enrolls a worker says. server.rs answers it with a status of its own.
 pub(crate) const NO_WORKERS: &str = "Workers on other devices have not been moved to the native edition yet. Open this world in the desktop edition.";
 
 impl Harness {
@@ -163,19 +171,5 @@ impl Harness {
             "tasks": self.tasks(50)?.iter().map(|t| t.to_json()).collect::<Vec<_>>(), "approvals": self.approvals("pending")?.iter().map(|a| a.to_json()).collect::<Vec<_>>(), "proposals": self.proposals_waiting()?, "memories": self.memory_count()?, "automation": automation,
             "plugins": self.plugin_summary()?, "pairings": self.pairings()?.iter().map(|p| json!({ "a": p["a"], "b": p["b"], "names": p["names"] })).collect::<Vec<_>>(),
             "lab": { "repos": self.db().int("SELECT COUNT(*) n FROM projects WHERE git_base IS NOT NULL", &[])?, "checks": self.db().int("SELECT COUNT(*) n FROM checks", &[])?, "running": self.checks_running() } }))
-    }
-    /// The plugins on record, and the theme that one of them which is on offers and the owner chose.
-    /// None runs here: installing them and running their tools has not been moved.
-    fn plugin_summary(&self) -> Res<Value> {
-        let r = self.row("SELECT COUNT(*) n, COALESCE(SUM(enabled),0) on_ FROM plugins", &[])?.unwrap_or_default();
-        let chosen = self.db().value("SELECT value FROM settings WHERE key='theme'", &[])?;
-        let mut theme = Value::Null;
-        if let Some((plugin, id)) = chosen.as_str().and_then(|k| k.split_once('/')) {
-            let kept = self.row("SELECT v.manifest FROM plugins p JOIN plugin_versions v ON v.plugin=p.id AND v.version=p.version WHERE p.id=? AND p.enabled=1", &[plugin.into()])?;
-            if let Some(m) = kept.and_then(|r| js::parse(&text(&r, "manifest"))) {
-                if let Some(t) = m["contributes"]["themes"].as_array().into_iter().flatten().find(|t| t["id"] == id) { theme = json!({ "key": chosen, "name": t["name"], "plugin": m["name"], "colors": t["colors"] }); }
-            }
-        }
-        Ok(json!({ "installed": r["n"], "enabled": r["on_"], "running": 0, "theme": theme }))
     }
 }

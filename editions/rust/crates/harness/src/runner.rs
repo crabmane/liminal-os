@@ -11,6 +11,7 @@ use crate::db::refused_write;
 use crate::events::{About, TERMINAL};
 use crate::index::{text, Agent, Harness, Row, Task, ToolCall, Usage};
 use crate::models::place;
+use crate::plugins::{self, Begun, ToolRun};
 use crate::providers::{self, Reply, Request, Stop, Trouble};
 use crate::tools;
 use liminal_base::{fail, files, js, json, Db, Fail, Res, Value};
@@ -38,7 +39,7 @@ pub struct Status { pub active: bool, pub paused: bool, /** The tasks under way.
 
 /// A task under way. `last` is the call handled before, to see that it left its state.
 struct Job { id: String, agent: String, stop: Stop, cancelled: bool, last: String, at: Step }
-enum Step { /** The next turn may be taken. */ Turn, Asking(Box<Asking>), Testing(ToolCall, String), /** Done, and not saved yet. */ Keep(Keep) }
+enum Step { /** The next turn may be taken. */ Turn, Asking(Box<Asking>), Testing(ToolCall, String), /** A plugin's tool. */ Computing(ToolCall, Box<ToolRun>), /** Done, and not saved yet. */ Keep(Keep) }
 /// One model step: the models that may be asked in order, which one is, and what is asked.
 struct Asking { route: Vec<Value>, at: usize, messages: Vec<Value>, offered: Vec<Value>, cap: Option<i64>, timeout_ms: i64, agent: Agent, department: Row, started: i64, reply: Receiver<Result<Reply, Trouble>> }
 enum Keep {
@@ -46,7 +47,7 @@ enum Keep {
     /// `waited` is set once the database refused it.
     Reply { asking: Box<Asking>, reply: Reply, cut: bool, ms: i64, waited: bool },
     Done(String), Failed(String), Stopped,
-    Ran { call: ToolCall, ms: i64, ok: bool, out: String },
+    Ran { call: ToolCall, ms: i64, ok: bool, out: String, /** What a plugin's tool leaves in the log. */ event: Option<Value> },
     /// A tool that writes to the database itself, or a check, was refused before anything was done.
     Again(ToolCall),
 }
@@ -119,6 +120,7 @@ impl<'h> Runner<'h> {
         self.paused.set(true);
         self.stop.stop();
         self.h.dev.stop_checks(); // an agent's check also stops with its task
+        self.h.stop_plugins(None); // and a tool someone is trying
         self.h.events.append("harness.stop", json!({ "stopped": true }), About::default())?;
         self.unwind().inspect_err(|e| self.trouble(e))
     }
@@ -176,7 +178,8 @@ impl<'h> Runner<'h> {
             if free || moved { continue; }
             let (asks, checks) = (!self.jobs.borrow().is_empty(), h.checks_running() > 0);
             if !asks && !checks { break; }
-            if let Err(RecvTimeoutError::Timeout) = self.woken.recv_timeout(if checks { POLL } else { LOOK }) { self.look()?; }
+            let computes = self.jobs.borrow().iter().any(|j| matches!(j.at, Step::Computing(..)));
+            if let Err(RecvTimeoutError::Timeout) = self.woken.recv_timeout(if checks || computes { POLL } else { LOOK }) { self.look()?; }
         }
         if self.halted() {
             self.unwind()?;
@@ -292,7 +295,14 @@ impl<'h> Runner<'h> {
                 let r = self.h.check_run(&run)?;
                 let (out, ok) = self.h.check_told(&run)?;
                 let ms = r["finishedAt"].as_i64().zip(r["startedAt"].as_i64()).map_or(0, |(e, s)| (e - s).max(0));
-                j.at = Step::Keep(Keep::Ran { call, ms, ok, out });
+                j.at = Step::Keep(Keep::Ran { call, ms, ok, out, event: None });
+                Ok(Flow::Go)
+            }
+            // Stopped, or out of time, it has its end too: the call is told so, and the task goes on from there.
+            Step::Computing(call, run) => {
+                let Some((end, event)) = self.h.tool_ended(&run, Duration::ZERO) else { j.at = Step::Computing(call, run); return Ok(Flow::Wait); };
+                let (out, ok) = plugins::told(&end);
+                j.at = Step::Keep(Keep::Ran { call, ms: end.ms, ok, out, event: Some(event) });
                 Ok(Flow::Go)
             }
             Step::Keep(mut k) => match self.keep(j, &k) {
@@ -332,7 +342,8 @@ impl<'h> Runner<'h> {
                 if h.task(id)?.status != "running" { return Ok(()); }
                 h.events.transaction(|| { h.set_status(id, "queued", Some("Stopped with Stop All."))?; h.agent_state(&j.agent, "idle", Some(id), None) })
             }
-            Keep::Ran { call, ms, ok, out } => h.events.transaction(|| {
+            Keep::Ran { call, ms, ok, out, event } => h.events.transaction(|| {
+                if let Some(e) = event { h.events.append("plugin.run", e.clone(), About::task(&j.agent, id))?; }
                 h.add_usage(id, Usage { ms: *ms, ..Usage::default() })?;
                 h.complete_call(call, if *ok { "done" } else { "error" }, out, if *ok { "ok" } else { "error" })
             }),
@@ -394,7 +405,7 @@ impl<'h> Runner<'h> {
         let department = self.department_of(&agent.id)?;
         let started = h.now();
         let messages = h.messages(id)?;
-        let mut offered = h.offered(&agent.id, tools::definitions())?;
+        let mut offered = h.offered(&agent.id, [tools::definitions(), h.plugin_definitions()?].concat())?;
         // A task that writes a draft for the owner saves nothing to memory.
         if h.private(id)?.is_some() { offered.retain(|d| d["function"]["name"] != "remember"); }
         // What is left after this input is the most the reply may use. The input size is an estimate.
@@ -480,15 +491,20 @@ impl<'h> Runner<'h> {
             }
         }
         match call.risk.as_str() {
-            "write" if fresh => return ask(),
+            "write" | "plugin" if fresh => return ask(),
             "delegate" if fresh => return self.delegate(t, &call),
             // A check waits for the owner unless the owner turned asking off for that check.
             "command" if fresh => return if h.check_asks(&t.project_id, &call.args)? { ask() } else { self.begin(j, t, call) },
-            "write" | "command" => {
-                // The approval must be bound to exactly this call's tool and arguments.
+            "write" | "command" | "plugin" => {
+                // The approval must be bound to exactly this call's tool and arguments, and for a plugin's tool to
+                // the version that was on when the approval was asked.
                 let a = h.row("SELECT digest, status FROM approvals WHERE call_id=?", &[call.id.as_str().into()])?;
-                let bound = a.is_some_and(|a| a["status"] == "approved" && a["digest"] == call.digest.as_str()) && tools::digest(&call.tool, &call.args) == call.digest;
-                if !bound { return end("error", &format!("This {} did not match its approval, so it was not run.", if call.risk == "write" { "write" } else { "check" }), "refused"); }
+                let now = if call.risk == "plugin" { h.plugin_digest(&call.tool, &call.args)? } else { Some(tools::digest(&call.tool, &call.args)) };
+                let bound = a.is_some_and(|a| a["status"] == "approved" && a["digest"] == call.digest.as_str()) && now.is_some_and(|d| d == call.digest);
+                if !bound { 
+                    let (what, since) = match call.risk.as_str() { "write" => ("write", ""), "plugin" => ("plugin call", " (the plugin changed or was turned off since)"), _ => ("check", "") };
+                    return end("error", &format!("This {what} did not match its approval{since}, so it was not run."), "refused");
+                }
             }
             "read" => {}
             _ => return end("error", &format!("{} does not run here.", call.tool), "refused"),
@@ -511,7 +527,13 @@ impl<'h> Runner<'h> {
     fn run(&self, j: &mut Job, t: &Task, call: ToolCall) -> Res<Step> {
         let h = self.h;
         let started = h.now();
-        let out = if call.risk == "command" {
+        let out = if call.risk == "plugin" {
+            match h.plugin_for_agent(t, &call, j.stop.part(), self.wake.clone()) {
+                Ok(Begun::Run(run)) => return Ok(Step::Computing(call, run)),
+                Ok(Begun::Told(why)) => return Ok(Step::Keep(Keep::Ran { ms: h.now() - started, call, ok: false, out: why, event: None })),
+                Err(e) => Err(e),
+            }
+        } else if call.risk == "command" {
             match h.check_for_agent(t, &call, &j.stop) { Ok(run) => return Ok(Step::Testing(call, run)), Err(e) => Err(e) }
         } else {
             let run = || -> Res<String> {
@@ -526,7 +548,7 @@ impl<'h> Runner<'h> {
             run()
         };
         let (out, ok) = match out { Ok(out) => (out, true), Err(e) if refused_write(&e) => { j.at = Step::Keep(Keep::Again(call)); return Err(e); } Err(e) => (format!("Error: {e}"), false) };
-        Ok(Step::Keep(Keep::Ran { ms: h.now() - started, call, ok, out }))
+        Ok(Step::Keep(Keep::Ran { ms: h.now() - started, call, ok, out, event: None }))
     }
     /// True when this task, or a task it was delegated from, belongs to a workflow run that a schedule
     /// or a trigger started rather than the owner by hand.

@@ -3,8 +3,7 @@
 //! Rust counterpart of `src/harness/automation.js`.
 //!
 //! Every agent step is an ordinary task, so budgets, the approval of each file write, Cancel and
-//! Stop All apply to it unchanged. A run keeps a copy of the definition it started with. Templates of
-//! plugins are not offered: plugins have not been moved.
+//! Stop All apply to it unchanged. A run keeps a copy of the definition it started with.
 use crate::comms_text::hidden_task;
 use crate::crm::clip;
 use crate::db::refused_write;
@@ -384,14 +383,16 @@ impl Harness {
         Ok(json!({ "removed": id }))
     }
     pub fn workflow_templates(&self) -> Vec<Value> {
-        TEMPLATES.iter().map(|t| json!({ "id": t["id"], "name": t["name"], "description": t["description"], "steps": list(t, "steps").count(), "schedule": t["schedule"], "trigger": t["trigger"], "plugin": null })).collect()
+        // Built-in ones, then those of plugins that are on (ids "<plugin>/<template>").
+        TEMPLATES.iter().chain(&self.plugin_templates().unwrap_or_default()).map(|t| json!({ "id": t["id"], "name": t["name"], "description": t["description"], "steps": list(t, "steps").count(), "schedule": t["schedule"], "trigger": t["trigger"], "plugin": t["plugin"] })).collect()
     }
     /// A template becomes a workflow; it starts switched off when it has a schedule or a trigger, so
     /// nothing runs on its own until the owner turns it on.
     pub fn workflow_from_template(&self, input: &Value) -> Res<Value> {
         let m = plain(input, "template choice")?;
         only(m, &["templateId", "name", "projectId", "agentId"], "A template choice")?;
-        let Some(t) = TEMPLATES.iter().find(|t| t["id"] == input["templateId"]) else { fail!("No such template.") };
+        let added = self.plugin_templates()?;
+        let Some(t) = TEMPLATES.iter().chain(&added).find(|t| t["id"] == input["templateId"]) else { fail!("No such template.") };
         let steps: Vec<Value> = list(t, "steps").map(|s| { let mut s = s.clone(); if s["kind"] == "agent" { s["agentId"] = input["agentId"].clone(); } s }).collect();
         self.create_workflow(&json!({ "name": given(m, "name").unwrap_or(&t["name"]), "projectId": input["projectId"], "description": t["description"], "steps": steps, "schedule": t["schedule"], "trigger": t["trigger"], "enabled": !(js::truthy(&t["schedule"]) || js::truthy(&t["trigger"])) }))
     }
