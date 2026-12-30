@@ -334,3 +334,17 @@ fn the_crew_answers_through_a_local_model_for_one_message_and_stop_all_ends_it()
     let t = words(&g.draw("chat", Some(&mut d), vec![]));
     assert!(!t.contains("And the doors?") && t.contains("Dispatch is stopped."));
 }
+#[test]
+fn scout_tools_say_what_is_not_set_and_forget_it_all_when_everything_stops() {
+    let mut d = new();
+    let mut g = Glass::new();
+    let t = words(&g.draw("scout", Some(&mut d), vec![]));
+    for said in ["Context inspector: not started.", "Budget: no envelope set.", "Skill registry: no skills published yet.", "Anomaly patrol: no rounds played yet.", "Watchtower: no monitors configured."] { assert!(t.contains(said), "{said} in {t}"); }
+    g.press("scout", &mut d, "Turn kill switch on ($0)");
+    assert_eq!(g.say, "Kill switch on: budget limit is $0.");
+    assert!(words(&g.draw("scout", Some(&mut d), vec![])).contains("Budget kill switch is ON ($0 limit): every authorization is refused."));
+    g.press("scout", &mut d, "Reset patrol");
+    assert_eq!(g.say, "Patrol reset.");
+    d.pause(true).unwrap();
+    assert!(words(&g.draw("scout", Some(&mut d), vec![])).contains("Budget: no envelope set."));
+}

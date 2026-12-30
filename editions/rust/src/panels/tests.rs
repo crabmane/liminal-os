@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio", "comms", "research", "chat"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio", "comms", "research", "chat", "scout"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;
@@ -47,7 +47,7 @@ pub(super) fn twins(t: &TreeUpdate) -> Option<String> {
     heard.sort_unstable();
     heard.windows(2).find(|w| w[0] == w[1]).map(|w| w[0].to_owned())
 }
-pub(super) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
+pub(crate) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
 pub(super) fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
     while !done(d) { assert!(Instant::now() < end, "waited too long for {what}"); std::thread::sleep(Duration::from_millis(30)); }

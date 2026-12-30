@@ -34,6 +34,7 @@ mod parts;
 mod planning;
 mod research;
 mod rooms;
+mod scout;
 mod sealed;
 mod security;
 mod settings;
@@ -117,6 +118,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "comms" => Box::<comms::Comms>::default(),
         "research" => Box::<research::Lab>::default(),
         "chat" => Box::<chat::Chat>::default(),
+        "scout" => Box::<scout::Scout>::default(),
         "library" => Box::<library::Library>::default(),
         "memory" => Box::<memory::Memory>::default(),
         "academy" => Box::<academy::Academy>::default(),
