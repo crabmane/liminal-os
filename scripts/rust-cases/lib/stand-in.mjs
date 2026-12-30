@@ -1,6 +1,7 @@
 // A server on this computer that stands in for a model's, so that no case ever asks a real one. It
 // keeps every request as it came and answers with the exact bytes a case gives it, in order.
-//   an answer: { raw, rest?, open? }   raw is sent first and rest a moment later; an open answer never ends
+//   an answer: { raw, rest?, open?, pause?, match? }   raw is sent first and rest a moment later (or after
+//   the pause, in ms); an open answer never ends; one with a match is only for a request that holds it
 import net from 'node:net';
 const PAUSE = 60;
 export const HERE = '@here', DEAD = '@dead'; // the stand-in's address, and one where nothing listens
@@ -30,10 +31,10 @@ export class StandIn {
         done = true;
         // What the two editions must send alike. The rest of a request names the program that sent it.
         this.asked.push([first, head['content-type'] ?? null, head.authorization ?? null, body.toString('utf8')]);
-        const a = this.answers.shift();
+        const i = this.answers.findIndex((x) => !x.match || body.includes(x.match)), [a] = i < 0 ? [] : this.answers.splice(i, 1);
         if (!a) return s.destroy();
         s.write(a.raw);
-        if (a.rest !== undefined) setTimeout(() => { s.write(a.rest); if (!a.open) s.end(); }, PAUSE); else if (!a.open) s.end();
+        if (a.rest !== undefined) setTimeout(() => { s.write(a.rest); if (!a.open) s.end(); }, a.pause ?? PAUSE); else if (!a.open) s.end();
       });
     });
     this.here = await at(this.server);

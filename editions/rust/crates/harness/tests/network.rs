@@ -24,7 +24,7 @@ impl Asker {
             json!({ "ok": ok, "ms": 0, "message": message })
         } else {
             let config = providers::validate(&config).expect("a setting");
-            if let Some(ms) = q["stopAfter"].as_u64() { let s = stop.clone(); std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(ms)); s.stop(); }); }
+            if let Some(ms) = q["stopAfter"].as_u64() { let s = stop.clone(); self.at.after(1, move || { std::thread::sleep(Duration::from_millis(ms)); s.stop(); }); }
             let r = Request { config: &config, messages: q["messages"].as_array().expect("messages"), tools: q["tools"].as_array().expect("tools"), stop: &stop, timeout_ms: q["timeoutMs"].as_i64().unwrap_or(5000), max_output_tokens: q["maxOutputTokens"].as_i64(), keys: &keys(&q) };
             match providers::chat(&r) {
                 Ok(r) => json!({ "text": r.text, "toolCalls": r.calls.iter().map(|c| json!({ "id": c.id, "name": c.name, "arguments": c.arguments })).collect::<Vec<_>>(), "model": r.model, "usage": { "input": r.usage.input, "output": r.usage.output, "estimated": r.usage.estimated }, "truncated": r.truncated }),

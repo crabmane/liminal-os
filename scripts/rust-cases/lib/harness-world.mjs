@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { StandIn } from './stand-in.mjs';
 const require = createRequire(import.meta.url);
 const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js'), crm = require('../../../src/harness/crm.js'), { register } = require('../../../src/harness/integrations.js');
 const plants = require('../../../src/harness/automation.js');
@@ -107,6 +108,46 @@ class Lab extends World {
     }
   }
 }
+// A world whose models are asked over HTTP, at a stand-in on this computer, two tasks at once.
+class Wired extends World {
+  close() { this.at?.close(); this.runner?.close(); super.close(); }
+  runner2(chat) { const r = this.runner = new Runner(this.h, { env: { MADE_UP_KEY: 'made-up-key' }, ...(chat ? { concurrency: 1, chat } : {}) }); r.start(); return r; }
+  until(ok) { return new Promise((go) => { const t = setInterval(() => { if (ok()) { clearInterval(t); go(); } }, 5); }); }
+  states() { return this.h.all('SELECT title, status, result, error, usage FROM tasks ORDER BY rowid').map((t) => Object.values(t)); }
+  async answer(op, a) {
+    const h = this.h;
+    switch (op) {
+      case 'queueAll': this.replies.push(...a); return null;
+      case 'serve': this.at.answers.push(...a); return null;
+      // Two tasks ask at once, so what was asked is listed in an order of its own.
+      case 'asked': return this.at.asked.splice(0).map((x) => [x[0], x[2], x[3]]).sort((x, y) => (x.join() < y.join() ? -1 : 1));
+      case 'run': { const r = this.runner2(); await r.idle(); r.close(); return this.states(); }
+      // Stopped by the owner while a model is asked, and taken up again.
+      case 'stopDuring': { const r = this.runner2(); await this.until(() => this.at.asked.length >= a[0]); r.stopAll(); await r.idle(); const was = this.states(); r.resume(); await r.idle(); r.close(); return [was, this.states()]; }
+      // Cancelled through another connection to the same world.
+      case 'cancelDuring': { const r = this.runner2(); await this.until(() => this.at.asked.length); const other = new Harness(path.join(this.dir, 'world'), { now: h.now, attach: true }); other.cancelTask(a[0]); other.close(); await r.idle(); r.close(); return this.states(); }
+      // The database refuses writes from the moment a queued reply says so, until this lets go of it.
+      case 'held': {
+        const r = this.runner2((c, q) => { const next = this.replies[0]; if (next?.refuse) h.db.exec('PRAGMA query_only=1'); if (next?.fill) h.db.exec('PRAGMA max_page_count=1'); return this.chat(c, q, h); });
+        for (const x of h.approvals()) h.decide(x.id, 'approved');
+        await this.until(() => r.status().problem);
+        const was = [r.status().problem, this.states(), h.events.list({ limit: 1000 }).length];
+        if (a[0]) { r.stopAll(); await this.until(() => r.status().running.length || r.unsaved.length); }
+        h.db.exec('PRAGMA query_only=0; PRAGMA max_page_count=4294967294');
+        await r.idle(); r.close();
+        return [...was, this.asked.splice(0).length, this.states()];
+      }
+      case 'dev.saveCheck': return { ...super.answer(op, a), resolved: 'found' };
+      default: return super.answer(op, a);
+    }
+  }
+}
+export const wired = (cases) => ({
+  async open(dir, now) { const w = new Wired(dir, now); w.at = await new StandIn().listen(); return w; },
+  async call(w, op, a) { try { return w.at.take((await w.answer(op, w.at.put(a))) ?? null); } catch (e) { throw Error(w.at.words(e.message)); } },
+  // The answers of the stand-in are written one after another.
+  cases: cases.map((c) => ({ ...c, steps: c.steps.map((s) => (s[0] === 'serve' ? ['serve', s.slice(1)] : s)) })),
+});
 export const lab = (cases) => ({
   open: (dir, now) => new Lab(dir, now),
   async call(w, op, a) {

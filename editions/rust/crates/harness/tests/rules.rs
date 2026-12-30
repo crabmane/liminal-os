@@ -131,6 +131,57 @@ fn stopping_from_another_thread_puts_the_task_back() {
     let t = h.task(&t).expect("task");
     assert_eq!((t.status.as_str(), t.usage.steps, t.result), ("queued", 0, None));
 }
+#[cfg(unix)]
+#[test]
+fn what_has_run_is_not_run_again_because_its_result_could_not_be_written() {
+    // One write is refused with the words SQLite has for a full disk; the others are taken.
+    for (name, tool, args, refused) in [
+        ("write", "write_file", json!({ "path": "a.txt", "content": "mine" }), "BEFORE UPDATE ON main.tool_calls WHEN NEW.state='done'"),
+        ("note", "remember", json!({ "title": "Frost", "body": "Late in May." }), "BEFORE INSERT ON main.memories"),
+        ("result", "run_check", json!({ "name": "count" }), "BEFORE UPDATE ON main.check_runs"),
+        ("started", "run_check", json!({ "name": "count" }), "BEFORE INSERT ON main.check_runs"),
+    ] {
+        let f = Folder::new(name);
+        let h = f.open();
+        let (_, t) = task(&h, script(json!([{ "say": "", "tool": { "name": tool, "arguments": args } }, { "say": "Done." }])), json!({}));
+        let p = h.project(&h.task(&t).expect("task").project_id).expect("project");
+        h.save_check(None, &json!({ "projectId": p.id, "name": "count", "program": "sh", "args": ["-c", "echo x >> ran.txt"], "ask": false })).expect("saved");
+        let r = Runner::new(&h);
+        assert!(r.start().expect("lock"));
+        h.db().exec(&format!("CREATE TEMP TRIGGER full {refused} BEGIN SELECT RAISE(ABORT,'database or disk is full'); END")).expect("a trigger");
+        let mut end = r.run_ready();
+        for a in h.approvals("pending").expect("approvals") { h.decide(&a.id, "approved").expect("approved"); end = r.run_ready(); }
+        assert_eq!(end.expect_err("refused").0, "database or disk is full", "{name}");
+        assert!(r.run_ready().is_err());
+        assert_eq!((h.task(&t).expect("task").status.as_str(), r.status().running, r.status().problem.is_some_and(|p| p.starts_with("This world could not save to its database (database or disk is full). What was about to start waits"))), ("running", vec![t.clone()], true), "{name}");
+        std::fs::write(p.workspace.join("a.txt"), "changed since").expect("written");
+        h.db().exec("DROP TRIGGER full").expect("room again");
+        r.run_ready().expect("runs");
+        assert_eq!((h.task(&t).expect("task").status.as_str(), r.status().problem), ("done", None), "{name}");
+        let said = h.messages(&t).expect("messages").into_iter().find(|m| m["role"] == "tool").expect("a result")["content"].to_string();
+        assert!(!said.contains("Error") && !said.contains("interrupted"), "{name}: {said}");
+        match name {
+            "write" => assert_eq!(std::fs::read_to_string(p.workspace.join("a.txt")).expect("read"), "changed since"),
+            "note" => assert_eq!(h.db().int("SELECT COUNT(*) FROM memories WHERE title='Frost'", &[]).expect("count"), 1),
+            _ => assert_eq!((std::fs::read_to_string(p.workspace.join("ran.txt")).expect("read").as_str(), h.db().int("SELECT COUNT(*) FROM check_runs WHERE status='passed'", &[]).expect("count")), ("x\n", 1), "{name}"),
+        }
+    }
+}
+#[test]
+fn a_reply_that_waits_is_lost_with_its_runner_and_the_task_is_taken_up_again() {
+    let f = Folder::new("lost");
+    let h = f.open();
+    let (_, t) = task(&h, json!({ "kind": "ollama", "model": "m" }), json!({}));
+    let r = Runner::with(&h, |_| { h.db().exec("PRAGMA query_only=1")?; Ok(Reply { text: "Paid for.".into(), ..Reply::default() }) });
+    assert!(r.start().expect("lock"));
+    r.run_ready().expect_err("refused");
+    drop(r);
+    h.db().exec("PRAGMA query_only=0").expect("room again");
+    assert_eq!((h.task(&t).expect("task").status.as_str(), f.0.join("harness.lock").exists()), ("running", false));
+    drop(h);
+    let h = f.open();
+    assert_eq!((h.task(&t).expect("task").status.as_str(), h.task(&t).expect("task").usage.steps), ("queued", 0));
+}
 #[test]
 fn a_draft_about_a_contact_starts_no_workflow_and_none_is_said_to_be_skipped() {
     let f = Folder::new("draft");

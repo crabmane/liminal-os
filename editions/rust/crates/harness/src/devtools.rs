@@ -207,6 +207,8 @@ struct Ended { status: &'static str, code: Option<i32>, text: String, at: i64 }
 pub(crate) struct DevTools { live: RefCell<Vec<Live>>, made: RefCell<HashMap<String, Made>>, git: RefCell<Option<PathBuf>>, version: RefCell<Option<(PathBuf, i64, Option<String>)>> }
 impl DevTools {
     pub fn running(&self) -> usize { self.live.borrow().len() }
+    /// Whether a check that ended waits for the database to take its result.
+    pub(crate) fn unsaved(&self) -> bool { self.live.borrow().iter().any(|l| l.result.is_some()) }
     pub fn holds(&self, run: &str) -> bool { self.live.borrow().iter().any(|l| l.id == run) }
     pub fn kill(&self, run: &str, why: &'static str) -> bool { self.live.borrow_mut().iter_mut().find(|l| l.id == run).map(|l| l.kill(why)).is_some() }
     pub fn stop_checks(&self) { for l in self.live.borrow_mut().iter_mut() { l.kill("cancelled"); } }

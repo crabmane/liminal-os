@@ -24,6 +24,11 @@ impl StandIn {
         Ok(Self { here, dead, held })
     }
     pub fn give(&self, answers: &[Value]) { let mut h = self.held.lock().expect("held"); h.answers = answers.iter().cloned().collect(); h.asked.clear(); }
+    /// Does something on another thread once so many requests have come.
+    pub fn after(&self, count: usize, act: impl FnOnce() + Send + 'static) -> std::thread::JoinHandle<()> {
+        let h = self.held.clone();
+        std::thread::spawn(move || { while h.lock().expect("held").asked.len() < count { std::thread::sleep(Duration::from_millis(5)); } act(); })
+    }
     pub fn asked(&self) -> Vec<Value> { std::mem::take(&mut self.held.lock().expect("held").asked) }
     pub fn put(&self, v: &Value) -> Value { serde_json::from_str(&v.to_string().replace("@here", &self.here).replace("@dead", &self.dead)).expect("JSON") }
     pub fn words(&self, t: &str) -> String { t.replace(&self.here, "@here").replace(&self.dead, "@dead") }
@@ -43,10 +48,10 @@ fn answer(mut s: TcpStream, held: &Mutex<Held>) -> std::io::Result<()> {
         let long = field(&head, "content-length").as_str().map_or(0, |n| n.parse().expect("a length"));
         if got.len() >= end + 4 + long { break (head, String::from_utf8_lossy(&got[end + 4..]).into_owned()); }
     };
-    let next = { let mut h = held.lock().expect("held"); h.asked.push(json!([head.lines().next(), field(&head, "content-type"), field(&head, "authorization"), body])); if let Ok(c) = s.try_clone() { h.open.push(c); } h.answers.pop_front() };
+    let next = { let mut h = held.lock().expect("held"); h.asked.push(json!([head.lines().next(), field(&head, "content-type"), field(&head, "authorization"), body.as_str()])); if let Ok(c) = s.try_clone() { h.open.push(c); } let at = h.answers.iter().position(|a| a["match"].as_str().is_none_or(|m| body.contains(m))); at.and_then(|i| h.answers.remove(i)) };
     let a = next.unwrap_or_default();
     s.write_all(a["raw"].as_str().unwrap_or("").as_bytes())?;
-    if let Some(rest) = a["rest"].as_str() { std::thread::sleep(PAUSE); s.write_all(rest.as_bytes())?; }
+    if let Some(rest) = a["rest"].as_str() { std::thread::sleep(a["pause"].as_u64().map_or(PAUSE, Duration::from_millis)); s.write_all(rest.as_bytes())?; }
     if a["open"] != true { return s.shutdown(Shutdown::Both); }
     while s.read(&mut part)? > 0 {}
     Ok(())

@@ -10,6 +10,8 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 mod rooms;
+mod stand_in;
+use stand_in::StandIn;
 
 fn s(a: &[Value], i: usize) -> &str { a.get(i).and_then(Value::as_str).unwrap_or("") }
 fn rows(r: Vec<Map<String, Value>>) -> Value { r.into_iter().map(Value::Object).collect() }
@@ -159,9 +161,8 @@ impl Bench {
 struct World { dir: PathBuf, clock: Clock, h: Harness, replies: RefCell<VecDeque<Value>>, seen: i64 }
 impl World {
     fn open(x: &Stage, how: How) -> Res<Self> { Ok(Self { dir: x.dir.clone(), clock: x.clock.clone(), h: Harness::open(&x.dir.join("world"), x.clock.clone(), how)?, replies: RefCell::default(), seen: 0 }) }
-    fn work(&self) -> Res<Value> {
-        let asked = RefCell::new(Vec::new());
-        let r = Runner::with(&self.h, |q| {
+    /// Answers as the next queued reply says; a script answers by itself.
+    fn ask(&self, asked: &RefCell<Vec<Value>>, q: &providers::Request<'_>) -> Result<providers::Reply, providers::Trouble> {
             if q.config["kind"] == "scripted" { return providers::chat(q); }
             asked.borrow_mut().push(json!({ "to": providers::label(q.config), "tools": q.tools.iter().map(|t| t["function"]["name"].clone()).collect::<Vec<_>>(), "messages": q.messages.len() }));
             let next = self.replies.borrow_mut().pop_front().unwrap_or_else(|| json!({ "error": "Nothing was queued." }));
@@ -171,7 +172,11 @@ impl World {
             let u = |k: &str, or: i64| next["usage"][k].as_i64().unwrap_or(or);
             let calls = next["calls"].as_array().into_iter().flatten().map(|c| providers::Asked { id: s1(c, "id"), name: s1(c, "name"), arguments: Some(c["arguments"].clone()).filter(|a| !a.is_null()) }).collect();
             Ok(providers::Reply { text: s1(&next, "text"), calls, model: next["model"].as_str().unwrap_or("m").into(), usage: providers::Tokens { input: u("input", 10), output: u("output", 5), estimated: next["usage"]["estimated"] == true }, truncated: false, protocol_error: next["protocolError"].as_str().map(Into::into) })
-        });
+    }
+    fn work(&self) -> Res<Value> {
+        let asked = RefCell::new(Vec::new());
+        let r = Runner::with(&self.h, |q| self.ask(&asked, q));
+        r.set_concurrency(1);
         if !r.start()? { return Ok("held elsewhere".into()); }
         r.run_ready()?;
         drop(r);
@@ -440,3 +445,76 @@ impl Subject for Lab {
 #[test] fn the_engineering_lab_answers_as_recorded() { assert_eq!(run::<Lab>(include_str!("../../../cases/harness-devtools.json")), 8); }
 #[cfg(unix)]
 #[test] fn checks_answer_as_recorded() { assert_eq!(run::<Lab>(include_str!("../../../cases/harness-checks.json")), 4); }
+
+/// A world whose models are asked over HTTP, at a stand-in on this computer, two tasks at once.
+struct Wired { at: StandIn, w: World }
+impl Wired {
+    fn states(&self) -> Res<Value> { Ok(self.w.h.db().all("SELECT title, status, result, error, usage FROM tasks ORDER BY rowid", &[])?.into_iter().map(|t| t.into_iter().map(|(_, v)| v).collect::<Value>()).collect()) }
+    fn answer(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        let h = &self.w.h;
+        let run = || -> Res<Runner<'_>> { let r = Runner::new(h); r.start()?; Ok(r) };
+        let keys = |v: &Value| providers::Keys::Given(Arc::new(v["env"].as_object().cloned().unwrap_or_default()));
+        h.use_keys(keys(&json!({ "env": { "MADE_UP_KEY": "made-up-key" } })));
+        Ok(match op {
+            "serve" => { self.at.give(a); Value::Null }
+            "queueAll" => { self.w.replies.borrow_mut().extend(a.iter().cloned()); Value::Null }
+            "asked" => { let mut l: Vec<[Value; 3]> = self.at.asked().into_iter().map(|x| [x[0].clone(), x[2].clone(), x[3].clone()]).collect(); let text = |x: &[Value; 3]| x.iter().map(|v| v.as_str().unwrap_or("")).collect::<Vec<_>>().join(","); l.sort_by(|a, b| js::cmp(&text(a), &text(b))); json!(l) }
+            "run" => { run()?.run_ready()?; self.states()? }
+            "stopDuring" => {
+                let r = run()?;
+                let stop = r.stopper();
+                let other = self.at.after(a[0].as_u64().expect("count") as usize, move || stop.stop());
+                r.run_ready()?;
+                other.join().expect("stopped");
+                r.stop_all()?;
+                let was = self.states()?;
+                r.resume()?;
+                r.run_ready()?;
+                json!([was, self.states()?])
+            }
+            "cancelDuring" => {
+                let r = run()?;
+                let (folder, clock, id) = (h.folder.clone(), self.w.clock.clone(), s(a, 0).to_owned());
+                let other = self.at.after(1, move || { Harness::open(&folder, clock, How { attach: true, ..How::default() }).expect("opens").cancel_task(&id).expect("cancelled"); });
+                r.run_ready()?;
+                other.join().expect("cancelled");
+                self.states()?
+            }
+            "held" => {
+                let asked = RefCell::new(Vec::new());
+                let r = Runner::with(h, |q| {
+                    let (refuse, fill) = self.w.replies.borrow().front().map_or((false, false), |n| (n["refuse"] == true, n["fill"] == true));
+                    if refuse { h.db().exec("PRAGMA query_only=1")?; }
+                    if fill { h.db().exec("PRAGMA max_page_count=1")?; }
+                    self.w.ask(&asked, q)
+                });
+                r.start()?;
+                let no = r.run_ready().expect_err("refused");
+                assert_eq!(r.run_ready().expect_err("still refused"), no);
+                let was = (r.status().problem, self.states()?, h.events.list(0, 1000, None)?.len());
+                if a.first() == Some(&Value::Bool(true)) { r.stop_all().expect_err("refused too"); }
+                h.db().exec("PRAGMA query_only=0; PRAGMA max_page_count=4294967294")?;
+                r.run_ready()?;
+                assert_eq!((r.status().problem, r.status().running), (None, vec![]));
+                let count = asked.borrow().len();
+                json!([was.0, was.1, was.2, count, self.states()?])
+            }
+            "models.check" => {
+                let r = h.check_models_within(s(a, 0), &keys(v(a, 1)), v(a, 1)["timeoutMs"].as_i64());
+                h.db().exec("UPDATE events SET data=json_set(data, '$.ms', 0) WHERE type='provider.health'")?; // how long an answer took is no two runs' alike
+                r.and_then(|_| h.route(s(a, 0)))?
+            }
+            "dev.saveCheck" => { let mut c = self.w.answer(op, a)?; c["resolved"] = "found".into(); c }
+            _ => self.w.answer(op, a)?,
+        })
+    }
+}
+impl Subject for Wired {
+    fn open(x: &Stage) -> Res<Self> { Ok(Self { at: StandIn::listen()?, w: World::open(x, How::default())? }) }
+    fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        let a = self.at.put(&a.into());
+        match self.answer(op, a.as_array().expect("arguments")) { Ok(v) => Ok(self.at.take(&v)), Err(e) => Err(liminal_base::Fail(self.at.words(&e.0))) }
+    }
+}
+#[cfg(unix)] // a case runs a check
+#[test] fn models_asked_over_http_answer_as_recorded() { assert_eq!(run::<Wired>(include_str!("../../../cases/harness-network.json")), 11); }

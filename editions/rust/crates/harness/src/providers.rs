@@ -166,11 +166,13 @@ pub fn estimate(text: &str) -> i64 { text.len().div_ceil(4) as i64 }
 
 /// Stops the work of a runner, from any thread. Clones share it.
 #[derive(Clone, Default)]
-pub struct Stop(Arc<AtomicBool>);
+pub struct Stop(Arc<AtomicBool>, Option<Arc<AtomicBool>>);
 impl Stop {
     pub fn stop(&self) { self.0.store(true, Ordering::SeqCst); }
     pub(crate) fn reset(&self) { self.0.store(false, Ordering::SeqCst); }
-    pub fn stopped(&self) -> bool { self.0.load(Ordering::SeqCst) }
+    pub fn stopped(&self) -> bool { self.0.load(Ordering::SeqCst) || self.1.as_ref().is_some_and(|a| a.load(Ordering::SeqCst)) }
+    /// One for a part of the work: it stops alone, or with the whole.
+    pub(crate) fn part(&self) -> Self { Self(Arc::default(), Some(self.0.clone())) }
 }
 /// Where the value of a key's variable is read: this process's environment, or a list a test gives.
 #[derive(Clone, Default)]
