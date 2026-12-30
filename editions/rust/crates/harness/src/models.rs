@@ -5,8 +5,8 @@
 //! before cannot be reached. Nothing is routed to a model the owner did not put on that list, and one
 //! that sends a task's text off this computer needs the owner to say so in the same call.
 //!
-//! A check asks a provider which models it has, over HTTP. That has not been moved: `check_models`
-//! answers what needs no request and refuses the rest. What the desktop edition recorded is shown.
+//! A check asks a provider which models it has. It sends no prompt and no task text, and a key never
+//! appears in a result, an event or an error.
 use crate::events::{About, TERMINAL};
 use crate::index::{text, whole, Harness, Row};
 use crate::providers;
@@ -100,27 +100,18 @@ impl Harness {
         let own = self.agent(agent)?.provider;
         Ok(std::iter::once(own).chain(self.fallbacks(agent)?).any(|c| providers::validate(&c).map_or(true, |v| place(&v) != "here")))
     }
-    /// Records what is known of each model on an agent's route without asking one over the network.
-    /// Refused whole, with nothing recorded, when one would have to be asked.
-    pub fn check_models(&self, agent: &str) -> Res<Value> {
+    /// Asks every provider on an agent's route whether it can be reached, and records each answer. It
+    /// waits for each, up to four seconds, so it belongs on a thread of its own.
+    pub fn check_models(&self, agent: &str) -> Res<Value> { self.check_models_within(agent, &self.keys(), None) }
+    pub fn check_models_within(&self, agent: &str, keys: &providers::Keys, timeout_ms: Option<i64>) -> Res<Value> {
         let own: Value = serde_json::from_str(&text(&self.route_row(agent)?, "provider"))?;
-        let models: Vec<Value> = std::iter::once(own).chain(self.fallbacks(agent)?).filter_map(|c| providers::validate(&c).ok()).collect();
-        let mut said = Vec::new();
-        for c in &models {
-            said.push(match c["kind"].as_str() {
-                Some("scripted") => ("unknown", "A script, not a model. There is nothing to reach.".to_owned()),
-                Some("claude-code" | "magnitude" | "worker") => ("unknown", "Not asked here. It is tried when a task uses it.".into()),
-                Some("openai-compatible") if c["keyEnv"].as_str().is_some_and(|k| std::env::var_os(k).is_none_or(|v| v.is_empty())) => ("no", format!("The environment variable {} is not set, so nothing was sent.", c["keyEnv"].as_str().unwrap_or(""))),
-                _ => fail!("Asking {} whether it can be reached has not been moved to the native edition yet. Open this world in the desktop edition to check it.", providers::label(c)),
-            });
+        for c in std::iter::once(own).chain(self.fallbacks(agent)?) {
+            let Ok(c) = providers::validate(&c) else { continue };
+            let (ok, ms, message) = providers::health(&c, keys, timeout_ms)?;
+            let model = providers::base(&c)["model"].as_str().unwrap_or("-");
+            let ok = match ok { Some(true) => "yes", Some(false) => "no", None => "unknown" };
+            self.events.transaction(|| self.events.append("provider.health", json!({ "provider": c["kind"], "model": model, "target": key(&c), "ok": ok, "ms": ms, "message": js::head(&message, 300) }), About::agent(agent)))?;
         }
-        self.events.transaction(|| {
-            for (c, (ok, message)) in models.iter().zip(&said) {
-                let model = providers::base(c)["model"].as_str().unwrap_or("-");
-                self.events.append("provider.health", json!({ "provider": c["kind"], "model": model, "target": key(c), "ok": ok, "ms": 0, "message": js::head(message, 300) }), About::agent(agent))?;
-            }
-            Ok(())
-        })?;
         self.route(agent)
     }
 }

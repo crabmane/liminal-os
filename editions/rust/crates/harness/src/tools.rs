@@ -6,7 +6,8 @@
 use crate::pattern::Pattern;
 use liminal_base::{fail, files, js, json, Map, Res, Value};
 pub(crate) use liminal_base::plain::told;
-use liminal_base::plain::{listed, open, read_text};
+use liminal_base::plain::{listed, read_text};
+pub(crate) use liminal_base::plain::open;
 use liminal_base::secrets::mask_would_replace;
 pub use liminal_base::secrets::{redact, MASK};
 use std::fs;
@@ -125,6 +126,8 @@ pub fn inside(root: &Path, rel: &str) -> Res<(PathBuf, String)> {
     Ok((parts.iter().fold(root.to_path_buf(), |p, x| p.join(x)), if parts.is_empty() { ".".into() } else { parts.join("/") }))
 }
 
+/// The start of a text file, for the repository tools.
+pub(crate) fn repo_text(file: &Path, max: u64) -> Res<String> { read_text(file, max).map(|t| t.text) }
 /// What a write would replace: "absent" or the SHA-256 of the file. Nothing when the path is one the
 /// write itself will refuse.
 pub fn file_state(path: &str, workspace: &Path) -> Option<String> {

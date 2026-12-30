@@ -1,6 +1,7 @@
 //! Rules the native harness keeps that no recording can show: what it leaves to the desktop edition,
 //! and what it never does.
 use liminal_base::{json, Clock, Value};
+use liminal_harness::events::About;
 use liminal_harness::providers::{Asked, Reply, Tokens};
 use liminal_harness::{How, Harness, Runner};
 use std::cell::RefCell;
@@ -29,35 +30,28 @@ fn a_task_of_a_room_that_has_not_moved_is_left_alone() {
     let f = Folder::new("rooms");
     let h = f.open();
     let (a, t) = task(&h, script(json!([{ "say": "done" }])), json!({}));
-    h.events.db.run("INSERT INTO workflow_tasks VALUES(?,'r','s')", &[t.as_str().into()]).expect("run");
+    h.events.append("media.proposal", json!({ "productionId": "p", "state": "asked" }), About::task(&a, &t)).expect("asked");
     let before = kinds(&h).len();
     work(&h);
     assert_eq!((h.task(&t).expect("task").status.as_str(), kinds(&h).len()), ("queued", before));
-    let why = "This task belongs to the Automation Bay, which has not been moved to the native edition yet. Open this world in the desktop edition to go on with it.";
+    let why = "This task belongs to the Media Studio, which has not been moved to the native edition yet. Open this world in the desktop edition to go on with it.";
     assert_eq!(h.cancel_task(&t).expect_err("left alone").0, why);
     let p = h.task(&t).expect("task").project_id;
     assert_eq!(h.create_task(&json!({ "projectId": p, "agentId": a, "title": "S", "goal": "G", "parentId": t })).expect_err("left alone").0, why);
 }
 #[test]
-fn tools_that_have_not_moved_are_refused_before_anyone_is_asked() {
-    let f = Folder::new("tools");
-    let h = f.open();
-    let (_, t) = task(&h, script(json!([{ "tool": { "name": "git_commit", "arguments": { "message": "m" } } }, { "tool": { "name": "run_check", "arguments": { "name": "test" } } }, { "say": "ok" }])), json!({}));
-    work(&h);
-    assert_eq!(h.task(&t).expect("task").status, "done");
-    assert!(h.approvals("pending").expect("approvals").is_empty() && !kinds(&h).contains(&"approval.requested".into()));
-    let said = h.events.db.all("SELECT output FROM tool_calls ORDER BY seq", &[]).expect("calls");
-    assert_eq!(said[0]["output"], "git_commit has not been moved to the native edition yet, so it was not run.");
-}
-#[test]
-fn a_network_model_is_refused_plainly_and_nothing_stands_in_for_it() {
-    let f = Folder::new("network");
-    let h = f.open();
-    let (_, t) = task(&h, json!({ "kind": "openai-compatible", "model": "m", "endpoint": "http://127.0.0.1:9/v1", "keyEnv": "LIMINAL_TEST_KEY" }), json!({}));
-    work(&h);
-    let t = h.task(&t).expect("task");
-    assert_eq!((t.status.as_str(), t.usage.steps), ("failed", 0));
-    assert!(t.error.expect("a reason").contains("has not been moved to the native edition yet, so nothing was sent to it"));
+fn a_model_this_edition_cannot_ask_is_refused_plainly_and_nothing_stands_in_for_it() {
+    for (name, provider) in [("code", json!({ "kind": "claude-code", "model": "sonnet" })), ("magnitude", json!({ "kind": "magnitude", "model": "m" }))] {
+        let f = Folder::new(name);
+        let h = f.open();
+        let (a, t) = task(&h, provider, json!({}));
+        h.set_fallbacks(&a, &json!([{ "kind": "ollama", "model": "m", "endpoint": "http://127.0.0.1:9" }]), &json!(0), true).expect("a route");
+        work(&h);
+        let t = h.task(&t).expect("task");
+        assert_eq!((t.status.as_str(), t.usage.steps), ("failed", 0));
+        assert!(t.error.expect("a reason").contains("has not been moved to the native edition yet, so nothing was sent to it"));
+        assert!(!kinds(&h).contains(&"route.fallback".into()));
+    }
 }
 #[test]
 fn a_model_at_a_spending_limit_is_not_asked() {
@@ -77,19 +71,6 @@ fn a_model_at_a_spending_limit_is_not_asked() {
     assert_eq!((h.task(&t).expect("task").status.as_str(), *asked.borrow()), ("done", 1));
 }
 #[test]
-fn a_dismissal_that_would_touch_a_workflow_is_refused_whole() {
-    let f = Folder::new("dismissal");
-    let h = f.open();
-    let (a, _) = task(&h, script(json!([{ "say": "ok" }])), json!({}));
-    let sub = h.hire(&json!({ "leadId": a, "name": "Sub", "profession": "Engineer" }), |p| Ok(p.clone())).expect("hired").id;
-    h.events.db.exec(&format!("INSERT INTO workflows SELECT 'w','Nightly',id,'{{\"name\":\"Nightly\",\"steps\":[{{\"id\":\"s\",\"kind\":\"agent\",\"agentId\":\"{sub}\"}}]}}',1,NULL,NULL,1,NULL,1,1 FROM projects")).expect("workflow");
-    let review = h.dismissal(&sub.as_str().into()).expect("review");
-    assert_eq!(review["workflows"][0]["name"], "Nightly");
-    let before = kinds(&h).len();
-    assert_eq!(h.dismiss(&review).expect_err("refused").0, "Sub still has steps in a workflow. The Automation Bay has not been moved to the native edition yet. Open this world in the desktop edition to dismiss them.");
-    assert!(h.agent(&sub).expect("agent").fired_at.is_none() && kinds(&h).len() == before);
-}
-#[test]
 fn what_waits_in_a_room_that_has_not_moved_is_counted_and_said() {
     let f = Folder::new("waits");
     let h = f.open();
@@ -106,7 +87,6 @@ fn a_reply_cut_off_at_the_budget_runs_nothing() {
     let caps = RefCell::new(Vec::new());
     let r = Runner::with(&h, |q| {
         caps.borrow_mut().push(q.max_output_tokens.expect("a cap near the end of the budget"));
-        assert!(q.tools.iter().all(|t| t["function"]["name"] != "git_commit" && t["function"]["name"] != "run_check"));
         let call = Asked { id: "c".into(), name: "write_file".into(), arguments: Some(json!({ "path": "a", "content": "b" })) };
         Ok(Reply { text: "half".into(), calls: vec![call], model: "m".into(), usage: Tokens { input: 100, output: q.max_output_tokens.unwrap_or(0), estimated: false }, truncated: true, protocol_error: None })
     });
@@ -138,17 +118,6 @@ fn only_one_runner_works_on_a_world() {
     assert_eq!(watching.task(&t).expect("task").status, "done");
 }
 #[test]
-fn a_workflow_that_cannot_start_here_is_said_to_be_skipped() {
-    let f = Folder::new("workflow");
-    let h = f.open();
-    let (_, t) = task(&h, script(json!([{ "say": "done" }])), json!({}));
-    let p = h.task(&t).expect("task").project_id;
-    h.events.db.run("INSERT INTO workflows VALUES('w','Nightly',?,'{}',1,NULL,'{\"on\":\"task.done\"}',1,NULL,1,1)", &[p.into()]).expect("workflow");
-    work(&h);
-    let said = h.events.list(0, 1000, None).expect("events").into_iter().find(|e| e.kind == "workflow.skipped").expect("said");
-    assert_eq!(said.data["workflow"], "Nightly");
-}
-#[test]
 fn stopping_from_another_thread_puts_the_task_back() {
     let f = Folder::new("stop");
     let h = f.open();
@@ -161,6 +130,57 @@ fn stopping_from_another_thread_puts_the_task_back() {
     other.join().expect("joined");
     let t = h.task(&t).expect("task");
     assert_eq!((t.status.as_str(), t.usage.steps, t.result), ("queued", 0, None));
+}
+#[cfg(unix)]
+#[test]
+fn what_has_run_is_not_run_again_because_its_result_could_not_be_written() {
+    // One write is refused with the words SQLite has for a full disk; the others are taken.
+    for (name, tool, args, refused) in [
+        ("write", "write_file", json!({ "path": "a.txt", "content": "mine" }), "BEFORE UPDATE ON main.tool_calls WHEN NEW.state='done'"),
+        ("note", "remember", json!({ "title": "Frost", "body": "Late in May." }), "BEFORE INSERT ON main.memories"),
+        ("result", "run_check", json!({ "name": "count" }), "BEFORE UPDATE ON main.check_runs"),
+        ("started", "run_check", json!({ "name": "count" }), "BEFORE INSERT ON main.check_runs"),
+    ] {
+        let f = Folder::new(name);
+        let h = f.open();
+        let (_, t) = task(&h, script(json!([{ "say": "", "tool": { "name": tool, "arguments": args } }, { "say": "Done." }])), json!({}));
+        let p = h.project(&h.task(&t).expect("task").project_id).expect("project");
+        h.save_check(None, &json!({ "projectId": p.id, "name": "count", "program": "sh", "args": ["-c", "echo x >> ran.txt"], "ask": false })).expect("saved");
+        let r = Runner::new(&h);
+        assert!(r.start().expect("lock"));
+        h.db().exec(&format!("CREATE TEMP TRIGGER full {refused} BEGIN SELECT RAISE(ABORT,'database or disk is full'); END")).expect("a trigger");
+        let mut end = r.run_ready();
+        for a in h.approvals("pending").expect("approvals") { h.decide(&a.id, "approved").expect("approved"); end = r.run_ready(); }
+        assert_eq!(end.expect_err("refused").0, "database or disk is full", "{name}");
+        assert!(r.run_ready().is_err());
+        assert_eq!((h.task(&t).expect("task").status.as_str(), r.status().running, r.status().problem.is_some_and(|p| p.starts_with("This world could not save to its database (database or disk is full). What was about to start waits"))), ("running", vec![t.clone()], true), "{name}");
+        std::fs::write(p.workspace.join("a.txt"), "changed since").expect("written");
+        h.db().exec("DROP TRIGGER full").expect("room again");
+        r.run_ready().expect("runs");
+        assert_eq!((h.task(&t).expect("task").status.as_str(), r.status().problem), ("done", None), "{name}");
+        let said = h.messages(&t).expect("messages").into_iter().find(|m| m["role"] == "tool").expect("a result")["content"].to_string();
+        assert!(!said.contains("Error") && !said.contains("interrupted"), "{name}: {said}");
+        match name {
+            "write" => assert_eq!(std::fs::read_to_string(p.workspace.join("a.txt")).expect("read"), "changed since"),
+            "note" => assert_eq!(h.db().int("SELECT COUNT(*) FROM memories WHERE title='Frost'", &[]).expect("count"), 1),
+            _ => assert_eq!((std::fs::read_to_string(p.workspace.join("ran.txt")).expect("read").as_str(), h.db().int("SELECT COUNT(*) FROM check_runs WHERE status='passed'", &[]).expect("count")), ("x\n", 1), "{name}"),
+        }
+    }
+}
+#[test]
+fn a_reply_that_waits_is_lost_with_its_runner_and_the_task_is_taken_up_again() {
+    let f = Folder::new("lost");
+    let h = f.open();
+    let (_, t) = task(&h, json!({ "kind": "ollama", "model": "m" }), json!({}));
+    let r = Runner::with(&h, |_| { h.db().exec("PRAGMA query_only=1")?; Ok(Reply { text: "Paid for.".into(), ..Reply::default() }) });
+    assert!(r.start().expect("lock"));
+    r.run_ready().expect_err("refused");
+    drop(r);
+    h.db().exec("PRAGMA query_only=0").expect("room again");
+    assert_eq!((h.task(&t).expect("task").status.as_str(), f.0.join("harness.lock").exists()), ("running", false));
+    drop(h);
+    let h = f.open();
+    assert_eq!((h.task(&t).expect("task").status.as_str(), h.task(&t).expect("task").usage.steps), ("queued", 0));
 }
 #[test]
 fn a_draft_about_a_contact_starts_no_workflow_and_none_is_said_to_be_skipped() {
@@ -178,27 +198,66 @@ fn a_draft_about_a_contact_starts_no_workflow_and_none_is_said_to_be_skipped() {
     assert!(!kinds(&h).contains(&"workflow.skipped".into()));
 }
 #[test]
-fn a_model_that_must_be_asked_over_the_network_is_not_said_to_be_checked() {
-    let f = Folder::new("check");
-    let h = f.open();
-    let agent = |name: &str, provider: Value| h.create_agent(&json!({ "name": name, "provider": provider })).expect("agent").id;
-    let (code, near) = (agent("Ada", json!({ "kind": "claude-code", "model": "sonnet" })), agent("Bea", json!({ "kind": "ollama", "model": "m" })));
-    let remote = agent("Cy", json!({ "kind": "openai-compatible", "model": "m", "endpoint": "https://api.example.com/v1", "keyEnv": "LIMINAL_TEST_KEY_NEVER_SET", "remote": true }));
-    let said = |id: &str| h.check_models(id).expect("checked")["primary"]["health"].clone();
-    assert_eq!((said(&code)["ok"].clone(), said(&code)["message"].as_str()), (Value::Null, Some("Not asked here. It is tried when a task uses it.")));
-    assert_eq!((said(&remote)["ok"].clone(), said(&remote)["message"].as_str()), (false.into(), Some("The environment variable LIMINAL_TEST_KEY_NEVER_SET is not set, so nothing was sent.")));
-    let before = kinds(&h).len();
-    assert!(h.check_models(&near).expect_err("not asked").0.contains("has not been moved to the native edition yet"));
-    assert_eq!(kinds(&h).len(), before, "nothing was recorded for it");
-}
-#[test]
 fn the_register_claims_nothing_this_edition_cannot_do() {
     let f = Folder::new("register");
     let h = f.open();
     h.create_agent(&json!({ "name": "Ada", "provider": { "kind": "ollama", "model": "m" } })).expect("agent");
+    h.create_agent(&json!({ "name": "Cy", "provider": { "kind": "claude-code", "model": "sonnet" } })).expect("agent");
     let list = h.integrations_with(&|_| true);
     let of = |id: &str| list.iter().find(|r| r["id"] == id).expect("listed");
-    for id in ["git", "schedules", "watched", "hooks", "workers", "clients"] { assert_eq!((of(id)["state"].as_str(), of(id)["blocker"].as_str(), of(id)["where"].is_null()), (Some("off"), Some("A build of this app that has this part."), true), "{id}"); }
-    assert_eq!((of("models-local")["state"].as_str(), of("models-local")["blocker"].as_str()), (Some("off"), Some("A build of this app that can ask a model. This one cannot yet: open this world in the desktop edition.")));
+    for id in ["workers", "clients"] { assert_eq!((of(id)["state"].as_str(), of(id)["blocker"].as_str(), of(id)["where"].is_null()), (Some("off"), Some("A build of this app that has this part."), true), "{id}"); }
+    assert_eq!((of("models-local")["state"].as_str(), of("models-local")["blocker"].clone()), (Some("ready"), Value::Null), "it can be asked, and nothing says it answered");
+    assert_eq!((of("models-cloud")["state"].as_str(), of("models-cloud")["blocker"].as_str()), (Some("off"), Some("A build of this app that can ask 1 of these models. This one cannot yet: open this world in the desktop edition.")));
     assert!(list.iter().all(|r| r["state"] != "works"), "there is no project, so no check passed");
+}
+#[test]
+fn what_a_call_sent_never_holds_a_token_of_this_world() {
+    let f = Folder::new("tokens");
+    let h = f.open();
+    let (a, t) = task(&h, script(json!([{ "say": "ok" }])), json!({}));
+    let (file, token) = liminal_harness::auth::ensure_token(&f.0, liminal_harness::auth::TOKEN_FILE).expect("made");
+    assert_eq!(liminal_harness::auth::ensure_token(&f.0, liminal_harness::auth::TOKEN_FILE).expect("read").1, token);
+    let p = h.task(&t).expect("task").project_id;
+    let w = h.create_workflow(&json!({ "name": "W", "projectId": p, "trigger": { "on": "webhook" }, "steps": [{ "id": "s", "kind": "agent", "agentId": a, "goal": "{{input}}" }] })).expect("saved")["id"].as_str().expect("id").to_owned();
+    let secret = h.hook_secret(&w).expect("secret")["secret"].as_str().expect("secret").to_owned();
+    h.hook(&w, &secret, &json!({ "a": token, "b": [secret, format!("x{token}")] })).expect("noted");
+    let kept = h.events.db.value("SELECT pending_note FROM workflow_watch", &[]).expect("row").to_string();
+    assert!(!kept.contains(&token) && !kept.contains(&secret) && kept.matches("[redacted secret]").count() == 3, "{kept}");
+    assert_eq!(["Too many wrong calls. Wait a minute.", "That address and secret start nothing here.", "The body holds more than 64 levels of lists and records."].map(|t| liminal_harness::watch::hook_status(&liminal_base::Fail::new(t))), [429, 401, 400]);
+    #[cfg(unix)]
+    {
+        std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o644)).expect("mode");
+        assert!(liminal_harness::auth::read_token(&file).expect_err("refused").0.contains("can be read by other users"));
+    }
+    let _ = file;
+}
+#[test]
+fn a_check_that_cannot_be_boxed_does_not_run_while_the_owner_wants_it_boxed() {
+    let f = Folder::new("boxed");
+    let h = f.open();
+    let p = h.create_project(&json!({ "name": "Tides" })).expect("project");
+    h.set_sandbox(true).expect("on");
+    let c = h.save_check(None, &json!({ "projectId": p.id, "name": "test", "program": if cfg!(windows) { "hostname" } else { "touch" }, "args": if cfg!(windows) { json!([]) } else { json!(["made"]) } })).expect("saved");
+    let run = h.run_check(c["id"].as_str().expect("id")).expect("begun");
+    let r = h.await_check(&run).expect("ended");
+    match liminal_harness::sandbox::probe() {
+        Ok(_) => assert_eq!((&r["status"], r["command"].as_str().expect("command").ends_with("(in a sandbox)")), (&json!("passed"), true)),
+        Err(why) => assert_eq!((r["status"].as_str(), r["output"].as_str(), p.workspace.join("made").exists()), (Some("error"), Some(format!("The check did not run. Checks are set to run in a sandbox. {why}").as_str()), false)),
+    }
+    assert!(!p.workspace.join(".git").exists(), "nothing is left behind");
+}
+#[cfg(unix)]
+#[test]
+fn a_world_that_closes_stops_its_checks_and_says_so_when_it_opens_again() {
+    let f = Folder::new("closing");
+    let h = f.open();
+    let p = h.create_project(&json!({ "name": "Tides" })).expect("project");
+    let c = h.save_check(None, &json!({ "projectId": p.id, "name": "slow", "program": "sh", "args": ["-c", "(sleep 1; echo late > late.txt) & wait"] })).expect("saved");
+    let run = h.run_check(c["id"].as_str().expect("id")).expect("begun");
+    drop(h);
+    let h = f.open();
+    let r = h.check_run(&run).expect("run");
+    assert_eq!((r["status"].as_str(), r["output"].as_str()), (Some("interrupted"), Some("The app closed before this check finished, so its result is unknown.")));
+    std::thread::sleep(std::time::Duration::from_millis(1300));
+    assert!(!p.workspace.join("late.txt").exists(), "what the check started was stopped with it");
 }

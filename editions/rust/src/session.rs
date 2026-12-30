@@ -407,7 +407,8 @@ mod tests {
         let other = r.0.join("elsewhere");
         fs::create_dir_all(&other).unwrap();
         for root in [&theirs, &theirs.join("deeper/still"), &r.0.join(DESKTOP)] { assert_eq!(refused(root, &[]), NOT_OURS, "{}", root.display()); }
-        assert_eq!(refused(&r.0.join("no-such/..").join(DESKTOP), &[]), "Give the profile folder as a plain path.");
+        // Windows works out the ".." from the text alone, so there the path is already the desktop folder by name.
+        assert_eq!(refused(&r.0.join("no-such/..").join(DESKTOP), &[]), if cfg!(windows) { NOT_OURS } else { "Give the profile folder as a plain path." });
         for root in [&other, &other.join("inside"), &r.0] { assert_eq!(refused(root, &[&other]), NOT_OURS, "{}", root.display()); }
         #[cfg(unix)]
         {

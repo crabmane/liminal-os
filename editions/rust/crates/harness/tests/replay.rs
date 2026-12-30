@@ -9,6 +9,9 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+mod rooms;
+mod stand_in;
+use stand_in::StandIn;
 
 fn s(a: &[Value], i: usize) -> &str { a.get(i).and_then(Value::as_str).unwrap_or("") }
 fn rows(r: Vec<Map<String, Value>>) -> Value { r.into_iter().map(Value::Object).collect() }
@@ -125,7 +128,7 @@ impl Bench {
             "validate" => { let c = providers::validate(&a[0])?; json!({ "label": providers::label(&c), "scripted": providers::is_scripted(&c), "config": c }).as_object().map(|m| json!({ "config": m["config"], "label": m["label"], "scripted": m["scripted"] })).expect("object") }
             "chat" => {
                 let config = providers::validate(&a[0])?;
-                let r = providers::chat(&providers::Request { config: &config, messages: a[1].as_array().expect("messages"), tools: &[], stop: &providers::Stop::default(), timeout_ms: 1000, max_output_tokens: None }).map_err(|e| liminal_base::Fail(e.text))?;
+                let r = providers::chat(&providers::Request { config: &config, messages: a[1].as_array().expect("messages"), tools: &[], stop: &providers::Stop::default(), timeout_ms: 1000, max_output_tokens: None, keys: &providers::Keys::default() }).map_err(|e| liminal_base::Fail(e.text))?;
                 json!({ "text": r.text, "calls": r.calls.iter().map(|c| json!({ "id": c.id, "name": c.name, "arguments": c.arguments })).collect::<Vec<_>>(), "model": r.model, "usage": { "input": r.usage.input, "output": r.usage.output, "estimated": r.usage.estimated } })
             }
             "parts" => {
@@ -158,9 +161,8 @@ impl Bench {
 struct World { dir: PathBuf, clock: Clock, h: Harness, replies: RefCell<VecDeque<Value>>, seen: i64 }
 impl World {
     fn open(x: &Stage, how: How) -> Res<Self> { Ok(Self { dir: x.dir.clone(), clock: x.clock.clone(), h: Harness::open(&x.dir.join("world"), x.clock.clone(), how)?, replies: RefCell::default(), seen: 0 }) }
-    fn work(&self) -> Res<Value> {
-        let asked = RefCell::new(Vec::new());
-        let r = Runner::with(&self.h, |q| {
+    /// Answers as the next queued reply says; a script answers by itself.
+    fn ask(&self, asked: &RefCell<Vec<Value>>, q: &providers::Request<'_>) -> Result<providers::Reply, providers::Trouble> {
             if q.config["kind"] == "scripted" { return providers::chat(q); }
             asked.borrow_mut().push(json!({ "to": providers::label(q.config), "tools": q.tools.iter().map(|t| t["function"]["name"].clone()).collect::<Vec<_>>(), "messages": q.messages.len() }));
             let next = self.replies.borrow_mut().pop_front().unwrap_or_else(|| json!({ "error": "Nothing was queued." }));
@@ -170,7 +172,11 @@ impl World {
             let u = |k: &str, or: i64| next["usage"][k].as_i64().unwrap_or(or);
             let calls = next["calls"].as_array().into_iter().flatten().map(|c| providers::Asked { id: s1(c, "id"), name: s1(c, "name"), arguments: Some(c["arguments"].clone()).filter(|a| !a.is_null()) }).collect();
             Ok(providers::Reply { text: s1(&next, "text"), calls, model: next["model"].as_str().unwrap_or("m").into(), usage: providers::Tokens { input: u("input", 10), output: u("output", 5), estimated: next["usage"]["estimated"] == true }, truncated: false, protocol_error: next["protocolError"].as_str().map(Into::into) })
-        });
+    }
+    fn work(&self) -> Res<Value> {
+        let asked = RefCell::new(Vec::new());
+        let r = Runner::with(&self.h, |q| self.ask(&asked, q));
+        r.set_concurrency(1);
         if !r.start()? { return Ok("held elsewhere".into()); }
         r.run_ready()?;
         drop(r);
@@ -341,10 +347,11 @@ impl World {
             "crm.importCsv" => h.import_contacts(&a[0])?,
             "csv" => { let hex = s(a, 0); json!(crm::parse_csv(&crm::decode_csv(&(0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex")).collect::<Vec<_>>())?)?) }
             "integrations" => {
-                const LOOKED_UP: &[&str] = &["files", "discord-status", "github", "google-drive", "gmail", "google-calendar", "discord-messages", "notion", "databases"];
+                const LOOKED_UP: &[&str] = &["files", "schedules", "watched", "hooks", "discord-status", "github", "google-drive", "gmail", "google-calendar", "discord-messages", "notion", "databases"];
                 h.integrations_with(&|k| a[0][k].as_str().is_some_and(|v| !v.is_empty())).into_iter().filter_map(|r| {
                     let id = r["id"].as_str().expect("an id");
-                    if LOOKED_UP.contains(&id) { Some(r) } else if id.starts_with("models-") { Some(json!([r["id"], r["name"], r["group"], r["now"], r["where"]])) } else { None }
+                    let models = id.starts_with("models-");
+                    if LOOKED_UP.contains(&id) || models && !r["now"].as_str().is_some_and(|n| n.contains("Claude Code")) { Some(r) } else if models { Some(json!([r["id"], r["name"], r["group"], r["now"], r["where"]])) } else { None }
                 }).collect()
             }
             "parseDay" => json!(crm::parse_day(s(a, 0))),
@@ -367,6 +374,7 @@ impl World {
             "campaigns.dropProposal" => h.drop_piece_proposal(&a[0], v(a, 1))?,
             "restore" => match s(a, 1) {
                 "restoreCampaigns" => { liminal_harness::campaigns::restore_campaigns(h.db())?; Value::Null }
+                "restoreWatches" => { liminal_harness::watch::restore_watches(h.db())?; Value::Null }
                 "restoreModels" => { liminal_harness::models::restore_models(h.db())?; Value::Null }
                 "restoreLedger" => { liminal_harness::ledger::restore_ledger(h.db())?; Value::Null }
                 "restorePlanning" => { liminal_harness::planning::restore_planning(h.db())?; Value::Null }
@@ -378,7 +386,7 @@ impl World {
                 "restorePersonnel" => liminal_harness::personnel::restore_personnel(h.db())?,
                 f => panic!("no {f}"),
             },
-            _ => panic!("no call {op}"),
+            _ => rooms::answer(h, &self.clock, op, a)?,
         })
     }
 }
@@ -405,4 +413,108 @@ impl Subject for World {
 #[test] fn contact_drafts_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-drafts.json")), 5); }
 #[test] fn the_campaign_desk_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-campaigns.json")), 3); }
 #[test] fn campaign_proposals_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-proposals.json")), 5); }
-#[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 2); }
+#[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 3); }
+#[test] fn the_automation_bay_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-automation.json")), 8); }
+#[test] fn workflow_runs_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-automation-runs.json")), 6); }
+#[cfg(unix)] // some of the names are not allowed elsewhere
+#[test] fn watches_and_calls_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-watch.json")), 7); }
+/// A world whose answers name commits, dates and this computer's folders by stand-ins.
+#[cfg(unix)]
+struct Lab { w: World, commits: Vec<String> }
+#[cfg(unix)]
+impl Subject for Lab {
+    fn open(x: &Stage) -> Res<Self> { Ok(Self { w: World::open(x, How::default())?, commits: Vec::new() }) }
+    fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        let (dir, args) = (self.w.dir.clone(), a.iter().filter_map(Value::as_str).collect::<Vec<_>>());
+        let got = match op {
+            "git" => { rooms::git(&dir.join("world/workspaces/tide-tables"), &args); Ok(Value::Null) }
+            "gitIn" => Ok(rooms::git(&dir.join(args[0]), &args[1..]).into()),
+            "source" => { for a in [&["init", "-q", "-b", "trunk"][..], &["add", "-A"], &["commit", "-q", "-m", "first"], &["remote", "add", "origin", "https://example.invalid/x.git"]] { rooms::git(&dir.join("src"), a); } Ok(Value::Null) }
+            "importFrom" => self.w.h.import_repo(args[0], &dir.join(args[1]).to_string_lossy()),
+            "importOwn" => self.w.h.import_repo(args[0], &dir.join("world").to_string_lossy()),
+            _ => self.w.answer(op, a),
+        };
+        let here = |t: &str| t.replace(&*dir.to_string_lossy(), "<profile>");
+        match got {
+            Ok(v) => Ok(js::parse(&here(&rooms::mask(&dir, &mut self.commits, &js::stringify(&v)))).expect("masked text reads")),
+            Err(e) => Err(liminal_base::Fail(rooms::mask(&dir, &mut self.commits, &here(&e.0)))),
+        }
+    }
+}
+#[cfg(unix)] // its checks run the shell that Unix has
+#[test] fn the_engineering_lab_answers_as_recorded() { assert_eq!(run::<Lab>(include_str!("../../../cases/harness-devtools.json")), 8); }
+#[cfg(unix)]
+#[test] fn checks_answer_as_recorded() { assert_eq!(run::<Lab>(include_str!("../../../cases/harness-checks.json")), 4); }
+
+/// A world whose models are asked over HTTP, at a stand-in on this computer, two tasks at once.
+struct Wired { at: StandIn, w: World }
+impl Wired {
+    fn states(&self) -> Res<Value> { Ok(self.w.h.db().all("SELECT title, status, result, error, usage FROM tasks ORDER BY rowid", &[])?.into_iter().map(|t| t.into_iter().map(|(_, v)| v).collect::<Value>()).collect()) }
+    fn answer(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        let h = &self.w.h;
+        let run = || -> Res<Runner<'_>> { let r = Runner::new(h); r.start()?; Ok(r) };
+        let keys = |v: &Value| providers::Keys::Given(Arc::new(v["env"].as_object().cloned().unwrap_or_default()));
+        h.use_keys(keys(&json!({ "env": { "MADE_UP_KEY": "made-up-key" } })));
+        Ok(match op {
+            "serve" => { self.at.give(a); Value::Null }
+            "queueAll" => { self.w.replies.borrow_mut().extend(a.iter().cloned()); Value::Null }
+            "asked" => { let mut l: Vec<[Value; 3]> = self.at.asked().into_iter().map(|x| [x[0].clone(), x[2].clone(), x[3].clone()]).collect(); let text = |x: &[Value; 3]| x.iter().map(|v| v.as_str().unwrap_or("")).collect::<Vec<_>>().join(","); l.sort_by(|a, b| js::cmp(&text(a), &text(b))); json!(l) }
+            "run" => { run()?.run_ready()?; self.states()? }
+            "stopDuring" => {
+                let r = run()?;
+                let stop = r.stopper();
+                let other = self.at.after(a[0].as_u64().expect("count") as usize, move || stop.stop());
+                r.run_ready()?;
+                other.join().expect("stopped");
+                r.stop_all()?;
+                let was = self.states()?;
+                r.resume()?;
+                r.run_ready()?;
+                json!([was, self.states()?])
+            }
+            "cancelDuring" => {
+                let r = run()?;
+                let (folder, clock, id) = (h.folder.clone(), self.w.clock.clone(), s(a, 0).to_owned());
+                let other = self.at.after(1, move || { Harness::open(&folder, clock, How { attach: true, ..How::default() }).expect("opens").cancel_task(&id).expect("cancelled"); });
+                r.run_ready()?;
+                other.join().expect("cancelled");
+                self.states()?
+            }
+            "held" => {
+                let asked = RefCell::new(Vec::new());
+                let r = Runner::with(h, |q| {
+                    let (refuse, fill) = self.w.replies.borrow().front().map_or((false, false), |n| (n["refuse"] == true, n["fill"] == true));
+                    if refuse { h.db().exec("PRAGMA query_only=1")?; }
+                    if fill { h.db().exec("PRAGMA max_page_count=1")?; }
+                    self.w.ask(&asked, q)
+                });
+                r.start()?;
+                let no = r.run_ready().expect_err("refused");
+                assert_eq!(r.run_ready().expect_err("still refused"), no);
+                let was = (r.status().problem, self.states()?, h.events.list(0, 1000, None)?.len());
+                if a.first() == Some(&Value::Bool(true)) { r.stop_all().expect_err("refused too"); }
+                h.db().exec("PRAGMA query_only=0; PRAGMA max_page_count=4294967294")?;
+                r.run_ready()?;
+                assert_eq!((r.status().problem, r.status().running), (None, vec![]));
+                let count = asked.borrow().len();
+                json!([was.0, was.1, was.2, count, self.states()?])
+            }
+            "models.check" => {
+                let r = h.check_models_within(s(a, 0), &keys(v(a, 1)), v(a, 1)["timeoutMs"].as_i64());
+                h.db().exec("UPDATE events SET data=json_set(data, '$.ms', 0) WHERE type='provider.health'")?; // how long an answer took is no two runs' alike
+                r.and_then(|_| h.route(s(a, 0)))?
+            }
+            "dev.saveCheck" => { let mut c = self.w.answer(op, a)?; c["resolved"] = "found".into(); c }
+            _ => self.w.answer(op, a)?,
+        })
+    }
+}
+impl Subject for Wired {
+    fn open(x: &Stage) -> Res<Self> { Ok(Self { at: StandIn::listen()?, w: World::open(x, How::default())? }) }
+    fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        let a = self.at.put(&a.into());
+        match self.answer(op, a.as_array().expect("arguments")) { Ok(v) => Ok(self.at.take(&v)), Err(e) => Err(liminal_base::Fail(self.at.words(&e.0))) }
+    }
+}
+#[cfg(unix)] // a case runs a check
+#[test] fn models_asked_over_http_answer_as_recorded() { assert_eq!(run::<Wired>(include_str!("../../../cases/harness-network.json")), 11); }
