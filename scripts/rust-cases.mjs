@@ -2,7 +2,7 @@
 //   node scripts/rust-cases.mjs            writes editions/rust/cases/*.json
 //   node scripts/rust-cases.mjs --check    fails when a file is out of date
 // Every case runs the real class from src/ in a fresh temporary folder with a fixed clock and
-// counted ids. A step keeps the answer, or the exact words of the refusal. Steps that begin with
+// counted ids and random bytes. A step keeps the answer, or the exact words of the refusal. Steps that begin with
 // "@" are not calls: they move the clock, reopen the store, change a file, or list what is on disk.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,10 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
 process.env.TZ = 'America/Chicago'; // a zone with clock changes; the replay sets the same one
-let now = 0, ids = 0;
+let now = 0, ids = 0, drawn = 0;
 Date.now = () => now;
 performance.now = () => 0;
 crypto.randomUUID = () => '00000000-0000-4000-8000-' + (++ids).toString(16).padStart(12, '0');
+crypto.randomBytes = (n) => Buffer.from((++drawn).toString(16).padStart(2 * n, '0'), 'hex');
 syncBuiltinESMExports();
 export const require = createRequire(import.meta.url);
 
@@ -50,7 +51,7 @@ async function record({ open, call, cases }) {
   const made = [];
   for (const c of cases) {
     const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'liminal-record-'))), saved = {}, steps = [];
-    now = c.now ?? 1_767_000_000_000; ids = 0;
+    now = c.now ?? 1_767_000_000_000; ids = 0; drawn = 0;
     let subject = await open(dir, () => now);
     const file = (rel) => path.join(dir, ...rel.split('/'));
     for (const [op, args = [], save] of c.steps) {

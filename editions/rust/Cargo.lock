@@ -1886,6 +1886,7 @@ name = "liminal-core"
 version = "0.1.0"
 dependencies = [
  "liminal-base",
+ "liminal-city",
  "rusqlite",
  "serde_json",
 ]

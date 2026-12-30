@@ -204,6 +204,127 @@ impl Parser<'_> {
         }
     }
 }
+/// What `JSON.parse(text)` says when it throws, in the words of V8, or None where the text can be read.
+pub fn json_error(text: &str) -> Option<String> {
+    if ["undefined", "NaN", "Infinity", "[object Object]"].contains(&text) { return Some(format!("\"{text}\" is not valid JSON")); }
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let (at, words) = Scan { u: &units, at: 0 }.document().err()?;
+    let show = |a: usize, b: usize| String::from_utf16_lossy(&units[a..b.min(units.len())]);
+    let words = match words {
+        "" => match units.get(at).copied() {
+            None => return Some("Unexpected end of JSON input".into()),
+            Some(0x22) => "Unexpected string",
+            Some(c) if c == 0x2d || (0x30..=0x39).contains(&c) => "Unexpected number",
+            Some(c) => {
+                let (bad, n) = (String::from_utf16_lossy(&[c]), units.len());
+                let near = if n <= 20 { format!("\"{text}\"") } else if at < 10 { format!("\"{}\"...", show(0, at + 10)) } else if at < n - 10 { format!("...\"{}\"...", show(at - 10, at + 10)) } else { format!("...\"{}\"", show(at - 10, n)) };
+                return Some(format!("Unexpected token '{bad}', {near} is not valid JSON"));
+            }
+        },
+        words => words,
+    };
+    let (mut line, mut column, mut i) = (1, 1, 0);
+    while i < at {
+        if units[i] == 13 && i + 1 < at && units[i + 1] == 10 { i += 1; }
+        if matches!(units[i], 10 | 13) { line += 1; column = 1; } else { column += 1; }
+        i += 1;
+    }
+    Some(format!("{words}{} JSON at position {at} (line {line} column {column})", if words.ends_with("after") { "" } else { " in" }))
+}
+/// Walks JSON text the way V8 does. A refusal is where it stopped and the words for it; no words
+/// stand for a character that no rule expected there.
+struct Scan<'a> { u: &'a [u16], at: usize }
+type Stop = Result<(), (usize, &'static str)>;
+impl Scan<'_> {
+    fn peek(&self) -> Option<u8> { self.u.get(self.at).map(|c| u8::try_from(*c).unwrap_or(1)) }
+    fn space(&mut self) -> Option<u8> { while matches!(self.peek(), Some(b' ' | b'\t' | b'\n' | b'\r')) { self.at += 1; } self.peek() }
+    fn stop(&self, words: &'static str) -> Stop { Err((self.at, words)) }
+    fn document(&mut self) -> Stop {
+        let mut open: Vec<u8> = Vec::new();
+        loop {
+            match self.space() {
+                Some(b'[') => { self.at += 1; if self.space() != Some(b']') { open.push(b']'); continue; } self.at += 1; }
+                Some(b'{') => {
+                    self.at += 1;
+                    if self.space() != Some(b'}') { self.key("Expected property name or '}'")?; open.push(b'}'); continue; }
+                    self.at += 1;
+                }
+                Some(b'"') => self.string()?,
+                Some(b'-' | b'0'..=b'9') => self.number()?,
+                Some(c @ (b't' | b'f' | b'n')) => for want in (match c { b't' => "true", b'f' => "false", _ => "null" }).bytes() { if self.peek() != Some(want) { return self.stop(""); } self.at += 1; },
+                _ => return self.stop(""),
+            }
+            loop {
+                let next = self.space();
+                let Some(end) = open.last().copied() else { return if next.is_some() { self.stop("Unexpected non-whitespace character after") } else { Ok(()) } };
+                if next == Some(b',') {
+                    self.at += 1;
+                    if end == b'}' { self.space(); self.key("Expected double-quoted property name")?; }
+                    break;
+                }
+                if next != Some(end) { return self.stop(if end == b']' { "Expected ',' or ']' after array element" } else { "Expected ',' or '}' after property value" }); }
+                self.at += 1;
+                open.pop();
+            }
+        }
+    }
+    fn key(&mut self, words: &'static str) -> Stop {
+        if self.peek() != Some(b'"') { return self.stop(words); }
+        self.string()?;
+        if self.space() != Some(b':') { return self.stop("Expected ':' after property name"); }
+        self.at += 1;
+        Ok(())
+    }
+    fn string(&mut self) -> Stop {
+        self.at += 1;
+        loop {
+            match self.peek() {
+                None => return self.stop("Unterminated string"),
+                Some(b'"') => { self.at += 1; return Ok(()); }
+                Some(_) if self.u[self.at] < 32 => return self.stop("Bad control character in string literal"),
+                Some(b'\\') => {
+                    self.at += 1;
+                    match self.peek() {
+                        None => return self.stop(""),
+                        Some(b'u') => for _ in 0..4 { self.at += 1; if !self.peek().is_some_and(|h| h.is_ascii_hexdigit()) { return self.stop("Bad Unicode escape"); } },
+                        Some(b'"' | b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't') => {}
+                        _ => return self.stop("Bad escaped character"),
+                    }
+                    self.at += 1;
+                }
+                _ => self.at += 1,
+            }
+        }
+    }
+    fn digits(&mut self) -> bool { let from = self.at; while matches!(self.peek(), Some(b'0'..=b'9')) { self.at += 1; } self.at > from }
+    fn number(&mut self) -> Stop {
+        if self.peek() == Some(b'-') { self.at += 1; if !matches!(self.peek(), Some(b'0'..=b'9')) { return self.stop("No number after minus sign"); } }
+        if self.peek() == Some(b'0') { self.at += 1; if matches!(self.peek(), Some(b'0'..=b'9')) { return self.stop(""); } } else { self.digits(); }
+        if self.peek() == Some(b'.') { self.at += 1; if !self.digits() { return self.stop("Unterminated fractional number"); } }
+        if matches!(self.peek(), Some(b'e' | b'E')) { self.at += 1; if matches!(self.peek(), Some(b'+' | b'-')) { self.at += 1; } if !self.digits() { return self.stop("Exponent part is missing a number"); } }
+        Ok(())
+    }
+}
+const BASE64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+/// `buffer.toString('base64')`.
+pub fn to_base64(bytes: &[u8]) -> String {
+    bytes.chunks(3).flat_map(|c| {
+        let n = c.iter().enumerate().fold(0u32, |n, (i, b)| n | u32::from(*b) << (16 - 8 * i));
+        (0..4).map(move |i| if i > c.len() { '=' } else { char::from(BASE64[(n >> (18 - 6 * i) & 63) as usize]) })
+    }).collect()
+}
+/// `Buffer.from(text, 'base64')`: either alphabet, up to the first `=`, anything else passed over.
+pub fn from_base64(text: &str) -> Vec<u8> {
+    let (mut out, mut held, mut bits) = (Vec::with_capacity(text.len() * 3 / 4), 0u32, 0);
+    for c in text.bytes().take_while(|c| *c != b'=') {
+        let c = match c { b'-' => b'+', b'_' => b'/', c => c };
+        let Some(v) = BASE64.iter().position(|b| *b == c) else { continue };
+        held = held << 6 | v as u32;
+        bits += 6;
+        if bits >= 8 { bits -= 8; out.push((held >> bits) as u8); }
+    }
+    out
+}
 /// JavaScript's default sort order for strings.
 pub fn cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
 pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
