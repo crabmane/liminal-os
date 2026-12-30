@@ -1,6 +1,7 @@
 //! The calls of the Automation Bay, its watches, and the Engineering Lab, for the replay.
 use liminal_base::{fail, js, json, Clock, Res, Value};
 use liminal_harness::devtools::By;
+use liminal_harness::web_studio::{Draw, Drawn};
 use liminal_harness::{automation, sandbox, Harness};
 use std::path::Path;
 
@@ -114,4 +115,42 @@ pub fn mask(dir: &Path, commits: &mut Vec<String>, text: &str) -> String {
     let mut whole = parts.next().unwrap_or("").to_owned();
     for p in parts { let n = p.bytes().take_while(u8::is_ascii_digit).count(); if n == 13 && p[n..].starts_with(",\"subject\"") { whole.push_str("\"at\":0"); whole.push_str(&p[n..]); } else { whole.push_str("\"at\":"); whole.push_str(p); } }
     whole
+}
+
+/// The Web Studio's calls, with a stand-in that draws a page.
+pub const STUDIO: &[&str] = &["drawer", "pictures", "spoil", "fill", "exportSite"];
+pub fn studio(h: &Harness, dir: &Path, drawer: &std::cell::RefCell<Option<Value>>, op: &str, a: &[Value]) -> Res<Value> {
+    let kept = || -> Res<Vec<std::path::PathBuf>> { let mut l: Vec<_> = std::fs::read_dir(dir.join("world/site-previews"))?.map(|e| Ok(e?.path())).collect::<Res<_>>()?; l.sort(); Ok(l) };
+    Ok(match op {
+        "drawer" => { *drawer.borrow_mut() = Some(a[0].clone()); Value::Null }
+        "pictures" => kept()?.iter().map(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).collect(),
+        "spoil" => { for f in kept()? { std::fs::write(f, "other")?; } Value::Null }
+        "fill" => { std::fs::write(dir.join("world/workspaces/tide-tables").join(s(a, 0)), s(a, 1).repeat(a[2].as_u64().expect("times") as usize))?; Value::Null }
+        "exportSite" => h.export_site(&a[0], &a[1].as_str().map_or(a[1].clone(), |d| d.replacen('~', &dir.to_string_lossy(), 1).into()), &a[2])?,
+        "sites.rules" => h.site_rules(),
+        "sites.list" => h.sites()?.into(),
+        "sites.get" => h.site(&a[0])?,
+        "sites.create" => h.create_site(&a[0])?,
+        "sites.update" => h.update_site(&a[0], &a[1], v(a, 2))?,
+        "sites.remove" => json!({ "removed": true, "cancelled": h.remove_site(&a[0], v(a, 1))?, "filesKept": true }),
+        "sites.starter" => h.add_site_starter(&a[0], v(a, 1))?,
+        "sites.askPage" => h.ask_site_page(&a[0], &a[1], v(a, 2))?,
+        "sites.check" => h.check_site(&a[0])?,
+        "sites.preview" => {
+            let how = drawer.borrow().clone();
+            let draw = |_: &Draw<'_>| -> Res<Option<Drawn>> {
+                let x = how.clone().unwrap_or_default();
+                if let Some(no) = x["fail"].as_str() { fail!("{no}"); }
+                if let Some(f) = x["change"].as_str() { std::fs::write(dir.join(f), "changed")?; }
+                let n = |k: &str| x[k].as_i64().unwrap_or(0);
+                Ok(x.is_object().then(|| Drawn { png: x["png"].as_str().unwrap_or("").repeat(x["times"].as_u64().unwrap_or(1) as usize).into_bytes(), served: n("served"), blocked: n("blocked"), blank: x["blank"] == true }))
+            };
+            h.preview_site(&a[0], &a[1], how.is_some().then_some(&draw))?
+        }
+        "sites.picture" => h.site_picture(&a[0])?,
+        "sites.submit" => h.submit_site(&a[0], &a[1], v(a, 2))?,
+        "sites.approve" => h.approve_site(&a[0], &a[1], v(a, 2))?,
+        "sites.sendBack" => h.send_site_back(&a[0], &a[1], v(a, 2))?,
+        _ => panic!("no call {op}"),
+    })
 }

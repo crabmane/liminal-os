@@ -234,7 +234,7 @@ impl Harness {
     }
     /// Cancels what is still open of a draft request: the task with its sub-tasks, or a sub-task still
     /// open under one that has ended.
-    fn stop_piece_draft(&self, task: &str, reason: &str) -> Res<usize> {
+    pub(crate) fn stop_piece_draft(&self, task: &str, reason: &str) -> Res<usize> {
         let Some(t) = self.row("SELECT status FROM tasks WHERE id=?", &[task.into()])? else { return Ok(0) };
         if !TERMINAL.contains(&&*text(&t, "status")) { return Ok(self.cancel_for(task, reason)?.len()); }
         let mut n = 0;
@@ -380,7 +380,7 @@ impl Harness {
 /// A moment a calendar can show.
 pub(crate) fn time(v: &Value) -> bool { js::safe_int(v).is_some_and(|n| (0..=LAST).contains(&n)) }
 /// A revision too high to be raised again starts from 1: it says only that something changed.
-fn lowered(db: &Db, table: &str, r: &Row) -> Res<()> { if whole(r, "revision") > MOST { db.run(&format!("UPDATE {table} SET revision=1 WHERE rowid=?"), &[r["rid"].clone()])?; } Ok(()) }
+pub(crate) fn lowered(db: &Db, table: &str, r: &Row) -> Res<()> { if whole(r, "revision") > MOST { db.run(&format!("UPDATE {table} SET revision=1 WHERE rowid=?"), &[r["rid"].clone()])?; } Ok(()) }
 /// What is left of a restored proposal, and which task it belongs to: text, task and agent. The events
 /// come from the same file, so a waiting text stays only if the task one names is there, finished, of
 /// this project and this agent, and its report is this text.

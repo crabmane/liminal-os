@@ -2,8 +2,7 @@
 //! approvals) and its rules. runner.rs drives tasks through it. Rust counterpart of
 //! `src/harness/index.js`.
 //!
-//! Some of the rooms built on top (the Web Studio and the Media Studio) have not been
-//! moved. A task that belongs to one is left exactly as it is here (`elsewhere`), because
+//! Some of the rooms built on top (the Media Studio) have not been moved. A task that belongs to one is left exactly as it is here (`elsewhere`), because
 //! what must happen when it runs or ends, and what of it must stay private, is that room's rule.
 use crate::events::{About, EventLog, TERMINAL};
 use crate::providers::{self, Reply};
@@ -186,8 +185,7 @@ impl Harness {
     /// The room of the desktop edition that a task, or a task above it, belongs to; nothing for a
     /// task that is run here.
     pub fn elsewhere(&self, task_id: &str) -> Res<Option<&'static str>> {
-        const ROOMS: &[(&str, &str)] = &[("the Web Studio", "SELECT 1 FROM sites WHERE task_id=?1"),
-            ("the Media Studio", "SELECT 1 FROM productions WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='media.proposal'")];
+        const ROOMS: &[(&str, &str)] = &[("the Media Studio", "SELECT 1 FROM productions WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='media.proposal'")];
         let mut at = Some(task_id.to_owned());
         for _ in 0..=MAX_DEPTH {
             let Some(id) = at else { break };
@@ -431,6 +429,7 @@ impl Harness {
             self.plan_task_finished(id, status)?;
             self.contact_task_finished(id, &t.agent_id, status, result)?;
             self.piece_task_finished(id, &t.agent_id, status, result)?;
+            self.site_task_finished(id, &t.agent_id)?;
             Ok(woke)
         })?;
         self.changed();

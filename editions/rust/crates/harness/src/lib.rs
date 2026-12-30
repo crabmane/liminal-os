@@ -36,9 +36,12 @@ pub mod planning;
 pub mod providers;
 pub mod runner;
 pub mod sandbox;
+pub mod site_files;
+pub mod site_rules;
 pub mod tools;
 pub mod treasury;
 pub mod watch;
+pub mod web_studio;
 
 pub use index::{Harness, How};
 pub use runner::Runner;

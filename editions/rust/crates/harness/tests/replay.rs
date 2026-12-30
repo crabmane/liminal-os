@@ -158,9 +158,9 @@ impl Bench {
 #[test] fn tools_answer_as_recorded() { assert_eq!(run::<Bench>(include_str!("../../../cases/harness-tools.json")), 9); }
 
 /// One world with its runner. A model is a script, or the replies a case has queued.
-struct World { dir: PathBuf, clock: Clock, h: Harness, replies: RefCell<VecDeque<Value>>, seen: i64 }
+struct World { dir: PathBuf, clock: Clock, h: Harness, replies: RefCell<VecDeque<Value>>, seen: i64, drawer: RefCell<Option<Value>> }
 impl World {
-    fn open(x: &Stage, how: How) -> Res<Self> { Ok(Self { dir: x.dir.clone(), clock: x.clock.clone(), h: Harness::open(&x.dir.join("world"), x.clock.clone(), how)?, replies: RefCell::default(), seen: 0 }) }
+    fn open(x: &Stage, how: How) -> Res<Self> { Ok(Self { dir: x.dir.clone(), clock: x.clock.clone(), h: Harness::open(&x.dir.join("world"), x.clock.clone(), how)?, replies: RefCell::default(), seen: 0, drawer: RefCell::default() }) }
     /// Answers as the next queued reply says; a script answers by itself.
     fn ask(&self, asked: &RefCell<Vec<Value>>, q: &providers::Request<'_>) -> Result<providers::Reply, providers::Trouble> {
             if q.config["kind"] == "scripted" { return providers::chat(q); }
@@ -355,6 +355,9 @@ impl World {
                 }).collect()
             }
             "parseDay" => json!(crm::parse_day(s(a, 0))),
+            "digest" => js::sha256(js::stringify(&self.answer(s(a, 0), &a[1..])?)).into(),
+            "quiet" => { self.answer(s(a, 0), &a[1..])?; Value::Null }
+            op if op.starts_with("sites.") || rooms::STUDIO.contains(&op) => rooms::studio(h, &self.dir, &self.drawer, op, a)?,
             "campaigns.list" => h.campaigns()?.into(),
             "campaigns.get" => h.campaign(&a[0])?,
             "campaigns.calendar" => h.campaign_calendar(&a[0])?,
@@ -373,6 +376,7 @@ impl World {
             "campaigns.useProposal" => h.use_piece_proposal(&a[0], v(a, 1))?,
             "campaigns.dropProposal" => h.drop_piece_proposal(&a[0], v(a, 1))?,
             "restore" => match s(a, 1) {
+                "restoreSites" => { liminal_harness::web_studio::restore_sites(h.db())?; Value::Null }
                 "restoreCampaigns" => { liminal_harness::campaigns::restore_campaigns(h.db())?; Value::Null }
                 "restoreWatches" => { liminal_harness::watch::restore_watches(h.db())?; Value::Null }
                 "restoreModels" => { liminal_harness::models::restore_models(h.db())?; Value::Null }
@@ -412,6 +416,7 @@ impl Subject for World {
 #[test] fn the_sales_floor_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-crm.json")), 4); }
 #[test] fn contact_drafts_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-drafts.json")), 5); }
 #[test] fn the_campaign_desk_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-campaigns.json")), 3); }
+#[test] fn the_web_studio_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-sites.json")), 7); }
 #[test] fn campaign_proposals_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-proposals.json")), 5); }
 #[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 3); }
 #[test] fn the_automation_bay_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-automation.json")), 8); }

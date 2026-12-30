@@ -74,6 +74,14 @@ class World {
       case 'told': return h.all('SELECT input FROM workflow_runs ORDER BY rowid').map((r) => r.input.replace(/\d{1,3}$/gm, '#').split('\n').sort());
       // A watch's row without the times of files, which no two runs share.
       case 'watchRow': { const r = h.get('SELECT * FROM workflow_watch WHERE workflow_id=?', a[0]); if (!r) return null; const files = (o) => (o && !('head' in o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [v[0], v[2]]]).sort((x, y) => (x[0] < y[0] ? -1 : 1))) : o), c = r.candidate && JSON.parse(r.candidate); return { ...r, state: files(r.state && JSON.parse(r.state)), candidate: c && { seen: files(c.seen), note: c.note } }; }
+      // What draws a page: a stand-in that gives these bytes, or changes a file, or fails.
+      case 'drawer': { const x = a[0]; h.sites.render = async () => { if (x?.fail) throw Error(x.fail); if (x?.change) fs.writeFileSync(path.join(this.dir, x.change), 'changed'); return x && { ...x, png: Buffer.from(x.png.repeat(x.times ?? 1)) }; }; return null; }
+      case 'fill': fs.writeFileSync(path.join(this.dir, 'world/workspaces/tide-tables', a[0]), a[1].repeat(a[2])); return null;
+      case 'pictures': { const d = path.join(this.dir, 'world/site-previews'); return fs.readdirSync(d).sort(); }
+      case 'spoil': { const d = path.join(this.dir, 'world/site-previews'); for (const f of fs.readdirSync(d)) fs.writeFileSync(path.join(d, f), 'other'); return null; }
+      case 'exportSite': return h.sites.exportTo(a[0], typeof a[1] === 'string' ? a[1].replace(/^~/, this.dir) : a[1], a[2]);
+      case 'digest': return sha(JSON.stringify(this.answer(a[0], a.slice(1))));
+      case 'quiet': { this.answer(a[0], a.slice(1)); return null; }
       case 'append': { h.events.append(...a); return null; }
       default: { const [room, f] = op.split('.'); return f ? h[room][f](...a) : h[op](...a); }
     }
