@@ -75,13 +75,13 @@ pub fn members(crew: &[Crew], r: Option<&Reading>) -> Vec<Member> {
 struct Painted { image: TextureHandle, words: Vec<Words>, view: FlatView, size: (usize, usize), what: u64, at: f64, took: f64 }
 pub struct Colony {
     chosen: Id, layers: Layers, map: MapView, set: Set, built: Option<(Phase, Layers)>, pawns: Vec<Pawn>, labels: Vec<(Id, Rect)>, up: bool, slide: bool,
-    x: f64, y: f64, zoom: f64, flat: Option<Painted>, picked: Option<String>, ride: Option<Riding>, to: Id, still: bool, plan: bool,
+    x: f64, y: f64, zoom: f64, flat: Option<Painted>, picked: Option<String>, ride: Option<Riding>, to: Id, still: bool, /** Held still by the comfort choice, not by a press here. */ held: bool, plan: bool,
     crew: Vec<Member>, status: Vec<(String, String, bool)>, read: Option<usize>, stamp: u64,
 }
 impl Default for Colony {
     fn default() -> Self {
         Self { chosen: "nexus", layers: Layers::default(), map: MapView::new(), set: Set::default(), built: None, pawns: vec![], labels: vec![], up: false, slide: false,
-            x: 0.0, y: 0.0, zoom: 1.0, flat: None, picked: None, ride: None, to: "mall", still: false, plan: false, crew: vec![], status: vec![], read: None, stamp: 0 }
+            x: 0.0, y: 0.0, zoom: 1.0, flat: None, picked: None, ride: None, to: "mall", still: false, held: false, plan: false, crew: vec![], status: vec![], read: None, stamp: 0 }
     }
 }
 impl Colony {
@@ -126,6 +126,7 @@ impl App {
             c.read = Some(self.revision); c.stamp += 1; c.map.set(Some(c.chosen));
         }
         let ms = ui.input(|i| i.time) * 1000.0;
+        let less = crate::panels::hold(ui.ctx(), &mut c.still, &mut c.held);
         let mut asks = vec![];
         if let Some(r) = &c.ride {
             if r.at(ms).is_none() { let to = r.plan.to; c.ride = None; c.choose(to, false); self.say = format!("Arrived at {}.", stop(to)); }
@@ -138,7 +139,7 @@ impl App {
                 if ui.toggle_value(on, l.name).on_hover_text(l.note).changed() { c.stamp += 1; }
             }
             ui.separator();
-            ui.checkbox(&mut c.still, "Hold still").on_hover_text("Nothing moves by itself: lights, clouds and the cube stand still.");
+            ui.add_enabled(!less, egui::Checkbox::new(&mut c.still, "Hold still")).on_hover_text("Nothing moves by itself: lights, clouds and the cube stand still.");
             if solid {
                 if ui.button("⟲").on_hover_text("Turn left (Q)").clicked() { c.map.turn(-0.35); }
                 if ui.button("⟳").on_hover_text("Turn right (R)").clicked() { c.map.turn(0.35); }
@@ -222,7 +223,7 @@ impl App {
             }
         } else if released { c.map.let_go(); }
         asks.extend(chosen);
-        let (phase, car) = (phase_at(crate::city::now().hour), c.track(ms));
+        let (phase, car) = (crate::panels::light(ui.ctx(), crate::city::now().hour), c.track(ms));
         let key = Some((phase, c.layers));
         if let Some(pic) = c.map.tick(ms.max(1.0), Now { wanted: true, still: c.still, riding: c.ride.is_some(), changed: c.built != key }) {
             let gpu = self.gpu.get_or_insert_with(|| Gpu::new(&state.device));

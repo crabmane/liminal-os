@@ -348,3 +348,25 @@ fn scout_tools_say_what_is_not_set_and_forget_it_all_when_everything_stops() {
     d.pause(true).unwrap();
     assert!(words(&g.draw("scout", Some(&mut d), vec![])).contains("Budget: no envelope set."));
 }
+#[test]
+fn the_maps_follow_the_motion_and_the_light_that_were_chosen() {
+    use liminal_colony::scene::Phase;
+    let mut d = new();
+    let mut g = Glass::new();
+    let (mut still, mut held) = (false, false);
+    assert!(!hold(&g.ctx, &mut still, &mut held) && !still);
+    assert_eq!(light(&g.ctx, 12), Phase::Day);
+    g.press("settings", &mut d, "Motion: Less motion");
+    assert_eq!(g.say, "Motion saved: Less motion.");
+    assert!(hold(&g.ctx, &mut still, &mut held) && still);
+    g.press("settings", &mut d, "Motion: Full motion");
+    assert!(!hold(&g.ctx, &mut still, &mut held) && !still, "let go again");
+    still = true; // held by a press on the map itself
+    g.press("settings", &mut d, "Motion: Less motion");
+    hold(&g.ctx, &mut still, &mut held);
+    g.press("settings", &mut d, "Motion: Full motion");
+    hold(&g.ctx, &mut still, &mut held);
+    assert!(still, "what the owner held stays held");
+    g.press("settings", &mut d, "Light: Night, as drawn");
+    assert_eq!((light(&g.ctx, 12), liminal_core::display::load(&d.root)["lighting"].as_str()), (Phase::Night, Some("night")));
+}

@@ -198,7 +198,8 @@ fn bar(ui: &mut egui::Ui, c: &mut City) {
         ui.checkbox(&mut c.labels, "Names");
         ui.checkbox(&mut c.traffic, "Traffic").on_hover_text("Scenery: it carries nobody.");
         ui.checkbox(&mut c.passers, "Passers-by").on_hover_text(liminal_city::people::PASSERBY_LABEL);
-        ui.checkbox(&mut c.still, "Hold still").on_hover_text("Nothing moves by itself.");
+        let less = crate::panels::hold(ui.ctx(), &mut c.still, &mut c.held);
+        ui.add_enabled(!less, egui::Checkbox::new(&mut c.still, "Hold still")).on_hover_text("Nothing moves by itself.");
     });
 }
 /// The place and the sky, the small map, what is within reach, and the lists and cards that are open.

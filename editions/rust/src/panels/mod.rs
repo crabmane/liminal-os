@@ -175,5 +175,6 @@ impl Panels {
 }
 pub use shared::save as save_new;
 pub use station::seal_reading;
-/// The size chosen in Comfort and display.
+pub use settings::{hold, light};
+/// The choices of Comfort and display that this window follows.
 pub fn apply_display(ctx: &egui::Context, prefs: &liminal_base::Value) { settings::apply(ctx, prefs); }
