@@ -5,9 +5,11 @@ use liminal_base::{fail, json, Fail, Res, Value};
 use liminal_worlds::multiverse::{self, Multiverse};
 use liminal_worlds::workbench::Workbench;
 use liminal_worlds::{abyssal, crossroads as book, dead_signal as signal};
+use liminal_worlds::{concourse::Concourse, crew_card, scoped_text::{self as files_in, Sought}, session_capture};
 use liminal_worlds::{afterhours as floor, board_clearing as clearing, hand_down, rail_desk as desk, team_report, typed_expenses as costs, usage_ledger as usage};
 use liminal_worlds::{agent_policy as policy, crew_memory as memory, demo_check as demo, poolnet, somnia, somnia_life as life};
 use liminal_worlds::{atlas::Atlas, classes, community_layout as layout, custom_crew as crew, exact_text as exact, gd, profile::{Kept, Profile}, world_bundle as bundle, world_packages as packages, world_registry::Registry};
+use std::path::PathBuf;
 
 fn replay(group: &str) { replay_with::<Godot>(group); }
 fn replay_with<S: Subject>(group: &str) {
@@ -23,6 +25,7 @@ fn replay_with<S: Subject>(group: &str) {
 #[test] fn crew_as_recorded() { replay("crew"); }
 #[test] fn transit_as_recorded() { replay("transit"); }
 #[test] fn packages_as_recorded() { replay("packages"); }
+#[test] fn chosen_as_recorded() { replay_with::<Records>("chosen"); }
 #[test] fn office_as_recorded() { replay_with::<Records>("office"); }
 #[test] fn notebooks_as_recorded() { replay_with::<Records>("notebooks"); }
 #[test] fn outpost_as_recorded() { replay_with::<Records>("outpost"); }
@@ -164,6 +167,29 @@ fn masked(text: &str) -> String {
     for (i, part) in text.split(key).enumerate() { if i == 0 { out.push_str(part); } else { out.push_str(key); out.push_str(&"e".repeat(32)); out.push_str(&part[32..]); } }
     out
 }
+fn chars(s: &str) -> Vec<char> { s.chars().collect() }
+fn place(at: Option<usize>) -> Value { json!(at.map_or(-1, |i| i as i64)) }
+fn cell((x, y): (i64, i64)) -> String { format!("({x}, {y})") }
+/// A folder of its own under the system's temp with the files a step names, gone after the step.
+struct Filled(PathBuf, String);
+impl Filled {
+    fn of(files: &Value) -> Self {
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let root = std::env::temp_dir().join(format!("liminal-worlds-recorded-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+        for (name, told) in files.as_object().unwrap() {
+            let at = root.join(name);
+            // A text is given whole, or as pairs of a piece and how many times it stands.
+            let text = told.as_str().map_or_else(|| told.as_array().unwrap().iter().map(|p| p[0].as_str().unwrap().repeat(p[1].as_f64().unwrap() as usize)).collect(), String::from);
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::fs::write(at, text).unwrap();
+        }
+        let told = root.to_str().unwrap().replace('\\', "/");
+        Self(root, told)
+    }
+    fn path(&self) -> &str { &self.1 }
+    fn file(&self, name: &str) -> String { format!("{}/{name}", self.1) }
+}
+impl Drop for Filled { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
 fn count(r: Res<i64>) -> Res<Value> { r.map(|id| json!({"ok": true, "id": id})) }
 impl Records {
     fn opened(&mut self) -> Value { self.board = Workbench::open(&mut self.p, true, NOW); self.rail = Multiverse::new(&self.p); json!(self.p.load_error) }
@@ -328,6 +354,41 @@ impl Records {
             "signal.source" => json!({"ok": true, "report": signal::run_source(p, s(0), s(1), s(2), NOW)?}),
             "signal.preview_set" => json!({"ok": true, "fingerprint": signal::preview_set(&files(0))?}),
             "signal.set" => json!({"ok": true, "report": signal::run_set(p, &files(0), s(1), NOW)?}),
+            "text.word" => place(files_in::whole_word_at(s(0), s(1))),
+            "text.pattern" => place(files_in::pattern_at(&chars(s(0)), &chars(s(1)), s(2))),
+            "text.either" => place(files_in::either_at(&chars(s(0)), &chars(s(1)), &chars(s(2)), yes(3), yes(4), s(5))),
+            "text.fault" => json!(files_in::pattern_fault(s(0))),
+            "text.typed" => { let (word, other) = files_in::typed_words(s(0), s(1), yes(2))?; json!({"word": word, "other": other}) }
+            "text.line" => files_in::found_line(s(0), Sought { word: s(1), as_word: yes(2), as_pattern: yes(3), other: s(4), place: s(5) }),
+            "text.words" => {
+                let mut ranges: Vec<[u32; 2]> = vec![];
+                for c in n(0) as u32..=n(1) as u32 {
+                    if !char::from_u32(c).is_some_and(files_in::word_character) { continue; }
+                    match ranges.last_mut() { Some(r) if r[1] + 1 == c => r[1] = c, _ => ranges.push([c, c]) }
+                }
+                json!(ranges)
+            }
+            "folder.list" => files_in::list_selected_folder(Filled::of(&args[0]).path(), s(1))?.value(),
+            "folder.tree" => files_in::list_selected_tree(Filled::of(&args[0]).path())?.value(),
+            "folder.read" => files_in::read_listed_source(Filled::of(&args[0]).path(), s(1), s(2))?.value(),
+            "folder.search" => files_in::search_selected_tree(Filled::of(&args[0]).path(), Sought { word: s(1), as_word: yes(3), as_pattern: yes(4), other: s(5), place: s(6) }, yes(2))?,
+            "folder.every" => files_in::search_listed_file(Filled::of(&args[0]).path(), s(1), s(2), Sought { word: s(3), as_word: yes(4), as_pattern: yes(5), other: s(6), place: s(7) })?,
+            "file.parts" => files_in::read_selected_document_parts(&Filled::of(&json!({"long.md": args[0]})).file("long.md"))?,
+            "file.read" | "file.source" | "file.document" | "file.bundle" => {
+                let at = Filled::of(&json!({s(0): s(1)}));
+                let read = match op { "file.read" => files_in::read_selected, "file.source" => files_in::read_selected_source, "file.document" => files_in::read_selected_document, _ => files_in::read_selected_bundle };
+                read(&at.file(s(0)))?.value()
+            }
+            "capture.count" => session_capture::count(s(0).as_bytes(), s(1))?,
+            "card.read" => json!({"entries": crew_card::read_selected(&Filled::of(&json!({"crew.json": s(0)})).file("crew.json"))?}),
+            "card.local" => json!(crew_card::local_id(s(0))),
+            "card.electron" => json!(crew_card::electron_id(s(0))),
+            "crew.adopt" => done(crew::adopt(p, s(0), s(1)))?,
+            "card.preview" => crew_card::preview_export(p, s(0), &format!("{NOW}.000Z"))?,
+            "hall.path" => json!(Concourse::new().path((n(0), n(1))).into_iter().map(cell).collect::<Vec<_>>()),
+            "hall.read" => json!(Concourse::new().read(s(0), &Atlas::new())),
+            "hall.stand" => json!(cell(Concourse::new().stand(s(0)).expect("a sign"))),
+            "hall.reach" => json!(Concourse::new().in_reach((n(0), n(1)))),
             other => fail!("unknown step {other}"),
         })
     }

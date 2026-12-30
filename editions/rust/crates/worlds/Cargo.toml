@@ -8,6 +8,8 @@ license.workspace = true
 
 [dependencies]
 liminal-base.workspace = true
+# Which characters a word can hold, by the engine's own test. The crate is in the lock file already.
+unicode-ident = "1"
 
 [dev-dependencies]
 liminal-base = { workspace = true, features = ["replay"] }

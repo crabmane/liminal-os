@@ -51,9 +51,9 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `community_art.gd` | c | Pieces of a community room | |
 | `community_layout.gd` | b | A room as a grid of letters: walls, furniture, doors, notices; which are refused | **ported** `community_layout.rs` |
 | `community_room.gd` | c | Walking in such a room | |
-| `concourse.gd` | b | Platform 13 service concourse, proposed and not canon: a fixed place to walk | not yet |
+| `concourse.gd` | b | Platform 13 service concourse, proposed and not canon: a fixed place to walk | **ported** `concourse.rs`: zones, the way between two cells, the signs and what they say; the drawing is left out |
 | `concourse_art.gd` | c | Its pieces | |
-| `crew_card.gd` | b | Reads and writes a crew file, `liminal-identity/1`: IDs and names only | not yet; the desktop's half is in the harness |
+| `crew_card.gd` | b | Reads and writes a crew file, `liminal-identity/1`: IDs and names only | **ported** `crew_card.rs`: reads a desktop crew file and makes the text of one; saving it is left out |
 | `crew_chat.gd` | b | One request to one provider, kept for five turns, never sent again by itself | not yet; nearest are `core/crew_chat.rs` and `harness/providers.rs` |
 | `crew_life.gd` | a | `core/crew_life.rs`; names only, at most 60 friendships, touches no task | |
 | `crew_life_panel.gd` | c | Its screen | |
@@ -95,9 +95,9 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `research.gd` | a | `core/colony_research.rs`; kept inside the profile | |
 | `research_panel.gd` | c | Its screen | |
 | `runtime_status.gd` | d | Command line: prints a summary | |
-| `scoped_text.gd` | b | Reads one chosen file or the names in one chosen folder, and says why not | not yet |
+| `scoped_text.gd` | b | Reads one chosen file or the names in one chosen folder, and says why not | **ported** `scoped_text.rs`: one file, a file in parts, one folder, the folders below it, and the search |
 | `server_room.gd` | b | Numbers measured when the page is opened; nothing saved | not yet |
-| `session_capture.gd` | a | `core/session_import.rs`; counts only, not attached to a staff session | not yet where it differs |
+| `session_capture.gd` | a | `core/session_import.rs`; counts only, not attached to a staff session | **ported** `session_capture.rs`: the same counts as the desktop's, held to the shared `capture-parity.json` |
 | `session_capture_panel.gd` | c | Its screen | |
 | `somnia.gd` | b | Outposts planned from a seed, and who was put where by hand | **ported** `somnia.rs` |
 | `somnia_life.gd` | b | A made-up day at the outpost: a routine for each room and three supplies | **ported** `somnia_life.rs` |
