@@ -33,6 +33,7 @@ mod models;
 mod office;
 mod parts;
 mod planning;
+pub(crate) mod rail;
 mod research;
 mod rooms;
 mod scout;
@@ -136,11 +137,11 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "shop" => Box::new(rooms::Room::Shop),
         "arcade" => Box::new(rooms::Room::Arcade),
         "outbox" => Box::new(rooms::Room::outbox()),
-        _ => return None,
+        _ => return rail::make(id),
     })
 }
 /// A tool of the directory, or a room of the mall with something to do in it.
-pub fn known(id: &str) -> Option<&'static str> { PANELS.iter().find(|p| p.0 == id).map(|p| p.2).or_else(|| geo::room(id).filter(|_| has(id)).map(|r| r.label)) }
+pub fn known(id: &str) -> Option<&'static str> { PANELS.iter().find(|p| p.0 == id).map(|p| p.2).or_else(|| geo::room(id).filter(|_| has(id)).map(|r| r.label)).or_else(|| rail::known(id)) }
 /// Whether a tool really works here.
 pub fn has(id: &str) -> bool { make(id).is_some() }
 

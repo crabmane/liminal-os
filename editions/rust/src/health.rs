@@ -22,9 +22,9 @@ pub const REPAIRS: [(&str, &str, &str); 2] = [
 ];
 /// The settings files this edition reads: name, in the profile (else in the world), the version it
 /// writes, whether it may be set aside, and the most it holds. The Station Board starts a new seal itself.
-const SETTINGS: [(&str, bool, Option<i64>, bool, u64); 8] = [
+const SETTINGS: [(&str, bool, Option<i64>, bool, u64); 9] = [
     (display::FILE, true, None, true, LIMIT), (profiles::TASKS_FILE, true, None, true, LIMIT), (HISTORY, true, Some(1), true, LIMIT), (time_machine::RECORD, true, None, true, LIMIT), (time_machine::SETTINGS, true, Some(1), true, LIMIT),
-    ("station.json", false, Some(1), true, LIMIT), ("seal.json", false, Some(1), false, 16 * 1024 * 1024), ("security.json", false, None, true, LIMIT),
+    ("station.json", false, Some(1), true, LIMIT), ("seal.json", false, Some(1), false, 16 * 1024 * 1024), ("security.json", false, None, true, LIMIT), (crate::railway::FILE, false, Some(1), true, 1024 * 1024),
 ];
 
 /// What this run knows: the last result of each world, and the app's own memory once a minute.

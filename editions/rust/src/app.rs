@@ -19,6 +19,7 @@ use std::sync::mpsc;
 pub enum View {
     Flat, Solid, Walk,
     /** The colony map, flat and in 3D, and the Infinite City: each handles its own keys. */ Colony, ColonySolid, City,
+    /** The worlds the train goes to, and the map of the districts. */ Railway,
     /** Your room as it was last seen, or as the command line asks: flat, in 3D, or at its PC. */ Room, RoomFlat, RoomSolid, RoomPc,
 }
 /// What the command line may ask for when it opens the window.
@@ -39,6 +40,7 @@ pub struct App {
     pub(crate) colony: Option<crate::maps::Colony>,
     pub(crate) city: Option<crate::city_view::CityView>,
     pub(crate) room_view: Option<crate::home::Home>,
+    pub(crate) rail: crate::rail_view::RailView,
     pub(crate) frames: u32, pub(crate) shot: Option<mpsc::Receiver<std::sync::Arc<egui::ColorImage>>>,
 }
 impl App {
@@ -53,6 +55,7 @@ impl App {
             picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start,
             colony: None, city: None,
             room_view: None,
+            rail: Default::default(),
         };
         let world = app.start.world.clone();
         if let Some(p) = profile::usual_place() { app.path = p.display().to_string(); }
@@ -63,7 +66,7 @@ impl App {
         }
         app.refresh();
         if let Some(at) = app.start.at { app.select(at); app.camera.focus = (f64::from(at.0) + 0.5, f64::from(at.1) + 0.5); let (x, z) = solid::middle(at); (app.walker.x, app.walker.z) = (x, z); }
-        app.panel = app.start.panel.clone();
+        app.panel = app.start.panel.clone().or_else(|| (app.view == View::Railway).then(|| "railway".into()));
         app
     }
     /// Opens the native edition's own profile. A picture gets a fresh one, unless a folder was named.
@@ -112,7 +115,7 @@ impl App {
     /// Reads the map again when something recorded changed.
     fn refresh(&mut self) {
         let Some(d) = &mut self.desk else { return };
-        if !d.look { d.pulse(); crate::keep::tend(d); crate::health::tend(d); }
+        if !d.look { d.pulse(); crate::keep::tend(d); crate::health::tend(d); crate::railway::tend(d); if !d.rail.news.is_empty() { self.say = std::mem::take(&mut d.rail.news).join(" "); } }
         if d.stamp == self.shown { return; }
         self.shown = d.stamp;
         match d.reading() { Ok(r) => { let picked = self.picked.take(); self.show(r); self.picked = picked.filter(|p| self.scene.crew.iter().any(|m| m.id == *p)); } Err(e) => self.say = format!("This world could not be read. {e}") }
@@ -138,8 +141,8 @@ impl App {
             ui.label(RichText::new("native preview").size(12.0).color(ink(QUIET)));
             ui.separator();
             for (v, name) in [(View::Flat, "2D mall"), (View::Solid, "3D mall"), (View::Walk, "Walk in 3D"),
-                (View::Colony, "Colony map"), (View::ColonySolid, "Colony in 3D"), (View::City, "City"),
-                (View::Room, "Your room")] { if ui.selectable_label(self.view == v, name).clicked() { self.view = v; } }
+                (View::Colony, "Colony map"), (View::ColonySolid, "Colony in 3D"), (View::City, "City"), (View::Railway, "Railway"),
+                (View::Room, "Your room")] { if ui.selectable_label(self.view == v, name).clicked() { self.view = v; if v == View::Railway { self.panel = Some("railway".into()); } } }
             ui.separator();
             let mut want = None;
             if let Some(r) = &self.reading {
@@ -174,6 +177,7 @@ impl App {
         self.panels.leave();
         if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(ink(0xffd69f))); }
         if matches!(self.view, View::Colony | View::ColonySolid) { self.colony_desk(ui); return self.finder(ui); }
+        if self.view == View::Railway && ui.button("Open the railway desk").clicked() { self.panel = Some("railway".into()); }
         if matches!(self.view, View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc) { return self.room_desk(ui); }
         let at = self.scene.selected;
         let facts = describe(&self.scene, at.0, at.1);
@@ -222,7 +226,7 @@ impl App {
     }
     fn keys(&mut self, ui: &egui::Ui) {
         if ui.ctx().egui_wants_keyboard_input() { return; }
-        if matches!(self.view, View::Colony | View::ColonySolid | View::City) { return; }
+        if matches!(self.view, View::Colony | View::ColonySolid | View::City | View::Railway) { return; }
         if matches!(self.view, View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc) { return; }
         let dt = ui.input(|i| i.stable_dt.min(0.1));
         let down = |k: Key| ui.input(|i| i.key_down(k));
@@ -286,6 +290,7 @@ impl eframe::App for App {
             View::Flat => self.flat(ui),
             View::Colony | View::ColonySolid => self.colony(ui, frame),
             View::City => self.city(ui, frame),
+            View::Railway => self.railway(ui),
             View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc => self.your_room(ui, frame),
             _ => self.solid(ui, frame),
         });

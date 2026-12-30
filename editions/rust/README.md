@@ -6,7 +6,7 @@ One program for the desktop tools, the 2D mall and the 3D mall. This is a previe
 cd editions/rust
 cargo run --release                                  # the window, in the native edition's own profile
 cargo run --release -- --profile <profile folder>    # look at a copy of a saved profile
-cargo run --release -- --profile <folder> --view 3d  # 2d, 3d, walk, colony, colony3d, city, room, room3d or pc
+cargo run --release -- --profile <folder> --view 3d  # 2d, 3d, walk, colony, colony3d, city, railway, room, room3d or pc
 cargo run --release -- --help                        # the read-only commands
 ```
 

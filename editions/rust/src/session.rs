@@ -3,6 +3,7 @@
 //! it. The desktop edition's own folder is never opened from here, whatever path or link leads to it.
 use crate::health::Health;
 use crate::keep::Keep;
+use crate::railway::Rail;
 use liminal_base::{fail, files, ids, js, json, Clock, Fail, Res, Value};
 use liminal_core::colony::Colony;
 use liminal_core::crew_life::CrewLife;
@@ -239,7 +240,7 @@ pub fn log_connections(place: &Place) -> Res<Arc<NetLog>> {
 }
 pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
-    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health,
+    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health, /** The worlds of the railway, as they were last read or written. */ pub rail: Rail,
     /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
     errands: Vec<Errand>, lock: Option<Arc<Lock>>, throwaway: Option<Gone>,
 }
@@ -265,7 +266,7 @@ impl Desk {
         let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| e.error)?;
         let id = worlds.active_id().to_owned();
         let stores = Stores::open(&id, worlds.folder(&id), &clock)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, log: None, keep: Keep::default(), health: Health::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, log: None, keep: Keep::default(), health: Health::default(), rail: Rail::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
@@ -357,6 +358,7 @@ impl Desk {
         if !self.look { self.worlds.switch(id)?; }
         self.engine = None;
         self.keep.left();
+        self.rail = Rail::default();
         self.errands.clear(); // an answer for the world that was left is not this one's
         self.stores = next;
         self.settle_in()
@@ -412,7 +414,7 @@ fn rows_of(folder: &Path) -> Res<Value> {
 fn untouched(root: &Path, clock: &Clock) -> Res<bool> {
     let all = Multiverse::open(root, clock.clone()).map_err(|e| e.error)?;
     if all.worlds().len() > 1 { return Ok(false); }
-    if root.join("station.json").is_file() { return Ok(false); } // quests and focus sessions are the owner's own words
+    if ["station.json", crate::railway::FILE].iter().any(|f| root.join(f).is_file()) { return Ok(false); } // quests, focus sessions and the worlds of the railway are the owner's own words
     drop(all);
     let fresh = Desk::throwaway(clock.clone())?;
     let (ours, new) = (rows_of(root)?, rows_of(&fresh.root)?);

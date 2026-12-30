@@ -4,7 +4,7 @@ Every `.gd` file of `editions/godot` (2D) and `editions/godot-3d` (3D), one line
 
 - **a** the same thing as a desktop file that the native edition already has; the line names it and the difference.
 - **b** only in Godot. Its rules and saved data go into `editions/rust/crates/worlds`.
-- **c** a picture or a screen. Nothing of it is ported yet.
+- **c** a picture or a screen. The last column names the part of the app that shows it, once it is ported.
 - **d** engine glue, or a check, that needs no counterpart.
 
 The last column says where it stands: **ported** means rules and saved data, held to the Godot tests by hand and to a recorder that the project's GitHub checks have still to run (`editions/rust/godot-cases`). A file that is not ported yet is described from its own header, its constants and `docs/GODOT-PORT.md`; the difference named for it is to be checked when it is ported.
@@ -20,7 +20,7 @@ The last column says where it stands: **ported** means rules and saved data, hel
 | 3D | `user://archive-preview-v1.txt` | One note, plain text, at most 8 KiB. |
 | 3D | `user://traveler-v1.json` | Who is signed in: `liminal-3d-traveler/1`, an ID and a name. |
 
-The two editions have separate user folders and share nothing by themselves. Numbers in the 2D profile keep about fourteen digits, and every number is a decimal once it was read again: `1` comes back as `1.0`. The native edition reads a **copy** and never writes a Godot profile.
+The two editions have separate user folders and share nothing by themselves. Numbers in the 2D profile keep about fourteen digits, and every number is a decimal once it was read again: `1` comes back as `1.0`. The native edition reads a **copy** and never writes a Godot profile. What it keeps of these worlds itself is `railway.json` in the folder of each of its own worlds, with the same text and limits (`src/railway.rs`); a copy of a Godot profile can be taken into it on the Railway screen, with its worker approval removed and its task board paused. The Time Machine does not back that file up yet.
 
 ## What a person would notice
 
@@ -42,15 +42,15 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `approved_handoff.gd` | b | One saved approval for a worker without a window, good for ten minutes | **ported** `approved_handoff.rs`: makes one and judges one; nothing carries it out |
 | `atlas.gd` | b | Twelve districts, three services, the way with fewest stops; light of the hour | **ported** `atlas.rs` |
 | `board_clearing.gd` | b | Takes finished tasks off a full board after saving a copy | **ported** `board_clearing.rs`; the copy is a text, no file is written |
-| `brush.gd` | d | Collects shapes into one list for the canvas | |
+| `brush.gd` | d | Collects shapes into one list for the canvas | `Brush` in `src/rail_art.rs` |
 | `casebook.gd` | a | `core/casebook.rs`; the scene is shown whole, June always lends the voice, the ending marks no map | **ported** `casebook.rs`: nothing in the scene is timed, June always lends the voice, the ending marks no map |
 | `casebook_panel.gd` | c | Its screen | |
 | `colony.gd` | a | `core/colony.rs`, smaller; ticks of 30 seconds, at most 120 after an absence; lives inside the profile | **ported** `colony.rs`: ticks of 30 seconds, 120 after an absence, three crew and up to sixteen guests, a task or a reply is heard of once; no model is told of moods |
-| `colony_art.gd` | c | Twelve small buildings of the map | |
+| `colony_art.gd` | c | Twelve small buildings of the map | **ported** `src/rail_art.rs`; a glow is a fan of 24 slices, not a texture |
 | `colony_panel.gd` | c | Screen of the colony and the factions | |
-| `community_art.gd` | c | Pieces of a community room | |
+| `community_art.gd` | c | Pieces of a community room | **ported** `src/rail_art.rs` |
 | `community_layout.gd` | b | A room as a grid of letters: walls, furniture, doors, notices; which are refused | **ported** `community_layout.rs` |
-| `community_room.gd` | c | Walking in such a room | |
+| `community_room.gd` | c | Walking in such a room | **ported** `src/panels/rail/rooms.rs`; the walker steps at once to where they are sent |
 | `concourse.gd` | b | Platform 13 service concourse, proposed and not canon: a fixed place to walk | **ported** `concourse.rs`: zones, the way between two cells, the signs and what they say; the drawing is left out |
 | `concourse_art.gd` | c | Its pieces | |
 | `crew_card.gd` | b | Reads and writes a crew file, `liminal-identity/1`: IDs and names only | **ported** `crew_card.rs`: reads a desktop crew file and makes the text of one; saving it is left out |
@@ -59,7 +59,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `crew_life_panel.gd` | c | Its screen | |
 | `crew_memory.gd` | b | Per crew member references to notes, never sent anywhere | **ported** `crew_memory.rs` |
 | `crossroads.gd` | b | A writing notebook: drafts, published canon and which characters know it | **ported** `crossroads.rs` |
-| `crossroads_panel.gd` | c | Its screen | |
+| `crossroads_panel.gd` | c | Its screen | **ported** `src/panels/rail/crossroads.rs` |
 | `custom_crew.gd` | b | At most 16 sub-agents, staff files and who reports to whom | **ported** `custom_crew.rs` |
 | `dead_signal.gd` | b | Counts four fixed text patterns in chosen notes and files; a report holds no text | **ported** `dead_signal.rs`; choosing the files is not in it |
 | `dead_signal_panel.gd` | c | Its screens, and taking files from one chosen folder | |
@@ -69,7 +69,7 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `exact_text.gd` | b | JSON that every reader takes, and characters that cannot be seen | **ported** `exact_text.rs`; writing files is left out |
 | `factions.gd` | a | `core/colony.rs` (factions); a colony has none until the person forms them | **ported** `factions.rs`: none until the person forms them, saved beside the colony, a name holds nothing that cannot be seen |
 | `floor.gd` | c | The mall floor as it is walked | |
-| `floor_art.gd` | c | Its pieces | |
+| `floor_art.gd` | c | Its pieces | **partly** `src/rail_art.rs`: the walker, the night sky, the bench, the fern and the parcels, which a community room uses |
 | `guide_check.gd` | a | The sample check of the desktop's `shift.js` (`core/sample.rs`); three samples, nothing read or changed, at most 12 kept | **ported** `guide_check.rs`: three fixed samples, twelve checks, only the sample and the chosen guide are saved; a patch is a text, no file is written |
 | `guide_check_panel.gd` | c | Its screen | |
 | `guide_flow.gd` | a | `core/workflow_graph.rs`; only for the sample checks, 5 to 12 steps, at most 20 recipes | **ported** `guide_flow.rs`: only the samples run, 5 to 12 steps, 20 recipes, a run keeps the decision alone; a draft is a text |
@@ -79,12 +79,12 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `hand_down.gd` | b | A lead passes a queued task to somebody who reports to them | **ported** `hand_down.rs` |
 | `liminal_core.gd` | d | Holds the profile, queue and requests for the life of the app; its rules are in the files above | |
 | `local_report.gd` | b | Writes one reviewed report into a new folder | left out: it only writes a file; the reviewed text comes from `afterhours.rs`, `team_report.rs` and the others |
-| `map.gd` | c | The district map | |
+| `map.gd` | c | The district map | **ported** `src/rail_view.rs`: the map and its four layers; the ride between districts is the Colony map's |
 | `multiverse.gd` | b | Where each traveler is, rides, the journal of three SOMNIA sites; keeps what a newer build wrote | **ported** `multiverse.rs` |
 | `offline_worker.gd` | d | Command line: runs one fixed check | |
 | `painted_text.gd` | d | Writes a line on a canvas and notes it for the contrast check | |
 | `poolnet.gd` | b | Focus sessions by the clock, a desk and a volume | **ported** `poolnet.rs` |
-| `poolnet_panel.gd` | c | Its screen and sounds | |
+| `poolnet_panel.gd` | c | Its screen and sounds | **ported** `src/panels/rail/poolnet.rs`, without the sound of the ventilation: this app plays none |
 | `portraits.gd` | c | Crew portraits | |
 | `profile.gd` | b | The profile file and its safety rules | **ported** `profile.rs`; reads a copy, keeps the text it would write |
 | `profile_lease.gd` | b | One writer at a time | **partly**: whether a profile is in use; taking and stopping a lease are left out |
@@ -101,9 +101,9 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `session_capture_panel.gd` | c | Its screen | |
 | `somnia.gd` | b | Outposts planned from a seed, and who was put where by hand | **ported** `somnia.rs` |
 | `somnia_life.gd` | b | A made-up day at the outpost: a routine for each room and three supplies | **ported** `somnia_life.rs` |
-| `somnia_panel.gd` | c | Its screen | |
+| `somnia_panel.gd` | c | Its screen | **ported** `src/panels/rail/somnia.rs`, with the field journal; queueing a follow-up is left out, its board is only read |
 | `spoken.gd` | d | What a screen reader is told of a painted view | |
-| `station.gd` | c | Every page and the window | |
+| `station.gd` | c | Every page and the window | **partly** `src/panels/rail/network.rs` and `desk.rs`: the World Directory with its tickets, plans and journey log, and the carriage desk |
 | `team_report.gd` | b | What each lead's team has on the board, counted | **ported** `team_report.rs`; the report is a text, no file is written |
 | `told_scroll.gd` | d | A scrolled panel that a screen reader gets whole | |
 | `typed_expenses.gd` | b | Costs typed in from bills, exact decimals, one currency at a time | **ported** `typed_expenses.rs` |
@@ -114,12 +114,12 @@ The two editions have separate user folders and share nothing by themselves. Num
 | `workbench.gd` | b | The task board: at most 64 tasks, fixed recipes, an approval for each run | **ported** `workbench.rs`; a model task only changes its state, no request is made |
 | `worker_once.gd` | d | Command line: starts `worker_run.gd` from the source tree | |
 | `worker_run.gd` | d | Runs one approved task without a window | |
-| `world_art.gd` | c | The seven worlds | |
+| `world_art.gd` | c | The seven worlds | **ported** `src/rail_art.rs`, shape for shape |
 | `world_bundle.gd` | b | A package and its room in one text; preview, install, export | **ported** `world_bundle.rs` |
 | `world_packages.gd` | b | The catalog of community packages, at most 20, and what they need | **ported** `world_packages.rs` |
-| `world_packages_panel.gd` | c | Its screen | |
+| `world_packages_panel.gd` | c | Its screen | **ported** `src/panels/rail/rooms.rs`; a file is named by its path, no file dialog |
 | `world_registry.gd` | b | Eight worlds and the lines to ETERNAL TRANSIT | **ported** `world_registry.rs` |
-| `world_window.gd` | c | The picture of the world somebody is in | |
+| `world_window.gd` | c | The picture of the world somebody is in | **ported** `src/rail_view.rs` |
 | `../addons/sealed_export/plugin.gd`, `seal.gd` | d | Seals what an export of the app contains | |
 
 The files under `editions/godot/tests` are all **d**. What they assert of the ported files is in `crates/worlds/tests/*_by_hand.rs` and `by_hand.rs`, each with its source; where the desktop and that edition share recorded answers (`tests/fixtures/*-parity.json`), the port is held to the same file.

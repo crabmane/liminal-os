@@ -15,6 +15,7 @@ liminal-station = { path = "crates/station" }
 liminal-city = { path = "crates/city" }
 liminal-colony = { path = "crates/colony" }
 liminal-home = { path = "crates/home" }
+liminal-worlds = { path = "crates/worlds" }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 sha2 = "0.11"
@@ -44,6 +45,7 @@ liminal-station.workspace = true
 liminal-colony.workspace = true
 liminal-home.workspace = true
 liminal-harness.workspace = true
+liminal-worlds.workspace = true
 serde_json.workspace = true
 eframe = "0.38.1"
 bytemuck = { version = "1", features = ["derive"] }
