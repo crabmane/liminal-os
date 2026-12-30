@@ -115,16 +115,18 @@ impl Subject for World {
     fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> { self.work(op, a).map_err(|e| Fail(e.0.replace(&*self.dir.to_string_lossy(), "<profile>"))) }
 }
 #[test] fn the_time_machine_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/time-machine.json")), 11); }
-/// A passphrase this edition cannot use says nothing about the copy, so nothing is noted against it.
+/// The same letters in another Unicode form open a copy; other ones say nothing against it.
 #[test]
-fn a_passphrase_with_other_letters_is_not_held_against_a_copy() {
+fn a_passphrase_in_another_unicode_form_checks_a_copy() {
     let dir = std::env::temp_dir().join(format!("liminal-machine-{}", liminal_base::ids::uuid()));
     let clock = Clock::system();
     let (own, mall) = (desk(&clock), Mall::open(&dir.join("source"), clock.clone()).expect("mall"));
     let machine = TimeMachine::new(&fs::canonicalize(&dir).expect("folder").join("profile"), clock.clone(), &own);
-    let made = machine.make(Make { mall: &mall, world: W, world_name: "W", label: "", passphrase: Some("correct horse battery"), free: None, stop: &|| false, on_progress: None, on_second: None, keep: &[] }).expect("made");
+    let made = machine.make(Make { mall: &mall, world: W, world_name: "W", label: "", passphrase: Some("café-passphrase"), free: None, stop: &|| false, on_progress: None, on_second: None, keep: &[] }).expect("made");
     let before = js::stringify(&machine.index(W).expect("index"));
-    let words = machine.check(W, text(&made["file"]), Some("ｃａｆé-passphrase")).expect_err("other letters").0;
-    assert!(words.starts_with("This edition cannot use a passphrase with those letters yet") && js::stringify(&machine.index(W).expect("index")) == before, "{words}");
+    let check = |words: &str| machine.check(W, text(&made["file"]), Some(words)).expect("checked")["ok"].clone();
+    assert_eq!(check("cafe-passphrase"), Value::Null);
+    assert_eq!(js::stringify(&machine.index(W).expect("index")), before);
+    assert_eq!(check("ｃａｆe\u{301}-passphrase"), true);
     fs::remove_dir_all(dir).expect("remove");
 }

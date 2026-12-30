@@ -23,6 +23,8 @@ aes-gcm = { version = "0.11.1", default-features = false, features = ["aes"] }
 scrypt = { version = "0.12", default-features = false }
 uuid = { version = "1", features = ["v4"] }
 jiff = "1.1"
+# One spelling for a passphrase or name, as JavaScript's normalize() gives.
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 
 [package]
 name = "liminal-os"

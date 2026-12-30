@@ -8,7 +8,7 @@
 //! module this edition does not have yet.
 use crate::backup::{make_runnable, private_dirs, private_file, write_out, Backups, Export, Key, Work, HARNESS, WORKSPACES};
 use crate::mall::Mall;
-use crate::vault::{fold, peek_vault, plain_letters, Held, Vault, CHANGED, DEFAULT_LIMIT};
+use crate::vault::{fold, peek_vault, Held, Vault, CHANGED, DEFAULT_LIMIT};
 use liminal_base::clock::{from_iso, iso};
 use liminal_base::{fail, files, ids, js, json, plain, secrets, Clock, Fail, Map, Res, Value};
 use sha2::{Digest, Sha256};
@@ -263,7 +263,6 @@ impl<'a> TimeMachine<'a> {
     /// the same way, so neither is held against the backup.
     pub fn check(&self, world: &str, file: &str, passphrase: Option<&str>) -> Res<Value> {
         let (target, pass) = (self.path_of(world, file)?, passphrase.filter(|p| !p.is_empty()));
-        if let Some(p) = pass { plain_letters(p)?; }
         let result = match self.backups.inspect_world(&target, Key { passphrase: pass, ..Key::default() }) {
             Ok(_) => json!({"at": self.clock.now(), "ok": true}),
             Err(e) if pass.is_none() && e.0.starts_with("This backup is sealed.") => return Err(e),
