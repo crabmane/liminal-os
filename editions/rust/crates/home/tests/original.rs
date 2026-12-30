@@ -175,3 +175,29 @@ fn what_an_agent_is_asked() {
         assert_eq!(goal_of(s(&t["message"]), &earlier), s(&t["goal"]));
     }
 }
+#[test]
+fn what_the_programs_of_the_pc_work_out() {
+    use liminal_home::programs::{self as p, Tool};
+    let c = &cases()["desktop"];
+    let dot = |v: &Value| (v[0].as_i64().unwrap() as i32, v[1].as_i64().unwrap() as i32);
+    let mut dots = p::blank(16);
+    for t in list(&c["strokes"]) {
+        let tool = match s(&t["tool"]) { "pen" => Tool::Pen, "line" => Tool::Line, "box" => Tool::Box, "solid" => Tool::Solid, "fill" => Tool::Fill, _ => Tool::Eraser };
+        dots = p::paint(&dots, 16, tool, dot(&t["from"]), dot(&t["to"]), s(&t["ink"]).chars().next().unwrap(), t["mirror"] == true);
+        assert_eq!(dots, s(&t["dots"]), "{}", t["tool"]);
+    }
+    let wide = p::resize(&dots, 16, 24);
+    for t in list(&c["sizes"]) { let from = t["from"].as_u64().unwrap() as usize; assert_eq!(p::resize(if from == 16 { &dots } else { &wide }, from, t["to"].as_u64().unwrap() as usize), s(&t["dots"])); }
+    let bits = |v: &Value| s(v).bytes().enumerate().fold(0u32, |b, (i, c)| b | u32::from(c - b'0') << i);
+    for t in list(&c["boards"]) {
+        let (seed, shift) = (t["seed"].as_u64().unwrap(), p::SHIFTS.iter().position(|x| x.0 == s(&t["length"])).unwrap());
+        let board = p::make(shift, p::stream(seed as u32));
+        assert_eq!(board, bits(&t["board"]), "{t}");
+        assert_eq!(p::solve(board).unwrap(), list(&t["way"]).iter().map(|v| v.as_u64().unwrap() as usize).collect::<Vec<_>>());
+        assert_eq!(p::press(board, seed as usize * 5), bits(&t["pressed"]));
+    }
+    for h in list(&c["hashes"]) { assert_eq!(u64::from(p::hash(s(&h[0]))), h[1].as_u64().unwrap()); }
+    assert_eq!(p::slugs(list(&c["everyone"]).iter().map(|e| s(&e["label"]))), list(&c["people"]).iter().map(s).collect::<Vec<_>>());
+    for a in list(&c["addresses"]) { assert_eq!(p::address(s(&a[0])), s(&a[1])); }
+    for w in list(&c["papers"]) { assert_eq!(sha(&p::wallpaper(s(&w["id"]), w["w"].as_u64().unwrap() as usize, w["h"].as_u64().unwrap() as usize, w["tick"].as_i64().unwrap()).concat()), s(&w["sha"]), "{} {}", w["id"], w["w"]); }
+}

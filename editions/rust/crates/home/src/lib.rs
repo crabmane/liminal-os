@@ -7,6 +7,7 @@ pub mod finish;
 pub mod letters;
 pub mod pieces;
 pub mod plan;
+pub mod programs;
 pub mod room;
 pub mod scene;
 pub mod talk;

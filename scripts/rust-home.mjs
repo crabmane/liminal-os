@@ -17,6 +17,9 @@ import { titleOf, goalOf } from '../src/core/home/talk.mjs';
 import * as P from '../src/ui/home/plan.mjs';
 import * as S from '../src/ui/home/scene.mjs';
 import { APPS } from '../src/ui/home/apps/index.mjs';
+import { STARTERS, blank, paint, resize } from '../src/ui/home/apps/pad.mjs';
+import { SIZES, make, press, solve } from '../src/ui/home/apps/floor.mjs';
+import { DESKTOP_GROUPS } from '../src/ui/panels.mjs';
 
 const CASES = new URL('../editions/rust/cases/home-scene.json', import.meta.url), TABLES = new URL('../editions/rust/crates/home/src/pieces.rs', import.meta.url);
 const sha = (data) => createHash('sha256').update(data).digest('hex');
@@ -73,7 +76,33 @@ const pc = shown.map((s) => s.room).find((r) => r.things.some((t) => part(t.part
 const walk = { room: pc, id: pcThing.id, facing: { eye: near.eye, target: near.target, m: [...near.viewProj].map(small) }, between: [0, 0.3, 1].map((t) => { const c = S.between(far, near, t); return { t, eye: c.eye, target: c.target, fov: c.fov, m: [...c.viewProj].map(small) }; }) };
 const TEXTS = ['Open late', 'a', '', '   ', 'Café ♥ ß 7%', 'PLEASE KEEP OFF THE GRASS, THANK YOU', 'antidisestablishmentarianism', 'ﬁne Ångström Đ ø 日本', 'x  y', '"No" (1+2)=3 <a> #5 & *', 'Ωμέγα й', '한글', '🙂 ok'];
 const letters = TEXTS.flatMap((text) => [[1, 0.4], [0.6, 0.9]].map(([w, h]) => { const l = letterRects(text, w, h); return { text, w, h, n: l.length, sha: digest(l.flat()), first: l[0] ?? null }; }));
-const body = JSON.stringify({
+// --- The PC: drawing, the light puzzle, the pages' colours and the wallpapers
+// Some of these are not exported, so they are read out of the file they stand in.
+const cut = (file, from, to, give) => { const text = fs.readFileSync(new URL('../src/ui/home/' + file, import.meta.url), 'utf8'), a = text.indexOf(from), b = text.indexOf(to, a); if (a < 0 || b < 0) throw new Error(file + ' has changed: ' + from + ' is not there'); return new Function(text.slice(a, b) + '; return ' + give)(); };
+const icons = cut('pc.mjs', 'const NOTE_ICON', '// A square of dots', '{ note: NOTE_ICON, leave: LEAVE_ICON }'), PAINT = cut('pc.mjs', 'const rng', 'const MOVES', 'PAINT');
+const web = cut('apps/hypernet.mjs', '// Dark page', 'function start', '{ SCHEMES, hash, people, address }');
+// A canvas small enough for a wallpaper: it only knows how to fill a rectangle.
+function paper(id, W, H, tick) {
+  const px = new Uint8Array(W * H * 3), g = { fillStyle: '#000000', fillRect(x, y, w, h) {
+    if (![x, y, w, h].every(Number.isInteger)) throw new Error('a wallpaper paints between dots');
+    const c = parseInt(this.fillStyle.slice(1, 7), 16), a = this.fillStyle.length === 9 ? parseInt(this.fillStyle.slice(7), 16) : 255;
+    for (let r = Math.max(0, y); r < Math.min(H, y + h); r++) for (let q = Math.max(0, x); q < Math.min(W, x + w); q++) for (let n = 0; n < 3; n++) { const i = (r * W + q) * 3 + n; px[i] = Math.round(px[i] + ((c >> (16 - n * 8) & 255) - px[i]) * a / 255); }
+  } };
+  PAINT[id](g, W, H, tick);
+  return sha(px);
+}
+let drawn = blank(16);
+const strokes = [['pen', [1, 1], [9, 4], '5', false], ['line', [15, 0], [3, 14], 'e', true], ['box', [2, 2], [12, 9], '8', false], ['solid', [6, 11], [4, 8], 'i', true], ['fill', [0, 0], [0, 15], 'o', false], ['fill', [0, 0], [7, 5], 'm', true], ['eraser', [0, 3], [15, 3], '1', false], ['pen', [5, 5], [5, 5], '0', true]].map(([tool, from, to, ink, mirror]) => { drawn = paint(drawn, 16, tool, from, to, ink, mirror); return { tool, from, to, ink, mirror, dots: drawn }; });
+const random = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+const boards = Object.keys(SIZES).flatMap((length) => [1, 2, 3, 4].map((seed) => { const b = make(length, random(seed)); return { length, seed, board: b.map(Number).join(''), way: solve(b), pressed: press(b, seed * 5).map(Number).join('') }; }));
+const everyone = [{ id: 'a', label: 'Ada  Byte' }, { id: 'b', label: 'ada/byte' }, { id: 'c', label: '  ' }, { id: 'h:1', label: 'Bo' }, { id: 'd', label: 'Bo' }, { id: 'e', label: 'Ünal' }];
+const desktop = {
+  strokes, sizes: [24, 32, 16].map((n) => ({ from: 16, to: n, dots: resize(drawn, 16, n) })).concat([{ from: 24, to: 16, dots: resize(resize(drawn, 16, 24), 24, 16) }]), boards,
+  hashes: ['', 'a', 'Ada Byte', 'h:12', '🙂'].map((t) => [t, web.hash(t), web.hash(t) % web.SCHEMES.length]), people: web.people(everyone).map((p) => p.slug), everyone,
+  addresses: ['', 'crew', ' HYPER://Crew/Ada Byte/ ', 'hyper:/help', 'http://example.com'].map((t) => [t, web.address(t)]),
+  papers: R.PAPERS.flatMap((p) => [[220, 160, 0], [97, 71, 5]].map(([w, h, tick]) => ({ id: p.id, w, h, tick, sha: paper(p.id, w, h, tick) }))),
+};
+const body = JSON.stringify({ desktop,
   album, tones: [['#6f5a7d', 1.3], ['#ffffff', 2], ['#010203', 0.5], ['#8a6344', 0.977]].map(([h, k]) => [h, k, tone(h, k)]), grains: [[0], [1], [3, 7], [12, 5, 2], [-4, 0, 3]].map((a) => [a, grain(...a)]),
   walls: WALLS.flatMap((f) => [[7, 3], [4.5, 2.6], [11.5, 4.4]].map(([l, h]) => ({ id: f.id, a: f.a, b: f.b, l, h, ...rects(wallRects(f, l, h)) }))), floors: FLOORS.flatMap((f) => [[7, 6], [4, 4], [13.5, 9.5]].map(([w, d]) => ({ id: f.id, a: f.a, b: f.b, w, d, ...rects(floorRects(f, w, d)) }))),
   views: VIEWS.flatMap((v) => [[1.2, 1, 0], [2.4, 1.3, 17], [0.5, 1.7, -8]].map(([w, h, seed]) => ({ id: v.id, w, h, seed, ...rects(viewRects(v.id, w, h, seed)) }))), letters,
@@ -107,6 +136,17 @@ pub const INKS: [u32; 32] = [${R.INKS.map((h) => '0x' + h.slice(1)).join(', ')}]
 pub const BARE: &[(&str, &str)] = &[${[...groups].map(([to, s]) => `("${esc(to)}", "${esc(s)}")`).join(', ')}];
 pub const PROGRAMS: &[Program] = &[
 ${APPS.map((a) => `    Program { id: ${str(a.id)}, name: ${str(a.name)}, about: ${str(a.about)}, size: (${f(a.size[0])}, ${f(a.size[1])}), icon: ${str(a.icon)} },`).join('\n')}
+];
+/// The icons of a note and of leaving the PC.
+pub const NOTE_ICON: &str = ${str(icons.note)};
+pub const LEAVE_ICON: &str = ${str(icons.leave)};
+/// Pictures to begin a drawing from, 16 dots wide: the name and the dots.
+pub const STARTERS: &[(&str, &str)] = &[${STARTERS.map((p) => { if (p.side !== 16) throw new Error('a starter of another size'); return `(${str(p.name)}, ${str(p.dots)})`; }).join(', ')}];
+/// The colours of a page of the Hypernet: its ground, its words, its links and one more.
+pub const SCHEMES: [[u32; 4]; ${web.SCHEMES.length}] = [${web.SCHEMES.map((c) => '[' + c.map((h) => '0x' + h.slice(1)).join(', ') + ']').join(', ')}];
+/// The panels of the station by group, as the PC lists them: id, code, name and what it is for.
+pub const PANEL_GROUPS: &[(&str, &[(&str, &str, &str, &str)])] = &[
+${DESKTOP_GROUPS.map((g) => `    (${str(g.name)}, &[${g.entries.map((e) => `(${str(e.id)}, ${str(e.code)}, ${str(e.label)}, ${str(e.description)})`).join(', ')}]),`).join('\n')}
 ];
 pub const PIECES: &[Piece] = &[
 ${CATALOG.map((p) => `    Piece { id: ${str(p.id)}, group: ${str(p.group)}, find: ${str(p.find)}, does: ${str(p.use ?? '')}, seat: ${opt(p.seat, arr)}, light: ${opt(p.light, arr)}, text: ${opt(p.text, box)}, picture: ${opt(p.picture, box)}, pane: ${opt(p.pane, box)}, solids: &[
