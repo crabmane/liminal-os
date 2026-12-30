@@ -1,10 +1,11 @@
 //! What lives in the city view (the moving half of src/ui/city/view.mjs, with figure.mjs and folk.mjs):
 //! agents walking between two recorded places, the folk of the streets, traffic that brakes, rides that
 //! are watched, the lit signs of recorded work, and Lamp Round. Agents do only what the record says; the
-//! rest is scenery and is called so. The Cinematic figures, their hand lamps and the sound are not here.
+//! rest is scenery and is called so. The sound is not here.
 use crate::city::{chunk_of, City, Goal};
 use liminal_base::Value;
 use liminal_city::brakes::Brakes;
+use liminal_city::cine::{build::{self as fine, Made, Wear}, materials::Mat, shapes::Fine};
 use liminal_city::districts::{district, district_at, outer_name};
 use liminal_city::folk::{folk_of, part_of_day, role_words, way_words, Actor, Air, Bird, Crowd, Dog, Facts, News, Street, GREET_REACH};
 use liminal_city::generate::{directory, Building};
@@ -36,6 +37,31 @@ pub struct Now { pub inside: bool, pub building: Option<String>, pub x: f64, pub
 pub struct Life {
     pub crowd: Crowd, brakes: Brakes, /** Where a driver sounds the horn, and until when. */ honks: Vec<([f32; 3], f64)>, news: Vec<(News, f64)>, walks: HashMap<String, Walk>, places: HashMap<String, Spot>, turns: HashMap<String, f64>,
     unfinished: Option<HashSet<String>>, read_at: f64, /** Metres a second, and seconds stood still. */ pub felt: (f64, f64), pub still: f64, /** Seconds this view has been moving. */ moments: f64, folk_at: Option<(i64, i64)>, pub edition: i64,
+}
+/// What moves in a frame, as the look in use draws it: people as boxes and the kit's own parts, or the
+/// finer shapes of the Cinematic look with the light of the lamps among them.
+#[derive(Default)]
+pub struct Moving { pub plain: Lists, pub fine: Option<Box<Made>>, /** Rain or snow. */ pub drops: Vec<f32> }
+impl Moving {
+    pub fn figure(&mut self, at: [f64; 3], yaw: f64, look: &Dress, stride: f64, s: f64, act: Option<Act>) { match &mut self.fine { Some(f) => fine::fine_figure(f, at, yaw, &look.wear(), stride, s, act.map(Act::fine)), None => figure(&mut self.plain[0], at, yaw, look, stride, s, act) } }
+    pub fn seated(&mut self, at: [f64; 3], yaw: f64, look: &Dress, s: f64, act: Option<Act>) {
+        // The fine arms rest on the lap for what the plain ones do in the air.
+        match &mut self.fine { Some(f) => fine::fine_seated(f, at, yaw, &look.wear(), s, act.map(|a| if matches!(a.kind, "talk" | "hold") { Act { kind: "", ..a } } else { a }.fine())), None => seated(&mut self.plain[0], at, yaw, look, s, act) }
+    }
+    /// A light over somebody's head.
+    fn badge(&mut self, at: [f64; 3], c: [f64; 3]) { match &mut self.fine { Some(f) => fine::fine_badge(f, at, c), None => solid(&mut self.plain[0], at, [0.16; 3], c, 0.0, true) } }
+    /// Something carried, or a piece of something small and alive: across, up and forward of a point.
+    #[allow(clippy::too_many_arguments)]
+    fn bit(&mut self, mesh: Fine, at: [f64; 3], yaw: f64, o: [f64; 3], size: [f64; 3], c: [f64; 3], mat: Mat) {
+        let glows = mat == Mat::Lit;
+        match &mut self.fine { Some(f) => fine::fine_bit(f, mesh, at, yaw, o, size, c, mat, glows), None => { let (s, k) = yaw.sin_cos(); solid(&mut self.plain[mesh as usize], [at[0] + o[0] * k + o[2] * s, at[1] + o[1], at[2] + o[0] * s - o[2] * k], size, c, -yaw, glows); } }
+    }
+    /// A part of the kit that goes about, painted.
+    pub fn part(&mut self, id: &str, at: [f64; 3], rot: i64, paint: &str) { match &mut self.fine { Some(f) => fine::put_fine(f, id, at, rot, &crate::city::slots(paint)), None => liminal_city::scene::put_part(&mut self.plain, id, at, rot, &crate::city::slots(paint)) } }
+    /// Everything in one: the plain boxes of the street get their materials in the Cinematic look.
+    pub fn done(mut self) -> Self { if let Some(f) = &mut self.fine { for (list, to) in self.plain.iter_mut().zip(&mut f.lists) { fine::dress(list); to.append(list); } } self }
+    /// The four lists of the lighter looks, the rain last.
+    pub fn lists(mut self) -> Lists { self.plain[0].append(&mut self.drops); self.plain }
 }
 type Then = Box<dyn FnOnce(&mut City)>;
 /// A ride being watched. The rider may look about; the ride only carries.
@@ -196,7 +222,7 @@ impl City {
     pub fn end_ride(&mut self) { if let Some(r) = self.ride.take() { (r.then)(self); } }
 
     // ---- what is drawn ----
-    pub fn draw_life(&self, out: &mut Lists, focus: (f64, f64), seconds: f64) {
+    pub fn draw_life(&self, out: &mut Moving, focus: (f64, f64), seconds: f64) {
         let here = self.room_building();
         for p in &self.people {
             let at = self.where_is(p);
@@ -204,27 +230,30 @@ impl City {
             let top = hex_rgb(&p.look.top);
             let look = Dress { skin: hex_rgb(&p.look.skin), top, bottom: p.look.bottom.as_deref().map_or(top.map(|v| v * 0.45), hex_rgb), hair: hex_rgb(&p.look.hair), hat: &p.look.hat, hat_colour: top.map(|v| v * 0.7) };
             let (up, act) = (if at.inside { 0.0 } else { 0.2 }, at.waves.map(|t| Act { head: 0.0, kind: "wave", t, far: true }));
-            if at.seated { seated(&mut out[0], [at.x, up, at.z], at.yaw, &look, 1.0, act); } else { figure(&mut out[0], [at.x, up, at.z], at.yaw, &look, at.stride, 1.0, act); }
+            if at.seated { out.seated([at.x, up, at.z], at.yaw, &look, 1.0, act); } else { out.figure([at.x, up, at.z], at.yaw, &look, at.stride, 1.0, act); }
             // A light over the head only for a state the app recorded.
             let light = match p.pose { Pose::Working => Some([0.45, 0.95, 0.6]), Pose::Waiting => Some([1.0, 0.82, 0.35]), Pose::Held => Some([1.0, 0.35, 0.3]), _ => None };
-            if let Some(c) = light { solid(&mut out[0], [at.x, up + if at.seated { 1.72 } else { 2.02 }, at.z], [0.16; 3], c, 0.0, true); }
+            if let Some(c) = light { out.badge([at.x, up + if at.seated { 1.72 } else { 2.02 }, at.z], c); }
         }
         if let (Some(r), Some(room)) = (self.ride.as_ref().filter(|r| r.kind() == "train"), self.room()) {
             const TONES: [[f64; 3]; 4] = [[0.13, 0.13, 0.15], [0.3, 0.31, 0.34], [0.52, 0.52, 0.55], [0.22, 0.18, 0.15]];
             let z = r.ride.at(r.t).z;
-            for [x, y, z, w, h, d, tone] in tunnel_parts((room.w, room.d, room.h), z, 48.0) { solid(&mut out[0], [x, y, z], [w, h, d], TONES[tone as usize], 0.0, false); }
-            for at in tunnel_lamps((room.w, room.d), z, 48.0) { solid(&mut out[0], at, [0.25, 0.25, 0.7], [0.98, 0.9, 0.66], 0.0, true); }
+            for [x, y, z, w, h, d, tone] in tunnel_parts((room.w, room.d, room.h), z, 48.0) { solid(&mut out.plain[0], [x, y, z], [w, h, d], TONES[tone as usize], 0.0, false); }
+            for at in tunnel_lamps((room.w, room.d), z, 48.0) { solid(&mut out.plain[0], at, [0.25, 0.25, 0.7], [0.98, 0.9, 0.66], 0.0, true); }
         }
         if self.room().is_some() { return; }
         // The city at work: a lit sign over the door of a building whose scene is on and, with a question
         // asked of the map, that building's colour laid on its roof. Steady lights: nothing blinks to look busy.
         let half = if self.mode().from_above() { (f64::from(self.zoom) * 2.0).min(400.0) } else { 150.0 };
         if self.record.scenes.is_some() || self.record.overlay.is_some() { for b in self.world.signs(focus.0, focus.1, half) {
-            if let Some(c) = self.scenes(&b).iter().filter(|s| s.on).find_map(|s| SIGNS.iter().find(|k| k.0 == s.kind)) { solid(&mut out[0], [b.door.0 as f64, 3.3, b.door.1 as f64], [2.4, 0.5, 0.5], hex_rgb(c.1), 0.0, true); }
-            if let Some(e) = self.record.overlay.as_ref().and_then(|o| o.entries.iter().find(|e| e.building == b.id)) { solid(&mut out[0], [b.x as f64 + b.w as f64 / 2.0, b.h as f64 + 0.2, b.z as f64 + b.d as f64 / 2.0], [b.w as f64 * 0.86, 0.5, b.d as f64 * 0.86], hex_rgb(e.color), 0.0, true); }
+            if let Some(c) = self.scenes(&b).iter().filter(|s| s.on).find_map(|s| SIGNS.iter().find(|k| k.0 == s.kind)) { solid(&mut out.plain[0], [b.door.0 as f64, 3.3, b.door.1 as f64], [2.4, 0.5, 0.5], hex_rgb(c.1), 0.0, true); }
+            if let Some(e) = self.record.overlay.as_ref().and_then(|o| o.entries.iter().find(|e| e.building == b.id)) { solid(&mut out.plain[0], [b.x as f64 + b.w as f64 / 2.0, b.h as f64 + 0.2, b.z as f64 + b.d as f64 / 2.0], [b.w as f64 * 0.86, 0.5, b.d as f64 * 0.86], hex_rgb(e.color), 0.0, true); }
         } }
         if self.lively() { folk(out, &self.life.crowd, focus, self.env.night); }
-        if self.traffic && self.preset.props { for v in self.vehicles(focus, seconds) { liminal_city::scene::put_part(out, v.part, [v.x, 0.06, v.z], v.rot, &crate::city::slots(v.paint)); } }
+        if self.traffic && self.preset.props { for v in self.vehicles(focus, seconds) {
+            out.part(v.part, [v.x, 0.06, v.z], v.rot, v.paint);
+            if let Some(f) = out.fine.as_mut().filter(|_| self.env.night > 0.2 && (v.x - focus.0).hypot(v.z - focus.1) < 90.0) { fine::car_lamps(&mut f.lamps, v.part, v.x, v.z, v.rot); }
+        } }
     }
     pub fn sees(&self, n: &Now, here: Option<&str>, focus: (f64, f64)) -> bool {
         if self.room().is_some() { return n.inside && here.is_some() && here == n.building.as_deref(); }
@@ -247,10 +276,12 @@ impl City {
 
 // ---- people as boxes (src/ui/city/figure.mjs) ----------------------------------------------------------
 pub struct Dress<'a> { pub skin: [f64; 3], pub top: [f64; 3], pub bottom: [f64; 3], pub hair: [f64; 3], pub hat: &'a str, pub hat_colour: [f64; 3] }
+impl Dress<'_> { fn wear(&self) -> Wear<'_> { Wear { skin: self.skin, top: self.top, bottom: self.bottom, hair: self.hair, hat: Some(self.hat), hat_color: Some(self.hat_colour) } } }
 pub const WALKER: Dress = Dress { skin: [0.86, 0.72, 0.6], top: [0.92, 0.82, 0.5], bottom: [0.2, 0.22, 0.3], hair: [0.16, 0.13, 0.12], hat: "none", hat_colour: [0.0; 3] };
 /// The turn of the head, and what the arms do since `t` seconds. No eyes are drawn on somebody far away.
 #[derive(Clone, Copy)]
 pub struct Act { pub head: f64, pub kind: &'static str, pub t: f64, pub far: bool }
+impl Act { fn fine(self) -> fine::Act<'static> { fine::Act { kind: Some(self.kind).filter(|k| !k.is_empty()), t: self.t, head: self.head } } }
 pub fn solid(list: &mut Vec<f32>, [x, y, z]: [f64; 3], [w, h, d]: [f64; 3], c: [f64; 3], rot: f64, glow: bool) { list.extend([x, y, z, w, h, d, c[0], c[1], c[2], rot, if glow { 3.0 } else { 0.0 }, 0.0, 0.0, 0.0].map(|v| v as f32)); }
 fn limb(list: &mut Vec<f32>, [x, y, z]: [f64; 3], yaw: f64, [ox, oy, oz]: [f64; 3], size: [f64; 3], c: [f64; 3]) { let (s, k) = yaw.sin_cos(); solid(list, [x + ox * k + oz * s, y + oy, z + ox * s - oz * k], size, c, -yaw, false); }
 fn hat(list: &mut Vec<f32>, at: [f64; 3], yaw: f64, look: &Dress, top: f64, s: f64) {
@@ -303,31 +334,33 @@ pub fn seated(list: &mut Vec<f32>, at: [f64; 3], yaw: f64, look: &Dress, s: f64,
 
 // ---- the folk of the streets (src/ui/city/folk.mjs) -------------------------------------------------------
 fn rgb(hex: &str) -> [f64; 3] { hex_rgb(hex) }
-fn somebody(out: &mut Lists, a: &Actor, crowd: &Crowd, focus: (f64, f64), night: f64) {
+fn somebody(out: &mut Moving, a: &Actor, crowd: &Crowd, focus: (f64, f64), night: f64) {
     const CANOPIES: [&str; 5] = ["#8a3b35", "#2f3a55", "#3f5e5a", "#b08a4a", "#2a2a2e"];
     let (p, s, at, yaw) = (&a.p, a.p.height, [a.x, 0.2, a.z], a.yaw);
     let look = Dress { skin: rgb(p.look.skin), top: rgb(p.look.top), bottom: rgb(p.look.bottom), hair: rgb(p.look.hair), hat: p.look.hat, hat_colour: rgb(p.look.bottom) };
     let busker = p.role == "busker";
     let kind = if !a.act.is_empty() { a.act } else if busker { "play" } else if a.umbrella > 0.05 { "hold" } else { "" };
     let act = Some(Act { head: a.head, kind, t: if a.act.is_empty() { crowd.wing + p.turn as f64 } else { crowd.clock() - a.act_at }, far: (a.x - focus.0).hypot(a.z - focus.1) > 30.0 });
-    if p.sits { seated(&mut out[0], at, yaw, &look, s, act); } else { figure(&mut out[0], at, yaw, &look, a.stride, s, act); }
-    if busker { limb(&mut out[0], at, yaw, [0.1 * s, 0.84 * s, 0.24 * s], [0.42, 0.32, 0.11], rgb("#a5672f")); limb(&mut out[0], at, yaw, [-0.32 * s, s, 0.24 * s], [0.5, 0.07, 0.05], rgb("#1f1a17")); }
+    if p.sits { out.seated(at, yaw, &look, s, act); } else { out.figure(at, yaw, &look, a.stride, s, act); }
+    // What is held stands where the hand is, which is not the same place in the plain and in the fine figures.
+    let rounded = out.fine.is_some();
+    if busker { let z = if rounded { 0.27 } else { 0.24 } * s; out.bit(Fine::Box, at, yaw, [0.1 * s, 0.84 * s, z], [0.42, 0.32, 0.11], rgb("#a5672f"), Mat::Wood); out.bit(Fine::Box, at, yaw, [-0.32 * s, s, z], [0.5, 0.07, 0.05], rgb("#1f1a17"), Mat::Wood); }
     if a.umbrella > 0.05 {
-        let (up, wide, o) = (if p.sits { 1.62 } else { 1.98 } * s, 0.25 + 1.05 * a.umbrella, [0.32 * s, 0.26 * s]);
-        limb(&mut out[0], at, yaw, [o[0], up - 0.86, o[1]], [0.035, 0.98, 0.035], rgb("#2a2a2e"));
-        limb(&mut out[liminal_city::meshes::mesh_id("cone")], at, yaw, [o[0], up, o[1]], [wide, 0.7 - 0.38 * a.umbrella, wide], rgb(CANOPIES[p.turn as usize % 5]));
+        let (up, wide, o) = (if p.sits { 1.62 } else { 1.98 } * s, 0.25 + 1.05 * a.umbrella, if rounded { [0.22 * s, 0.36 * s] } else { [0.32 * s, 0.26 * s] });
+        out.bit(Fine::Box, at, yaw, [o[0], up - 0.86, o[1]], [0.035, 0.98, 0.035], rgb("#2a2a2e"), Mat::Iron);
+        out.bit(Fine::Cone, at, yaw, [o[0], up, o[1]], [wide, 0.7 - 0.38 * a.umbrella, wide], rgb(CANOPIES[p.turn as usize % 5]), Mat::Cloth);
     }
     // A lamp in the left hand after dark; it swings with the arm.
     if night > 0.5 && p.torch && !p.sits && !busker && a.umbrella < 0.05 && a.act.is_empty() {
-        let (o, (sn, cs)) = ([-0.34 * s, 0.7 * s, if a.stride == 0.0 { 0.0 } else { -a.stride.sin() * 0.22 * s }], yaw.sin_cos());
-        solid(&mut out[0], [at[0] + o[0] * cs + o[2] * sn, at[1] + o[1], at[2] + o[0] * sn - o[2] * cs], [0.09, 0.13, 0.09], [1.0, 0.88, 0.62], -yaw, true);
+        out.bit(Fine::Box, at, yaw, [if rounded { -0.218 } else { -0.34 } * s, 0.7 * s, if a.stride == 0.0 { 0.0 } else { -a.stride.sin() * 0.22 * s }], [0.09, 0.13, 0.09], [1.0, 0.88, 0.62], Mat::Lit);
+        if let Some(f) = out.fine.as_mut().filter(|_| (a.x - focus.0).hypot(a.z - focus.1) < 45.0) { f.lamps.push(fine::hand_lamp([a.x, 0.95, a.z], a.yaw)); }
     }
-    if let (Some(g), Some(coat)) = (&a.dog, p.coat) { dog(&mut out[0], g, rgb(coat), crowd.wing + p.turn as f64); }
+    if let (Some(g), Some(coat)) = (&a.dog, p.coat) { dog(out, g, rgb(coat), crowd.wing + p.turn as f64); }
 }
-fn dog(out: &mut Vec<f32>, g: &Dog, coat: [f64; 3], t: f64) {
+fn dog(out: &mut Moving, g: &Dog, coat: [f64; 3], t: f64) {
     let (at, yaw, dark) = ([g.x, 0.2, g.z], g.yaw, rgb("#1f1a17"));
     let (step, wag, low) = (if g.sits { 0.0 } else { g.stride.sin() * 0.09 }, (t * if g.glad { 16.0 } else { 5.0 }).sin() * if g.glad { 0.1 } else { 0.04 }, if g.sits { 0.1 } else { 0.0 });
-    let mut bit = |o, size, c| limb(out, at, yaw, o, size, c);
+    let mut bit = |o, size, c| out.bit(Fine::Box, at, yaw, o, size, c, Mat::Hair);
     bit([0.0, 0.26 - low, -0.02], [0.2, 0.2, if g.sits { 0.36 } else { 0.52 }], coat);
     if g.sits { for s in [-0.09, 0.09] { bit([s, 0.0, -0.1], [0.09, 0.2, 0.24], coat); } bit([0.0, 0.26, 0.12], [0.19, 0.26, 0.18], coat); }
     let (up, ahead) = if g.sits { (0.5, 0.18) } else { (0.42, 0.3) };
@@ -336,17 +369,17 @@ fn dog(out: &mut Vec<f32>, g: &Dog, coat: [f64; 3], t: f64) {
     bit([wag, 0.4 - low, if g.sits { -0.24 } else { -0.32 }], [0.05, 0.05, 0.2], coat);
     for (x, z, k) in [(-0.07, 0.17, 1.0), (0.07, 0.17, -1.0), (-0.07, -0.2, -1.0), (0.07, -0.2, 1.0)] { if !g.sits || z > 0.0 { bit([x, 0.0, z + step * k], [0.06, 0.28, 0.07], coat); } }
 }
-fn pigeon(out: &mut Vec<f32>, b: &Bird, i: usize) {
+fn pigeon(out: &mut Moving, b: &Bird, i: usize) {
     const FEATHERS: [&str; 4] = ["#8b929c", "#6f7682", "#a59d94", "#5c626d"];
     let (at, c, fly) = ([b.x, b.y, b.z], rgb(FEATHERS[i % 4]), b.wings.is_some());
-    let mut bit = |o, size, c| limb(out, at, b.yaw, o, size, c);
+    let mut bit = |o, size, c| out.bit(Fine::Box, at, b.yaw, o, size, c, Mat::Hair);
     bit([0.0, if fly { 0.0 } else { 0.07 }, 0.0], [0.12, 0.12, 0.25], c);
     bit([0.0, if fly { 0.04 } else if b.peck { 0.03 } else { 0.17 }, if b.peck { 0.17 } else { 0.12 }], [0.075, 0.08, 0.08], rgb(FEATHERS[(i + 1) % 4]));
     if let Some(w) = b.wings { for s in [-1.0, 1.0] { bit([s * 0.2, 0.07 + w * 0.07, 0.0], [0.3, 0.025, 0.15], c); } } else { bit([0.0, 0.0, 0.01], [0.06, 0.08, 0.04], rgb("#c98a4a")); }
 }
-fn folk(out: &mut Lists, crowd: &Crowd, focus: (f64, f64), night: f64) {
+fn folk(out: &mut Moving, crowd: &Crowd, focus: (f64, f64), night: f64) {
     for a in crowd.people.iter().filter(|a| (a.x - focus.0).abs() <= SEE_PEOPLE && (a.z - focus.1).abs() <= SEE_PEOPLE) { somebody(out, a, crowd, focus, night); }
-    for (i, b) in crowd.birds().iter().enumerate().filter(|(_, b)| (b.x - focus.0).abs() < 70.0 && (b.z - focus.1).abs() < 70.0) { pigeon(&mut out[0], b, i); }
+    for (i, b) in crowd.birds().iter().enumerate().filter(|(_, b)| (b.x - focus.0).abs() < 70.0 && (b.z - focus.1).abs() < 70.0) { pigeon(out, b, i); }
 }
 /// The time a reading was made, in milliseconds.
 pub fn now_ms() -> f64 { liminal_base::clock::Clock::system().now() as f64 }

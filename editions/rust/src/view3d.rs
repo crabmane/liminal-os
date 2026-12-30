@@ -5,8 +5,8 @@ use liminal_station::solid::TILE;
 
 /// Column by column, as WebGL and wgpu read it.
 pub type Mat = [[f32; 4]; 4];
-type V3 = [f32; 3];
-fn mul(a: &Mat, b: &Mat) -> Mat { std::array::from_fn(|c| std::array::from_fn(|r| (0..4).map(|k| a[k][r] * b[c][k]).sum())) }
+pub type V3 = [f32; 3];
+pub fn mul(a: &Mat, b: &Mat) -> Mat { std::array::from_fn(|c| std::array::from_fn(|r| (0..4).map(|k| a[k][r] * b[c][k]).sum())) }
 fn unit(v: V3) -> V3 { let l = v.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-9); v.map(|x| x / l) }
 fn cross(a: V3, b: V3) -> V3 { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
 fn dot(a: V3, b: V3) -> f32 { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
@@ -31,6 +31,8 @@ impl Eye {
     pub fn from_matrix(m: [f32; 16], at: V3, fog_from: V3, fog_scale: f32, pitch: f32) -> Self {
         Self { view_proj: std::array::from_fn(|c| std::array::from_fn(|r| m[c * 4 + r])), at, fog_from, fog_scale, pitch, dir: [0.0; 3], right: [0.0; 3], up: [0.0; 3], half: None, tan: (0.0, 0.0) }
     }
+    /// The way it looks.
+    pub fn ahead(&self) -> V3 { self.dir }
     /// The matrix as sixteen numbers in a row.
     pub fn flat(&self) -> [f32; 16] { std::array::from_fn(|i| self.view_proj[i / 4][i % 4]) }
     /// A world point on the picture, from -1 to 1 right and up. None behind the camera.

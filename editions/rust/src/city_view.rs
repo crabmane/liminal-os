@@ -3,10 +3,12 @@
 //! a key or a press is decided in `city.rs` and `city_life.rs`; a building's tool is opened by `App::open_tool` alone.
 use crate::app::{ink, App, PAPER, QUIET};
 use crate::city::{chunk_of, closed_reason, flat_map, label_clear, missing, At, City, Goal, Mode};
+use crate::cine::{Cine, FineSet, Shot};
 use crate::gpu::{picture_size, Air, Gpu, Look, Set};
 use crate::maps::{edged, no_card};
-use crate::view3d::city_eye;
-use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense};
+use crate::view3d::{city_eye, Eye};
+use eframe::egui_wgpu::RenderState;
+use eframe::egui::{self, TextureId, pos2, vec2, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense};
 use liminal_city::atmosphere::{CLOCKS, WEATHERS};
 use liminal_city::live::pulse_key;
 use liminal_city::records::{record_of, Record, Sources};
@@ -16,7 +18,8 @@ use liminal_core::city_store::CityStore;
 use crate::city_life::now_ms;
 use crate::session::Desk;
 use liminal_city::districts::{district_bounds, districts, CHUNK};
-use liminal_city::scene::{build_room, presets};
+use liminal_city::cine::{build::{fine_room, Made}, detail::{beat_of, draws_in_software, worth_trying, Detail}};
+use liminal_city::scene::{build_room, preset, presets, AUTO, DEFAULT_PRESET};
 use liminal_city::spaces::Space;
 use liminal_city::transit::{monorail_stops, route_to, MONORAIL};
 use liminal_city::types::{opens_of, type_of};
@@ -27,8 +30,11 @@ use std::time::{Duration, Instant};
 
 /// How long one frame may spend on building blocks. At least one is built, so the city always arrives.
 const BUILD: Duration = Duration::from_millis(6);
-pub struct CityView { city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, pub waiting: usize }
-impl Default for CityView { fn default() -> Self { Self { city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, about: None, waiting: 1 } } }
+/// The Cinematic look as it is made, drawn and judged here.
+#[derive(Default)]
+struct Fine { cine: Option<Cine>, set: FineSet, room: FineSet, detail: Option<Detail>, /** How long the last frames of a lighter look took. */ beats: Vec<f64>, waited: f64, told: bool, /** The frame before asked for this one at once, so the time between them says how fast this device is. */ ran: bool, /** Frames still to draw of a picture that stands still: it settles over a few. */ settle: u32, from: [f32; 16] }
+pub struct CityView { fine: Fine, city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, pub waiting: usize }
+impl Default for CityView { fn default() -> Self { Self { fine: Fine::default(), city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, about: None, waiting: 1 } } }
 
 /// The world's own record as the city reads it: the harness state, with what the original adds to it.
 pub(crate) fn whole_record(d: &Desk) -> liminal_base::Res<Value> {
@@ -55,15 +61,90 @@ fn record(r: &Reading) -> Value {
         "tasks": r.tasks.iter().map(|t| json!({ "agentId": of(t, "agent_id"), "status": of(t, "status"), "title": of(t, "title") })).collect::<Vec<_>>(),
     })
 }
+impl CityView {
+    /// Every block is built again: its light, its look or the city itself changed.
+    fn rebuild(&mut self) { self.set.drop_blocks(|_| false); self.fine.set.drop_blocks(|_| false); }
+    /// The Cinematic look gives back its largest pictures while something else is shown.
+    pub(crate) fn rest(&mut self) { if let Some(c) = &mut self.fine.cine { c.rest(); } self.fine.ran = false; }
+    /// Takes up the Cinematic look once it is made, and lets it go when another is chosen. A device may be
+    /// slow to make it or not able to draw it at all: until it is ready, or for good, the city keeps the look it has.
+    fn ready_look(&mut self, state: &RenderState, dt: f64, shot: bool) {
+        let card = state.adapter.get_info().name;
+        let want = self.city.wants_fine(&card);
+        if want == self.city.fine { if !want && dt > 0.0 && self.fine.ran { self.fine.beats.push(dt); if self.fine.beats.len() > 48 { self.fine.beats.remove(0); } } return; }
+        if want {
+            let made = match &mut self.fine.cine {
+                Some(c) => c.make(state, shot),
+                // A processor that draws everything itself gets smaller surfaces: they are made in seconds, not minutes.
+                None => Cine::new(state, if draws_in_software(&card) == Some(false) { 1024 } else { 256 }).map(|c| { self.fine.cine = Some(c); false }),
+            };
+            match made {
+                Ok(true) => self.fine.detail = Some(Detail::new(4, if worth_trying(&card) { 2 } else { 0 }, beat_of(&self.fine.beats).unwrap_or(1.0 / 60.0))),
+                Ok(false) => {
+                    self.fine.waited += dt;
+                    if self.fine.waited > 5.0 && !self.fine.told { self.fine.told = true; self.city.say = Some("Cinematic is being made ready for this device. This can take a minute; the city stays as it is until then.".into()); }
+                    return;
+                }
+                Err(e) => { self.refuse(e); return; }
+            }
+        } else { self.rest(); self.fine.beats.clear(); }
+        self.city.fine = want;
+        self.changed();
+    }
+    fn changed(&mut self) { self.city.settle_look(); self.rebuild(); self.fine.ran = false; if let Some(i) = &self.city.inside { i.shown.set(false); } }
+    /// This device cannot draw it. Whoever asked for the look by name is told, with the reason it gave.
+    fn refuse(&mut self, why: String) {
+        self.fine.cine = None; self.city.fine = false;
+        if self.city.asked != AUTO { self.city.say = Some(format!("The Cinematic look cannot be drawn on this device, so the city is drawn as {}. ({why})", preset(DEFAULT_PRESET).map_or("", |p| p.label))); }
+        self.city.no_fine = Some(why);
+        self.changed();
+    }
+    /// The Cinematic picture of this moment, or nothing where the device refused it halfway.
+    fn draw_fine(&mut self, state: &RenderState, rect: Rect, ppp: f32, eye: &Eye, focus: (f64, f64), half: f64, seconds: f64, dt: f64, shot: bool) -> Option<TextureId> {
+        let (c, f) = (&self.city, &mut self.fine);
+        let level = if shot { 3 } else { f.detail.as_mut().map_or(0, |d| d.frame(if f.ran { dt } else { 0.0 })) };
+        let moving = c.all_moving(focus, eye.at.map(f64::from), half, seconds);
+        let none = Made::default();
+        let made = moving.fine.as_deref().unwrap_or(&none);
+        let (p, top) = (c.preset, c.mode() == Mode::Top);
+        let scale = ppp.min(p.dpr.unwrap_or(1.0) as f32).min(p.lines as f32 / rect.height().max(1.0));
+        let shot = Shot {
+            eye, half: c.mode().from_above().then_some(half as f32), focus, aspect: rect.width() / rect.height().max(1.0), zoom: (0.5 / (c.fov * std::f64::consts::PI / 360.0).tan()) as f32,
+            // The map from above is for reading, whatever the hour.
+            hours: if top { c.hours.clamp(9.0, 16.0) } else { c.hours }, sky: (!top).then_some(&c.sky), theme: Some(c.theme()),
+            indoor: c.room().map(|r| ([r.w as f32, r.h as f32, r.d as f32], r.wall)), lamps: &made.lamps, time: if c.still { 0.0 } else { seconds as f32 }, now: seconds, level,
+        };
+        let set = if c.room().is_some() { &mut f.room } else { &mut f.set };
+        set.live(state, made, &moving.drops);
+        let drawn = f.cine.as_mut()?.draw(state, set, picture_size((rect.width(), rect.height()), 0, scale), &shot);
+        // A picture that stands still is drawn a few times more, until it has settled.
+        let from = eye.flat();
+        if from != f.from || self.waiting > 0 { f.from = from; f.settle = 24; } else { f.settle = f.settle.saturating_sub(1); }
+        match drawn {
+            Err(e) => { self.refuse(e); None }
+            Ok(image) => {
+                if self.city.asked == AUTO && f.detail.as_ref().is_some_and(Detail::too_much) {
+                    let label = preset(DEFAULT_PRESET).map_or("", |p| p.label);
+                    self.city.no_fine = Some("it was too slow".into()); // the next frame goes back
+                    self.city.say = Some(format!("Cinematic was too slow on this device, so the city is drawn as {label} again."));
+                }
+                Some(image)
+            }
+        }
+    }
+}
 impl App {
     pub(crate) fn city(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let mut v = self.city.take().unwrap_or_default();
         self.city_read(&mut v);
+        // A picture may begin at a building's door, or inside it.
+        let place = self.start.city.as_mut().and_then(|c| c.as_object_mut()).and_then(|c| c.remove("inside").map(|b| (b, true)).or_else(|| c.remove("go").map(|b| (b, false))));
+        if let Some((id, inside)) = place { match liminal_city::generate::building_by_id(&v.city.world.seed, v.city.world.edits.as_ref(), id.as_str().unwrap_or("")) { Some(b) => if inside { v.city.enter(&b); } else { v.city.go(&Goal::Building(b)); }, None => self.say = "That building is not in this city.".into() } }
         let seconds = ui.input(|i| i.time);
         if let Some(change) = bar(ui, &mut v.city) { self.city_choose(&mut v.city, &change); }
         let (rect, r) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         keys(ui, &mut v.city);
-        if v.city.air_due(seconds) { v.set.drop_blocks(|_| false); }
+        if v.city.air_due(seconds) { v.rebuild(); }
         let focus = v.city.camera(1.0).1;
         v.city.live(ui.input(|i| f64::from(i.stable_dt.min(0.1))), focus, seconds);
         v.city.look_around();
@@ -82,17 +163,19 @@ impl App {
         if v.read == Some(stamp) { return; }
         v.read = Some(stamp);
         if let Some(d) = &self.desk {
-            let prefs = city_prefs::load(&d.root);
-            if v.city.prefs != prefs { let still = v.city.still; v.city.choose(prefs); v.city.still = still; v.set.drop_blocks(|_| false); }
+            let mut prefs = city_prefs::load(&d.root);
+            let asked = self.start.city.clone().map(|mut c| { if let Some(c) = c.as_object_mut() { c.remove("inside"); c.remove("go"); } c });
+            if let Some(asked) = &asked { match city_prefs::merge(&prefs, asked) { Ok(p) => prefs = p, Err(e) => v.city.say = Some(e.0) } } // for a picture of it; never kept
+            if v.city.prefs != prefs { let still = v.city.still; v.city.choose(prefs); v.city.still = still; v.rebuild(); }
             match CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.read()) {
-                Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.set.drop_blocks(|_| false); } }
+                Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.rebuild(); } }
                 Err(e) => if v.saved.is_some() || v.city.world.edits.is_none() { v.city.say = Some(e.0); }
             }
         }
         let state = match &self.desk { Some(d) => whole_record(d).unwrap_or(Value::Null), None => self.reading.as_ref().map_or(Value::Null, record) };
         let was = pulse_key(v.city.record.pulse.as_ref());
         v.city.read(state, &Value::Null, now_ms());
-        if pulse_key(v.city.record.pulse.as_ref()) != was { v.set.drop_blocks(|_| false); } // windows are lit by what was recorded
+        if pulse_key(v.city.record.pulse.as_ref()) != was { v.rebuild(); } // windows are lit by what was recorded
         v.about = None;
     }
     /// A choice made in the view: checked, shown at once and kept for this computer where there is a profile.
@@ -127,6 +210,8 @@ impl App {
         let Some(state) = frame.wgpu_render_state().cloned() else { v.city.flat = true; v.waiting = 0; no_card(ui, rect, "The city's 2D map still works."); return };
         let aspect = rect.width() / rect.height().max(1.0);
         let at = |p: Pos2| ((p.x - rect.center().x) / rect.width() * 2.0, (rect.center().y - p.y) / rect.height() * 2.0);
+        let (dt, shot) = (ui.input(|i| f64::from(i.unstable_dt)), self.start.shot.is_some());
+        v.ready_look(&state, dt, shot);
         let c = &mut v.city;
         let eye_of = |c: &City| { let (camera, focus, reach) = c.camera(aspect); let far = (reach as f32 + 1.5) * CHUNK as f32; (city_eye(camera, (focus.0 as f32, focus.1 as f32), aspect, if c.room().is_some() { 120.0 } else { far }, c.fov as f32), focus, reach) };
         if r.dragged() {
@@ -143,32 +228,41 @@ impl App {
         if r.clicked() && c.mode().from_above() { if let Some((x, z)) = r.interact_pointer_pos().and_then(|p| { let (x, y) = at(p); eye.ground_at(x, y) }) { c.card = c.world.pick(f64::from(x), f64::from(z)); } }
         let gpu = self.gpu.get_or_insert_with(|| Gpu::new(&state.device));
         let indoors = c.room().is_some();
-        if v.look != (c.preset.id, c.season) { v.set.drop_blocks(|_| false); v.look = (c.preset.id, c.season); }
-        if let Some(i) = &c.inside { if let (Space::Inside(room), false) = (&i.place.space, i.shown.replace(true)) { v.room.fix(&state.device, &build_room(room)); } }
+        let look = (c.preset.id, c.season);
+        if v.look != look { v.rebuild(); v.look = look; }
+        let c = &mut v.city;
+        if let Some(i) = &c.inside { if let (Space::Inside(room), false) = (&i.place.space, i.shown.replace(true)) { if c.fine { v.fine.room.fix(&state.device, &fine_room(room)); } else { v.room.fix(&state.device, &build_room(room)); } } }
         if !indoors {
             // Blocks are built around the walker, the nearest first, a few a frame, and dropped behind.
             let middle: At = (chunk_of(focus.0), chunk_of(focus.1));
-            let list = missing(|id| v.set.has(id), middle, reach);
+            let list = missing(|id| if c.fine { v.fine.set.has(id) } else { v.set.has(id) }, middle, reach);
             let (from, mut done) = (Instant::now(), 0);
             for (id, full) in &list {
                 if done > 0 && from.elapsed() > BUILD { break; }
-                let (bounds, lists) = c.build(*id, *full);
-                v.set.block(&state.device, *id, *full, bounds, &lists);
+                if c.fine { let (bounds, made) = c.build_fine(*id, *full); v.fine.set.block(&state.device, *id, *full, bounds, &made); }
+                else { let (bounds, lists) = c.build(*id, *full); v.set.block(&state.device, *id, *full, bounds, &lists); }
                 done += 1;
             }
             v.waiting = list.len() - done;
-            v.set.drop_blocks(|(x, z)| (x - middle.0).abs().max((z - middle.1).abs()) <= reach + 1);
+            let near = |(x, z): At| (x - middle.0).abs().max((z - middle.1).abs()) <= reach + 1;
+            v.set.drop_blocks(near);
+            v.fine.set.drop_blocks(near);
             c.world.trim(middle, ((2 * reach + 3) * (2 * reach + 3)) as usize);
         } else { v.waiting = 0; }
-        let set = if indoors { &mut v.room } else { &mut v.set };
         let half = if c.mode().from_above() { f64::from(c.zoom) } else { 150.0 };
-        set.live(&state, &c.moving(focus, eye.at.map(f64::from), half, seconds));
+        let ppp = ui.ctx().pixels_per_point();
+        let image = if c.fine { v.draw_fine(&state, rect, ppp, &eye, focus, half, seconds, dt, shot) } else {
+            let set = if indoors { &mut v.room } else { &mut v.set };
+            set.live(&state, &c.moving(focus, eye.at.map(f64::from), half, seconds));
+            let p = c.preset;
+            let size = picture_size((rect.width(), rect.height()), p.height as u32, ppp.min(p.dpr.unwrap_or(1.0) as f32));
+            Some(gpu.draw(&state, set, size, &eye, &Air::from(c.light()), Look { dither: p.dither, windows: p.windows, snap: p.snap, smooth: p.smooth }, if c.still { 0.0 } else { seconds as f32 }))
+        };
+        if shot && v.city.wants_fine(&state.adapter.get_info().name) && !v.city.fine { v.waiting = v.waiting.max(1); } // the picture waits for the look
+        let c = &mut v.city;
         let p = c.preset;
-        let scale = ui.ctx().pixels_per_point().min(p.dpr.unwrap_or(1.0) as f32);
-        let size = picture_size((rect.width(), rect.height()), p.height as u32, scale);
-        let image = gpu.draw(&state, set, size, &eye, &Air::from(c.light()), Look { dither: p.dither, windows: p.windows, snap: p.snap, smooth: p.smooth }, if c.still { 0.0 } else { seconds as f32 });
         let paint = ui.painter().with_clip_rect(rect);
-        paint.image(image, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        if let Some(image) = image { paint.image(image, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE); }
         if c.labels {
             let page = |q: (f32, f32)| pos2(rect.center().x + q.0 * rect.width() / 2.0, rect.center().y - q.1 * rect.height() / 2.0);
             let seen = |q: [f32; 3]| eye.project(q).filter(|q| q.0.abs() < 1.0 && q.1.abs() < 1.0).map(page);
@@ -189,10 +283,12 @@ impl App {
                 }
             }
         }
-        if v.waiting > 0 || !c.still { ui.ctx().request_repaint(); }
+        v.fine.ran = !c.still;
+        if v.waiting > 0 || !c.still || image.is_none() || c.fine && v.fine.settle > 0 || !c.fine && c.wants_fine(&state.adapter.get_info().name) { ui.ctx().request_repaint(); }
     }
     fn city_flat(&mut self, ui: &mut egui::Ui, v: &mut CityView, rect: Rect, r: &egui::Response) {
         v.waiting = 0;
+        v.rest();
         let c = &mut v.city;
         let scale = f64::from((rect.height() / (2.0 * c.zoom)).clamp(0.3, 6.0));
         if r.dragged() { let d = r.drag_delta(); c.pan.0 -= f64::from(d.x) / scale; c.pan.1 -= f64::from(d.y) / scale; }
@@ -278,8 +374,9 @@ fn bar(ui: &mut egui::Ui, c: &mut City) -> Option<Value> {
         if ui.button("Map").on_hover_text(key(c, "map")).clicked() { c.map(); }
         if ui.button("Travel").on_hover_text(key(c, "travel")).clicked() { c.travel = Some(String::new()); }
         egui::ComboBox::from_id_salt("look").selected_text(if c.flat { "2D map" } else { c.preset.label }).show_ui(ui, |ui| {
-            // The Cinematic look has a renderer of its own, which has not been moved over.
-            for p in presets().iter().filter(|p| !p.fine) { if ui.selectable_label(!c.flat && c.preset.id == p.id, p.label).clicked() { change = Some(json!({ "preset": p.id })); } }
+            // What was asked for is marked, not what stands in for it.
+            if ui.selectable_label(!c.flat && c.asked == AUTO, "Best for this device").clicked() { change = Some(json!({ "preset": AUTO })); }
+            for p in presets() { if ui.selectable_label(!c.flat && c.asked == p.id, p.label).clicked() { change = Some(json!({ "preset": p.id })); } }
             if ui.selectable_label(c.flat, "2D map (lightest)").clicked() { c.leave(); change = Some(json!({ "preset": "flat" })); }
         });
         let words = |w: &str| match w { "local" => "Local hour".to_owned(), "auto" => "Weather of the day".into(), "none" => "Map: no question".into(), w => { let mut s = w.to_owned(); s[..1].make_ascii_uppercase(); s } };

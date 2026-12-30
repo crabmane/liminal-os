@@ -46,7 +46,7 @@ pub fn picture_size(points: (f32, f32), rows: u32, scale: f32) -> (u32, u32) {
 }
 
 struct Picture { size: (u32, u32), color: wgpu::TextureView, depth: wgpu::TextureView }
-struct List { buffer: wgpu::Buffer, count: u32, room: usize }
+pub(crate) struct List { pub buffer: wgpu::Buffer, pub count: u32, room: usize }
 type Lists = [Option<List>; 4];
 /// A block of the city in buffers of its own.
 struct Chunk { id: (i64, i64), full: bool, bounds: Bounds, lists: Lists }
@@ -58,21 +58,9 @@ pub struct Stats { pub size: (u32, u32), pub instances: u32, pub draws: u32, pub
 impl Set {
     /// Replaces the scenery that stays.
     pub fn fix<T: Pod>(&mut self, device: &wgpu::Device, lists: &[Vec<T>; 4]) { self.fixed = [0, 1, 2, 3].map(|i| still(device, bytemuck::cast_slice(&lists[i]))); }
-    /// Replaces the solids that move. A buffer with room enough is written over, not made again.
+    /// Replaces the solids that move.
     pub fn live<T: Pod>(&mut self, state: &RenderState, lists: &[Vec<T>; 4]) {
-        for (slot, list) in self.live.iter_mut().zip(lists) {
-            let bytes: &[u8] = bytemuck::cast_slice(list);
-            match slot {
-                Some(l) if l.room >= bytes.len() => { if !bytes.is_empty() { state.queue.write_buffer(&l.buffer, 0, bytes); } l.count = instances(bytes); }
-                _ if bytes.is_empty() => {}
-                _ => {
-                    let room = bytes.len() + bytes.len() / 2 / BYTES * BYTES; // half as much again, so a crowd that grows is not a new buffer each time
-                    let buffer = state.device.create_buffer(&wgpu::BufferDescriptor { label: Some("live"), size: room as u64, usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-                    state.queue.write_buffer(&buffer, 0, bytes);
-                    *slot = Some(List { buffer, count: instances(bytes), room });
-                }
-            }
-        }
+        for (slot, list) in self.live.iter_mut().zip(lists) { keep(state, slot, bytemuck::cast_slice(list)); }
     }
     /// Loads a block, or the other version of one that is loaded: `full` is the one for near by.
     pub fn block(&mut self, device: &wgpu::Device, id: (i64, i64), full: bool, bounds: Bounds, lists: &[Vec<f32>; 4]) {
@@ -85,7 +73,20 @@ impl Set {
 }
 const BYTES: usize = STRIDE * 4;
 fn instances(bytes: &[u8]) -> u32 { (bytes.len() / BYTES) as u32 }
-fn still(device: &wgpu::Device, bytes: &[u8]) -> Option<List> {
+/// Writes a list that changes with every picture. A buffer with room enough is written over, not made again.
+pub(crate) fn keep(state: &RenderState, slot: &mut Option<List>, bytes: &[u8]) {
+    match slot {
+        Some(l) if l.room >= bytes.len() => { if !bytes.is_empty() { state.queue.write_buffer(&l.buffer, 0, bytes); } l.count = instances(bytes); }
+        _ if bytes.is_empty() => {}
+        _ => {
+            let room = bytes.len() + bytes.len() / 2 / BYTES * BYTES; // half as much again, so a crowd that grows is not a new buffer each time
+            let buffer = state.device.create_buffer(&wgpu::BufferDescriptor { label: Some("live"), size: room as u64, usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+            state.queue.write_buffer(&buffer, 0, bytes);
+            *slot = Some(List { buffer, count: instances(bytes), room });
+        }
+    }
+}
+pub(crate) fn still(device: &wgpu::Device, bytes: &[u8]) -> Option<List> {
     (!bytes.is_empty()).then(|| List { buffer: device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("scenery"), contents: bytes, usage: wgpu::BufferUsages::VERTEX }), count: instances(bytes), room: bytes.len() })
 }
 pub struct Gpu { main: wgpu::RenderPipeline, sky: wgpu::RenderPipeline, frame: wgpu::Buffer, bind: wgpu::BindGroup, shapes: [(wgpu::Buffer, u32); 4] }

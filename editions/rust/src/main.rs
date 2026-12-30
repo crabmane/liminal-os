@@ -1,6 +1,7 @@
 //! LIMINAL OS as one native program: the 2D mall, the 3D mall and the desktop tools in one window.
 #![forbid(unsafe_code)]
 mod app;
+mod cine;
 mod city;
 mod city_life;
 mod city_view;
@@ -35,9 +36,12 @@ fn window(args: &[String]) -> Result<Option<Start>, String> {
                 "room" => View::RoomFlat, "room3d" => View::RoomSolid, "pc" => View::RoomPc,
                 _ => return Err("--view is 2d, 3d, walk, colony, colony3d, city, room, room3d or pc.".into()) }),
             "--at" => s.at = Some(v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))).ok_or("--at is a tile, such as 5,8.")?),
+            // Choices of the city for a picture: "preset=cine,clock=night,weather=rain,mode=top,go=central.admin-tower".
+            "--city" => s.city = Some(v.split(',').map(|w| w.split_once('=').map(|(k, v)| (k.trim().to_owned(), match v.trim() { "true" => true.into(), "false" => false.into(), v => v.into() }))).collect::<Option<serde_json::Map<_, _>>>().ok_or("--city is a list such as preset=cine,clock=night,weather=rain.")?.into()),
             _ => return Err("Unknown command or wrong argument count. Run --help.".into()),
         }
     }
+    if s.city.is_some() && s.shot.is_none() { return Err("--city goes with --shot: it is for a picture, and changes no saved choice.".into()); }
     Ok(Some(s))
 }
 fn main() {

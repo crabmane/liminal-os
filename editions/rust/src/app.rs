@@ -23,7 +23,7 @@ pub enum View {
 }
 /// What the command line may ask for when it opens the window.
 #[derive(Default, Debug, Clone)]
-pub struct Start { /** A saved profile to look at a copy of. */ pub profile: Option<PathBuf>, /** The tool that is open at first. */ pub panel: Option<String>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, pub at: Option<Tile> }
+pub struct Start { /** A saved profile to look at a copy of. */ pub profile: Option<PathBuf>, /** The tool that is open at first. */ pub panel: Option<String>, pub world: Option<String>, pub view: Option<View>, /** Saves a picture of the window here, then closes it. */ pub shot: Option<PathBuf>, pub at: Option<Tile>, /** Choices of the city for a picture of it. They are not kept. */ pub city: Option<serde_json::Value> }
 
 pub(crate) fn ink(c: u32) -> Color32 { let [_, r, g, b] = c.to_be_bytes(); Color32::from_rgb(r, g, b) }
 pub(crate) const PAPER: u32 = 0xe9e4f7;
@@ -282,6 +282,7 @@ impl eframe::App for App {
         // An open tool gets a wider place of its own; the map stays beside it.
         let (place, size) = if self.panel.is_some() { ("tool", 580.0) } else { ("desk", 300.0) };
         egui::Panel::right(place).default_size(size).show(ui, |ui| egui::ScrollArea::vertical().id_salt(self.panel.clone()).auto_shrink(false).show(ui, |ui| self.desk_side(ui)));
+        if self.view != View::City { if let Some(c) = &mut self.city { c.rest(); } }
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(ink(0x0c1226))).show(ui, |ui| match self.view {
             View::Flat => self.flat(ui),
             View::Colony | View::ColonySolid => self.colony(ui, frame),

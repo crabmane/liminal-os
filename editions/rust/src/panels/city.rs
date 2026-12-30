@@ -57,8 +57,8 @@ pub fn rekey(d: &mut Desk, action: &str, key: &str) -> Res<String> {
 }
 fn preset_words(id: &str) -> String {
     match id {
-        "auto" => "Best for this device (here: Enhanced PS2)".into(), "flat" => "2D map (lightest)".into(),
-        "cine" => "Cinematic (not in this edition yet; Enhanced PS2 is drawn)".into(), id => liminal_city::scene::preset(id).map_or(id.into(), |p| p.label.to_owned()),
+        "auto" => "Best for this device".into(), "flat" => "2D map (lightest)".into(),
+        id => liminal_city::scene::preset(id).map_or(id.into(), |p| p.label.to_owned()),
     }
 }
 fn words(id: &str) -> String { match id { "local" => "Follow this computer's clock".into(), "auto" => "Automatic".into(), "auto-south" => "By the calendar (southern)".into(), id => { let mut s = id.to_owned(); s[..1].make_ascii_uppercase(); s } } }
@@ -168,6 +168,7 @@ impl Hall {
             if ui.add_enabled(can, egui::Checkbox::new(&mut on, label)).changed() { change = Some(json!({ field: on })); }
         }
         quiet(ui, liminal_city::folk::NOTE);
+        quiet(ui, "Best for this device tries the Cinematic look on a graphics card that is up to it, and Enhanced PS2 everywhere else. Where Cinematic is chosen and cannot be drawn, the city says so and stays in Enhanced PS2.");
         quiet(ui, "The city's sound, a game controller, and the strange hours of the Forgotten District are not in this edition yet, so their switches are left out here.");
         if let Some(w) = change { c.act(|d| choose(d, &w)); }
         heading(ui, "City controls");
