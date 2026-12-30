@@ -1,5 +1,5 @@
 // The main and the sky shader of src/ui/city/gl.mjs, in WGSL.
-struct Frame { view_proj: mat4x4f, cam: vec4f, sun: vec4f, sun_color: vec4f, ambient: vec4f, fog: vec4f, zenith: vec4f }
+struct Frame { view_proj: mat4x4f, cam: vec4f, sun: vec4f, sun_color: vec4f, ambient: vec4f, fog: vec4f, zenith: vec4f, look: vec4f }
 @group(0) @binding(0) var<uniform> u: Frame;
 
 struct Out { @builtin(position) clip: vec4f, @location(0) world: vec3f, @location(1) at: vec3f, @location(2) color: vec3f, @location(3) param: vec4f, @location(4) size: vec3f }
@@ -9,6 +9,7 @@ struct Out { @builtin(position) clip: vec4f, @location(0) world: vec3f, @locatio
   let w = vec3f(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + pos;
   var o: Out;
   o.clip = u.view_proj * vec4f(w, 1.0);
+  if (u.look.y > 0.0 && o.clip.w > 0.0) { let g = floor(o.clip.xy / o.clip.w * u.look.yz + 0.5) / u.look.yz; o.clip.x = g.x * o.clip.w; o.clip.y = g.y * o.clip.w; }
   o.clip.z = (o.clip.z + o.clip.w) * 0.5; // the matrices keep WebGL's depth range
   o.world = w; o.at = p; o.color = color.rgb; o.param = param; o.size = size;
   return o;
@@ -20,7 +21,7 @@ fn hash(q: vec2f) -> f32 { var p = fract(q * vec2f(123.34, 456.21)); p += dot(p,
   let kind = i.param.x; let night = u.sun.w; let time = u.cam.w;
   var base = i.color; var emit = vec3f(0.0);
   if (kind > 0.5 && kind < 1.5) {
-    if (abs(n.y) < 0.5) {
+    if (abs(n.y) < 0.5 && u.look.x > 0.5) {
       let side = abs(n.x) > abs(n.z);
       let across = select(i.at.x, i.at.z, side) + select(i.size.x, i.size.z, side) * 0.5;
       let cell = vec2f(floor(across / 3.0), floor(i.at.y / 4.0));

@@ -48,6 +48,11 @@ sha2.workspace = true
 # The painter fills every pixel of the 2D picture, so it is optimized even in a debug build.
 [profile.dev.package.liminal-station]
 opt-level = 2
+# The same for the colony map's painter and for the city's blocks, which are built while someone walks.
+[profile.dev.package.liminal-colony]
+opt-level = 2
+[profile.dev.package.liminal-city]
+opt-level = 2
 # The window toolkit and the renderer are slow to run unoptimized; our own code stays debuggable.
 [profile.dev.package."*"]
 opt-level = 2
