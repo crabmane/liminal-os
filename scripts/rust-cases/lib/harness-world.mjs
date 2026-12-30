@@ -56,6 +56,7 @@ class World {
       case 'officeRecord': return office.officeBackupRecord(h.db);
       // What a restored backup does to a room's rows: 'treasury', 'restoreTreasury'.
       case 'restore': return require('../../../src/harness/' + a[0] + '.js')[a[1]](h.db) ?? null;
+      case 'library.large': { h.library.add({ scope: 'colony', name: a[0], text: a[1].repeat(a[2]) }); return null; }
       case 'append': { h.events.append(...a); return null; }
       default: { const [room, f] = op.split('.'); return f ? h[room][f](...a) : h[op](...a); }
     }

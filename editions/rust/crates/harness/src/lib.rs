@@ -1,6 +1,7 @@
 //! The agent runtime of the native edition, ported from src/harness. It has no window: the app drives
 //! it over one harness.db per world. Every state it reports comes from a typed, persisted event.
 #![forbid(unsafe_code)]
+pub mod academy;
 pub mod autonomy;
 pub mod avatar;
 mod check;
@@ -11,7 +12,8 @@ pub mod economy;
 pub mod events;
 pub mod hr;
 pub mod index;
-mod memory;
+pub mod library;
+pub mod memory;
 pub mod office;
 pub mod org;
 mod pattern;

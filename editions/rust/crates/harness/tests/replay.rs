@@ -2,6 +2,7 @@
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, js, json, Clock, Db, Map, Res, Value};
 use liminal_harness::db::{migrate, open_harness_db, MIGRATIONS};
+use liminal_harness::{library::Shelf, memory::Find};
 use liminal_harness::{avatar, providers, tools, Harness, How, Runner};
 use liminal_harness::events::{check, About, EventLog, Kind, TYPES};
 use std::cell::RefCell;
@@ -255,7 +256,46 @@ impl World {
             "office" => h.office()?,
             "assignOffice" => h.assign_office(&a[0])?,
             "officeRecord" => json!(liminal_harness::office::office_backup_record(h.db())?),
+            "academy.list" => h.instructions(v(a, 0)["retired"] == true)?.into(),
+            "academy.get" => h.instruction(&a[0])?,
+            "academy.add" => h.add_instruction(&a[0])?,
+            "academy.update" => h.update_instruction(&a[0], &a[1], v(a, 2))?,
+            "academy.retire" => h.retire_instruction(&a[0], v(a, 1), a.get(2) != Some(&Value::Bool(false)))?,
+            "academy.corrections" => h.corrections()?.into(),
+            "academy.fromReview" => h.instruction_from_review(s(a, 0))?,
+            "academy.applied" => h.instructions_applied(s(a, 0))?.into(),
+            "memory.create" => h.create_memory(&a[0])?,
+            "memory.get" => h.memory(s(a, 0))?,
+            "memory.history" => h.memory_history(s(a, 0))?.into(),
+            "memory.update" => h.update_memory(s(a, 0), &a[1])?,
+            "memory.remove" => { h.remove_memory(s(a, 0))?; json!({ "deleted": 1 }) }
+            "memory.clear" => json!({ "deleted": h.clear_memories(a[0]["scope"].as_str(), a[0]["ownerId"].as_str())? }),
+            "memory.list" => { let o = v(a, 0); h.memories(Find { scope: o["scope"].as_str(), owner: o["ownerId"].as_str(), kind: o["kind"].as_str(), words: o["q"].as_str().unwrap_or(""), limit: o["limit"].as_i64(), offset: o["offset"].as_i64().unwrap_or(0) })? }
+            "memory.summarize" => { let (t, n) = h.summarize(&a[0])?; json!({ "task": t.to_json(), "count": n }) }
+            "memory.retention" => h.retention()?,
+            "memory.setRetention" => h.set_retention(&a[0], v(a, 1))?,
+            "memory.removeRetention" => { h.remove_retention(s(a, 0), v(a, 1))?; json!({ "removed": 1 }) }
+            "memory.expire" => json!({ "removed": h.expire_memories()? }),
+            "memory.ingest" => h.ingest(&a[0])?,
+            "memory.duplicates" => h.duplicate_memories()?.into(),
+            "memory.consolidate" => { let ids: Option<Vec<String>> = v(a, 0)["ids"].as_array().map(|l| l.iter().filter_map(Value::as_str).map(Into::into).collect()); json!({ "removed": h.consolidate_memories(ids.as_deref())? }) }
+            "memory.export" => h.export_memories()?,
+            "memory.import" => { let (added, skipped) = h.import_memories(&a[0])?; json!({ "added": added, "skipped": skipped }) }
+            "library.add" => h.add_document(&a[0])?,
+            "library.large" => { h.add_document(&json!({ "scope": "colony", "name": a[0], "text": s(a, 1).repeat(a[2].as_u64().expect("count") as usize) }))?; Value::Null }
+            "library.get" => h.document(s(a, 0))?,
+            "library.wording" => h.document_wording(s(a, 0), &a[1])?,
+            "library.list" => { let o = v(a, 0); h.documents(Shelf { scope: o["scope"].as_str(), owner: o["ownerId"].as_str(), kind: o["kind"].as_str() })? }
+            "library.revise" => h.revise_document(s(a, 0), &a[1])?,
+            "library.file" => h.file_document(&a[0])?,
+            "library.adopt" => { let (filed, left) = h.adopt_documents()?; json!({ "filed": filed, "left": left }) }
+            "library.remove" => json!({ "removed": 1, "parts": h.remove_document(s(a, 0))? }),
+            "library.cited" => h.memories_cited(s(a, 0))?.into(),
+            "library.recent" => h.recent_retrievals(a.first().and_then(Value::as_i64).unwrap_or(20))?.into(),
             "restore" => match s(a, 1) {
+                "restoreAcademy" => liminal_harness::academy::restore_academy(h.db())?,
+                "restoreLibrary" => { liminal_harness::library::restore_library(h.db())?; Value::Null }
+                "restoreMemoryBank" => { liminal_harness::memory::restore_memory_bank(h.db())?; Value::Null }
                 "restoreTreasury" => { liminal_harness::treasury::restore_treasury(h.db())?; Value::Null }
                 "restoreOrganization" => liminal_harness::org::restore_organization(h.db())?,
                 "restorePersonnel" => liminal_harness::personnel::restore_personnel(h.db())?,
@@ -277,3 +317,6 @@ impl Subject for World {
 #[test] fn the_treasury_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-treasury.json")), 9); }
 #[test] fn the_staff_rooms_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-people.json")), 8); }
 #[test] fn the_organization_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-org.json")), 4); }
+#[test] fn the_memory_archive_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-archive.json")), 8); }
+#[test] fn the_library_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-library.json")), 7); }
+#[test] fn the_academy_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-academy.json")), 4); }

@@ -24,8 +24,9 @@ pub(crate) fn id(v: &Value) -> Option<&str> { v.as_str().filter(|t| ids::is_uuid
 
 /// Rows of a restored backup, each with whether it holds a number no edition could have written.
 /// Such a number reads as nothing.
-pub(crate) fn untrusted(db: &Db, sql: &str) -> Res<Vec<(Row, bool)>> {
-    Ok(db.all(sql, &[])?.into_iter().map(|mut r| {
+pub(crate) fn untrusted(db: &Db, sql: &str) -> Res<Vec<(Row, bool)>> { untrusted_with(db, sql, &[]) }
+pub(crate) fn untrusted_with(db: &Db, sql: &str, args: &[Value]) -> Res<Vec<(Row, bool)>> {
+    Ok(db.all(sql, args)?.into_iter().map(|mut r| {
         let mut bad = false;
         for (k, v) in &mut r { if k != "rid" && v.as_i64().is_some_and(|n| n.unsigned_abs() > 9_007_199_254_740_991) { *v = Value::Null; bad = true; } }
         (r, bad)
