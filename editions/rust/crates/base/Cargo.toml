@@ -1,0 +1,16 @@
+[package]
+name = "liminal-base"
+description = "Shared ground for the native edition: errors, JSON as the other editions write it, files, SQLite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+replay = []
+
+[dependencies]
+serde_json.workspace = true
+rusqlite.workspace = true
+sha2.workspace = true
+uuid.workspace = true
+jiff.workspace = true

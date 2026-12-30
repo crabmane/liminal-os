@@ -1,0 +1,114 @@
+//! What JavaScript does that Rust does differently, where the stored data depends on it.
+use serde_json::{Number, Value};
+use sha2::{Digest, Sha256};
+use std::fmt::Write;
+
+/// `JSON.stringify(value)`: 1.0 is written `1`, big and tiny numbers use JavaScript's exponent form.
+/// Digests and seals are taken over this text, so it must match byte for byte. (One difference is
+/// left to the caller: JavaScript puts integer-like keys such as "7" first in an object.)
+pub fn stringify(value: &Value) -> String {
+    let mut out = String::new();
+    write_value(&mut out, value, None, 0);
+    out
+}
+/// `JSON.stringify(value, null, indent)`.
+pub fn pretty(value: &Value, indent: usize) -> String {
+    let mut out = String::new();
+    write_value(&mut out, value, Some(indent), 0);
+    out
+}
+fn line(out: &mut String, indent: Option<usize>, depth: usize) {
+    if let Some(n) = indent { out.push('\n'); out.extend(std::iter::repeat_n(' ', n * depth)); }
+}
+fn write_value(out: &mut String, value: &Value, indent: Option<usize>, depth: usize) {
+    match value {
+        Value::Null => out.push_str("null"),
+        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+        Value::Number(n) => out.push_str(&number(n)),
+        Value::String(s) => out.push_str(&quote(s)),
+        Value::Array(items) if items.is_empty() => out.push_str("[]"),
+        Value::Array(items) => {
+            out.push('[');
+            for (i, item) in items.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                line(out, indent, depth + 1);
+                write_value(out, item, indent, depth + 1);
+            }
+            line(out, indent, depth);
+            out.push(']');
+        }
+        Value::Object(map) if map.is_empty() => out.push_str("{}"),
+        Value::Object(map) => {
+            out.push('{');
+            for (i, (k, v)) in map.iter().enumerate() {
+                if i > 0 { out.push(','); }
+                line(out, indent, depth + 1);
+                out.push_str(&quote(k));
+                out.push(':');
+                if indent.is_some() { out.push(' '); }
+                write_value(out, v, indent, depth + 1);
+            }
+            line(out, indent, depth);
+            out.push('}');
+        }
+    }
+}
+pub fn quote(s: &str) -> String { serde_json::to_string(s).expect("a string always serializes") }
+fn number(n: &Number) -> String {
+    if let Some(i) = n.as_i64() { if i.unsigned_abs() <= 1 << 53 { return i.to_string(); } }
+    n.as_f64().map_or_else(|| "null".into(), num_text)
+}
+/// `String(n)` for a finite number.
+pub fn num_text(f: f64) -> String {
+    if !f.is_finite() { return if f.is_nan() { "NaN".into() } else if f > 0.0 { "Infinity".into() } else { "-Infinity".into() }; }
+    if f == 0.0 { return "0".into(); }
+    let sci = format!("{f:e}"); // shortest digits that read back as the same number
+    let (mantissa, exp) = sci.split_once('e').expect("exponent form");
+    let exp: i32 = exp.parse().expect("exponent");
+    if (-6..21).contains(&exp) { return format!("{f}"); }
+    format!("{mantissa}e{}{}", if exp < 0 { '-' } else { '+' }, exp.abs())
+}
+/// A number the way a JavaScript value holds it: whole numbers stay whole.
+pub fn num(f: f64) -> Value {
+    if f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_992.0 { Value::from(f as i64) } else { Number::from_f64(f).map_or(Value::Null, Value::Number) }
+}
+/// `Math.round`: halves go up, also below zero.
+pub fn round(f: f64) -> f64 { (f + 0.5).floor() }
+/// `Number.isSafeInteger`.
+pub fn safe_int(v: &Value) -> Option<i64> {
+    let f = v.as_f64()?;
+    (f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_991.0).then_some(f as i64)
+}
+/// The characters `\s` and `trim()` treat as space.
+pub fn is_space(c: char) -> bool { c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}') }
+pub fn trim(s: &str) -> &str { s.trim_matches(is_space) }
+/// `s.length`: UTF-16 code units.
+pub fn len(s: &str) -> usize { s.encode_utf16().count() }
+/// `s.slice(0, n)` in UTF-16 units; a character cut in half is left out.
+pub fn head(s: &str, n: usize) -> &str {
+    let mut units = 0;
+    for (at, c) in s.char_indices() { units += c.len_utf16(); if units > n { return &s[..at]; } }
+    s
+}
+/// JavaScript's default sort order for strings.
+pub fn cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
+pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
+    Sha256::digest(bytes.as_ref()).iter().fold(String::with_capacity(64), |mut s, b| { let _ = write!(s, "{b:02x}"); s })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn numbers_read_as_javascript_writes_them() {
+        for (f, want) in [(1.0, "1"), (-0.0, "0"), (1e21, "1e+21"), (1e-7, "1e-7"), (1.5e-7, "1.5e-7"), (0.000001, "0.000001"),
+            (0.1 + 0.2, "0.30000000000000004"), (123456789012345680000.0, "123456789012345680000"), (5e-324, "5e-324")] {
+            assert_eq!(num_text(f), want);
+        }
+        assert_eq!(stringify(&json!({"b": 2.0, "a": [1, null, "é\n\u{1}"]})), "{\"b\":2,\"a\":[1,null,\"é\\n\\u0001\"]}");
+        assert_eq!(pretty(&json!({"a": [1], "b": {}}), 2), "{\n  \"a\": [\n    1\n  ],\n  \"b\": {}\n}");
+        assert_eq!([round(-2.5), round(2.5)], [-2.0, 3.0]);
+        assert_eq!(head("a🌃b", 2), "a");
+    }
+}

@@ -1,8 +1,40 @@
-[package]
-name = "liminal-os"
+[workspace]
+members = [".", "crates/base", "crates/city", "crates/core"]
+resolver = "2"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Native shared core migration for LIMINAL OS"
+
+[workspace.dependencies]
+liminal-base = { path = "crates/base" }
+liminal-core = { path = "crates/core" }
+liminal-city = { path = "crates/city" }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+sha2 = "0.11"
+uuid = { version = "1", features = ["v4"] }
+jiff = "1.1"
+
+[package]
+name = "liminal-os"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "LIMINAL OS as one native app: desktop tools, 2D mall and 3D view"
 
 [dependencies]
+liminal-base.workspace = true
+liminal-core.workspace = true
+liminal-city.workspace = true
+serde_json.workspace = true
+eframe = "0.38.1"
+bytemuck = { version = "1", features = ["derive"] }
+
+
+# The window toolkit and the renderer are slow to run unoptimized; our own code stays debuggable.
+[profile.dev.package."*"]
+opt-level = 2
+[profile.release]
+lto = "thin"

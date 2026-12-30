@@ -1,0 +1,4013 @@
+{
+ "source": "scripts/rust-cases/mall.mjs",
+ "cases": [
+  {
+   "name": "a fresh profile",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [],
+      "events": [],
+      "receipts": [],
+      "jobs": []
+     }
+    },
+    {
+     "op": "isPaused",
+     "want": false
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": []
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": []
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": []
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "@files",
+     "want": {}
+    },
+    {
+     "op": "tick",
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "the single sample, checked twice",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "00000000-0000-4000-8000-000000000001/": null,
+      "00000000-0000-4000-8000-000000000001/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+      "00000000-0000-4000-8000-000000000001/docs/": null,
+      "00000000-0000-4000-8000-000000000001/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n"
+     }
+    },
+    {
+     "op": "snapshot",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "readme": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+      "docs": {
+       "docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n"
+      },
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "receipt",
+     "args": [
+      {
+       "$": "r.id"
+      }
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 2
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 2
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 2
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "the two sample, checked twice",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "00000000-0000-4000-8000-000000000001/": null,
+      "00000000-0000-4000-8000-000000000001/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+      "00000000-0000-4000-8000-000000000001/docs/": null,
+      "00000000-0000-4000-8000-000000000001/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+      "00000000-0000-4000-8000-000000000001/docs/quick-start.md": "# Quick Start\n\nOpen the directory to find Customer Service.\n"
+     }
+    },
+    {
+     "op": "snapshot",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "readme": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+      "docs": {
+       "docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+       "docs/quick-start.md": "# Quick Start\n\nOpen the directory to find Customer Service.\n"
+      },
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "receipt",
+     "args": [
+      {
+       "$": "r.id"
+      }
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.choice",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 2
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "check.choice",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "choice",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "choice",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.choice",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 2
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "check.choice",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "choice",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "choice",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "check.choice",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "check.choice",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 2
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "After Hours Annex",
+         "mode": "two",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":null,\"candidates\":[\"docs/getting-started.md\",\"docs/quick-start.md\"],\"patch\":null,\"status\":\"choice\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "the varied sample, checked twice",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "varied"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Directory Workshop",
+      "mode": "varied",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "00000000-0000-4000-8000-000000000001/": null,
+      "00000000-0000-4000-8000-000000000001/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n",
+      "00000000-0000-4000-8000-000000000001/docs/": null,
+      "00000000-0000-4000-8000-000000000001/docs/orientation.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+      "00000000-0000-4000-8000-000000000001/docs/repair-notes.md": "# Maintenance Notes\n\nFor the facilities team only.\n"
+     }
+    },
+    {
+     "op": "snapshot",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "readme": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/old-directory.md)\n",
+      "docs": {
+       "docs/orientation.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+       "docs/repair-notes.md": "# Maintenance Notes\n\nFor the facilities team only.\n"
+      },
+      "digest": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/old-directory.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/orientation.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/orientation.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/old-directory.md)\n+[Opening checklist](docs/orientation.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/old-directory.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/orientation.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/orientation.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/old-directory.md)\n+[Opening checklist](docs/orientation.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "receipt",
+     "args": [
+      {
+       "$": "r.id"
+      }
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/old-directory.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/orientation.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/orientation.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/old-directory.md)\n+[Opening checklist](docs/orientation.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 2
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 2
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 3,
+         "at": 1767000000000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 2
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Directory Workshop",
+         "mode": "varied",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"f4a354792d76e6096cd606a9244ec35825c8fc0c561ea12302e6cf3b3bfc70a1\",\"before\":[{\"line\":4,\"target\":\"docs/old-directory.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/orientation.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/orientation.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/old-directory.md)\\n+[Opening checklist](docs/orientation.md)\\n\",\"status\":\"review\",\"created\":1767000000000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scripted-offline\",\"model\":null,\"jobId\":null,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a waiting choice",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "../README.md"
+     ],
+     "error": "That choice does not match this receipt."
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      null
+     ],
+     "error": "That choice does not match this receipt."
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      null,
+      "docs/quick-start.md"
+     ],
+     "error": "Use a waiting receipt to choose a guide."
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "save": "c",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": 1,
+      "choice": "docs/quick-start.md",
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/quick-start.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/quick-start.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": 1,
+      "choice": "docs/quick-start.md",
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/quick-start.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/quick-start.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/getting-started.md"
+     ],
+     "error": "A different choice was already saved."
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      2,
+      "docs/quick-start.md"
+     ],
+     "error": "That choice does not match this receipt."
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      9,
+      "x"
+     ],
+     "error": "Receipt not found."
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "After Hours Annex",
+        "mode": "two",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 2
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "check.choice",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": 1
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": 1,
+        "choice": "docs/quick-start.md",
+        "status": "review",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "parent": null,
+        "choice": null,
+        "status": "choice",
+        "created": 1767000000000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a sample that changed or broke",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "83e3abe44697c1b2829c12b09e6eed3b722f21b519503e3fed25b1cd9dac8692",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/getting-started.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "@move",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/docs/getting-started.md",
+      "00000000-0000-4000-8000-000000000001/docs/orientation.md"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true,
+      1,
+      "docs/quick-start.md"
+     ],
+     "error": "The sample changed. Start another check before choosing."
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9279c6b5e4f08b8296af2c7e8f9abc6d7adf62f39aaf3d81a1adb65ae5f44294",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/orientation.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "Two\n[a](docs/x.md) [b](docs/y.md)\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "cf0b4d5bf2cdc37a5baa184e21d93b7740639b2f249198be3f5f660b999ba42b",
+      "before": [
+       {
+        "line": 2,
+        "target": "docs/x.md",
+        "exists": false,
+        "offset": 4
+       },
+       {
+        "line": 2,
+        "target": "docs/y.md",
+        "exists": false,
+        "offset": 19
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/orientation.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "blocked",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "🌃 [a](docs/x.md) é ![i](docs/z.md)\nlast\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 4,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "a043c79ed3dada0d3f03fba80a54c15c8338b962e40936618860607a23b80553",
+      "before": [
+       {
+        "line": 1,
+        "target": "docs/x.md",
+        "exists": false,
+        "offset": 7
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/orientation.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "no newline"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "error": "Expected a plain LF-terminated sample README."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "cr\r\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "error": "Expected a plain LF-terminated sample README."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "error": "Sample files must be small and local."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "﻿# BOM\n[a](docs/x.md)\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 5,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "7a92a7089742a27cd83b13ffc5d3df07c2496aedb8122cadf4a12e368c37ed73",
+      "before": [
+       {
+        "line": 2,
+        "target": "docs/x.md",
+        "exists": false,
+        "offset": 4
+       }
+      ],
+      "after": null,
+      "candidates": [
+       "docs/orientation.md",
+       "docs/quick-start.md"
+      ],
+      "patch": null,
+      "status": "choice",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "what is refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "mansion"
+     ],
+     "error": "Choose a supported sample."
+    },
+    {
+     "op": "project",
+     "args": [
+      "../../etc"
+     ],
+     "error": "Invalid project."
+    },
+    {
+     "op": "project",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "run",
+     "args": [
+      "nope",
+      true
+     ],
+     "error": "Invalid project."
+    },
+    {
+     "op": "run",
+     "args": [
+      "nope",
+      false
+     ],
+     "error": "Review and approve the read-only scope first."
+    },
+    {
+     "op": "receipt",
+     "args": [
+      0
+     ],
+     "error": "Invalid receipt."
+    },
+    {
+     "op": "receipt",
+     "args": [
+      7
+     ],
+     "error": "Receipt not found."
+    },
+    {
+     "op": "cancelJob",
+     "args": [
+      0
+     ],
+     "error": "Invalid scheduled shift."
+    },
+    {
+     "op": "cancelSeries",
+     "args": [
+      -1
+     ],
+     "error": "Invalid scheduled series."
+    },
+    {
+     "op": "cancelJob",
+     "args": [
+      4
+     ],
+     "want": false
+    },
+    {
+     "op": "cancelSeries",
+     "args": [
+      4
+     ],
+     "want": 0
+    }
+   ]
+  },
+  {
+   "name": "twelve samples and no more",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000c",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "error": "This slice can hold 12 sample projects. Use a fresh profile for more."
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000c",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000a",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 12,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-00000000000c",
+        "receipt": null
+       },
+       {
+        "id": 11,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-00000000000b",
+        "receipt": null
+       },
+       {
+        "id": 10,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-00000000000a",
+        "receipt": null
+       },
+       {
+        "id": 9,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000009",
+        "receipt": null
+       },
+       {
+        "id": 8,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000008",
+        "receipt": null
+       },
+       {
+        "id": 7,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000007",
+        "receipt": null
+       },
+       {
+        "id": 6,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000006",
+        "receipt": null
+       },
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000005",
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000004",
+        "receipt": null
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000003",
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "the stop switch",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "pause",
+     "args": [
+      true
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": []
+     }
+    },
+    {
+     "op": "pause",
+     "args": [
+      true
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": []
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "error": "Dispatch is stopped. Resume explicitly to start a rehearsal."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767086400000
+      }
+     ],
+     "error": "Dispatch is stopped. Resume explicitly to start a rehearsal."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "isPaused",
+     "want": true
+    },
+    {
+     "op": "pause",
+     "args": [
+      false
+     ],
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "dispatch.resumed",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": []
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      true
+     ],
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000000000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scripted-offline",
+      "model": null,
+      "jobId": null,
+      "note": null
+     }
+    },
+    {
+     "op": "events",
+     "want": [
+      {
+       "id": 4,
+       "at": 1767000000000,
+       "kind": "check.review",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 3,
+       "at": 1767000000000,
+       "kind": "dispatch.resumed",
+       "project": null,
+       "receipt": null
+      },
+      {
+       "id": 2,
+       "at": 1767000000000,
+       "kind": "dispatch.paused",
+       "project": null,
+       "receipt": null
+      },
+      {
+       "id": 1,
+       "at": 1767000000000,
+       "kind": "storefront.claimed",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "one Night Shift",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": false,
+       "due": 1767086400000
+      }
+     ],
+     "error": "Review and approve the read-only scope first."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000004999
+      }
+     ],
+     "error": "Choose a start 5 seconds to 7 days from now."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767604800001
+      }
+     ],
+     "error": "Choose a start 5 seconds to 7 days from now."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000001000.5
+      }
+     ],
+     "error": "Choose a start 5 seconds to 7 days from now."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true
+      }
+     ],
+     "error": "Choose a start 5 seconds to 7 days from now."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000060000
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000060000
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "jobs",
+     "want": [
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1767000060000,
+       "cutoff": 1767000960000,
+       "created": 1767000000000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": null,
+       "night": null,
+       "nights": null
+      }
+     ]
+    },
+    {
+     "op": "tick",
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000060000
+     ],
+     "want": null
+    },
+    {
+     "op": "tick",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1767000060000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scheduled-offline",
+      "model": null,
+      "jobId": 1,
+      "note": null
+     }
+    },
+    {
+     "op": "tick",
+     "want": null
+    },
+    {
+     "op": "jobs",
+     "want": [
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1767000060000,
+       "cutoff": 1767000960000,
+       "created": 1767000000000,
+       "status": "finished",
+       "receipt": 1,
+       "reason": null,
+       "series": null,
+       "night": null,
+       "nights": null
+      }
+     ]
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000120000
+      }
+     ],
+     "want": 2
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767001800000
+     ],
+     "want": null
+    },
+    {
+     "op": "tick",
+     "want": null
+    },
+    {
+     "op": "jobs",
+     "want": [
+      {
+       "id": 2,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1767000120000,
+       "cutoff": 1767001020000,
+       "created": 1767000060000,
+       "status": "missed",
+       "receipt": null,
+       "reason": "The dispatch window closed.",
+       "series": null,
+       "night": null,
+       "nights": null
+      },
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1767000060000,
+       "cutoff": 1767000960000,
+       "created": 1767000000000,
+       "status": "finished",
+       "receipt": 1,
+       "reason": null,
+       "series": null,
+       "night": null,
+       "nights": null
+      }
+     ]
+    },
+    {
+     "op": "events",
+     "want": [
+      {
+       "id": 6,
+       "at": 1767001800000,
+       "kind": "night.missed",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      },
+      {
+       "id": 5,
+       "at": 1767000060000,
+       "kind": "night.queued",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      },
+      {
+       "id": 4,
+       "at": 1767000060000,
+       "kind": "night.finished",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 3,
+       "at": 1767000060000,
+       "kind": "check.review",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 2,
+       "at": 1767000000000,
+       "kind": "night.queued",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      },
+      {
+       "id": 1,
+       "at": 1767000000000,
+       "kind": "storefront.claimed",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      }
+     ]
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 2,
+         "at": 1767000000000,
+         "kind": "night.queued",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 3,
+         "at": 1767000060000,
+         "kind": "check.review",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 4,
+         "at": 1767000060000,
+         "kind": "night.finished",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": 1
+        },
+        {
+         "id": 5,
+         "at": 1767000060000,
+         "kind": "night.queued",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        },
+        {
+         "id": 6,
+         "at": 1767001800000,
+         "kind": "night.missed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+         "due": 1767000060000,
+         "cutoff": 1767000960000,
+         "created": 1767000000000,
+         "status": "finished",
+         "receipt": 1,
+         "reason": null,
+         "series": null
+        },
+        {
+         "id": 2,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "fingerprint": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+         "due": 1767000120000,
+         "cutoff": 1767001020000,
+         "created": 1767000060000,
+         "status": "missed",
+         "receipt": null,
+         "reason": "The dispatch window closed.",
+         "series": null
+        }
+       ]
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "project": "00000000-0000-4000-8000-000000000001",
+         "parent": null,
+         "choice": null,
+         "payload": "{\"digest\":\"9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4\",\"before\":[{\"line\":4,\"target\":\"docs/start.md\",\"exists\":false,\"offset\":20}],\"after\":[{\"line\":4,\"target\":\"docs/getting-started.md\",\"exists\":true,\"offset\":20}],\"candidates\":[\"docs/getting-started.md\"],\"patch\":\"diff --git a/README.md b/README.md\\n--- a/README.md\\n+++ b/README.md\\n@@ -3,2 +3,2 @@\\n The service desk opens at 11.\\n-[Opening checklist](docs/start.md)\\n+[Opening checklist](docs/getting-started.md)\\n\",\"status\":\"review\",\"created\":1767000060000,\"elapsedMs\":0,\"cloudUsd\":0,\"mode\":\"scheduled-offline\",\"model\":null,\"jobId\":1,\"note\":null}"
+        }
+       ]
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Night Shift on a sample that changed, or while stopped",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "varied"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "Directory Workshop",
+      "mode": "varied",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000060000
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000060000
+      }
+     ],
+     "want": 2
+    },
+    {
+     "op": "@write",
+     "args": [
+      "00000000-0000-4000-8000-000000000001/README.md",
+      "changed\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "pause",
+     "args": [
+      true
+     ],
+     "want": {
+      "paused": true,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000002",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "queued",
+        "receipt": null,
+        "reason": null,
+        "series": null,
+        "night": null,
+        "nights": null
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "queued",
+        "receipt": null,
+        "reason": null,
+        "series": null,
+        "night": null,
+        "nights": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000060000
+     ],
+     "want": null
+    },
+    {
+     "op": "tick",
+     "want": null
+    },
+    {
+     "op": "pause",
+     "args": [
+      false
+     ],
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 6,
+        "at": 1767000060000,
+        "kind": "dispatch.resumed",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000002",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "queued",
+        "receipt": null,
+        "reason": null,
+        "series": null,
+        "night": null,
+        "nights": null
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "queued",
+        "receipt": null,
+        "reason": null,
+        "series": null,
+        "night": null,
+        "nights": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "tick",
+     "want": null
+    },
+    {
+     "op": "tick",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "parent": null,
+      "choice": null,
+      "digest": "90f1660e9a78455e8066b162fef6fd0d10aa38a6750fb0ec586b2975b51c3fea",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/old-directory.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/orientation.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/orientation.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/old-directory.md)\n+[Opening checklist](docs/orientation.md)\n",
+      "status": "review",
+      "created": 1767000060000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scheduled-offline",
+      "model": null,
+      "jobId": 2,
+      "note": null
+     }
+    },
+    {
+     "op": "tick",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "Directory Workshop",
+        "mode": "varied",
+        "created": 1767000000000
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 9,
+        "at": 1767000060000,
+        "kind": "night.finished",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": 1
+       },
+       {
+        "id": 8,
+        "at": 1767000060000,
+        "kind": "check.review",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": 1
+       },
+       {
+        "id": 7,
+        "at": 1767000060000,
+        "kind": "night.blocked",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       },
+       {
+        "id": 6,
+        "at": 1767000060000,
+        "kind": "dispatch.resumed",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 5,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 4,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "night.queued",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000002",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "receipt": null
+       }
+      ],
+      "receipts": [
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000002",
+        "parent": null,
+        "choice": null,
+        "status": "review",
+        "created": 1767000060000,
+        "elapsedMs": 0
+       }
+      ],
+      "jobs": [
+       {
+        "id": 2,
+        "project": "00000000-0000-4000-8000-000000000002",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "finished",
+        "receipt": 1,
+        "reason": null,
+        "series": null,
+        "night": null,
+        "nights": null
+       },
+       {
+        "id": 1,
+        "project": "00000000-0000-4000-8000-000000000001",
+        "due": 1767000060000,
+        "cutoff": 1767000960000,
+        "created": 1767000000000,
+        "status": "blocked",
+        "receipt": null,
+        "reason": "The approved sample is unavailable or changed.",
+        "series": null,
+        "night": null,
+        "nights": null
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a series over a clock change",
+   "now": 1772785800000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1772785800000
+     }
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772786400000,
+       "nights": 8
+      }
+     ],
+     "error": "Choose 1 to 7 nights."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772786400000,
+       "nights": 0
+      }
+     ],
+     "error": "Choose 1 to 7 nights."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1773045000000,
+       "nights": 6
+      }
+     ],
+     "error": "A nightly series must end within 7 days. Choose fewer nights or an earlier start."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772785800000,
+       "nights": 4
+      }
+     ],
+     "error": "Choose a start 5 seconds to 7 days from now."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772786400000,
+       "nights": 4
+      }
+     ],
+     "save": "s",
+     "want": 1
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772786400000,
+       "nights": 4
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772786400000,
+       "nights": 3
+      }
+     ],
+     "error": "A Night Shift is already queued for one of those nights. Cancel it or choose another time."
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772786400000
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "jobs",
+     "want": [
+      {
+       "id": 4,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1773042000000,
+       "cutoff": 1773042900000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 4,
+       "nights": 4
+      },
+      {
+       "id": 3,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772959200000,
+       "cutoff": 1772960100000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 3,
+       "nights": 4
+      },
+      {
+       "id": 2,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772872800000,
+       "cutoff": 1772873700000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 2,
+       "nights": 4
+      },
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772786400000,
+       "cutoff": 1772787300000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 1,
+       "nights": 4
+      }
+     ]
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772787000000,
+       "nights": 7
+      }
+     ],
+     "want": 5
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772787600000,
+       "nights": 2
+      }
+     ],
+     "error": "Night Shift is limited to 12 queued jobs."
+    },
+    {
+     "op": "cancelJob",
+     "args": [
+      2
+     ],
+     "want": true
+    },
+    {
+     "op": "cancelJob",
+     "args": [
+      2
+     ],
+     "want": false
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1772786400000
+     ],
+     "want": null
+    },
+    {
+     "op": "tick",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "parent": null,
+      "choice": null,
+      "digest": "9c4a47fdbd4cd9079baf710e7788c62f6799b527b7b249770a6bfe8804ac2aa4",
+      "before": [
+       {
+        "line": 4,
+        "target": "docs/start.md",
+        "exists": false,
+        "offset": 20
+       }
+      ],
+      "after": [
+       {
+        "line": 4,
+        "target": "docs/getting-started.md",
+        "exists": true,
+        "offset": 20
+       }
+      ],
+      "candidates": [
+       "docs/getting-started.md"
+      ],
+      "patch": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -3,2 +3,2 @@\n The service desk opens at 11.\n-[Opening checklist](docs/start.md)\n+[Opening checklist](docs/getting-started.md)\n",
+      "status": "review",
+      "created": 1772786400000,
+      "elapsedMs": 0,
+      "cloudUsd": 0,
+      "mode": "scheduled-offline",
+      "model": null,
+      "jobId": 1,
+      "note": null
+     }
+    },
+    {
+     "op": "cancelSeries",
+     "args": [
+      1
+     ],
+     "want": 2
+    },
+    {
+     "op": "cancelSeries",
+     "args": [
+      1
+     ],
+     "want": 0
+    },
+    {
+     "op": "jobs",
+     "want": [
+      {
+       "id": 11,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1773301800000,
+       "cutoff": 1773302700000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 5,
+       "night": 7,
+       "nights": 7
+      },
+      {
+       "id": 10,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1773215400000,
+       "cutoff": 1773216300000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 5,
+       "night": 6,
+       "nights": 7
+      },
+      {
+       "id": 9,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1773129000000,
+       "cutoff": 1773129900000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 5,
+       "night": 5,
+       "nights": 7
+      },
+      {
+       "id": 8,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1773042600000,
+       "cutoff": 1773043500000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 5,
+       "night": 4,
+       "nights": 7
+      },
+      {
+       "id": 7,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772959800000,
+       "cutoff": 1772960700000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 5,
+       "night": 3,
+       "nights": 7
+      },
+      {
+       "id": 6,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772873400000,
+       "cutoff": 1772874300000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 5,
+       "night": 2,
+       "nights": 7
+      },
+      {
+       "id": 5,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772787000000,
+       "cutoff": 1772787900000,
+       "created": 1772785800000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 5,
+       "night": 1,
+       "nights": 7
+      },
+      {
+       "id": 4,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1773042000000,
+       "cutoff": 1773042900000,
+       "created": 1772785800000,
+       "status": "cancelled",
+       "receipt": null,
+       "reason": "Cancelled before dispatch.",
+       "series": 1,
+       "night": 4,
+       "nights": 4
+      },
+      {
+       "id": 3,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772959200000,
+       "cutoff": 1772960100000,
+       "created": 1772785800000,
+       "status": "cancelled",
+       "receipt": null,
+       "reason": "Cancelled before dispatch.",
+       "series": 1,
+       "night": 3,
+       "nights": 4
+      },
+      {
+       "id": 2,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772872800000,
+       "cutoff": 1772873700000,
+       "created": 1772785800000,
+       "status": "cancelled",
+       "receipt": null,
+       "reason": "Cancelled before dispatch.",
+       "series": 1,
+       "night": 2,
+       "nights": 4
+      },
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772786400000,
+       "cutoff": 1772787300000,
+       "created": 1772785800000,
+       "status": "finished",
+       "receipt": 1,
+       "reason": null,
+       "series": 1,
+       "night": 1,
+       "nights": 4
+      }
+     ]
+    },
+    {
+     "op": "events",
+     "want": [
+      {
+       "id": 7,
+       "at": 1772786400000,
+       "kind": "night.series.cancelled",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      },
+      {
+       "id": 6,
+       "at": 1772786400000,
+       "kind": "night.finished",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 5,
+       "at": 1772786400000,
+       "kind": "check.review",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": 1
+      },
+      {
+       "id": 4,
+       "at": 1772785800000,
+       "kind": "night.cancelled",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      },
+      {
+       "id": 3,
+       "at": 1772785800000,
+       "kind": "night.series.queued",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      },
+      {
+       "id": 2,
+       "at": 1772785800000,
+       "kind": "night.series.queued",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      },
+      {
+       "id": 1,
+       "at": 1772785800000,
+       "kind": "storefront.claimed",
+       "project": "00000000-0000-4000-8000-000000000001",
+       "receipt": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a series into the hour that does not exist",
+   "now": 1772870400000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1772870400000
+     }
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1772872200000,
+       "nights": 3
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "jobs",
+     "want": [
+      {
+       "id": 3,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1773041400000,
+       "cutoff": 1773042300000,
+       "created": 1772870400000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 3,
+       "nights": 3
+      },
+      {
+       "id": 2,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772958600000,
+       "cutoff": 1772959500000,
+       "created": 1772870400000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 2,
+       "nights": 3
+      },
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1772872200000,
+       "cutoff": 1772873100000,
+       "created": 1772870400000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 1,
+       "nights": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a series into the hour that comes twice",
+   "now": 1793426400000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1793426400000
+     }
+    },
+    {
+     "op": "schedule",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "approved": true,
+       "due": 1793428200000,
+       "nights": 3
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "jobs",
+     "want": [
+      {
+       "id": 3,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1793604600000,
+       "cutoff": 1793605500000,
+       "created": 1793426400000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 3,
+       "nights": 3
+      },
+      {
+       "id": 2,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1793514600000,
+       "cutoff": 1793515500000,
+       "created": 1793426400000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 2,
+       "nights": 3
+      },
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000001",
+       "due": 1793428200000,
+       "cutoff": 1793429100000,
+       "created": 1793426400000,
+       "status": "queued",
+       "receipt": null,
+       "reason": null,
+       "series": 1,
+       "night": 1,
+       "nights": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a profile from before nightly series",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "mall.db",
+      "ALTER TABLE night_jobs DROP COLUMN series"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "jobs",
+     "want": []
+    },
+    {
+     "op": "@db",
+     "args": [
+      "mall.db"
+     ],
+     "want": {
+      "audit": {
+       "sql": "CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,\n        project TEXT, receipt INTEGER REFERENCES receipts(id))",
+       "rows": [
+        {
+         "id": 1,
+         "at": 1767000000000,
+         "kind": "storefront.claimed",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "receipt": null
+        }
+       ]
+      },
+      "git_attestations": {
+       "sql": "CREATE TABLE git_attestations (\n        receipt INTEGER PRIMARY KEY REFERENCES receipts(id), evidence TEXT NOT NULL, at INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "night_jobs": {
+       "sql": "CREATE TABLE night_jobs (\n        id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id), fingerprint TEXT NOT NULL,\n        due INTEGER NOT NULL, cutoff INTEGER NOT NULL, created INTEGER NOT NULL,\n        status TEXT NOT NULL CHECK(status IN ('queued','finished','cancelled','missed','blocked')),\n        receipt INTEGER UNIQUE REFERENCES receipts(id), reason TEXT, series INTEGER)",
+       "rows": []
+      },
+      "projects": {
+       "sql": "CREATE TABLE projects (id TEXT PRIMARY KEY, label TEXT NOT NULL, mode TEXT NOT NULL, created INTEGER NOT NULL)",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000001",
+         "label": "Relay Electronics",
+         "mode": "single",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "receipts": {
+       "sql": "CREATE TABLE receipts (id INTEGER PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(id),\n        parent INTEGER UNIQUE REFERENCES receipts(id), choice TEXT, payload TEXT NOT NULL)",
+       "rows": []
+      },
+      "runtime": {
+       "sql": "CREATE TABLE runtime (id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "paused": 0
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
