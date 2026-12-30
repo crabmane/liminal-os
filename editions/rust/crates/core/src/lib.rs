@@ -48,6 +48,7 @@ pub mod skill_registry;
 pub mod staff;
 pub mod station_board;
 pub mod telemetry;
+pub mod time_machine;
 pub mod traces;
 pub mod vault;
 pub mod watchtower;

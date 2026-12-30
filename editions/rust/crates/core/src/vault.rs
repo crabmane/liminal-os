@@ -51,7 +51,8 @@ fn settled(c: char) -> bool {
     matches!(c, ' '..='~' | '\u{c0}'..='\u{131}' | '\u{134}'..='\u{13e}' | '\u{141}'..='\u{148}' | '\u{14a}'..='\u{17e}' | '\u{400}'..='\u{45f}' | '\u{2013}' | '\u{2014}' | '\u{2018}' | '\u{2019}' | '\u{201c}' | '\u{201d}'
         | '\u{3041}'..='\u{3096}' | '\u{30a1}'..='\u{30fa}' | '\u{4e00}'..='\u{9fff}' | '\u{ac00}'..='\u{d7a3}' | '\u{1f300}'..='\u{1f64f}' | '\u{1f680}'..='\u{1f6ff}' | '\u{1f900}'..='\u{1f9ff}')
 }
-fn plain_letters(passphrase: &str) -> Res<()> { if passphrase.chars().all(settled) { Ok(()) } else { fail!("This edition cannot use a passphrase with those letters yet, so nothing was done with it. Letters with their accents typed as one, digits and usual signs work.") } }
+/// Refuses a passphrase this edition cannot turn into the key the others would.
+pub fn plain_letters(passphrase: &str) -> Res<()> { if passphrase.chars().all(settled) { Ok(()) } else { fail!("This edition cannot use a passphrase with those letters yet, so nothing was done with it. Letters with their accents typed as one, digits and usual signs work.") } }
 pub fn check_passphrase(passphrase: &str) -> Res<()> {
     if passphrase.chars().count() < MIN_PASSPHRASE || js::len(passphrase) > 1024 { fail!("A passphrase needs {MIN_PASSPHRASE} characters or more."); }
     plain_letters(passphrase)

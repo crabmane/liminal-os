@@ -3,7 +3,9 @@
 #![cfg(unix)]
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{js, json, Clock, Db, Fail, Map, Res, Value};
-use liminal_core::backup::{Backups, Export, Key, Records};
+mod common;
+use common::{at, desk, text, tree};
+use liminal_core::backup::{Export, Key};
 use liminal_core::mall::Mall;
 use liminal_core::vault::{read_vault, write_vault, Entry, How, DEFAULT_LIMIT};
 use liminal_harness as harness;
@@ -12,39 +14,7 @@ use std::fs;
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-struct Own;
-impl Records for Own {
-    fn steps(&self) -> &[&str] { harness::db::MIGRATIONS }
-    fn classes(&self) -> Vec<&str> { harness::classes::CATALOG.iter().map(|c| c.0).collect() }
-    fn restore(&self, room: &str, db: &Db) -> Option<Res<()>> {
-        Some(match room {
-            "organization" => harness::org::restore_organization(db).map(|_| ()), "personnel" => harness::personnel::restore_personnel(db).map(|_| ()), "academy" => harness::academy::restore_academy(db).map(|_| ()),
-            "treasury" => harness::treasury::restore_treasury(db), "library" => harness::library::restore_library(db), "memory bank" => harness::memory::restore_memory_bank(db), "planning" => harness::planning::restore_planning(db),
-            "models" => harness::models::restore_models(db), "ledger" => harness::ledger::restore_ledger(db), "campaigns" => harness::campaigns::restore_campaigns(db),
-            // Not in this edition's harness yet. The original draws an id for the media records even where there are none.
-            other => { if other == "media" { liminal_base::ids::uuid(); } return None; }
-        })
-    }
-    fn office(&self, db: &Db) -> Res<Option<Value>> { harness::office::office_backup_record(db) }
-    fn event(&self, kind: &str, data: &Value) -> Res<String> { harness::events::check(kind, data) }
-}
-fn desk(clock: &Clock) -> Backups<'static> { Backups { records: &Own, clock: clock.clone(), app: "1" } }
-fn text(v: &Value) -> &str { v.as_str().unwrap_or("") }
-fn at(dir: &Path, name: &str) -> PathBuf { name.split('/').fold(dir.to_path_buf(), |p, x| p.join(x)) }
 fn listed(dir: &Path) -> Vec<String> { let mut l: Vec<String> = fs::read_dir(dir).expect("folder").map(|e| e.expect("entry").file_name().to_string_lossy().into_owned()).collect(); l.sort(); l }
-fn tree(root: &Path, dir: &Path, out: &mut Vec<(String, Value)>) -> Res<()> {
-    for e in fs::read_dir(dir)? {
-        let p = e?.path();
-        let name = p.strip_prefix(root).expect("inside").to_string_lossy().into_owned();
-        if name.ends_with(".db") || name.ends_with(".sqlite") { continue; }
-        if p.is_dir() { let n = name + "/"; out.push((n.clone(), json!([n, null]))); tree(root, &p, out)?; continue; }
-        let b = fs::read(&p)?;
-        let mut row = vec![json!(name), if b.len() > 2000 { js::sha256(&b).into() } else { String::from_utf8_lossy(&b).into() }];
-        if fs::metadata(&p)?.permissions().mode() & 0o100 != 0 { row.push("x".into()); }
-        out.push((name, row.into()));
-    }
-    Ok(())
-}
 fn rows(file: &Path) -> Res<Value> {
     let db = Db::read_only(file)?;
     let mut out = Map::new();
@@ -91,7 +61,7 @@ impl World {
             "link" => { symlink(on(0), on(1))?; Value::Null }
             "twin" => { fs::hard_link(on(0), on(1))?; Value::Null }
             "rows" => rows(&on(0))?,
-            "tree" => { let mut l = Vec::new(); tree(&on(0), &on(0), &mut l)?; l.sort_by(|a, b| js::cmp(&a.0, &b.0)); l.into_iter().map(|r| r.1).collect::<Vec<_>>().into() }
+            "tree" => tree(&on(0), &[".db", ".sqlite"])?,
             "names" => listed(&on(0)).into(),
             "exportFolder" => { let made = b.export_folder(mall, dir)?; fs::rename(text(&made["folder"]), on(0))?; json!({"files": made["files"]}) }
             "inspectFolder" => b.inspect_folder(&on(0))?.data.into_iter().map(|d| d.0).collect::<Vec<_>>().into(),
@@ -242,7 +212,7 @@ fn a_file_or_folder_that_may_not_be_read_is_named() {
     let dir = temp();
     let w = sampled(&dir);
     let garden = dir.join("source/harness/workspaces/garden");
-    for n in ["a", "run.sh"] { fs::set_permissions(garden.join(n), fs::Permissions::from_mode(0)).expect("mode"); }
+    for n in ["a", "run.sh"] { fs::set_permissions(garden.join(n), fs::Permissions::from_mode(0o000)).expect("mode"); }
     if fs::read(garden.join("run.sh")).is_err() {
         let made = desk(&w.2).export_world(&w.1, &dir.join("w"), Export::default()).expect("made");
         assert_eq!(made["left"]["unreadable"], json!([{"project": "Garden", "path": "a"}, {"project": "Garden", "path": "run.sh"}]));

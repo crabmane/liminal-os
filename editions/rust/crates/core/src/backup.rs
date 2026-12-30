@@ -116,7 +116,7 @@ fn root_checked(dir: &Path) -> Res<PathBuf> {
 pub(crate) fn private_dirs(dir: &Path) -> Res<()> {
     let mut how = fs::DirBuilder::new();
     #[cfg(unix)] std::os::unix::fs::DirBuilderExt::mode(&mut how, 0o700);
-    Ok(how.recursive(true).create(dir)?)
+    how.recursive(true).create(dir).map_err(|e| plain::told(&e, "mkdir", dir))
 }
 /// A new file that only its owner can read.
 pub(crate) fn private_file(file: &Path) -> Res<fs::File> {
