@@ -3,14 +3,18 @@
 #![forbid(unsafe_code)]
 pub mod academy;
 pub mod approval_office;
+pub mod auth;
+pub mod automation;
 pub mod autonomy;
 pub mod avatar;
 pub mod campaigns;
 mod check;
+mod comms_text;
 pub mod classes;
 pub mod crew;
 pub mod crm;
 pub mod db;
+pub mod devtools;
 pub mod economy;
 pub mod events;
 mod fold;
@@ -29,8 +33,10 @@ pub mod personnel;
 pub mod planning;
 pub mod providers;
 pub mod runner;
+pub mod sandbox;
 pub mod tools;
 pub mod treasury;
+pub mod watch;
 
 pub use index::{Harness, How};
 pub use runner::Runner;

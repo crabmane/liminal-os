@@ -3717,7 +3717,12 @@
         "search_files",
         "write_file",
         "delegate",
-        "recall"
+        "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check"
        ],
        "messages": 2
       },
@@ -3729,7 +3734,12 @@
         "search_files",
         "write_file",
         "delegate",
-        "recall"
+        "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check"
        ],
        "messages": 2
       }

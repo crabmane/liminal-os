@@ -5,7 +5,7 @@
 //! nothing over the network; "works" needs a check made here, now, that passed. A key is only "set" or
 //! "not set": neither its value nor the name of its variable is in the list.
 //!
-//! What this edition does not have (Git, workflows, workers, access for outside clients, Discord) is
+//! What this edition does not have (workers, access for outside clients, Discord) is
 //! said the way the original says it of a build without that part. A model is counted as in the
 //! original, but this edition cannot ask one yet, so none is called ready.
 use crate::crm::one_line;
@@ -21,7 +21,7 @@ const MODELS: &str = "Models and machines";
 const PROGRAMS: &str = "Other programs";
 const OUTSIDE: &str = "Outside services";
 fn panel_name(id: &str) -> &'static str {
-    match id { "command" => "Command Mode", "models" => "Model Lab", "settings" => "Comfort and display", "lab" => "Engineering Lab", "web" => "Web Studio", "crm" => "Sales Floor", "campaigns" => "Campaign Desk", _ => "Knowledge Library" }
+    match id { "command" => "Command Mode", "models" => "Model Lab", "settings" => "Comfort and display", "lab" => "Engineering Lab", "automation" => "Automation Plant", "web" => "Web Studio", "crm" => "Sales Floor", "campaigns" => "Campaign Desk", _ => "Knowledge Library" }
 }
 
 /// What a look at one entry found: its state, a sentence on it, and what is missing.
@@ -39,7 +39,41 @@ fn named(names: &[String]) -> String {
 /// A folder that is a link counts, as it does for every tool that works in it.
 fn opens(p: &Path) -> bool { p.is_dir() && std::fs::read_dir(p).is_ok() }
 
+const RUNNING: &str = "the app, “harness run --watch” or “harness serve”";
+const LIVE_MS: i64 = 60_000;
+
 impl Harness {
+    fn git_look(&self) -> Res<Look> {
+        let Some(found) = self.git_version() else { return look("off", "Git was not found on this computer.", Some("Git. Install it, then start this app again.".into())) };
+        let Some(version) = found else { return look("off", "Git was found on this computer, but did not answer when asked for its version.", Some("A Git that runs. Install it again, then start this app again.".into())) };
+        let repos = self.rows("SELECT id FROM projects", &[])?.iter().filter(|r| self.project(&text(r, "id")).is_ok_and(|p| crate::devtools::is_repo(&p.workspace))).count();
+        if repos == 0 { return look("ready", format!("Git {version} answered, and no project has a repository yet."), Some("A repository. Start one for a project in the Engineering Lab.".into())); }
+        look("works", format!("Git {version} answered, and {} a .git folder; this app never pushes to or fetches from another computer.", count(repos, "project has", "projects have")), None)
+    }
+    fn schedules_look(&self) -> Res<Look> {
+        let all: Vec<Value> = self.workflows()?.into_iter().filter(|w| !w["schedule"].is_null()).collect();
+        let on: Vec<&Value> = all.iter().filter(|w| w["enabled"] == true).collect();
+        if on.is_empty() { return look("off", if all.is_empty() { "No workflow has a schedule.".into() } else { format!("{} switched off.", count(all.len(), "workflow has a schedule, but is", "workflows have a schedule, but all are")) }, Some("A workflow with a schedule, switched on in the Automation Plant.".into())); }
+        let due = match on.iter().filter_map(|w| w["nextRunAt"].as_i64()).min() { None => "no next time is recorded".into(), Some(t) if t <= self.now() => format!("one has been due since {}", when(t)), Some(t) => format!("the next is due at {}", when(t)) };
+        look("ready", format!("{} on a schedule and {due}; a schedule starts something only while {RUNNING} runs this world.", count(on.len(), "workflow is", "workflows are")), None)
+    }
+    fn watched_look(&self) -> Res<Look> {
+        let all: Vec<Value> = self.workflows()?.into_iter().filter(|w| w["trigger"]["on"] == "file.changed" || w["trigger"]["on"] == "repo.commit").collect();
+        let on: Vec<&Value> = all.iter().filter(|w| w["enabled"] == true).collect();
+        if on.is_empty() { return look("off", if all.is_empty() { "No workflow watches a folder or a repository.".into() } else { format!("{} switched off.", count(all.len(), "workflow watches a folder or a repository, but is", "workflows watch a folder or a repository, but all are")) }, Some("A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.".into())); }
+        let looks = on.iter().map(|w| self.workflow_watch(w["id"].as_str().unwrap_or(""))).collect::<Res<Vec<_>>>()?;
+        let last = looks.iter().filter_map(|x| x["lastLook"].as_i64()).max();
+        let now = format!("{} a folder or a repository, and {}.", count(on.len(), "workflow watches", "workflows watch"), last.map_or("none has looked yet".into(), |t| format!("the last look was at {}", when(t))));
+        let bad: Vec<(String, &str)> = on.iter().zip(&looks).filter_map(|(w, x)| Some((w["name"].as_str()?.to_owned(), x["problem"].as_str()?))).collect();
+        if let Some((_, why)) = bad.first() { return look("ready", now, Some(format!("{}: {}", named(&bad.iter().map(|b| b.0.clone()).collect::<Vec<_>>()), line(why, 200)))); }
+        if looks.iter().all(|x| x["lastLook"].as_i64().is_some_and(|t| t <= self.now() && self.now() - t <= LIVE_MS)) { return look("works", now, None); }
+        look("ready", now, Some(format!("A look in the last minute. Looks are made while {RUNNING} runs this world, Stop All is off and no workflow of that project is running.")))
+    }
+    fn hooks_look(&self) -> Res<Look> {
+        let n = self.hooks_listening()?;
+        if n == 0 { return look("off", "No workflow takes a call.", Some("A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.".into())); }
+        look("ready", format!("{} a call with a secret of its own; whether anything listens now is not known from here.", count(n as usize, "workflow takes", "workflows take")), Some("Something that listens: “Listen for calls” in the Automation Plant, or “harness serve”.".into()))
+    }
     /// The list, with keys looked up in the environment this was started with.
     pub fn integrations(&self) -> Vec<Value> { self.integrations_with(&|name| std::env::var_os(name).is_some_and(|v| !v.is_empty())) }
     /// The list, with another way to tell whether a key is set.
@@ -48,10 +82,10 @@ impl Harness {
         let outside = |name: &str, meanwhile: &str, blocker: &str| look("not_connected", format!("This app sends nothing to {name} and reads nothing from it; meanwhile {meanwhile}."), Some(format!("{blocker} No part of this app can use them yet.")));
         let list = [
             ("files", "Project folders", HERE, "command", self.folders_look()),
-            ("git", "Git in a project’s folder", HERE, "lab", absent("This build does not use Git.")),
-            ("schedules", "Schedules", HERE, "automation", absent("This build has no workflows, so nothing runs on a schedule.")),
-            ("watched", "Watched folders and repositories", HERE, "automation", absent("This build cannot watch a folder.")),
-            ("hooks", "Web hooks from this computer", HERE, "automation", absent("This build cannot be called by another program.")),
+            ("git", "Git in a project’s folder", HERE, "lab", self.git_look()),
+            ("schedules", "Schedules", HERE, "automation", self.schedules_look()),
+            ("watched", "Watched folders and repositories", HERE, "automation", self.watched_look()),
+            ("hooks", "Web hooks from this computer", HERE, "automation", self.hooks_look()),
             ("models-local", "Models on this computer", MODELS, "models", self.models_look(key_set, "here", "on this computer", "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.")),
             ("models-cloud", "Models at a service", MODELS, "models", self.models_look(key_set, "cloud", "at a service on the internet", "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.")),
             ("workers", "Workers on other devices", MODELS, "relay", absent("This build has no link to your other machines.")),

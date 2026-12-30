@@ -18,9 +18,8 @@ use std::fs;
 use std::path::PathBuf;
 
 const MEMORY_TOOLS: &[&str] = &["recall", "remember"];
-/// Tools whose rooms (the repository and its checks) have not been moved. They are not offered, and
-/// a call to one is refused before any approval is asked.
-const ELSEWHERE_TOOLS: &[&str] = &["git_status", "git_diff", "git_log", "git_commit", "run_check"];
+const GIT_TOOLS: &[&str] = &["git_status", "git_diff", "git_log", "git_commit"];
+const POLL: std::time::Duration = std::time::Duration::from_millis(5);
 const LOCK: &str = "harness.lock"; // the owner's pid, for messages only
 const MUTEX: &str = "harness.mutex"; // the lock itself
 /// The most room for which a reply cap is sent to the model.
@@ -87,6 +86,7 @@ impl<'h> Runner<'h> {
     pub fn stop_all(&self) -> Res<()> {
         self.paused.set(true);
         self.stop.stop();
+        self.h.dev.stop_checks(); // an agent's check also stops with its task
         self.h.events.append("harness.stop", json!({ "stopped": true }), About::default()).map(|_| ())
     }
     pub fn resume(&self) -> Res<()> {
@@ -102,7 +102,14 @@ impl<'h> Runner<'h> {
         let pass = || -> Res<usize> {
             self.h.settle()?; // a world opened with `attach` is cleaned up first: no one else runs it now
             let mut taken = 0;
-            while !self.paused.get() && !self.stop.stopped() { match self.next()? { Some(id) => { self.work(&id)?; taken += 1; } None => break } }
+            while !self.paused.get() && !self.stop.stopped() {
+                let acted = self.h.automation_tick()?; // due schedules and retries; nothing automatic fires while stopped
+                self.h.start_check_steps()?; // workflow check steps run only in the process that executes
+                match self.next()? { Some(id) => { self.work(&id)?; taken += 1; } None if self.h.checks_running() > 0 => std::thread::sleep(POLL), None if acted => {} None => break }
+                self.h.poll_checks()?;
+            }
+            if self.stop.stopped() { self.h.dev.stop_checks(); }
+            while self.h.checks_running() > 0 { self.h.poll_checks()?; std::thread::sleep(POLL); }
             Ok(taken)
         };
         pass().inspect(|_| { self.problem.replace(None); }).inspect_err(|e| {
@@ -185,7 +192,7 @@ impl<'h> Runner<'h> {
         let department = self.department_of(&agent.id)?;
         let started = h.now();
         let messages = h.messages(id)?;
-        let mut offered = h.offered(&agent.id, tools::definitions().into_iter().filter(|d| !ELSEWHERE_TOOLS.iter().any(|n| d["function"]["name"] == *n)).collect())?;
+        let mut offered = h.offered(&agent.id, tools::definitions())?;
         // A task that writes a draft for the owner saves nothing to memory.
         if h.private(id)?.is_some() { offered.retain(|d| d["function"]["name"] != "remember"); }
         // What is left after this input is the most the reply may use. The input size is an estimate.
@@ -268,11 +275,7 @@ impl<'h> Runner<'h> {
         }
         // The owner's autonomy level decides first. A call above it is refused before any approval is
         // asked, and one approved earlier is refused too if the level was lowered since.
-        let refusal = match h.level_refusal(&t.agent_id, call)? {
-            None if ELSEWHERE_TOOLS.contains(&call.tool.as_str()) => Some(format!("{} has not been moved to the native edition yet, so it was not run.", call.tool)),
-            r => r,
-        };
-        if let Some(why) = refusal {
+        if let Some(why) = h.level_refusal(&t.agent_id, call)? {
             h.events.transaction(|| {
                 for a in h.rows("SELECT id FROM approvals WHERE call_id=? AND status='approved'", &[call.id.as_str().into()])? {
                     h.run("UPDATE approvals SET status='void', decided_at=COALESCE(decided_at,?) WHERE id=?", &[h.now().into(), a["id"].clone()])?;
@@ -293,21 +296,48 @@ impl<'h> Runner<'h> {
         match call.risk.as_str() {
             "write" if fresh => return ask(),
             "delegate" if fresh => return self.delegate(t, call),
-            "write" => {
+            // A check waits for the owner unless the owner turned asking off for that check.
+            "command" if fresh => return if h.check_asks(&t.project_id, &call.args)? { ask() } else { self.command(t, call) },
+            "write" | "command" => {
                 // The approval must be bound to exactly this call's tool and arguments.
                 let a = h.row("SELECT digest, status FROM approvals WHERE call_id=?", &[call.id.as_str().into()])?;
                 let bound = a.is_some_and(|a| a["status"] == "approved" && a["digest"] == call.digest.as_str()) && tools::digest(&call.tool, &call.args) == call.digest;
-                if !bound { return end("error", "This write did not match its approval, so it was not run.", "refused"); }
+                if !bound { return end("error", &format!("This {} did not match its approval, so it was not run.", if call.risk == "write" { "write" } else { "check" }), "refused"); }
             }
             "read" => {}
             _ => return end("error", &format!("{} does not run here.", call.tool), "refused"),
         }
-        self.execute(t, call)
+        if call.risk == "command" { self.command(t, call) } else { self.execute(t, call) }
+    }
+    fn ran(&self, t: &Task, call: &ToolCall, ms: i64, ok: bool, out: &str) -> Res<bool> {
+        let h = self.h;
+        h.events.transaction(|| {
+            h.add_usage(&t.id, Usage { ms, ..Usage::default() })?;
+            h.complete_call(call, if ok { "done" } else { "error" }, out, if ok { "ok" } else { "error" })
+        })?;
+        Ok(false)
+    }
+    fn used(&self, call: &ToolCall) -> Res<()> { self.h.run("UPDATE approvals SET status='used', decided_at=COALESCE(decided_at,?) WHERE call_id=?", &[self.h.now().into(), call.id.as_str().into()]) } // single use
+    /// Runs a check the owner defined. The task holds its slot while the check runs; Stop All stops
+    /// everything the check started.
+    fn command(&self, t: &Task, call: &ToolCall) -> Res<bool> {
+        let h = self.h;
+        h.events.transaction(|| {
+            if call.state == "approved" { self.used(call)?; }
+            h.call_state(&call.id, "running", None)?;
+            h.agent_state(&t.agent_id, "testing", Some(&t.id), None)
+        })?;
+        let started = h.now();
+        match h.check_for_agent(t, call, &self.stop) {
+            Ok(run) => { let r = h.await_check(&run)?; let (out, ok) = h.check_told(&run)?; self.ran(t, call, (r["finishedAt"].as_i64().unwrap_or(started) - r["startedAt"].as_i64().unwrap_or(started)).max(0), ok, &out) }
+            Err(e) if refused_write(&e) => Err(e),
+            Err(e) => self.ran(t, call, h.now() - started, false, &format!("Error: {e}")),
+        }
     }
     fn execute(&self, t: &Task, call: &ToolCall) -> Res<bool> {
         let h = self.h;
         h.events.transaction(|| {
-            if call.risk == "write" { h.run("UPDATE approvals SET status='used', decided_at=COALESCE(decided_at,?) WHERE call_id=?", &[h.now().into(), call.id.as_str().into()])?; } // single use
+            if call.risk == "write" { self.used(call)?; }
             h.call_state(&call.id, "running", None)?;
             h.agent_state(&t.agent_id, "tool", Some(&t.id), None)
         })?;
@@ -317,24 +347,33 @@ impl<'h> Runner<'h> {
                 if self.stop.stopped() { fail!("Stopped before anything was saved."); }
                 return h.memory_tool(&call.tool, &call.args, t);
             }
+            if GIT_TOOLS.contains(&call.tool.as_str()) { return h.git_tool(&call.tool, &call.args, t); }
             let was = if call.risk == "write" { h.asked_state(call)? } else { None };
             tools::run(&call.tool, &call.args, &h.project(&t.project_id)?.workspace, was.as_deref())
         };
         let (out, ok) = match run() { Ok(out) => (out, true), Err(e) if refused_write(&e) => return Err(e), Err(e) => (format!("Error: {e}"), false) };
-        h.events.transaction(|| {
-            h.add_usage(&t.id, Usage { ms: h.now() - started, ..Usage::default() })?;
-            h.complete_call(call, if ok { "done" } else { "error" }, &out, if ok { "ok" } else { "error" })
-        })?;
+        self.ran(t, call, h.now() - started, ok, &out)
+    }
+    /// True when this task, or a task it was delegated from, belongs to a workflow run that a schedule
+    /// or a trigger started rather than the owner by hand.
+    fn unattended(&self, t: &Task) -> Res<bool> {
+        let mut at = Some(t.id.clone());
+        for _ in 0..8 {
+            let Some(id) = at else { break };
+            if let Some(r) = self.h.row("SELECT r.trigger FROM workflow_tasks w JOIN workflow_runs r ON r.id=w.run_id WHERE w.task_id=?", &[id.as_str().into()])? { return Ok(r["trigger"] != "manual"); }
+            at = self.h.task(&id)?.parent_id;
+        }
         Ok(false)
     }
-    /// Starts a sub-task and waits for it. (Work that a schedule started is never run here, so the
-    /// original's check on who may take part in it has nothing to look at.)
+    /// Starts a sub-task and waits for it.
     fn delegate(&self, t: &Task, call: &ToolCall) -> Res<bool> {
         let h = self.h;
         let arg = |k: &str| call.args[k].as_str().unwrap_or("");
         let hand = || -> Res<()> {
             let Some(target) = h.row("SELECT id FROM agents WHERE lower(name)=lower(?) AND fired_at IS NULL", &[js::trim(arg("agent")).into()])? else { fail!("There is no agent named \"{}\".", js::head(arg("agent"), 40)) };
             if target["id"] == t.agent_id.as_str() { fail!("Do this part yourself instead of delegating it to yourself."); }
+            // Work a schedule or a trigger started may only reach agents cleared for it, however it gets to them.
+            if self.unattended(t)? { if let Some(held) = h.scheduled_refusal(target["id"].as_str().unwrap_or(""))? { fail!("{held}"); } }
             h.events.transaction(|| {
                 h.agent_state(&t.agent_id, "collaborating", Some(&t.id), None)?;
                 let child = h.create_task(&json!({ "projectId": t.project_id, "agentId": target["id"], "parentId": t.id, "title": arg("title"), "goal": arg("goal"), "budget": t.budget.to_json() }))?;

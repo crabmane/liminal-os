@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+mod rooms;
 
 fn s(a: &[Value], i: usize) -> &str { a.get(i).and_then(Value::as_str).unwrap_or("") }
 fn rows(r: Vec<Map<String, Value>>) -> Value { r.into_iter().map(Value::Object).collect() }
@@ -341,7 +342,7 @@ impl World {
             "crm.importCsv" => h.import_contacts(&a[0])?,
             "csv" => { let hex = s(a, 0); json!(crm::parse_csv(&crm::decode_csv(&(0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex")).collect::<Vec<_>>())?)?) }
             "integrations" => {
-                const LOOKED_UP: &[&str] = &["files", "discord-status", "github", "google-drive", "gmail", "google-calendar", "discord-messages", "notion", "databases"];
+                const LOOKED_UP: &[&str] = &["files", "schedules", "watched", "hooks", "discord-status", "github", "google-drive", "gmail", "google-calendar", "discord-messages", "notion", "databases"];
                 h.integrations_with(&|k| a[0][k].as_str().is_some_and(|v| !v.is_empty())).into_iter().filter_map(|r| {
                     let id = r["id"].as_str().expect("an id");
                     if LOOKED_UP.contains(&id) { Some(r) } else if id.starts_with("models-") { Some(json!([r["id"], r["name"], r["group"], r["now"], r["where"]])) } else { None }
@@ -367,6 +368,7 @@ impl World {
             "campaigns.dropProposal" => h.drop_piece_proposal(&a[0], v(a, 1))?,
             "restore" => match s(a, 1) {
                 "restoreCampaigns" => { liminal_harness::campaigns::restore_campaigns(h.db())?; Value::Null }
+                "restoreWatches" => { liminal_harness::watch::restore_watches(h.db())?; Value::Null }
                 "restoreModels" => { liminal_harness::models::restore_models(h.db())?; Value::Null }
                 "restoreLedger" => { liminal_harness::ledger::restore_ledger(h.db())?; Value::Null }
                 "restorePlanning" => { liminal_harness::planning::restore_planning(h.db())?; Value::Null }
@@ -378,7 +380,7 @@ impl World {
                 "restorePersonnel" => liminal_harness::personnel::restore_personnel(h.db())?,
                 f => panic!("no {f}"),
             },
-            _ => panic!("no call {op}"),
+            _ => rooms::answer(h, &self.clock, op, a)?,
         })
     }
 }
@@ -405,4 +407,35 @@ impl Subject for World {
 #[test] fn contact_drafts_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-drafts.json")), 5); }
 #[test] fn the_campaign_desk_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-campaigns.json")), 3); }
 #[test] fn campaign_proposals_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-proposals.json")), 5); }
-#[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 2); }
+#[test] fn the_register_of_integrations_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-integrations.json")), 3); }
+#[test] fn the_automation_bay_answers_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-automation.json")), 8); }
+#[test] fn workflow_runs_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-automation-runs.json")), 6); }
+#[cfg(unix)] // some of the names are not allowed elsewhere
+#[test] fn watches_and_calls_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/harness-watch.json")), 7); }
+/// A world whose answers name commits, dates and this computer's folders by stand-ins.
+#[cfg(unix)]
+struct Lab { w: World, commits: Vec<String> }
+#[cfg(unix)]
+impl Subject for Lab {
+    fn open(x: &Stage) -> Res<Self> { Ok(Self { w: World::open(x, How::default())?, commits: Vec::new() }) }
+    fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> {
+        let (dir, args) = (self.w.dir.clone(), a.iter().filter_map(Value::as_str).collect::<Vec<_>>());
+        let got = match op {
+            "git" => { rooms::git(&dir.join("world/workspaces/tide-tables"), &args); Ok(Value::Null) }
+            "gitIn" => Ok(rooms::git(&dir.join(args[0]), &args[1..]).into()),
+            "source" => { for a in [&["init", "-q", "-b", "trunk"][..], &["add", "-A"], &["commit", "-q", "-m", "first"], &["remote", "add", "origin", "https://example.invalid/x.git"]] { rooms::git(&dir.join("src"), a); } Ok(Value::Null) }
+            "importFrom" => self.w.h.import_repo(args[0], &dir.join(args[1]).to_string_lossy()),
+            "importOwn" => self.w.h.import_repo(args[0], &dir.join("world").to_string_lossy()),
+            _ => self.w.answer(op, a),
+        };
+        let here = |t: &str| t.replace(&*dir.to_string_lossy(), "<profile>");
+        match got {
+            Ok(v) => Ok(js::parse(&here(&rooms::mask(&dir, &mut self.commits, &js::stringify(&v)))).expect("masked text reads")),
+            Err(e) => Err(liminal_base::Fail(rooms::mask(&dir, &mut self.commits, &here(&e.0)))),
+        }
+    }
+}
+#[cfg(unix)] // its checks run the shell that Unix has
+#[test] fn the_engineering_lab_answers_as_recorded() { assert_eq!(run::<Lab>(include_str!("../../../cases/harness-devtools.json")), 8); }
+#[cfg(unix)]
+#[test] fn checks_answer_as_recorded() { assert_eq!(run::<Lab>(include_str!("../../../cases/harness-checks.json")), 4); }

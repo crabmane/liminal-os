@@ -23,6 +23,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -172,6 +208,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -325,6 +397,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -467,6 +575,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -658,6 +802,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -802,6 +982,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -944,6 +1160,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -1134,6 +1386,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -1307,6 +1595,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -1574,6 +1898,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -1710,6 +2070,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -1928,6 +2324,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -2134,6 +2566,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -2271,6 +2739,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -2445,6 +2949,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -2629,6 +3169,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -2771,6 +3347,42 @@
        "where": {
         "panel": "command",
         "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
        }
       },
       [
@@ -2917,6 +3529,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -3061,6 +3709,42 @@
         "label": "Command Mode"
        }
       },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow has a schedule.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow watches a folder or a repository.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
       [
        "models-local",
        "Models on this computer",
@@ -3185,6 +3869,1291 @@
       "agents": "7 e6f86e60d38a2b2baaae21777156249534186b9528d8eeeaef1f3b5d734f7a0e",
       "events": "11 fad20030e4dc0e605a9e29d5b9d5b2dddf2956637b5daa5725c55ae8d7805117"
      }
+    }
+   ]
+  },
+  {
+   "name": "schedules, watched folders and calls",
+   "now": 1798459200000,
+   "steps": [
+    {
+     "op": "createAgent",
+     "args": [
+      {
+       "name": "Ada",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "Hello."
+         }
+        ]
+       }
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Ada",
+      "profession": "Engineer",
+      "provider": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "Hello."
+        }
+       ]
+      },
+      "providerLabel": "scripted (not AI)",
+      "scripted": true,
+      "avatar": {
+       "body": "person",
+       "skin": "#c98e62",
+       "hair": "short",
+       "hairColor": "#2b2118",
+       "outfit": "#1fa39a",
+       "accessory": "headband"
+      },
+      "state": "idle",
+      "departmentId": null,
+      "createdAt": 1798459200000,
+      "leadId": null,
+      "firedAt": null,
+      "employmentVersion": 0
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1798459200000
+     }
+    },
+    {
+     "op": "automation.create",
+     "args": [
+      {
+       "name": "One",
+       "projectId": {
+        "$": "p.id"
+       },
+       "steps": [
+        {
+         "id": "s",
+         "kind": "approval"
+        }
+       ],
+       "enabled": false,
+       "schedule": {
+        "every": 60
+       }
+      }
+     ],
+     "save": "w0",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "One",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Tide Tables",
+      "description": "",
+      "steps": [
+       {
+        "id": "s",
+        "kind": "approval",
+        "title": "s",
+        "after": [],
+        "prompt": "Approve “s”?",
+        "onFailure": "stop"
+       }
+      ],
+      "layers": {
+       "s": 0
+      },
+      "schedule": {
+       "every": 60
+      },
+      "trigger": null,
+      "enabled": false,
+      "version": 1,
+      "nextRunAt": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "lastRun": null
+     }
+    },
+    {
+     "op": "automation.create",
+     "args": [
+      {
+       "name": "Two",
+       "projectId": {
+        "$": "p.id"
+       },
+       "steps": [
+        {
+         "id": "s",
+         "kind": "approval"
+        }
+       ],
+       "enabled": false,
+       "trigger": {
+        "on": "file.changed"
+       }
+      }
+     ],
+     "save": "w1",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Two",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Tide Tables",
+      "description": "",
+      "steps": [
+       {
+        "id": "s",
+        "kind": "approval",
+        "title": "s",
+        "after": [],
+        "prompt": "Approve “s”?",
+        "onFailure": "stop"
+       }
+      ],
+      "layers": {
+       "s": 0
+      },
+      "schedule": null,
+      "trigger": {
+       "on": "file.changed",
+       "path": "."
+      },
+      "enabled": false,
+      "version": 1,
+      "nextRunAt": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "lastRun": null
+     }
+    },
+    {
+     "op": "automation.create",
+     "args": [
+      {
+       "name": "Three",
+       "projectId": {
+        "$": "p.id"
+       },
+       "steps": [
+        {
+         "id": "s",
+         "kind": "approval"
+        }
+       ],
+       "enabled": false,
+       "trigger": {
+        "on": "webhook"
+       }
+      }
+     ],
+     "save": "w2",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Three",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Tide Tables",
+      "description": "",
+      "steps": [
+       {
+        "id": "s",
+        "kind": "approval",
+        "title": "s",
+        "after": [],
+        "prompt": "Approve “s”?",
+        "onFailure": "stop"
+       }
+      ],
+      "layers": {
+       "s": 0
+      },
+      "schedule": null,
+      "trigger": {
+       "on": "webhook"
+      },
+      "enabled": false,
+      "version": 1,
+      "nextRunAt": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "lastRun": null
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "works",
+       "now": "1 project has a folder of its own on this computer, and every one can be opened.",
+       "blocker": null,
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "off",
+       "now": "1 workflow has a schedule, but is switched off.",
+       "blocker": "A workflow with a schedule, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "off",
+       "now": "1 workflow watches a folder or a repository, but is switched off.",
+       "blocker": "A workflow that starts when a file changes or a commit is made, switched on in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "off",
+       "now": "No workflow takes a call.",
+       "blocker": "A workflow that starts from a call, has a secret and is switched on. Set it up in the Automation Plant.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "automation.update",
+     "args": [
+      {
+       "$": "w0.id"
+      },
+      {
+       "enabled": true
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "One",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Tide Tables",
+      "description": "",
+      "steps": [
+       {
+        "id": "s",
+        "kind": "approval",
+        "title": "s",
+        "after": [],
+        "prompt": "Approve “s”?",
+        "onFailure": "stop"
+       }
+      ],
+      "layers": {
+       "s": 0
+      },
+      "schedule": {
+       "every": 60
+      },
+      "trigger": null,
+      "enabled": true,
+      "version": 1,
+      "nextRunAt": 1798462800000,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "lastRun": null
+     }
+    },
+    {
+     "op": "automation.update",
+     "args": [
+      {
+       "$": "w1.id"
+      },
+      {
+       "enabled": true
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Two",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Tide Tables",
+      "description": "",
+      "steps": [
+       {
+        "id": "s",
+        "kind": "approval",
+        "title": "s",
+        "after": [],
+        "prompt": "Approve “s”?",
+        "onFailure": "stop"
+       }
+      ],
+      "layers": {
+       "s": 0
+      },
+      "schedule": null,
+      "trigger": {
+       "on": "file.changed",
+       "path": "."
+      },
+      "enabled": true,
+      "version": 1,
+      "nextRunAt": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "lastRun": null
+     }
+    },
+    {
+     "op": "automation.update",
+     "args": [
+      {
+       "$": "w2.id"
+      },
+      {
+       "enabled": true
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Three",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Tide Tables",
+      "description": "",
+      "steps": [
+       {
+        "id": "s",
+        "kind": "approval",
+        "title": "s",
+        "after": [],
+        "prompt": "Approve “s”?",
+        "onFailure": "stop"
+       }
+      ],
+      "layers": {
+       "s": 0
+      },
+      "schedule": null,
+      "trigger": {
+       "on": "webhook"
+      },
+      "enabled": true,
+      "version": 1,
+      "nextRunAt": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798459200000,
+      "lastRun": null
+     }
+    },
+    {
+     "op": "automation.hookSecret",
+     "args": [
+      {
+       "$": "w2.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "secret": "0000000000000000000000000000000000000000000000000000000000000001"
+     }
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "works",
+       "now": "1 project has a folder of its own on this computer, and every one can be opened.",
+       "blocker": null,
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow is on a schedule and the next is due at 2026-12-28 13:00 UTC; a schedule starts something only while the app, “harness run --watch” or “harness serve” runs this world.",
+       "blocker": null,
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow watches a folder or a repository, and none has looked yet.",
+       "blocker": "A look in the last minute. Looks are made while the app, “harness run --watch” or “harness serve” runs this world, Stop All is off and no workflow of that project is running.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow takes a call with a secret of its own; whether anything listens now is not known from here.",
+       "blocker": "Something that listens: “Listen for calls” in the Automation Plant, or “harness serve”.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "automation.tick",
+     "want": false
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "works",
+       "now": "1 project has a folder of its own on this computer, and every one can be opened.",
+       "blocker": null,
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow is on a schedule and the next is due at 2026-12-28 13:00 UTC; a schedule starts something only while the app, “harness run --watch” or “harness serve” runs this world.",
+       "blocker": null,
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "works",
+       "now": "1 workflow watches a folder or a repository, and the last look was at 2026-12-28 12:00 UTC.",
+       "blocker": null,
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow takes a call with a secret of its own; whether anything listens now is not known from here.",
+       "blocker": "Something that listens: “Listen for calls” in the Automation Plant, or “harness serve”.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798466400000
+     ],
+     "want": null
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "works",
+       "now": "1 project has a folder of its own on this computer, and every one can be opened.",
+       "blocker": null,
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow is on a schedule and one has been due since 2026-12-28 13:00 UTC; a schedule starts something only while the app, “harness run --watch” or “harness serve” runs this world.",
+       "blocker": null,
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow watches a folder or a repository, and the last look was at 2026-12-28 12:00 UTC.",
+       "blocker": "A look in the last minute. Looks are made while the app, “harness run --watch” or “harness serve” runs this world, Stop All is off and no workflow of that project is running.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow takes a call with a secret of its own; whether anything listens now is not known from here.",
+       "blocker": "Something that listens: “Listen for calls” in the Automation Plant, or “harness serve”.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
+    },
+    {
+     "op": "automation.update",
+     "args": [
+      {
+       "$": "w1.id"
+      },
+      {
+       "trigger": {
+        "on": "file.changed",
+        "path": "gone"
+       }
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Two",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Tide Tables",
+      "description": "",
+      "steps": [
+       {
+        "id": "s",
+        "kind": "approval",
+        "title": "s",
+        "after": [],
+        "prompt": "Approve “s”?",
+        "onFailure": "stop"
+       }
+      ],
+      "layers": {
+       "s": 0
+      },
+      "schedule": null,
+      "trigger": {
+       "on": "file.changed",
+       "path": "gone"
+      },
+      "enabled": true,
+      "version": 1,
+      "nextRunAt": null,
+      "createdAt": 1798459200000,
+      "updatedAt": 1798466400000,
+      "lastRun": null
+     }
+    },
+    {
+     "op": "automation.tick",
+     "want": true
+    },
+    {
+     "op": "automation.tick",
+     "want": false
+    },
+    {
+     "op": "integrations",
+     "args": [
+      {}
+     ],
+     "want": [
+      {
+       "id": "files",
+       "name": "Project folders",
+       "group": "On this computer",
+       "state": "works",
+       "now": "1 project has a folder of its own on this computer, and every one can be opened.",
+       "blocker": null,
+       "where": {
+        "panel": "command",
+        "label": "Command Mode"
+       }
+      },
+      {
+       "id": "schedules",
+       "name": "Schedules",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow is on a schedule and the next is due at 2026-12-28 15:00 UTC; a schedule starts something only while the app, “harness run --watch” or “harness serve” runs this world.",
+       "blocker": null,
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "watched",
+       "name": "Watched folders and repositories",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow watches a folder or a repository, and the last look was at 2026-12-28 14:00 UTC.",
+       "blocker": "“Two”: The watched file or folder is not there. If it appears, that counts as a change.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      {
+       "id": "hooks",
+       "name": "Web hooks from this computer",
+       "group": "On this computer",
+       "state": "ready",
+       "now": "1 workflow takes a call with a secret of its own; whether anything listens now is not known from here.",
+       "blocker": "Something that listens: “Listen for calls” in the Automation Plant, or “harness serve”.",
+       "where": {
+        "panel": "automation",
+        "label": "Automation Plant"
+       }
+      },
+      [
+       "models-local",
+       "Models on this computer",
+       "Models and machines",
+       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      [
+       "models-cloud",
+       "Models at a service",
+       "Models and machines",
+       "No agent uses a model at a service on the internet.",
+       {
+        "panel": "models",
+        "label": "Model Lab"
+       }
+      ],
+      {
+       "id": "discord-status",
+       "name": "Discord status",
+       "group": "Other programs",
+       "state": "off",
+       "now": "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.",
+       "blocker": "An application ID that Discord gives to the maker of this app.",
+       "where": {
+        "panel": "settings",
+        "label": "Comfort and display"
+       }
+      },
+      {
+       "id": "github",
+       "name": "GitHub",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to GitHub and reads nothing from it; meanwhile the Engineering Lab writes a repository’s changes as a patch file that you can take there.",
+       "blocker": "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose. No part of this app can use them yet.",
+       "where": {
+        "panel": "lab",
+        "label": "Engineering Lab"
+       }
+      },
+      {
+       "id": "google-drive",
+       "name": "Google Drive",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Drive and reads nothing from it; meanwhile the Web Studio copies an approved site to a folder on this computer, for you to upload.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the files you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "web",
+        "label": "Web Studio"
+       }
+      },
+      {
+       "id": "gmail",
+       "name": "Gmail",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Gmail and reads nothing from it; meanwhile the Sales Floor files an agent’s draft to a contact as text, for you to send.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for writing or reading mail. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "google-calendar",
+       "name": "Google Calendar",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Google Calendar and reads nothing from it; meanwhile the Sales Floor keeps a day to follow up for each contact.",
+       "blocker": "Your own Google account, an OAuth client registered in a Google Cloud project, and your consent for the calendar you pick. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      },
+      {
+       "id": "discord-messages",
+       "name": "Discord messages",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to a Discord channel and reads nothing from it; meanwhile the Campaign Desk keeps an approved post as text, for you to paste.",
+       "blocker": "A Discord server that you manage, and the webhook address of one channel or the bot token of an application you register there. No part of this app can use them yet.",
+       "where": {
+        "panel": "campaigns",
+        "label": "Campaign Desk"
+       }
+      },
+      {
+       "id": "notion",
+       "name": "Notion",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to Notion and reads nothing from it; meanwhile the Knowledge Library keeps documents on this computer.",
+       "blocker": "Your own Notion workspace, an internal integration token, and the pages you share with that integration. No part of this app can use them yet.",
+       "where": {
+        "panel": "library",
+        "label": "Knowledge Library"
+       }
+      },
+      {
+       "id": "databases",
+       "name": "Outside databases",
+       "group": "Outside services",
+       "state": "not_connected",
+       "now": "This app sends nothing to an outside database and reads nothing from it; meanwhile the Sales Floor writes its contacts to a CSV file.",
+       "blocker": "The address of the server, an account there limited to what this app may read or change, and a driver for it. No part of this app can use them yet.",
+       "where": {
+        "panel": "crm",
+        "label": "Sales Floor"
+       }
+      }
+     ]
     }
    ]
   }

@@ -1,21 +1,23 @@
 // One harness world with its runner, for the harness-record and harness-runner suites. A model is a
 // script, or replies a case queues for one.
+import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js'), crm = require('../../../src/harness/crm.js'), { register } = require('../../../src/harness/integrations.js');
+const plants = require('../../../src/harness/automation.js');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 // What the native edition looks up as the original does. Of a model it says the same sentence, and that it cannot ask one yet.
-const LOOKED_UP = ['files', 'discord-status', 'github', 'google-drive', 'gmail', 'google-calendar', 'discord-messages', 'notion', 'databases'];
-const NOT_MOVED = ['git_status', 'git_diff', 'git_log', 'git_commit', 'run_check'];
+const LOOKED_UP = ['files', 'schedules', 'watched', 'hooks', 'discord-status', 'github', 'google-drive', 'gmail', 'google-calendar', 'discord-messages', 'notion', 'databases'];
 
 class World {
   constructor(dir, now, how) { this.dir = dir; this.h = new Harness(path.join(dir, 'world'), { now, ...how }); this.replies = []; this.asked = []; this.seen = 0; }
   close() { this.h.close(); }
   chat(config, r, h) {
     if (config.kind === 'scripted') return providers.chat(config, r);
-    this.asked.push({ to: providers.label(config), tools: r.tools.map((t) => t.function.name).filter((n) => !NOT_MOVED.includes(n)), messages: r.messages.length });
+    this.asked.push({ to: providers.label(config), tools: r.tools.map((t) => t.function.name), messages: r.messages.length });
     const next = this.replies.shift() ?? { error: 'Nothing was queued.' };
     if (next.stop) this.runner.stopAll();
     if (next.cancel) h.cancelTask(next.cancel);
@@ -63,11 +65,55 @@ class World {
       case 'csv': return crm.parseCsv(crm.decodeCsv(Buffer.from(a[0], 'hex')));
       case 'integrations': return register(h, { env: a[0] }).flatMap((r) => (LOOKED_UP.includes(r.id) ? [r] : r.id.startsWith('models-') ? [[r.id, r.name, r.group, r.now, r.where]] : []));
       case 'parseDay': { const d = crm.parseDay(a[0]); return Number.isNaN(d) ? null : d; }
+      // The next times a schedule fires after each moment; of a cron expression, or as a workflow keeps it.
+      case 'cron': { const c = plants.parseCron(a[0]); return [c.text, ...a[1].map((at) => plants.cronNext(c, at))]; }
+      case 'nextRun': return a[1].map((at) => plants.nextRun(a[0], at));
+      case 'fillFolder': { const d = path.join(this.dir, 'world/workspaces/tide-tables', a[0]); fs.mkdirSync(d, { recursive: true }); for (let i = 0; i < a[2]; i++) fs.writeFileSync(path.join(d, a[1] + i), 'x'); return null; }
+      case 'ticks': for (let i = 0; i < a[0]; i++) h.automation.tick(); return null;
+      case 'told': return h.all('SELECT input FROM workflow_runs ORDER BY rowid').map((r) => r.input.replace(/\d{1,3}$/gm, '#').split('\n').sort());
+      // A watch's row without the times of files, which no two runs share.
+      case 'watchRow': { const r = h.get('SELECT * FROM workflow_watch WHERE workflow_id=?', a[0]); if (!r) return null; const files = (o) => (o && !('head' in o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [v[0], v[2]]]).sort((x, y) => (x[0] < y[0] ? -1 : 1))) : o), c = r.candidate && JSON.parse(r.candidate); return { ...r, state: files(r.state && JSON.parse(r.state)), candidate: c && { seen: files(c.seen), note: c.note } }; }
       case 'append': { h.events.append(...a); return null; }
       default: { const [room, f] = op.split('.'); return f ? h[room][f](...a) : h[op](...a); }
     }
   }
 }
+// A world whose answers name commits, dates and this computer's folders by stand-ins.
+class Lab extends World {
+  constructor(...a) { super(...a); this.commits = []; }
+  git(dir, ...a) { return execFileSync('git', ['-C', dir, '-c', 'user.name=Mo', '-c', 'user.email=mo@example.invalid', '-c', 'commit.gpgsign=false', ...a], { env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' }, encoding: 'utf8' }); }
+  mask(text) {
+    const spaces = path.join(this.dir, 'world/workspaces');
+    for (const p of [path.join(this.dir, 'src'), ...(fs.existsSync(spaces) ? fs.readdirSync(spaces).sort().map((n) => path.join(spaces, n)) : [])]) {
+      if (fs.existsSync(path.join(p, '.git/HEAD'))) for (const c of this.git(p, 'rev-list', '--all', '--reflog', '--reverse', '--topo-order').split('\n')) if (c && !this.commits.includes(c)) this.commits.push(c);
+    }
+    this.commits.forEach((c, i) => { text = text.replaceAll(c, `<c${i}>`).replaceAll(c.slice(0, 12), `<c${i}:12>`).replaceAll(c.slice(0, 7), `<c${i}:7>`); });
+    return text.replace(/Date: [^\\\n]*/g, 'Date: then').replace(/\d{4}-\d\d-\d\d (?=[^ ]+ ?[^:]*: )/g, 'day ').replace(/"at":\d{13}(?=,"subject")/g, '"at":0').replace(/"resolved":"[^"]*"/g, '"resolved":"found"');
+  }
+  answer(op, a) {
+    const d = this.h.dev;
+    switch (op) {
+      case 'git': this.git(path.join(this.dir, 'world/workspaces/tide-tables'), ...a); return null;
+      case 'gitIn': return this.git(path.join(this.dir, a[0]), ...a.slice(1));
+      case 'source': { const s = path.join(this.dir, 'src'); this.git(s, 'init', '-q', '-b', 'trunk'); this.git(s, 'add', '-A'); this.git(s, 'commit', '-q', '-m', 'first'); this.git(s, 'remote', 'add', 'origin', 'https://example.invalid/x.git'); return null; }
+      case 'importFrom': return d.importRepo(a[0], path.join(this.dir, a[1]));
+      case 'importOwn': return d.importRepo(a[0], path.join(this.dir, 'world'));
+      // The arguments of the sandbox program, on a system where only these folders and links are there.
+      case 'boxArgs': { const [program, args, { there = [], links = {}, ...more }] = a; return require('../../../src/harness/sandbox.js').args(program, args, { env: {}, home: '/home/me', exists: (f) => there.includes(f), link: (f) => links[f] ?? null, ...more }); }
+      case 'runCheck': { const { id, done } = d.startCheck(a[0]); return done.then(() => d.checkRun(id)); }
+      case 'cancelled': { const { id, done } = d.startCheck(a[0]); return new Promise((r) => { setTimeout(r, 300); }).then(() => { d.cancelCheckRun(id); return done; }).then(() => d.checkRun(id)); }
+      case 'many': return (async () => { for (let i = 0; i < a[1]; i++) await d.startCheck(a[0]).done; return null; })();
+      default: return super.answer(op, a);
+    }
+  }
+}
+export const lab = (cases) => ({
+  open: (dir, now) => new Lab(dir, now),
+  async call(w, op, a) {
+    try { return JSON.parse(w.mask(JSON.stringify((await w.answer(op, a)) ?? null))); } catch (e) { throw Error(w.mask(e.message.replaceAll(w.dir, '<profile>'))); }
+  },
+  cases,
+});
 export const $ = (k) => ({ $: k });
 export const T = 1_767_000_000_000, DAY = 86_400_000;
 export const say = (s) => ({ say: s }), use = (name, args, s = '') => ({ say: s, tool: { name, arguments: args } });

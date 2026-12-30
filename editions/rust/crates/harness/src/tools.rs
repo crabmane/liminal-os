@@ -264,7 +264,7 @@ const OPEN_FLAGS: i32 = 0o100000 | 0o4000;
 const OPEN_FLAGS: i32 = 0x100 | 0x4;
 #[cfg(all(unix, not(target_os = "macos"), not(all(target_os = "linux", any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64", target_arch = "arm")))))]
 const OPEN_FLAGS: i32 = 0;
-fn open(options: &mut fs::OpenOptions, file: &Path) -> Res<fs::File> {
+pub(crate) fn open(options: &mut fs::OpenOptions, file: &Path) -> Res<fs::File> {
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::custom_flags(options, OPEN_FLAGS);
     options.open(file).map_err(|e| told(&e, "open", file))
@@ -279,6 +279,8 @@ fn read_text(file: &Path, max: u64) -> Res<Text> {
     if bytes.contains(&0) { fail!("That file is not text."); }
     Ok(Text { text: String::from_utf8_lossy(&bytes).into_owned(), cut: m.len() > max, size: m.len() })
 }
+/// The start of a text file, for the repository tools.
+pub(crate) fn repo_text(file: &Path, max: u64) -> Res<String> { read_text(file, max).map(|t| t.text) }
 /// What a write would replace: "absent" or the SHA-256 of the file. Nothing when the path is one the
 /// write itself will refuse.
 pub fn file_state(path: &str, workspace: &Path) -> Option<String> {

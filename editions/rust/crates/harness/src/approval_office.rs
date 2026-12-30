@@ -1,8 +1,8 @@
 //! The Approval Office: everything that waits for the owner in one list, and what was decided. It
 //! decides nothing: `decide` does. Rust counterpart of `src/harness/approval-office.js`.
 //!
-//! Steps that wait in the Automation Bay and proposals from outside clients belong to rooms that have
-//! not been moved. They are counted, and `elsewhere` says so where there are any.
+//! Proposals from outside clients belong to a room that has not been moved. They are counted, and
+//! `elsewhere` says so where there are any.
 use crate::index::{maybe, text, Harness, Row};
 use crate::tools::SUMMARY_MAX;
 use liminal_base::{fail, js, json, Res, Value};
@@ -25,10 +25,16 @@ impl Harness {
             Ok(json!({ "kind": "call", "id": r["id"], "at": r["created_at"], "waitingMs": (now - r["created_at"].as_i64().unwrap_or(now)).max(0), "tool": r["tool"], "risk": r["risk"], "summary": r["summary"], "more": length(r) > SUMMARY_MAX,
                 "agentId": r["agent_id"], "agentName": r["agent"], "scripted": self.scripted_task(&text(r, "task_id"))?, "level": r["autonomy"], "taskId": r["task_id"], "taskTitle": r["task"], "projectName": r["project"], "plan": step.map(|s| json!({ "id": s["id"], "title": s["title"], "seq": s["seq"] })) }))
         }).collect::<Res<Vec<_>>>()?;
-        let steps = self.db().int("SELECT COUNT(*) n FROM workflow_steps s JOIN workflow_runs r ON r.id=s.run_id WHERE s.status='waiting' AND r.status IN ('running','waiting')", &[])?;
+        let steps = self.waiting_steps()?.iter().map(|w| {
+            let at = self.db().value("SELECT started_at FROM workflow_steps WHERE run_id=? AND step_id=?", &[w["runId"].clone(), w["step"].clone()])?;
+            Ok(json!({ "kind": "step", "id": format!("{}:{}", w["runId"].as_str().unwrap_or(""), w["step"].as_str().unwrap_or("")), "runId": w["runId"], "stepId": w["step"], "at": at, "waitingMs": at.as_i64().map(|at| (now - at).max(0)), "workflow": w["workflow"], "title": w["title"], "stepKind": w["kind"], "summary": w["prompt"] }))
+        }).collect::<Res<Vec<_>>>()?;
         let requests = self.db().int("SELECT COUNT(*) n FROM mcp_requests WHERE status='pending'", &[])?;
-        let mut out = json!({ "items": items, "calls": items.len(), "steps": steps, "requests": requests });
-        if steps + requests > 0 { out["elsewhere"] = "Workflow steps and proposals from outside clients are decided in the desktop edition: their rooms have not been moved to the native edition yet.".into(); }
+        let (calls, waits) = (items.len(), steps.len());
+        let mut items = [items, steps].concat();
+        items.sort_by(|a, b| a["at"].as_i64().unwrap_or(0).cmp(&b["at"].as_i64().unwrap_or(0)).then_with(|| js::cmp(a["id"].as_str().unwrap_or(""), b["id"].as_str().unwrap_or(""))));
+        let mut out = json!({ "items": items, "calls": calls, "steps": waits, "requests": requests });
+        if requests > 0 { out["elsewhere"] = "Proposals from outside clients are decided in the desktop edition: their room has not been moved to the native edition yet.".into(); }
         Ok(out)
     }
     /// What was decided or set aside, the latest first.

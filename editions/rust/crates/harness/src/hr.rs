@@ -1,9 +1,8 @@
 //! Human Resources: hiring, dismissing and rehiring sub-agents. Rust counterpart of
 //! `src/harness/hr.js`.
 //!
-//! A dismissal turns off the workflows that use the agent and cancels their runs. Those belong to the
-//! Automation Bay, which has not been moved: `dismissal` names them as the original does, and
-//! `dismiss` refuses until there are none.
+//! A dismissal turns off the workflows that use the agent and cancels their runs. Rehiring never
+//! switches a schedule on again.
 use crate::classes::CATALOG;
 use crate::events::About;
 use crate::index::{maybe, text, Agent, Harness, Row};
@@ -72,7 +71,10 @@ impl Harness {
             let now = self.dismissal(&review["id"])?;
             if now != *review { fail!("Staffing or assignments changed. Review the dismissal again."); }
             let n = |k: &str| now[k].as_array().map_or(0, Vec::len);
-            if n("workflows") + n("runs") > 0 { fail!("{} still has steps in {}. The Automation Bay has not been moved to the native edition yet. Open this world in the desktop edition to dismiss them.", now["name"].as_str().unwrap_or(""), if n("workflows") > 0 { "a workflow" } else { "a workflow run" }); }
+            // Runs are stopped first, so that no retry or failure branch hands out more work.
+            let ids = |k: &str| now[k].as_array().into_iter().flatten().filter_map(|x| x["id"].as_str().map(str::to_owned)).collect::<Vec<_>>();
+            for w in ids("workflows") { self.update_workflow(&w, &json!({ "enabled": false }))?; }
+            for r in ids("runs") { self.cancel_run(&r)?; }
             let a = self.agent(now["id"].as_str().unwrap_or(""))?;
             for t in now["tasks"].as_array().into_iter().flatten().filter_map(|t| t["id"].as_str()) { if !self.task(t)?.ended() { self.cancel_for(t, "HR ended this sub-agent’s appointment.")?; } }
             let at = self.now();

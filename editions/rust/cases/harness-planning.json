@@ -2158,6 +2158,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -2171,6 +2176,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -2184,6 +2194,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 3
@@ -3305,6 +3320,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -3318,6 +3338,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -3565,6 +3590,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -3578,6 +3608,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 3
@@ -4939,6 +4974,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -5320,6 +5360,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 3
@@ -6187,6 +6232,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -6739,6 +6789,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 2
@@ -6752,6 +6807,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 3
@@ -8267,6 +8327,11 @@
         "write_file",
         "delegate",
         "recall",
+        "git_status",
+        "git_diff",
+        "git_log",
+        "git_commit",
+        "run_check",
         "remember"
        ],
        "messages": 3

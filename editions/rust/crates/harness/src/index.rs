@@ -2,7 +2,7 @@
 //! approvals) and its rules. runner.rs drives tasks through it. Rust counterpart of
 //! `src/harness/index.js`.
 //!
-//! Some of the rooms built on top (workflows, the Web Studio and the Media Studio) have not been
+//! Some of the rooms built on top (the Web Studio and the Media Studio) have not been
 //! moved. A task that belongs to one is left exactly as it is here (`elsewhere`), because
 //! what must happen when it runs or ends, and what of it must stay private, is that room's rule.
 use crate::events::{About, EventLog, TERMINAL};
@@ -103,7 +103,7 @@ pub struct TokenBudget { pub used: i64, pub max: i64, pub left: i64 }
 pub struct How { pub expire: bool, pub attach: bool }
 impl Default for How { fn default() -> Self { Self { expire: true, attach: false } } }
 
-pub struct Harness { pub folder: PathBuf, pub events: EventLog, unsettled: Cell<Option<bool>>, dirty: Cell<bool> }
+pub struct Harness { pub folder: PathBuf, pub events: EventLog, unsettled: Cell<Option<bool>>, dirty: Cell<bool>, pub(crate) dev: crate::devtools::DevTools, pub(crate) wrong: crate::watch::Wrong }
 
 fn clean_name(x: Option<&Value>, label: &str, max: usize) -> Res<String> {
     let t = x.and_then(Value::as_str).map(js::trim).unwrap_or("");
@@ -136,7 +136,7 @@ impl Harness {
         std::fs::create_dir_all(folder)?;
         let folder = files::real(folder)?;
         let events = EventLog::new(db::open_harness_db(&folder.join("harness.db"))?, clock);
-        let h = Self { folder, events, unsettled: Cell::new(Some(how.expire)), dirty: Cell::new(false) };
+        let h = Self { folder, events, unsettled: Cell::new(Some(how.expire)), dirty: Cell::new(false), dev: Default::default(), wrong: Default::default() };
         if !how.attach { h.settle()?; }
         Ok(h)
     }
@@ -146,6 +146,7 @@ impl Harness {
         let Some(expire) = self.unsettled.get() else { return Ok(()) };
         self.recover()?;
         if expire { self.expire_memories()?; }
+        self.recover_checks()?;
         self.run("UPDATE worker_jobs SET status='abandoned', finished_at=?, error='The colony restarted while this job was open.' WHERE status IN ('queued','leased')", &[self.now().into()])?;
         self.unsettled.set(None); // only now: a write that was refused is tried again
         Ok(())
@@ -182,8 +183,7 @@ impl Harness {
     /// The room of the desktop edition that a task, or a task above it, belongs to; nothing for a
     /// task that is run here.
     pub fn elsewhere(&self, task_id: &str) -> Res<Option<&'static str>> {
-        const ROOMS: &[(&str, &str)] = &[("the Automation Bay", "SELECT 1 FROM workflow_tasks WHERE task_id=?1"),
-            ("the Web Studio", "SELECT 1 FROM sites WHERE task_id=?1"),
+        const ROOMS: &[(&str, &str)] = &[("the Web Studio", "SELECT 1 FROM sites WHERE task_id=?1"),
             ("the Media Studio", "SELECT 1 FROM productions WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='media.proposal'")];
         let mut at = Some(task_id.to_owned());
         for _ in 0..=MAX_DEPTH {
@@ -406,6 +406,7 @@ impl Harness {
     /// Ends a task once. Pending approvals are voided, and a waiting parent is woken.
     pub(crate) fn finish(&self, id: &str, status: &str, result: Option<&str>, error: Option<&str>) -> Res<bool> {
         if let Some(why) = self.elsewhere_refusal(id)? { fail!("{why}"); }
+        if status == "done" { self.before_done(&self.task(id)?)?; }
         let woke = self.events.transaction(|| {
             let t = self.task(id)?;
             if t.ended() { return Ok(false); }
@@ -423,12 +424,7 @@ impl Harness {
             self.agent_state(&t.agent_id, match status { "done" => "completed", "failed" => "failed", _ => "idle" }, Some(id), None)?;
             let mut woke = false;
             if let Some(p) = &t.parent_id { if self.task(p)?.status == "waiting" { self.set_status(p, "queued", Some("A sub-task finished."))?; woke = true; } }
-            // A workflow that starts on finished tasks cannot start here yet. It is said, not passed over.
-            if status == "done" && t.parent_id.is_none() && !kept {
-                for w in self.rows("SELECT name FROM workflows WHERE enabled=1 AND json_extract(trigger,'$.on')='task.done' AND project_id=?", &[t.project_id.as_str().into()])? {
-                    self.events.append("workflow.skipped", json!({ "workflow": w["name"], "trigger": "event", "reason": "Workflows have not been moved to the native edition yet, so this one was not started." }), About::default())?;
-                }
-            }
+            if !kept { self.workflow_task_finished(&Task { status: status.into(), result: result.map(Into::into), error: error.map(Into::into), ..t.clone() })?; }
             self.plan_task_finished(id, status)?;
             self.contact_task_finished(id, &t.agent_id, status, result)?;
             self.piece_task_finished(id, &t.agent_id, status, result)?;
@@ -529,7 +525,7 @@ impl Harness {
             let id = match asked {
                 Some(id) => id,
                 None => {
-                    let (id, summary) = (ids::uuid(), tools::summary(&call.tool, &call.args));
+                    let (id, summary) = (ids::uuid(), self.dev_summary(&call.tool, &call.args, &t.project_id)?.unwrap_or_else(|| tools::summary(&call.tool, &call.args)));
                     self.run("INSERT INTO approvals VALUES(?,?,?,?,?,'pending',?,NULL)", &[id.as_str().into(), call.id.as_str().into(), call.task_id.as_str().into(), call.digest.as_str().into(), summary.as_str().into(), self.now().into()])?;
                     // The request is kept whole for the owner to read; for a private task the log says only that one waits.
                     let said = match self.private(&t.id)? {
@@ -673,3 +669,4 @@ impl Harness {
         Ok(json!({ "agents": sum("agent_id")?, "departments": sum("department_id")?, "projects": sum("project_id")?, "historicalLedger": self.historical_ledger()? }))
     }
 }
+impl Drop for Harness { fn drop(&mut self) { self.close_checks(); } }

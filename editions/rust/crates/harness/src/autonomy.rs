@@ -17,6 +17,7 @@ pub const LEVELS: [(&str, &str); 6] = [
 ];
 const STALE: &str = "This file changed since you opened it. Reload and try again.";
 
+const SCHEDULED: i64 = 4;
 /// The lowest level at which a planned tool call may go ahead.
 fn needs(tool: &str, risk: &str) -> i64 {
     match (risk, tool) { ("read", _) => 0, ("delegate", _) => 5, ("write", "remember") => 1, ("write", "write_file") => 2, _ => 3 }
@@ -47,6 +48,11 @@ impl Harness {
     pub(crate) fn offered(&self, agent: &str, definitions: Vec<Value>) -> Res<Vec<Value>> {
         let level = self.autonomy(agent)?.level;
         Ok(definitions.into_iter().filter(|d| { let name = d["function"]["name"].as_str().unwrap_or(""); needs(name, tools::tool(name).map_or("plugin", |t| t.risk)) <= level }).collect())
+    }
+    /// Why an agent may not take a step in a run that a schedule or a trigger started, or nothing.
+    pub(crate) fn scheduled_refusal(&self, agent: &str) -> Res<Option<String>> {
+        let (l, r) = (self.autonomy(agent)?, self.level_row(agent)?);
+        Ok((l.level < SCHEDULED).then(|| format!("{} is at autonomy level {} ({}); scheduled and triggered work needs level {SCHEDULED}. Start this workflow by hand, or raise the level in HR.", text(&r, "name"), l.level, l.name.to_lowercase())))
     }
     /// Why an agent takes no new task, or nothing.
     pub(crate) fn task_refusal(&self, agent: &str) -> Res<Option<String>> {
