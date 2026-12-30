@@ -1,0 +1,2494 @@
+{
+ "source": "scripts/rust-cases/station-modules.mjs",
+ "cases": [
+  {
+   "name": "quests and the boss",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "quest.list",
+     "want": []
+    },
+    {
+     "op": "quest.boss",
+     "want": {
+      "hp": null,
+      "state": "unknown",
+      "openQuests": 0
+     }
+    },
+    {
+     "op": "quest.addQuest",
+     "args": [
+      {
+       "title": "Lint",
+       "eventKind": "check",
+       "subject": "lint"
+      }
+     ],
+     "want": {
+      "id": "quest-1",
+      "title": "Lint",
+      "eventKind": "check",
+      "subject": "lint",
+      "status": "open",
+      "evidence": null
+     }
+    },
+    {
+     "op": "quest.addQuest",
+     "args": [
+      {
+       "title": "Any check",
+       "eventKind": "check"
+      }
+     ],
+     "want": {
+      "id": "quest-2",
+      "title": "Any check",
+      "eventKind": "check",
+      "subject": null,
+      "status": "open",
+      "evidence": null
+     }
+    },
+    {
+     "op": "quest.addQuest",
+     "args": [
+      {
+       "title": "Ship",
+       "eventKind": "commit"
+      }
+     ],
+     "want": {
+      "id": "quest-3",
+      "title": "Ship",
+      "eventKind": "commit",
+      "subject": null,
+      "status": "open",
+      "evidence": null
+     }
+    },
+    {
+     "op": "quest.addQuest",
+     "args": [
+      {
+       "title": " ",
+       "eventKind": "x"
+      }
+     ],
+     "error": "addQuest: title must be a non-empty string"
+    },
+    {
+     "op": "quest.addQuest",
+     "args": [
+      {
+       "title": "x",
+       "eventKind": ""
+      }
+     ],
+     "error": "addQuest: eventKind must be a non-empty string"
+    },
+    {
+     "op": "quest.addQuest",
+     "args": [
+      {
+       "title": "x",
+       "eventKind": "x",
+       "subject": " "
+      }
+     ],
+     "error": "addQuest: subject must be a non-empty string"
+    },
+    {
+     "op": "quest.addQuest",
+     "args": [
+      {}
+     ],
+     "error": "addQuest: title must be a non-empty string"
+    },
+    {
+     "op": "quest.recordEvent",
+     "args": [
+      {}
+     ],
+     "error": "recordEvent: kind must be a non-empty string"
+    },
+    {
+     "op": "quest.recordEvent",
+     "args": [
+      {
+       "kind": "check",
+       "subject": "lint",
+       "verified": false,
+       "at": 1767000000000,
+       "ref": "event 5"
+      }
+     ],
+     "want": {
+      "completed": [],
+      "ignored": "unverified events never complete quests"
+     }
+    },
+    {
+     "op": "quest.recordEvent",
+     "args": [
+      {
+       "kind": "check",
+       "subject": "lint",
+       "verified": "yes",
+       "at": 1767000000000,
+       "ref": "event 5"
+      }
+     ],
+     "want": {
+      "completed": [],
+      "ignored": "unverified events never complete quests"
+     }
+    },
+    {
+     "op": "quest.recordEvent",
+     "args": [
+      {
+       "kind": "check",
+       "subject": "test",
+       "verified": true,
+       "at": 1767000000000,
+       "ref": "event 5"
+      }
+     ],
+     "want": {
+      "completed": [
+       {
+        "id": "quest-2",
+        "title": "Any check",
+        "eventKind": "check",
+        "subject": null,
+        "status": "complete",
+        "evidence": {
+         "kind": "check",
+         "subject": "test",
+         "at": 1767000000000,
+         "ref": "event 5"
+        }
+       }
+      ],
+      "ignored": null
+     }
+    },
+    {
+     "op": "quest.recordEvent",
+     "args": [
+      {
+       "kind": "check",
+       "subject": "lint",
+       "verified": true,
+       "at": 1767000000000,
+       "ref": "event 5"
+      }
+     ],
+     "want": {
+      "completed": [
+       {
+        "id": "quest-1",
+        "title": "Lint",
+        "eventKind": "check",
+        "subject": "lint",
+        "status": "complete",
+        "evidence": {
+         "kind": "check",
+         "subject": "lint",
+         "at": 1767000000000,
+         "ref": "event 5"
+        }
+       }
+      ],
+      "ignored": null
+     }
+    },
+    {
+     "op": "quest.recordEvent",
+     "args": [
+      {
+       "kind": "check",
+       "subject": "lint",
+       "verified": true,
+       "at": 1767000000000,
+       "ref": "event 5"
+      }
+     ],
+     "want": {
+      "completed": [],
+      "ignored": null
+     }
+    },
+    {
+     "op": "quest.recordEvent",
+     "args": [
+      {
+       "kind": "commit",
+       "verified": true
+      }
+     ],
+     "want": {
+      "completed": [
+       {
+        "id": "quest-3",
+        "title": "Ship",
+        "eventKind": "commit",
+        "subject": null,
+        "status": "complete",
+        "evidence": {
+         "kind": "commit",
+         "subject": null,
+         "at": null,
+         "ref": null
+        }
+       }
+      ],
+      "ignored": null
+     }
+    },
+    {
+     "op": "quest.list",
+     "want": [
+      {
+       "id": "quest-1",
+       "title": "Lint",
+       "eventKind": "check",
+       "subject": "lint",
+       "status": "complete",
+       "evidence": {
+        "kind": "check",
+        "subject": "lint",
+        "at": 1767000000000,
+        "ref": "event 5"
+       }
+      },
+      {
+       "id": "quest-2",
+       "title": "Any check",
+       "eventKind": "check",
+       "subject": null,
+       "status": "complete",
+       "evidence": {
+        "kind": "check",
+        "subject": "test",
+        "at": 1767000000000,
+        "ref": "event 5"
+       }
+      },
+      {
+       "id": "quest-3",
+       "title": "Ship",
+       "eventKind": "commit",
+       "subject": null,
+       "status": "complete",
+       "evidence": {
+        "kind": "commit",
+        "subject": null,
+        "at": null,
+        "ref": null
+       }
+      }
+     ]
+    },
+    {
+     "op": "quest.boss",
+     "want": {
+      "hp": null,
+      "state": "unknown",
+      "openQuests": 0
+     }
+    },
+    {
+     "op": "quest.setBacklog",
+     "args": [
+      3
+     ],
+     "want": {
+      "hp": 3,
+      "state": "standing",
+      "openQuests": 0
+     }
+    },
+    {
+     "op": "quest.setBacklog",
+     "args": [
+      0
+     ],
+     "want": {
+      "hp": 0,
+      "state": "defeated",
+      "openQuests": 0
+     }
+    },
+    {
+     "op": "quest.setBacklog",
+     "args": [
+      -1
+     ],
+     "error": "setBacklog: count must be a non-negative integer or null (unknown)"
+    },
+    {
+     "op": "quest.setBacklog",
+     "args": [
+      1.5
+     ],
+     "error": "setBacklog: count must be a non-negative integer or null (unknown)"
+    },
+    {
+     "op": "quest.setBacklog",
+     "args": [
+      "3"
+     ],
+     "error": "setBacklog: count must be a non-negative integer or null (unknown)"
+    },
+    {
+     "op": "quest.setBacklog",
+     "args": [
+      null
+     ],
+     "want": {
+      "hp": null,
+      "state": "unknown",
+      "openQuests": 0
+     }
+    },
+    {
+     "op": "quest.boss",
+     "want": {
+      "hp": null,
+      "state": "unknown",
+      "openQuests": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "notices and their receipts",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "post.subscribers",
+     "args": [
+      "news"
+     ],
+     "want": []
+    },
+    {
+     "op": "post.subscribe",
+     "args": [
+      "news",
+      "ada"
+     ],
+     "want": [
+      "ada"
+     ]
+    },
+    {
+     "op": "post.subscribe",
+     "args": [
+      "news",
+      "bo"
+     ],
+     "want": [
+      "ada",
+      "bo"
+     ]
+    },
+    {
+     "op": "post.subscribe",
+     "args": [
+      "news",
+      "ada"
+     ],
+     "want": [
+      "ada",
+      "bo"
+     ]
+    },
+    {
+     "op": "post.subscribe",
+     "args": [
+      "",
+      "ada"
+     ],
+     "error": "topic must be a non-empty string"
+    },
+    {
+     "op": "post.subscribe",
+     "args": [
+      "news",
+      " "
+     ],
+     "error": "subscribe: who must be a non-empty string"
+    },
+    {
+     "op": "post.publish",
+     "args": [
+      "news",
+      {
+       "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "at": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "msg-1",
+      "topic": "news",
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "at": 1767000000000,
+      "receipts": [
+       {
+        "who": "ada",
+        "status": "queued"
+       },
+       {
+        "who": "bo",
+        "status": "queued"
+       }
+      ]
+     }
+    },
+    {
+     "op": "post.publish",
+     "args": [
+      "news",
+      {
+       "body": " "
+      }
+     ],
+     "error": "publish: body must be a non-empty string"
+    },
+    {
+     "op": "post.unsubscribe",
+     "args": [
+      "news",
+      "bo"
+     ],
+     "want": [
+      "ada"
+     ]
+    },
+    {
+     "op": "post.unsubscribe",
+     "args": [
+      "news",
+      "nobody"
+     ],
+     "want": [
+      "ada"
+     ]
+    },
+    {
+     "op": "post.publish",
+     "args": [
+      "news",
+      {
+       "body": "Second"
+      }
+     ],
+     "want": {
+      "id": "msg-2",
+      "topic": "news",
+      "body": "Second",
+      "at": null,
+      "receipts": [
+       {
+        "who": "ada",
+        "status": "queued"
+       }
+      ]
+     }
+    },
+    {
+     "op": "post.publish",
+     "args": [
+      "empty",
+      {
+       "body": "Nobody listens"
+      }
+     ],
+     "want": {
+      "id": "msg-3",
+      "topic": "empty",
+      "body": "Nobody listens",
+      "at": null,
+      "receipts": []
+     }
+    },
+    {
+     "op": "post.confirm",
+     "args": [
+      "news",
+      "msg-1",
+      "ada",
+      true
+     ],
+     "want": {
+      "id": "msg-1",
+      "topic": "news",
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "at": 1767000000000,
+      "receipts": [
+       {
+        "who": "ada",
+        "status": "delivered"
+       },
+       {
+        "who": "bo",
+        "status": "queued"
+       }
+      ]
+     }
+    },
+    {
+     "op": "post.confirm",
+     "args": [
+      "news",
+      "msg-1",
+      "bo",
+      false
+     ],
+     "want": {
+      "id": "msg-1",
+      "topic": "news",
+      "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "at": 1767000000000,
+      "receipts": [
+       {
+        "who": "ada",
+        "status": "delivered"
+       },
+       {
+        "who": "bo",
+        "status": "failed"
+       }
+      ]
+     }
+    },
+    {
+     "op": "post.confirm",
+     "args": [
+      "news",
+      "msg-2",
+      "bo",
+      true
+     ],
+     "error": "bo was not a subscriber when msg-2 was published"
+    },
+    {
+     "op": "post.confirm",
+     "args": [
+      "news",
+      "msg-9",
+      "bo",
+      true
+     ],
+     "error": "no such message msg-9 on news"
+    },
+    {
+     "op": "post.confirm",
+     "args": [
+      "news",
+      "msg-2",
+      "ada",
+      null
+     ],
+     "error": "confirm: ok must be true (delivered) or false (failed)"
+    },
+    {
+     "op": "post.confirm",
+     "args": [
+      "empty",
+      "msg-1",
+      "ada",
+      true
+     ],
+     "error": "no such message msg-1 on empty"
+    },
+    {
+     "op": "post.inbox",
+     "args": [
+      "news"
+     ],
+     "want": [
+      {
+       "id": "msg-1",
+       "topic": "news",
+       "body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "at": 1767000000000,
+       "receipts": [
+        {
+         "who": "ada",
+         "status": "delivered"
+        },
+        {
+         "who": "bo",
+         "status": "failed"
+        }
+       ]
+      },
+      {
+       "id": "msg-2",
+       "topic": "news",
+       "body": "Second",
+       "at": null,
+       "receipts": [
+        {
+         "who": "ada",
+         "status": "queued"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "post.summary",
+     "args": [
+      "news"
+     ],
+     "want": {
+      "topic": "news",
+      "messages": 2,
+      "subscribers": 1,
+      "queued": 1,
+      "delivered": 1,
+      "failed": 1
+     }
+    },
+    {
+     "op": "post.summary",
+     "args": [
+      "empty"
+     ],
+     "want": {
+      "topic": "empty",
+      "messages": 1,
+      "subscribers": 0,
+      "queued": 0,
+      "delivered": 0,
+      "failed": 0
+     }
+    },
+    {
+     "op": "post.summary",
+     "args": [
+      "never"
+     ],
+     "want": {
+      "topic": "never",
+      "messages": 0,
+      "subscribers": 0,
+      "queued": 0,
+      "delivered": 0,
+      "failed": 0
+     }
+    },
+    {
+     "op": "post.summary",
+     "args": [
+      " "
+     ],
+     "error": "topic must be a non-empty string"
+    }
+   ]
+  },
+  {
+   "name": "sessions with company",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "Write",
+       "host": "You",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "cave-1",
+      "goal": "Write",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "",
+       "host": "You",
+       "now": 1767000000000
+      }
+     ],
+     "error": "start: goal must be a non-empty string"
+    },
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "x",
+       "host": " ",
+       "now": 1767000000000
+      }
+     ],
+     "error": "start: host must be a non-empty string"
+    },
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "x",
+       "host": "You"
+      }
+     ],
+     "error": "start: an injected clock (ms) is required; time is never fabricated"
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-1",
+      {
+       "who": "You",
+       "now": 1767000000001
+      }
+     ],
+     "want": {
+      "id": "cave-1",
+      "goal": "Write",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [
+       {
+        "who": "You",
+        "at": 1767000000001,
+        "note": null
+       }
+      ],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-1",
+      {
+       "who": "Ada",
+       "now": 1767000000002,
+       "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+      }
+     ],
+     "want": {
+      "id": "cave-1",
+      "goal": "Write",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [
+       {
+        "who": "You",
+        "at": 1767000000001,
+        "note": null
+       },
+       {
+        "who": "Ada",
+        "at": 1767000000002,
+        "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+       }
+      ],
+      "witnesses": [
+       "Ada"
+      ],
+      "witnessed": true,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-1",
+      {
+       "who": "Ada",
+       "now": 1767000000003,
+       "note": "again"
+      }
+     ],
+     "want": {
+      "id": "cave-1",
+      "goal": "Write",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [
+       {
+        "who": "You",
+        "at": 1767000000001,
+        "note": null
+       },
+       {
+        "who": "Ada",
+        "at": 1767000000002,
+        "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+       },
+       {
+        "who": "Ada",
+        "at": 1767000000003,
+        "note": "again"
+       }
+      ],
+      "witnesses": [
+       "Ada"
+      ],
+      "witnessed": true,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-1",
+      {
+       "who": "Ada",
+       "now": 1766999999999
+      }
+     ],
+     "error": "checkIn: time is before session start"
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-1",
+      {
+       "who": "",
+       "now": 1767000000000
+      }
+     ],
+     "error": "checkIn: who must be a non-empty string"
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-1",
+      {
+       "who": "Ada"
+      }
+     ],
+     "error": "checkIn: an injected clock (ms) is required; time is never fabricated"
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-7",
+      {
+       "who": "Ada",
+       "now": 1767000000000
+      }
+     ],
+     "error": "no such focus session cave-7"
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-1",
+      {
+       "goalMet": "yes",
+       "now": 1767000000000
+      }
+     ],
+     "error": "end: goalMet must be true, false, or null (unknown)"
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-1",
+      {
+       "goalMet": true
+      }
+     ],
+     "error": "end: an injected clock (ms) is required; time is never fabricated"
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-1",
+      {
+       "goalMet": true,
+       "now": 1767000000050
+      }
+     ],
+     "want": {
+      "id": "cave-1",
+      "goal": "Write",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": 1767000000050,
+      "outcome": "goal-met",
+      "checkIns": [
+       {
+        "who": "You",
+        "at": 1767000000001,
+        "note": null
+       },
+       {
+        "who": "Ada",
+        "at": 1767000000002,
+        "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+       },
+       {
+        "who": "Ada",
+        "at": 1767000000003,
+        "note": "again"
+       }
+      ],
+      "witnesses": [
+       "Ada"
+      ],
+      "witnessed": true,
+      "durationMs": 50
+     }
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-1",
+      {
+       "goalMet": true,
+       "now": 1767000000050
+      }
+     ],
+     "error": "session already ended"
+    },
+    {
+     "op": "cave.checkIn",
+     "args": [
+      "cave-1",
+      {
+       "who": "Ada",
+       "now": 1767000000000
+      }
+     ],
+     "error": "session already ended"
+    },
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "Two",
+       "host": "You",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "cave-2",
+      "goal": "Two",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-2",
+      {
+       "goalMet": false,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "cave-2",
+      "goal": "Two",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": 1767000000000,
+      "outcome": "goal-not-met",
+      "checkIns": [],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": 0
+     }
+    },
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "Three",
+       "host": "You",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "cave-3",
+      "goal": "Three",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-3",
+      {
+       "now": 1767000000001
+      }
+     ],
+     "want": {
+      "id": "cave-3",
+      "goal": "Three",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": 1767000000001,
+      "outcome": "unknown",
+      "checkIns": [],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": 1
+     }
+    },
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "Four",
+       "host": "You",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "cave-4",
+      "goal": "Four",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-4",
+      {
+       "goalMet": true,
+       "now": 1766999999999
+      }
+     ],
+     "error": "end: time is before session start"
+    },
+    {
+     "op": "cave.end",
+     "args": [
+      "cave-4",
+      {
+       "goalMet": true,
+       "now": 1767000000001
+      }
+     ],
+     "error": "session already ended"
+    },
+    {
+     "op": "cave.start",
+     "args": [
+      {
+       "goal": "Five",
+       "host": "You",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "cave-5",
+      "goal": "Five",
+      "host": "You",
+      "startedAt": 1767000000000,
+      "endedAt": null,
+      "outcome": null,
+      "checkIns": [],
+      "witnesses": [],
+      "witnessed": false,
+      "durationMs": null
+     }
+    },
+    {
+     "op": "cave.list",
+     "want": [
+      {
+       "id": "cave-1",
+       "goal": "Write",
+       "host": "You",
+       "startedAt": 1767000000000,
+       "endedAt": 1767000000050,
+       "outcome": "goal-met",
+       "checkIns": [
+        {
+         "who": "You",
+         "at": 1767000000001,
+         "note": null
+        },
+        {
+         "who": "Ada",
+         "at": 1767000000002,
+         "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+        },
+        {
+         "who": "Ada",
+         "at": 1767000000003,
+         "note": "again"
+        }
+       ],
+       "witnesses": [
+        "Ada"
+       ],
+       "witnessed": true,
+       "durationMs": 50
+      },
+      {
+       "id": "cave-2",
+       "goal": "Two",
+       "host": "You",
+       "startedAt": 1767000000000,
+       "endedAt": 1767000000000,
+       "outcome": "goal-not-met",
+       "checkIns": [],
+       "witnesses": [],
+       "witnessed": false,
+       "durationMs": 0
+      },
+      {
+       "id": "cave-3",
+       "goal": "Three",
+       "host": "You",
+       "startedAt": 1767000000000,
+       "endedAt": 1767000000001,
+       "outcome": "unknown",
+       "checkIns": [],
+       "witnesses": [],
+       "witnessed": false,
+       "durationMs": 1
+      },
+      {
+       "id": "cave-4",
+       "goal": "Four",
+       "host": "You",
+       "startedAt": 1767000000000,
+       "endedAt": 1766999999999,
+       "outcome": null,
+       "checkIns": [],
+       "witnesses": [],
+       "witnessed": false,
+       "durationMs": -1
+      },
+      {
+       "id": "cave-5",
+       "goal": "Five",
+       "host": "You",
+       "startedAt": 1767000000000,
+       "endedAt": null,
+       "outcome": null,
+       "checkIns": [],
+       "witnesses": [],
+       "witnessed": false,
+       "durationMs": null
+      }
+     ]
+    },
+    {
+     "op": "cave.summary",
+     "want": {
+      "total": 5,
+      "active": 1,
+      "goalMet": 1,
+      "goalNotMet": 1,
+      "unknownOutcome": 1,
+      "witnessed": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "zones and what was counted",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": null,
+      "to": null,
+      "zones": [],
+      "excludedOutsideWindow": 0
+     }
+    },
+    {
+     "op": "heat.registerZone",
+     "args": [
+      "a",
+      {
+       "covered": true
+      }
+     ],
+     "want": {
+      "zone": "a",
+      "covered": true,
+      "count": 0,
+      "intensity": null,
+      "state": "measured"
+     }
+    },
+    {
+     "op": "heat.registerZone",
+     "args": [
+      "b",
+      {
+       "covered": true
+      }
+     ],
+     "want": {
+      "zone": "b",
+      "covered": true,
+      "count": 0,
+      "intensity": null,
+      "state": "measured"
+     }
+    },
+    {
+     "op": "heat.registerZone",
+     "args": [
+      "c"
+     ],
+     "want": {
+      "zone": "c",
+      "covered": false,
+      "count": null,
+      "intensity": null,
+      "state": "unknown",
+      "uncoveredEvents": 0
+     }
+    },
+    {
+     "op": "heat.registerZone",
+     "args": [
+      ""
+     ],
+     "error": "registerZone: id must be a non-empty string"
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "a",
+      5
+     ],
+     "want": {
+      "zone": "a",
+      "covered": true
+     }
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "a",
+      6
+     ],
+     "want": {
+      "zone": "a",
+      "covered": true
+     }
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "a",
+      9
+     ],
+     "want": {
+      "zone": "a",
+      "covered": true
+     }
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "b",
+      5
+     ],
+     "want": {
+      "zone": "b",
+      "covered": true
+     }
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "c",
+      5
+     ],
+     "want": {
+      "zone": "c",
+      "covered": false
+     }
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "new",
+      7
+     ],
+     "want": {
+      "zone": "new",
+      "covered": false
+     }
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "",
+      7
+     ],
+     "error": "record: id must be a non-empty string"
+    },
+    {
+     "op": "heat.record",
+     "args": [
+      "a"
+     ],
+     "error": "record: at (ms) is required; event time is never fabricated"
+    },
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": null,
+      "to": null,
+      "zones": [
+       {
+        "zone": "a",
+        "covered": true,
+        "count": 3,
+        "intensity": 1,
+        "state": "measured"
+       },
+       {
+        "zone": "b",
+        "covered": true,
+        "count": 1,
+        "intensity": 0.3333333333333333,
+        "state": "measured"
+       },
+       {
+        "zone": "c",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       },
+       {
+        "zone": "new",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       }
+      ],
+      "excludedOutsideWindow": 0
+     }
+    },
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {
+       "from": 5,
+       "to": 9
+      }
+     ],
+     "want": {
+      "from": 5,
+      "to": 9,
+      "zones": [
+       {
+        "zone": "a",
+        "covered": true,
+        "count": 2,
+        "intensity": 1,
+        "state": "measured"
+       },
+       {
+        "zone": "b",
+        "covered": true,
+        "count": 1,
+        "intensity": 0.5,
+        "state": "measured"
+       },
+       {
+        "zone": "c",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       },
+       {
+        "zone": "new",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       }
+      ],
+      "excludedOutsideWindow": 1
+     }
+    },
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {
+       "from": 6
+      }
+     ],
+     "want": {
+      "from": 6,
+      "to": null,
+      "zones": [
+       {
+        "zone": "a",
+        "covered": true,
+        "count": 2,
+        "intensity": 1,
+        "state": "measured"
+       },
+       {
+        "zone": "b",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured"
+       },
+       {
+        "zone": "c",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 0
+       },
+       {
+        "zone": "new",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       }
+      ],
+      "excludedOutsideWindow": 3
+     }
+    },
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {
+       "to": 6
+      }
+     ],
+     "want": {
+      "from": null,
+      "to": 6,
+      "zones": [
+       {
+        "zone": "a",
+        "covered": true,
+        "count": 1,
+        "intensity": 1,
+        "state": "measured"
+       },
+       {
+        "zone": "b",
+        "covered": true,
+        "count": 1,
+        "intensity": 1,
+        "state": "measured"
+       },
+       {
+        "zone": "c",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       },
+       {
+        "zone": "new",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 0
+       }
+      ],
+      "excludedOutsideWindow": 3
+     }
+    },
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {
+       "from": 9,
+       "to": 9
+      }
+     ],
+     "error": "snapshot: to must be after from"
+    },
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {
+       "from": 100,
+       "to": 200
+      }
+     ],
+     "want": {
+      "from": 100,
+      "to": 200,
+      "zones": [
+       {
+        "zone": "a",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured"
+       },
+       {
+        "zone": "b",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured"
+       },
+       {
+        "zone": "c",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 0
+       },
+       {
+        "zone": "new",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 0
+       }
+      ],
+      "excludedOutsideWindow": 6
+     }
+    },
+    {
+     "op": "heat.registerZone",
+     "args": [
+      "c",
+      {
+       "covered": true
+      }
+     ],
+     "want": {
+      "zone": "c",
+      "covered": true,
+      "count": 1,
+      "intensity": null,
+      "state": "measured"
+     }
+    },
+    {
+     "op": "heat.registerZone",
+     "args": [
+      "a"
+     ],
+     "want": {
+      "zone": "a",
+      "covered": true,
+      "count": 3,
+      "intensity": null,
+      "state": "measured"
+     }
+    },
+    {
+     "op": "heat.registerZone",
+     "args": [
+      "b",
+      {
+       "covered": false
+      }
+     ],
+     "want": {
+      "zone": "b",
+      "covered": false,
+      "count": null,
+      "intensity": null,
+      "state": "unknown",
+      "uncoveredEvents": 1
+     }
+    },
+    {
+     "op": "heat.snapshot",
+     "args": [
+      {}
+     ],
+     "want": {
+      "from": null,
+      "to": null,
+      "zones": [
+       {
+        "zone": "a",
+        "covered": true,
+        "count": 3,
+        "intensity": 1,
+        "state": "measured"
+       },
+       {
+        "zone": "b",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       },
+       {
+        "zone": "c",
+        "covered": true,
+        "count": 1,
+        "intensity": 0.3333333333333333,
+        "state": "measured"
+       },
+       {
+        "zone": "new",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 1
+       }
+      ],
+      "excludedOutsideWindow": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "open, closed, unknown and stale",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "hours.board",
+     "args": [
+      1767000000000
+     ],
+     "want": []
+    },
+    {
+     "op": "hours.register",
+     "args": [
+      "a",
+      "Shop A"
+     ],
+     "want": {
+      "id": "a",
+      "label": "Shop A",
+      "state": "unknown",
+      "open": null,
+      "reportedAt": null,
+      "source": null
+     }
+    },
+    {
+     "op": "hours.register",
+     "args": [
+      "b"
+     ],
+     "want": {
+      "id": "b",
+      "label": "b",
+      "state": "unknown",
+      "open": null,
+      "reportedAt": null,
+      "source": null
+     }
+    },
+    {
+     "op": "hours.register",
+     "args": [
+      "a",
+      "Renamed"
+     ],
+     "want": {
+      "id": "a",
+      "label": "Shop A",
+      "state": "unknown",
+      "open": null,
+      "reportedAt": null,
+      "source": null
+     }
+    },
+    {
+     "op": "hours.register",
+     "args": [
+      " "
+     ],
+     "error": "register: id must be a non-empty string"
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "a",
+      {
+       "open": true,
+       "at": 1767000000000,
+       "source": "Schedule"
+      }
+     ],
+     "want": {
+      "id": "a",
+      "label": "Shop A",
+      "state": "open",
+      "open": true,
+      "reportedAt": 1767000000000,
+      "source": "Schedule"
+     }
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "b",
+      {
+       "open": null,
+       "at": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "b",
+      "label": "b",
+      "state": "unknown",
+      "open": null,
+      "reportedAt": 1767000000000,
+      "source": null
+     }
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "c",
+      {
+       "open": false,
+       "at": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "c",
+      "label": "c",
+      "state": "closed",
+      "open": false,
+      "reportedAt": 1767000000000,
+      "source": null
+     }
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "a",
+      {
+       "at": 1767000000000
+      }
+     ],
+     "error": "report: open must be true, false, or null (unknown)"
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "a",
+      {
+       "open": "yes",
+       "at": 1767000000000
+      }
+     ],
+     "error": "report: open must be true, false, or null (unknown)"
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "a",
+      {
+       "open": true
+      }
+     ],
+     "error": "report: at (ms) is required; report time is never fabricated"
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "",
+      {
+       "open": true,
+       "at": 1767000000000
+      }
+     ],
+     "error": "report: id must be a non-empty string"
+    },
+    {
+     "op": "hours.view",
+     "args": [
+      "a",
+      1767000000000
+     ],
+     "want": {
+      "id": "a",
+      "label": "Shop A",
+      "state": "open",
+      "open": true,
+      "reportedAt": 1767000000000,
+      "source": "Schedule"
+     }
+    },
+    {
+     "op": "hours.view",
+     "args": [
+      "zz",
+      1767000000000
+     ],
+     "want": {
+      "id": "zz",
+      "state": "unknown",
+      "open": null,
+      "reportedAt": null,
+      "source": null
+     }
+    },
+    {
+     "op": "hours.view",
+     "args": [
+      "a"
+     ],
+     "want": {
+      "id": "a",
+      "label": "Shop A",
+      "state": "open",
+      "open": true,
+      "reportedAt": 1767000000000,
+      "source": "Schedule"
+     }
+    },
+    {
+     "op": "hours.board",
+     "args": [
+      1767000900000
+     ],
+     "want": [
+      {
+       "id": "a",
+       "label": "Shop A",
+       "state": "open",
+       "open": true,
+       "reportedAt": 1767000000000,
+       "source": "Schedule"
+      },
+      {
+       "id": "b",
+       "label": "b",
+       "state": "unknown",
+       "open": null,
+       "reportedAt": 1767000000000,
+       "source": null
+      },
+      {
+       "id": "c",
+       "label": "c",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1767000000000,
+       "source": null
+      }
+     ]
+    },
+    {
+     "op": "hours.board",
+     "args": [
+      1767000900001
+     ],
+     "want": [
+      {
+       "id": "a",
+       "label": "Shop A",
+       "state": "stale",
+       "open": null,
+       "reportedAt": 1767000000000,
+       "source": "Schedule"
+      },
+      {
+       "id": "b",
+       "label": "b",
+       "state": "stale",
+       "open": null,
+       "reportedAt": 1767000000000,
+       "source": null
+      },
+      {
+       "id": "c",
+       "label": "c",
+       "state": "stale",
+       "open": null,
+       "reportedAt": 1767000000000,
+       "source": null
+      }
+     ]
+    },
+    {
+     "op": "hours.new",
+     "args": [
+      {
+       "maxAgeMs": 10
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "hours.report",
+     "args": [
+      "a",
+      {
+       "open": true,
+       "at": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "a",
+      "label": "a",
+      "state": "open",
+      "open": true,
+      "reportedAt": 1767000000000,
+      "source": null
+     }
+    },
+    {
+     "op": "hours.board",
+     "args": [
+      1767000000011
+     ],
+     "want": [
+      {
+       "id": "a",
+       "label": "a",
+       "state": "stale",
+       "open": null,
+       "reportedAt": 1767000000000,
+       "source": null
+      }
+     ]
+    },
+    {
+     "op": "hours.new",
+     "args": [
+      {
+       "maxAgeMs": 0
+      }
+     ],
+     "error": "maxAgeMs must be a positive number"
+    },
+    {
+     "op": "hours.new",
+     "args": [
+      {
+       "maxAgeMs": -5
+      }
+     ],
+     "error": "maxAgeMs must be a positive number"
+    }
+   ]
+  },
+  {
+   "name": "commands and their exit codes",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "npm test",
+       "exitCode": 0,
+       "session": "Check test",
+       "at": 1767000000000
+      }
+     ],
+     "want": {
+      "id": 1,
+      "command": "npm test",
+      "exitCode": 0,
+      "outcome": "success",
+      "session": "Check test",
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "npm run LINT",
+       "exitCode": 2
+      }
+     ],
+     "want": {
+      "id": 2,
+      "command": "npm run LINT",
+      "exitCode": 2,
+      "outcome": "failure",
+      "session": null,
+      "at": null
+     }
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "ls",
+       "exitCode": null,
+       "session": "Ada"
+      }
+     ],
+     "want": {
+      "id": 3,
+      "command": "ls",
+      "exitCode": null,
+      "outcome": "unknown",
+      "session": "Ada",
+      "at": null
+     }
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": " "
+      }
+     ],
+     "error": "record: command must be a non-empty string"
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "x",
+       "exitCode": 1.5
+      }
+     ],
+     "error": "record: exitCode must be an integer or null (unknown)"
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "x",
+       "exitCode": "0"
+      }
+     ],
+     "error": "record: exitCode must be an integer or null (unknown)"
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "curl -H \"Authorization: Bearer abcdefghijkl\" x"
+      }
+     ],
+     "want": {
+      "id": 4,
+      "command": "curl -H \"Authorization=[redacted] abcdefghijkl\" x",
+      "exitCode": null,
+      "outcome": "unknown",
+      "session": null,
+      "at": null
+     }
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "want": {
+      "id": 5,
+      "command": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "exitCode": null,
+      "outcome": "unknown",
+      "session": null,
+      "at": null
+     }
+    },
+    {
+     "op": "box.search",
+     "args": [
+      "lint"
+     ],
+     "want": [
+      {
+       "id": 2,
+       "command": "npm run LINT",
+       "exitCode": 2,
+       "outcome": "failure",
+       "session": null,
+       "at": null
+      }
+     ]
+    },
+    {
+     "op": "box.search",
+     "args": [
+      "NPM"
+     ],
+     "want": [
+      {
+       "id": 1,
+       "command": "npm test",
+       "exitCode": 0,
+       "outcome": "success",
+       "session": "Check test",
+       "at": 1767000000000
+      },
+      {
+       "id": 2,
+       "command": "npm run LINT",
+       "exitCode": 2,
+       "outcome": "failure",
+       "session": null,
+       "at": null
+      }
+     ]
+    },
+    {
+     "op": "box.search",
+     "args": [
+      ""
+     ],
+     "error": "search: query must be a non-empty string"
+    },
+    {
+     "op": "box.search",
+     "args": [
+      "none"
+     ],
+     "want": []
+    },
+    {
+     "op": "box.summary",
+     "want": {
+      "total": 5,
+      "dropped": 0,
+      "success": 1,
+      "failure": 1,
+      "unknown": 3
+     }
+    },
+    {
+     "op": "box.new",
+     "args": [
+      {
+       "maxEntries": 2
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "a"
+      }
+     ],
+     "want": {
+      "id": 1,
+      "command": "a",
+      "exitCode": null,
+      "outcome": "unknown",
+      "session": null,
+      "at": null
+     }
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "b"
+      }
+     ],
+     "want": {
+      "id": 2,
+      "command": "b",
+      "exitCode": null,
+      "outcome": "unknown",
+      "session": null,
+      "at": null
+     }
+    },
+    {
+     "op": "box.record",
+     "args": [
+      {
+       "command": "c",
+       "exitCode": 0
+      }
+     ],
+     "want": {
+      "id": 3,
+      "command": "c",
+      "exitCode": 0,
+      "outcome": "success",
+      "session": null,
+      "at": null
+     }
+    },
+    {
+     "op": "box.search",
+     "args": [
+      "a"
+     ],
+     "want": []
+    },
+    {
+     "op": "box.search",
+     "args": [
+      "c"
+     ],
+     "want": [
+      {
+       "id": 3,
+       "command": "c",
+       "exitCode": 0,
+       "outcome": "success",
+       "session": null,
+       "at": null
+      }
+     ]
+    },
+    {
+     "op": "box.summary",
+     "want": {
+      "total": 2,
+      "dropped": 1,
+      "success": 1,
+      "failure": 0,
+      "unknown": 1
+     }
+    },
+    {
+     "op": "box.new",
+     "args": [
+      {
+       "maxEntries": 0
+      }
+     ],
+     "error": "maxEntries must be a positive integer"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token=abc"
+     ],
+     "want": "token=[redacted]"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "TOKEN : abc def"
+     ],
+     "want": "TOKEN=[redacted] def"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "api_key=1 apikey=2 API-KEY: 3 api key=4"
+     ],
+     "want": "api_key=[redacted] apikey=[redacted] API-KEY=[redacted] api key=4"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "mytoken=abc"
+     ],
+     "want": "mytoken=abc"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token_x=abc"
+     ],
+     "want": "token_x=abc"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token"
+     ],
+     "want": "token"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token="
+     ],
+     "want": "token="
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token=  "
+     ],
+     "want": "token=  "
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token=\nabc rest"
+     ],
+     "want": "token=[redacted] rest"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "tokens=abc"
+     ],
+     "want": "tokens=abc"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "password=a passwd:b secret = c"
+     ],
+     "want": "password=[redacted] passwd=[redacted] secret=[redacted]"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "authorization: bearer abcdefgh"
+     ],
+     "want": "authorization=[redacted] abcdefgh"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "bearer abcdefg"
+     ],
+     "want": "bearer abcdefg"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "Bearer abcdefgh ok"
+     ],
+     "want": "Bearer [redacted] ok"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "BEARER  a.b_c~d+e/f=g-h! x"
+     ],
+     "want": "Bearer [redacted]! x"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "xbearer abcdefgh"
+     ],
+     "want": "xbearer abcdefgh"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "bearerabcdefgh"
+     ],
+     "want": "bearerabcdefgh"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "é token=ü zz"
+     ],
+     "want": "é token=[redacted] zz"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token==x"
+     ],
+     "want": "token=[redacted]"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "token:=x"
+     ],
+     "want": "token=[redacted]"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "--password=hunter2;ls"
+     ],
+     "want": "--password=[redacted]"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "secret=token=abc"
+     ],
+     "want": "secret=[redacted]"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "ünïcode bearer ÿabcdefgh"
+     ],
+     "want": "ünïcode bearer ÿabcdefgh"
+    },
+    {
+     "op": "box.redact",
+     "args": [
+      "key: token : bearer abcdefghij"
+     ],
+     "want": "key: token=[redacted] abcdefghij"
+    }
+   ]
+  }
+ ]
+}

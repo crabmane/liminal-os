@@ -1,0 +1,5400 @@
+{
+ "source": "scripts/rust-cases/casebook.mjs",
+ "cases": [
+  {
+   "name": "before the ticket",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "view",
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "nexus"
+      }
+     ],
+     "error": "Nothing in the case waits at The Nexus right now."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "residential"
+      }
+     ],
+     "error": "Nothing in the case waits at Residential District right now."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "basement"
+      }
+     ],
+     "error": "Name a district."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": 5
+      }
+     ],
+     "error": "Name a district."
+    },
+    {
+     "op": "step",
+     "args": [
+      null
+     ],
+     "error": "Say what to do in the case."
+    },
+    {
+     "op": "step",
+     "args": [
+      []
+     ],
+     "error": "Say what to do in the case."
+    },
+    {
+     "op": "step",
+     "args": [
+      "act"
+     ],
+     "error": "Say what to do in the case."
+    },
+    {
+     "op": "step",
+     "args": [
+      {}
+     ],
+     "error": "Say what to do in the case."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "dance"
+      }
+     ],
+     "error": "That is not part of the case."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "end",
+       "choice": "market"
+      }
+     ],
+     "error": "The stop is decided after the last train. Replay closing time first."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act"
+      }
+     ],
+     "error": "Name a district."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "hypernet"
+      }
+     ],
+     "want": {
+      "said": "You take the ticket from the booth. It is dated tomorrow. It is always dated tomorrow.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "taken",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "nexus",
+        "n": "01",
+        "place": "The Nexus",
+        "lead": null,
+        "label": "Place the ticket over the directory",
+        "prompt": "The directory lists twelve districts. The ticket is the size of the blank strip between Botanical and Hypernet.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "hypernet"
+      }
+     ],
+     "error": "Nothing in the case waits at Hypernet Transit Hub right now."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "nexus"
+      }
+     ],
+     "want": {
+      "said": "You lay the ticket over the directory. The blank strip between Botanical and Hypernet turns silver. Three leads open: Where, When and How, in any order.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "residential",
+        "n": "07",
+        "place": "Residential District",
+        "lead": "where",
+        "label": "Ask the resident on the stoop",
+        "prompt": "A resident is watering a window box and has lived here longer than the directory.",
+        "options": null
+       },
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       },
+       {
+        "at": "engineering",
+        "n": "03",
+        "place": "Engineering District",
+        "lead": "how",
+        "label": "Reassemble the brass ticket punch",
+        "prompt": "Four brass pieces sit in a tray on the bench, with a screw to spare.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "residential",
+         "n": "07",
+         "place": "Residential District",
+         "label": "Ask the resident on the stoop"
+        }
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "engineering",
+         "n": "03",
+         "place": "Engineering District",
+         "label": "Reassemble the brass ticket punch"
+        }
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "botanical"
+      }
+     ],
+     "error": "Nothing in the case waits at Botanical District right now."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "casebook": {
+       "sql": "CREATE TABLE casebook(\n      id INTEGER PRIMARY KEY CHECK(id = 1),\n      ticket TEXT NOT NULL DEFAULT 'booth' CHECK(ticket IN ('booth','taken','placed')),\n      lead_where INTEGER NOT NULL DEFAULT 0 CHECK(lead_where BETWEEN 0 AND 4),\n      lead_when INTEGER NOT NULL DEFAULT 0 CHECK(lead_when BETWEEN 0 AND 3),\n      lead_how INTEGER NOT NULL DEFAULT 0 CHECK(lead_how BETWEEN 0 AND 2),\n      rode INTEGER NOT NULL DEFAULT 0 CHECK(rode IN (0,1)),\n      ending TEXT CHECK(ending IN ('market','garden')),\n      shelved INTEGER NOT NULL DEFAULT 0 CHECK(shelved IN (0,1)))",
+       "rows": [
+        {
+         "id": 1,
+         "ticket": "placed",
+         "lead_where": 0,
+         "lead_when": 0,
+         "lead_how": 0,
+         "rode": 0,
+         "ending": null,
+         "shelved": 0
+        }
+       ]
+      },
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": []
+      },
+      "crew_bonds": {
+       "sql": "CREATE TABLE crew_bonds(\n      a TEXT NOT NULL, b TEXT NOT NULL, made_at INTEGER NOT NULL,\n      scene TEXT NOT NULL DEFAULT 'offered' CHECK(scene IN ('offered','watched','skipped')),\n      decoration TEXT NOT NULL DEFAULT 'offered' CHECK(decoration IN ('offered','placed','stored')),\n      bench TEXT NOT NULL DEFAULT 'offered' CHECK(bench IN ('offered','held','skipped')),\n      PRIMARY KEY(a, b), CHECK(a < b))",
+       "rows": []
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": []
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": []
+      },
+      "midnight_folio_v1": {
+       "sql": "CREATE TABLE midnight_folio_v1(\n      id INTEGER PRIMARY KEY CHECK(id=1),\n      enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),\n      event_id INTEGER, task_id TEXT, event_at INTEGER,\n      phase TEXT NOT NULL CHECK(phase IN ('empty','filed','examined','resolved')),\n      ending TEXT CHECK(ending IN ('archive','seal')),\n      CHECK((phase='empty' AND event_id IS NULL AND task_id IS NULL AND event_at IS NULL) OR\n        (phase<>'empty' AND event_id IS NOT NULL AND event_id>0 AND task_id IS NOT NULL AND event_at IS NOT NULL AND event_at>=0)),\n      CHECK((phase='resolved' AND ending IS NOT NULL) OR (phase<>'resolved' AND ending IS NULL)))",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "the whole case, once",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "hypernet"
+      }
+     ],
+     "want": {
+      "said": "You take the ticket from the booth. It is dated tomorrow. It is always dated tomorrow.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "taken",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "nexus",
+        "n": "01",
+        "place": "The Nexus",
+        "lead": null,
+        "label": "Place the ticket over the directory",
+        "prompt": "The directory lists twelve districts. The ticket is the size of the blank strip between Botanical and Hypernet.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "nexus"
+      }
+     ],
+     "want": {
+      "said": "You lay the ticket over the directory. The blank strip between Botanical and Hypernet turns silver. Three leads open: Where, When and How, in any order.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "residential",
+        "n": "07",
+        "place": "Residential District",
+        "lead": "where",
+        "label": "Ask the resident on the stoop",
+        "prompt": "A resident is watering a window box and has lived here longer than the directory.",
+        "options": null
+       },
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       },
+       {
+        "at": "engineering",
+        "n": "03",
+        "place": "Engineering District",
+        "lead": "how",
+        "label": "Reassemble the brass ticket punch",
+        "prompt": "Four brass pieces sit in a tray on the bench, with a screw to spare.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "residential",
+         "n": "07",
+         "place": "Residential District",
+         "label": "Ask the resident on the stoop"
+        }
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "engineering",
+         "n": "03",
+         "place": "Engineering District",
+         "label": "Reassemble the brass ticket punch"
+        }
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "residential"
+      }
+     ],
+     "want": {
+      "said": "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "midnight",
+        "n": "09",
+        "place": "Midnight District",
+        "lead": "where",
+        "label": "Match a poster",
+        "prompt": "Three posters are pasted by the ticket booth. Which one belongs to a cinema opposite a station?",
+        "options": [
+         {
+          "id": "comet",
+          "label": "COMET SALE: everything must glow"
+         },
+         {
+          "id": "train",
+          "label": "LAST TRAIN HOME: tonight, opposite the station"
+         },
+         {
+          "id": "dolphin",
+          "label": "DOLPHIN SUMMER: matinee only"
+         }
+        ]
+       },
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       },
+       {
+        "at": "engineering",
+        "n": "03",
+        "place": "Engineering District",
+        "lead": "how",
+        "label": "Reassemble the brass ticket punch",
+        "prompt": "Four brass pieces sit in a tray on the bench, with a screw to spare.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 1,
+        "of": 4,
+        "open": true,
+        "solved": false,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”"
+        ],
+        "item": null,
+        "next": {
+         "at": "midnight",
+         "n": "09",
+         "place": "Midnight District",
+         "label": "Match a poster"
+        }
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "engineering",
+         "n": "03",
+         "place": "Engineering District",
+         "label": "Reassemble the brass ticket punch"
+        }
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "midnight",
+       "pick": "train"
+      }
+     ],
+     "want": {
+      "said": "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "backrooms",
+        "n": "11",
+        "place": "Backrooms Sandbox",
+        "lead": "where",
+        "label": "Find the door in the yellow maze",
+        "prompt": "Every door in the maze is yellow. Which one is on the poster?",
+        "options": [
+         {
+          "id": "letterbox",
+          "label": "A yellow door with a brass letterbox"
+         },
+         {
+          "id": "window",
+          "label": "A yellow door with a round window"
+         },
+         {
+          "id": "blank",
+          "label": "A yellow door with no handle"
+         }
+        ]
+       },
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       },
+       {
+        "at": "engineering",
+        "n": "03",
+        "place": "Engineering District",
+        "lead": "how",
+        "label": "Reassemble the brass ticket punch",
+        "prompt": "Four brass pieces sit in a tray on the bench, with a screw to spare.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 2,
+        "of": 4,
+        "open": true,
+        "solved": false,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window."
+        ],
+        "item": null,
+        "next": {
+         "at": "backrooms",
+         "n": "11",
+         "place": "Backrooms Sandbox",
+         "label": "Find the door in the yellow maze"
+        }
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "engineering",
+         "n": "03",
+         "place": "Engineering District",
+         "label": "Reassemble the brass ticket punch"
+        }
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "backrooms",
+       "pick": "window"
+      }
+     ],
+     "want": {
+      "said": "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "archive",
+        "n": "04",
+        "place": "The Archive",
+        "lead": "where",
+        "label": "Lay the torn plan over the Archive map",
+        "prompt": "The Archive keeps the printed map of the mall under glass. The torn plan is the same scale.",
+        "options": null
+       },
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       },
+       {
+        "at": "engineering",
+        "n": "03",
+        "place": "Engineering District",
+        "lead": "how",
+        "label": "Reassemble the brass ticket punch",
+        "prompt": "Four brass pieces sit in a tray on the bench, with a screw to spare.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 3,
+        "of": 4,
+        "open": true,
+        "solved": false,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down."
+        ],
+        "item": null,
+        "next": {
+         "at": "archive",
+         "n": "04",
+         "place": "The Archive",
+         "label": "Lay the torn plan over the Archive map"
+        }
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "engineering",
+         "n": "03",
+         "place": "Engineering District",
+         "label": "Reassemble the brass ticket punch"
+        }
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "archive"
+      }
+     ],
+     "want": {
+      "said": "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12. In the casebook: map fragment.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       },
+       {
+        "at": "engineering",
+        "n": "03",
+        "place": "Engineering District",
+        "lead": "how",
+        "label": "Reassemble the brass ticket punch",
+        "prompt": "Four brass pieces sit in a tray on the bench, with a screw to spare.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "engineering",
+         "n": "03",
+         "place": "Engineering District",
+         "label": "Reassemble the brass ticket punch"
+        }
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       }
+      ],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "residential"
+      }
+     ],
+     "error": "Nothing in the case waits at Residential District right now."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "engineering"
+      }
+     ],
+     "want": {
+      "said": "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       },
+       {
+        "at": "dreamscape",
+        "n": "10",
+        "place": "The Dreamscape",
+        "lead": "how",
+        "label": "Read the marks in the mirrored model",
+        "prompt": "In the Dreamscape’s mirrored model the punch marks line up as letters: .sroodni sniar ti erehw draoB",
+        "options": [
+         {
+          "id": "gap",
+          "label": "“Mind the gap between the hours.”"
+         },
+         {
+          "id": "board",
+          "label": "“Board where it rains indoors.”"
+         },
+         {
+          "id": "shuttle",
+          "label": "“Change here for the Glass Shuttle.”"
+         }
+        ]
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 1,
+        "of": 2,
+        "open": true,
+        "solved": false,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror."
+        ],
+        "item": null,
+        "next": {
+         "at": "dreamscape",
+         "n": "10",
+         "place": "The Dreamscape",
+         "label": "Read the marks in the mirrored model"
+        }
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       }
+      ],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "dreamscape",
+       "pick": "board"
+      }
+     ],
+     "want": {
+      "said": "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District. In the casebook: punched ticket.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "mall",
+        "n": "02",
+        "place": "Infinite Mall",
+        "lead": "when",
+        "label": "Watch the dolphin billboard",
+        "prompt": "The dolphin billboard loops above the fountain court.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": {
+         "at": "mall",
+         "n": "02",
+         "place": "Infinite Mall",
+         "label": "Watch the dolphin billboard"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "botanical"
+      }
+     ],
+     "error": "Nothing in the case waits at Botanical District right now."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "mall"
+      }
+     ],
+     "want": {
+      "said": "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "industrial",
+        "n": "06",
+        "place": "Industrial District",
+        "lead": "when",
+        "label": "Match the reflection to a clock",
+        "prompt": "Three clocks ride the freight belt. Which one matches the billboard’s reflection?",
+        "options": [
+         {
+          "id": "fast",
+          "label": "A wall clock running a minute fast"
+         },
+         {
+          "id": "mirror",
+          "label": "A stopped clock with a backwards face"
+         },
+         {
+          "id": "pallet",
+          "label": "A counter that numbers pallets"
+         }
+        ]
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 1,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face."
+        ],
+        "item": null,
+        "next": {
+         "at": "industrial",
+         "n": "06",
+         "place": "Industrial District",
+         "label": "Match the reflection to a clock"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "industrial"
+      }
+     ],
+     "error": "Pick one of the choices shown."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "industrial",
+       "pick": "gap"
+      }
+     ],
+     "error": "Pick one of the choices shown."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "industrial",
+       "pick": "fast"
+      }
+     ],
+     "want": {
+      "said": "Not that one. Nothing is lost; look again.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "industrial",
+        "n": "06",
+        "place": "Industrial District",
+        "lead": "when",
+        "label": "Match the reflection to a clock",
+        "prompt": "Three clocks ride the freight belt. Which one matches the billboard’s reflection?",
+        "options": [
+         {
+          "id": "fast",
+          "label": "A wall clock running a minute fast"
+         },
+         {
+          "id": "mirror",
+          "label": "A stopped clock with a backwards face"
+         },
+         {
+          "id": "pallet",
+          "label": "A counter that numbers pallets"
+         }
+        ]
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 1,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face."
+        ],
+        "item": null,
+        "next": {
+         "at": "industrial",
+         "n": "06",
+         "place": "Industrial District",
+         "label": "Match the reflection to a clock"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "industrial",
+       "pick": "mirror"
+      }
+     ],
+     "want": {
+      "said": "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "observatory",
+        "n": "05",
+        "place": "The Observatory",
+        "lead": "when",
+        "label": "Scrub the night recording",
+        "prompt": "The Observatory keeps one fictional night on tape: a prop, not this device’s clock or logs. Where does the tape stop?",
+        "options": [
+         {
+          "id": "2347",
+          "label": "23:47"
+         },
+         {
+          "id": "0013",
+          "label": "00:13"
+         },
+         {
+          "id": "0130",
+          "label": "01:30"
+         }
+        ]
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 2,
+        "of": 3,
+        "open": true,
+        "solved": false,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight."
+        ],
+        "item": null,
+        "next": {
+         "at": "observatory",
+         "n": "05",
+         "place": "The Observatory",
+         "label": "Scrub the night recording"
+        }
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "observatory",
+       "pick": "0013"
+      }
+     ],
+     "want": {
+      "said": "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened. In the casebook: time stamp.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "ready",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "end",
+       "choice": "market"
+      }
+     ],
+     "error": "The stop is decided after the last train. Replay closing time first."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "botanical"
+      }
+     ],
+     "want": {
+      "said": "Closing time replays at the rain garden lookout. The train toward 12 is boarding, and the scene is in the casebook.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": null,
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has the station announcer’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "the station announcer",
+      "mark": "silver"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "end"
+      }
+     ],
+     "error": "Choose the night market or the quiet garden."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "end",
+       "choice": "toString"
+      }
+     ],
+     "error": "Choose the night market or the quiet garden."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "end",
+       "choice": "market"
+      }
+     ],
+     "want": {
+      "said": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "market",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has the station announcer’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "the station announcer",
+      "mark": "market"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "end",
+       "choice": "garden"
+      }
+     ],
+     "want": {
+      "said": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "garden",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has the station announcer’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "the station announcer",
+      "mark": "garden"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "botanical"
+      }
+     ],
+     "want": {
+      "said": "Closing time replays at the rain garden lookout. The train toward 12 is boarding, and the scene is in the casebook.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "garden",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has the station announcer’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "the station announcer",
+      "mark": "garden"
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "voice": "  Ada  ",
+       "miniature": [
+        "Bo",
+        " Cy "
+       ]
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a copy of the miniature Bo and Cy built at home. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "garden",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has Ada’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "Ada",
+      "mark": "garden"
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "voice": " ",
+       "miniature": [
+        "Bo",
+        ""
+       ]
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "garden",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has the station announcer’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "the station announcer",
+      "mark": "garden"
+     }
+    },
+    {
+     "op": "view",
+     "args": [
+      {
+       "voice": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "miniature": [
+        "Bo"
+       ]
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "garden",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "mark": "garden"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "shelve"
+      }
+     ],
+     "want": {
+      "said": "The case is put away. Nothing is lost; reopen it from the casebook.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": true,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "garden",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has the station announcer’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "the station announcer",
+      "mark": null
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "act",
+       "at": "botanical"
+      }
+     ],
+     "error": "The case is put away. Reopen it from the casebook first."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "end",
+       "choice": "market"
+      }
+     ],
+     "error": "The case is put away. Reopen it from the casebook first."
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "reopen"
+      }
+     ],
+     "want": {
+      "said": "The case is open again.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "placed",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "botanical",
+        "n": "08",
+        "place": "Botanical District",
+        "lead": null,
+        "label": "Replay closing time again",
+        "prompt": "Three things are in the casebook: a map fragment, a time stamp and a punched ticket. The rain garden lookout is where it rains indoors.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 4,
+        "of": 4,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The resident remembers a cinema opposite a station. “You could hear the last train through the second reel.”",
+         "LAST TRAIN HOME. Under the title is a yellow door with a round window.",
+         "Behind the door with the round window a torn plan of a concourse is pinned to the wall. You take it down.",
+         "The plan covers the map edge to edge, with one thing left over: a platform fits behind the retaining wall between 08 and 12."
+        ],
+        "item": {
+         "name": "Map fragment",
+         "note": "A platform fits behind the retaining wall between 08 and 12."
+        },
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 3,
+        "of": 3,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The dolphin skips one frame each time the fountain shuts off. In the dark glass, the frame it skips is a clock face.",
+         "The stopped clock has its face printed backwards. Held up to a reflection it reads thirteen minutes past midnight.",
+         "At 00:13 the tape holds one frame for 47 seconds, then carries on as if nothing happened."
+        ],
+        "item": {
+         "name": "Time stamp",
+         "note": "00:13, and a stop of 47 seconds."
+        },
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 2,
+        "of": 2,
+        "open": true,
+        "solved": true,
+        "found": [
+         "The punch goes back together. Its marks mean nothing yet: they are cut for a mirror.",
+         "Read the right way round: “Board where it rains indoors.” That is the rain garden in the Botanical District."
+        ],
+        "item": {
+         "name": "Punched ticket",
+         "note": "“Board where it rains indoors.”"
+        },
+        "next": null
+       }
+      ],
+      "items": [
+       {
+        "lead": "where",
+        "name": "Map fragment",
+        "note": "A platform fits behind the retaining wall between 08 and 12."
+       },
+       {
+        "lead": "when",
+        "name": "Time stamp",
+        "note": "00:13, and a stop of 47 seconds."
+       },
+       {
+        "lead": "how",
+        "name": "Punched ticket",
+        "note": "“Board where it rains indoors.”"
+       }
+      ],
+      "final": "seen",
+      "ending": "garden",
+      "endings": [
+       {
+        "id": "market",
+        "label": "Restore the stop as a night market",
+        "note": "Platform 13 is restored as a night market where residents trade stories. The direct train still runs 08 to 12."
+       },
+       {
+        "id": "garden",
+        "label": "Keep it a quiet garden",
+        "note": "Platform 13 stays off the public map, a quiet garden reached with the ticket. The direct train still runs 08 to 12."
+       }
+      ],
+      "scene": [
+       "Closing time, replayed. The last train toward 12 pulls in at the rain garden lookout, where it rains indoors.",
+       "You hold the ticket blank side up. The reader takes it.",
+       "The cabin lights go out for 47 seconds of story time. None of yours: nothing is timed and nothing waits.",
+       "You put a hand to the wet window. The doors open onto a food court.",
+       "A woman in a paper crown lowers her sign. She has the station announcer’s voice.",
+       "“You’re here. We’ve been waiting thirteen years.”"
+      ],
+      "voice": "the station announcer",
+      "mark": "garden"
+     }
+    },
+    {
+     "op": "step",
+     "args": [
+      {
+       "do": "reset"
+      }
+     ],
+     "want": {
+      "said": "The case starts over. The ticket is back at the booth.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "casebook": {
+       "sql": "CREATE TABLE casebook(\n      id INTEGER PRIMARY KEY CHECK(id = 1),\n      ticket TEXT NOT NULL DEFAULT 'booth' CHECK(ticket IN ('booth','taken','placed')),\n      lead_where INTEGER NOT NULL DEFAULT 0 CHECK(lead_where BETWEEN 0 AND 4),\n      lead_when INTEGER NOT NULL DEFAULT 0 CHECK(lead_when BETWEEN 0 AND 3),\n      lead_how INTEGER NOT NULL DEFAULT 0 CHECK(lead_how BETWEEN 0 AND 2),\n      rode INTEGER NOT NULL DEFAULT 0 CHECK(rode IN (0,1)),\n      ending TEXT CHECK(ending IN ('market','garden')),\n      shelved INTEGER NOT NULL DEFAULT 0 CHECK(shelved IN (0,1)))",
+       "rows": [
+        {
+         "id": 1,
+         "ticket": "booth",
+         "lead_where": 0,
+         "lead_when": 0,
+         "lead_how": 0,
+         "rode": 0,
+         "ending": null,
+         "shelved": 0
+        }
+       ]
+      },
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": []
+      },
+      "crew_bonds": {
+       "sql": "CREATE TABLE crew_bonds(\n      a TEXT NOT NULL, b TEXT NOT NULL, made_at INTEGER NOT NULL,\n      scene TEXT NOT NULL DEFAULT 'offered' CHECK(scene IN ('offered','watched','skipped')),\n      decoration TEXT NOT NULL DEFAULT 'offered' CHECK(decoration IN ('offered','placed','stored')),\n      bench TEXT NOT NULL DEFAULT 'offered' CHECK(bench IN ('offered','held','skipped')),\n      PRIMARY KEY(a, b), CHECK(a < b))",
+       "rows": []
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": []
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": []
+      },
+      "midnight_folio_v1": {
+       "sql": "CREATE TABLE midnight_folio_v1(\n      id INTEGER PRIMARY KEY CHECK(id=1),\n      enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),\n      event_id INTEGER, task_id TEXT, event_at INTEGER,\n      phase TEXT NOT NULL CHECK(phase IN ('empty','filed','examined','resolved')),\n      ending TEXT CHECK(ending IN ('archive','seal')),\n      CHECK((phase='empty' AND event_id IS NULL AND task_id IS NULL AND event_at IS NULL) OR\n        (phase<>'empty' AND event_id IS NOT NULL AND event_id>0 AND task_id IS NOT NULL AND event_at IS NOT NULL AND event_at>=0)),\n      CHECK((phase='resolved' AND ending IS NOT NULL) OR (phase<>'resolved' AND ending IS NULL)))",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "names from the crew",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "caseBook",
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": false
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO agents VALUES('a1','Ada'),('b2','Bo'),('c3','Cy'),('d4','Di')"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseBook",
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "Ada",
+      "mark": null,
+      "bureau": {
+       "enabled": false
+      }
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "b2"
+      }
+     ],
+     "want": {
+      "a": "a1",
+      "b": "b2",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "c3"
+      }
+     ],
+     "want": {
+      "a": "a1",
+      "b": "c3",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "a1",
+       "b": "d4"
+      }
+     ],
+     "want": {
+      "a": "a1",
+      "b": "d4",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "b2",
+       "b": "c3"
+      }
+     ],
+     "want": {
+      "a": "b2",
+      "b": "c3",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "b2",
+       "b": "d4"
+      }
+     ],
+     "want": {
+      "a": "b2",
+      "b": "d4",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "offer",
+     "args": [
+      {
+       "a": "c3",
+       "b": "d4"
+      }
+     ],
+     "want": {
+      "a": "c3",
+      "b": "d4",
+      "madeAt": 1767000000000,
+      "scene": "offered",
+      "decoration": "offered",
+      "bench": "offered"
+     }
+    },
+    {
+     "op": "caseBook",
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "Ada",
+      "mark": null,
+      "bureau": {
+       "enabled": false
+      }
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "act",
+       "at": "hypernet"
+      }
+     ],
+     "want": {
+      "said": "You take the ticket from the booth. It is dated tomorrow. It is always dated tomorrow.",
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "taken",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "nexus",
+        "n": "01",
+        "place": "The Nexus",
+        "lead": null,
+        "label": "Place the ticket over the directory",
+        "prompt": "The directory lists twelve districts. The ticket is the size of the blank strip between Botanical and Hypernet.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "Ada",
+      "mark": null,
+      "bureau": {
+       "enabled": false
+      }
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "act",
+       "at": "hypernet"
+      }
+     ],
+     "error": "Nothing in the case waits at Hypernet Transit Hub right now."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      null
+     ],
+     "error": "Say what to do in the case."
+    }
+   ]
+  },
+  {
+   "name": "the folio of the Midnight Bureau",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "error": "Enable the fictional folio first."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-enable"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "empty",
+       "source": null
+      },
+      "said": "The fictional folio is enabled. No work has been started."
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "error": "No recorded completed task yet. The Bureau invents no work receipts."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-examine"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000001','a1','running',5);INSERT INTO events VALUES(1,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000001','{\"status\":\"done\"}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "error": "No recorded completed task yet. The Bureau invents no work receipts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000002','a1','done',NULL);INSERT INTO events VALUES(2,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000002','{\"status\":\"done\"}');INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000003','a1','done',5);INSERT INTO events VALUES(3,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000003','{\"status\":\"running\"}');INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000004','a1','done',5);INSERT INTO events VALUES(4,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000004','not json');INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000005','zz','done',5);INSERT INTO events VALUES(5,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000005','{\"status\":\"done\"}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "error": "No recorded completed task yet. The Bureau invents no work receipts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO tasks VALUES('odd','a1','done',5); INSERT INTO events VALUES(6,1,'task.state','a1','odd','{\"status\":\"done\"}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "error": "No recorded completed task yet. The Bureau invents no work receipts."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000007','a1','done',5);INSERT INTO events VALUES(7,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000007','{\"status\":\"done\"}');INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000008','a1','done',5);INSERT INTO events VALUES(8,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000008','{\"status\":\"done\"}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "filed",
+       "source": {
+        "eventId": 8,
+        "taskId": "00000000-0000-4000-8000-000000000008",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The duplicate lobby",
+        "line": "The lobby mirror contains a second reception desk, facing away from the first.",
+        "clue": null,
+        "ending": null
+       }
+      },
+      "said": "One recorded completion is linked to a fictional anomaly. It is not a security event."
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "error": "Finish the current fictional investigation first."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-nothing"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-decide",
+       "choice": "seal"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file",
+       "more": 1
+      }
+     ],
+     "error": "Invalid fictional folio action."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-decide"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-examine",
+       "choice": "seal"
+      }
+     ],
+     "error": "Invalid fictional folio action."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-examine"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "examined",
+       "source": {
+        "eventId": 8,
+        "taskId": "00000000-0000-4000-8000-000000000008",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The duplicate lobby",
+        "line": "The lobby mirror contains a second reception desk, facing away from the first.",
+        "clue": "Both desks carry the same fictional guestbook, but the signatures face opposite ways.",
+        "ending": null
+       }
+      },
+      "said": "The fictional clue is recorded."
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-examine"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-decide",
+       "choice": "burn"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-decide",
+       "choice": "constructor"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-decide",
+       "choice": "seal"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "resolved",
+       "source": {
+        "eventId": 8,
+        "taskId": "00000000-0000-4000-8000-000000000008",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The duplicate lobby",
+        "line": "The lobby mirror contains a second reception desk, facing away from the first.",
+        "clue": "Both desks carry the same fictional guestbook, but the signatures face opposite ways.",
+        "ending": "The Bureau closes the imagined room and keeps the account for another night."
+       }
+      },
+      "said": "The fictional account is resolved. No real project was changed."
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "error": "This completion is already filed. Wait for another recorded completion."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-disable"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": false
+      },
+      "said": "The fictional folio is put away. Its progress is kept."
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-examine"
+      }
+     ],
+     "error": "Enable the fictional folio first."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-enable"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "resolved",
+       "source": {
+        "eventId": 8,
+        "taskId": "00000000-0000-4000-8000-000000000008",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The duplicate lobby",
+        "line": "The lobby mirror contains a second reception desk, facing away from the first.",
+        "clue": "Both desks carry the same fictional guestbook, but the signatures face opposite ways.",
+        "ending": "The Bureau closes the imagined room and keeps the account for another night."
+       }
+      },
+      "said": "The fictional folio is enabled. No work has been started."
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000009','a1','done',5);INSERT INTO events VALUES(9,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000009','{\"status\":\"done\"}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "filed",
+       "source": {
+        "eventId": 9,
+        "taskId": "00000000-0000-4000-8000-000000000009",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The unlisted ballroom",
+        "line": "A brass key opens a ballroom that appears on none of the old hotel plans.",
+        "clue": null,
+        "ending": null
+       }
+      },
+      "said": "One recorded completion is linked to a fictional anomaly. It is not a security event."
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "UPDATE tasks SET status='failed' WHERE id LIKE '%9'"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseBook",
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "unavailable",
+       "source": null
+      }
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-examine"
+      }
+     ],
+     "error": "That fictional action is not available."
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "filed",
+       "source": {
+        "eventId": 8,
+        "taskId": "00000000-0000-4000-8000-000000000008",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The duplicate lobby",
+        "line": "The lobby mirror contains a second reception desk, facing away from the first.",
+        "clue": null,
+        "ending": null
+       }
+      },
+      "said": "One recorded completion is linked to a fictional anomaly. It is not a security event."
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-examine"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "examined",
+       "source": {
+        "eventId": 8,
+        "taskId": "00000000-0000-4000-8000-000000000008",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The duplicate lobby",
+        "line": "The lobby mirror contains a second reception desk, facing away from the first.",
+        "clue": "Both desks carry the same fictional guestbook, but the signatures face opposite ways.",
+        "ending": null
+       }
+      },
+      "said": "The fictional clue is recorded."
+     }
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-decide",
+       "choice": "archive"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "resolved",
+       "source": {
+        "eventId": 8,
+        "taskId": "00000000-0000-4000-8000-000000000008",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "The duplicate lobby",
+        "line": "The lobby mirror contains a second reception desk, facing away from the first.",
+        "clue": "Both desks carry the same fictional guestbook, but the signatures face opposite ways.",
+        "ending": "The Bureau files the imagined account in its fictional case ledger."
+       }
+      },
+      "said": "The fictional account is resolved. No real project was changed."
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO tasks VALUES('00000000-0000-4000-8000-000000000010','a1','done',5);INSERT INTO events VALUES(10,1767000000000,'task.state','a1','00000000-0000-4000-8000-000000000010','{\"status\":\"done\"}');DELETE FROM events WHERE id<10"
+     ],
+     "want": null
+    },
+    {
+     "op": "caseStep",
+     "args": [
+      {
+       "do": "bureau-file"
+      }
+     ],
+     "want": {
+      "title": "The missing Platform 13",
+      "fiction": true,
+      "safety": "Fiction, kept in the colony save and apart from project history. The case reads no files, changes no clocks, shows no fake errors and runs no code. No task waits for it.",
+      "shelved": false,
+      "ticket": "booth",
+      "booth": "By the booth stands a card miniature of the mall, an alternate copy. It has one more platform than the printed directory.",
+      "now": [
+       {
+        "at": "hypernet",
+        "n": "12",
+        "place": "Hypernet Transit Hub",
+        "lead": null,
+        "label": "Take the ticket from the booth",
+        "prompt": "A ticket is waiting at the ticket booth.",
+        "options": null
+       }
+      ],
+      "leads": [
+       {
+        "id": "where",
+        "name": "Where",
+        "route": [
+         "07",
+         "09",
+         "11",
+         "04"
+        ],
+        "step": 0,
+        "of": 4,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "when",
+        "name": "When",
+        "route": [
+         "02",
+         "06",
+         "05"
+        ],
+        "step": 0,
+        "of": 3,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       },
+       {
+        "id": "how",
+        "name": "How",
+        "route": [
+         "03",
+         "10"
+        ],
+        "step": 0,
+        "of": 2,
+        "open": false,
+        "solved": false,
+        "found": [],
+        "item": null,
+        "next": null
+       }
+      ],
+      "items": [],
+      "final": "locked",
+      "ending": null,
+      "endings": [],
+      "scene": [],
+      "voice": "the station announcer",
+      "mark": null,
+      "bureau": {
+       "enabled": true,
+       "phase": "filed",
+       "source": {
+        "eventId": 10,
+        "taskId": "00000000-0000-4000-8000-000000000010",
+        "at": 1767000000000
+       },
+       "fiction": {
+        "title": "A call from the thirteenth floor",
+        "line": "The switchboard in the abandoned annex rings once for an extension that was removed.",
+        "clue": null,
+        "ending": null
+       }
+      },
+      "said": "One recorded completion is linked to a fictional anomaly. It is not a security event."
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "colony.db"
+     ],
+     "want": {
+      "casebook": {
+       "sql": "CREATE TABLE casebook(\n      id INTEGER PRIMARY KEY CHECK(id = 1),\n      ticket TEXT NOT NULL DEFAULT 'booth' CHECK(ticket IN ('booth','taken','placed')),\n      lead_where INTEGER NOT NULL DEFAULT 0 CHECK(lead_where BETWEEN 0 AND 4),\n      lead_when INTEGER NOT NULL DEFAULT 0 CHECK(lead_when BETWEEN 0 AND 3),\n      lead_how INTEGER NOT NULL DEFAULT 0 CHECK(lead_how BETWEEN 0 AND 2),\n      rode INTEGER NOT NULL DEFAULT 0 CHECK(rode IN (0,1)),\n      ending TEXT CHECK(ending IN ('market','garden')),\n      shelved INTEGER NOT NULL DEFAULT 0 CHECK(shelved IN (0,1)))",
+       "rows": []
+      },
+      "colony_events": {
+       "sql": "CREATE TABLE colony_events(id INTEGER PRIMARY KEY, project TEXT NOT NULL, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        kind TEXT NOT NULL CHECK(kind IN ('sim','real')), text TEXT NOT NULL)",
+       "rows": []
+      },
+      "colony_seen": {
+       "sql": "CREATE TABLE colony_seen(project TEXT NOT NULL, session TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(project,session))",
+       "rows": []
+      },
+      "colony_state": {
+       "sql": "CREATE TABLE colony_state(project TEXT PRIMARY KEY, tick INTEGER NOT NULL, at INTEGER NOT NULL,\n        rations REAL NOT NULL, power REAL NOT NULL, parts REAL NOT NULL)",
+       "rows": []
+      },
+      "crew_bonds": {
+       "sql": "CREATE TABLE crew_bonds(\n      a TEXT NOT NULL, b TEXT NOT NULL, made_at INTEGER NOT NULL,\n      scene TEXT NOT NULL DEFAULT 'offered' CHECK(scene IN ('offered','watched','skipped')),\n      decoration TEXT NOT NULL DEFAULT 'offered' CHECK(decoration IN ('offered','placed','stored')),\n      bench TEXT NOT NULL DEFAULT 'offered' CHECK(bench IN ('offered','held','skipped')),\n      PRIMARY KEY(a, b), CHECK(a < b))",
+       "rows": []
+      },
+      "crew_chat": {
+       "sql": "CREATE TABLE crew_chat(id INTEGER PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL, at INTEGER NOT NULL,\n        who TEXT NOT NULL CHECK(who IN ('you','crew')), route TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL)",
+       "rows": []
+      },
+      "crew_needs": {
+       "sql": "CREATE TABLE crew_needs(project TEXT NOT NULL, staff TEXT NOT NULL, energy REAL NOT NULL, mood REAL NOT NULL,\n        social REAL NOT NULL, duty TEXT NOT NULL, job TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_members": {
+       "sql": "CREATE TABLE faction_members(project TEXT NOT NULL, staff TEXT NOT NULL, faction TEXT NOT NULL, PRIMARY KEY(project,staff))",
+       "rows": []
+      },
+      "faction_relations": {
+       "sql": "CREATE TABLE faction_relations(project TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, value REAL NOT NULL,\n        PRIMARY KEY(project,a,b), CHECK(a<b))",
+       "rows": []
+      },
+      "factions": {
+       "sql": "CREATE TABLE factions(project TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL COLLATE NOCASE,\n        color TEXT NOT NULL, motto TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(project,id), UNIQUE(project,name))",
+       "rows": []
+      },
+      "midnight_folio_v1": {
+       "sql": "CREATE TABLE midnight_folio_v1(\n      id INTEGER PRIMARY KEY CHECK(id=1),\n      enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),\n      event_id INTEGER, task_id TEXT, event_at INTEGER,\n      phase TEXT NOT NULL CHECK(phase IN ('empty','filed','examined','resolved')),\n      ending TEXT CHECK(ending IN ('archive','seal')),\n      CHECK((phase='empty' AND event_id IS NULL AND task_id IS NULL AND event_at IS NULL) OR\n        (phase<>'empty' AND event_id IS NOT NULL AND event_id>0 AND task_id IS NOT NULL AND event_at IS NOT NULL AND event_at>=0)),\n      CHECK((phase='resolved' AND ending IS NOT NULL) OR (phase<>'resolved' AND ending IS NULL)))",
+       "rows": [
+        {
+         "id": 1,
+         "enabled": 1,
+         "event_id": 10,
+         "task_id": "00000000-0000-4000-8000-000000000010",
+         "event_at": 1767000000000,
+         "phase": "filed",
+         "ending": null
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

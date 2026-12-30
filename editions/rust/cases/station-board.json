@@ -1,0 +1,2313 @@
+{
+ "source": "scripts/rust-cases/station-board.mjs",
+ "cases": [
+  {
+   "name": "a world where nothing happened",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "lists",
+     "want": {
+      "kinds": {
+       "check": "A check passes",
+       "commit": "A commit is made",
+       "task": "A crew member finishes a task"
+      },
+      "topics": {
+       "approvals": "Someone needs your answer",
+       "finished": "A task finished",
+       "trouble": "Something failed",
+       "security": "Security needs a look"
+      },
+      "places": [
+       [
+        "crew",
+        "Crew floor",
+        [
+         "agent",
+         "task",
+         "step",
+         "crew",
+         "hr",
+         "office",
+         "department"
+        ]
+       ],
+       [
+        "approvals",
+        "Approval desk",
+        [
+         "approval"
+        ]
+       ],
+       [
+        "lab",
+        "Engineering Lab",
+        [
+         "check",
+         "git",
+         "project"
+        ]
+       ],
+       [
+        "automation",
+        "Automation Plant",
+        [
+         "workflow"
+        ]
+       ],
+       [
+        "archive",
+        "Memory Archive",
+        [
+         "memory"
+        ]
+       ],
+       [
+        "plugins",
+        "Plugin Store",
+        [
+         "plugin"
+        ]
+       ],
+       [
+        "relay",
+        "Relay Tower",
+        [
+         "worker"
+        ]
+       ],
+       [
+        "other",
+        "Everything else",
+        []
+       ],
+       [
+        "radio",
+        "Dream Radio",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "questBoard",
+     "args": [
+      []
+     ],
+     "want": {
+      "quests": [],
+      "view": [],
+      "boss": {
+       "hp": 0,
+       "state": "defeated",
+       "openQuests": 0
+      }
+     }
+    },
+    {
+     "op": "questBoard",
+     "args": [
+      [
+       {
+        "id": "q",
+        "title": "Quest q",
+        "kind": "task",
+        "subject": null,
+        "after": 4,
+        "done": null
+       }
+      ]
+     ],
+     "want": {
+      "quests": [
+       {
+        "id": "q",
+        "title": "Quest q",
+        "kind": "task",
+        "subject": null,
+        "after": 4,
+        "done": null
+       }
+      ],
+      "view": [
+       {
+        "id": "q",
+        "title": "Quest q",
+        "eventKind": "task",
+        "subject": null,
+        "status": "open",
+        "evidence": null
+       }
+      ],
+      "boss": {
+       "hp": 0,
+       "state": "defeated",
+       "openQuests": 1
+      }
+     }
+    },
+    {
+     "op": "focusCave",
+     "args": [
+      []
+     ],
+     "want": {
+      "sessions": [],
+      "summary": {
+       "total": 0,
+       "active": 0,
+       "goalMet": 0,
+       "goalNotMet": 0,
+       "unknownOutcome": 0,
+       "witnessed": 0
+      }
+     }
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      ""
+     ],
+     "want": {
+      "entries": [],
+      "summary": {
+       "total": 0,
+       "dropped": 0,
+       "success": 0,
+       "failure": 0,
+       "unknown": 0
+      },
+      "found": null
+     }
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      "x"
+     ],
+     "want": {
+      "entries": [],
+      "summary": {
+       "total": 0,
+       "dropped": 0,
+       "success": 0,
+       "failure": 0,
+       "unknown": 0
+      },
+      "found": 0
+     }
+    },
+    {
+     "op": "heatmap",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "hours": 24,
+      "capped": false,
+      "zones": [
+       {
+        "zone": "crew",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Crew floor"
+       },
+       {
+        "zone": "approvals",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Approval desk"
+       },
+       {
+        "zone": "lab",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Engineering Lab"
+       },
+       {
+        "zone": "automation",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Automation Plant"
+       },
+       {
+        "zone": "archive",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Memory Archive"
+       },
+       {
+        "zone": "plugins",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Plugin Store"
+       },
+       {
+        "zone": "relay",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Relay Tower"
+       },
+       {
+        "zone": "other",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Everything else"
+       },
+       {
+        "zone": "radio",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 0,
+        "label": "Dream Radio"
+       }
+      ]
+     }
+    },
+    {
+     "op": "hours",
+     "args": [
+      1767000000000,
+      {
+       "running": true,
+       "workers": []
+      }
+     ],
+     "want": []
+    }
+   ]
+  },
+  {
+   "name": "quests moved by the record",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO agents VALUES('a1','Ada'),('b2','Bo');INSERT INTO tasks VALUES('t1','done'),('t2','queued'),('t3','failed'),('t4','running');INSERT INTO events VALUES(1,1767000000001,'check.run',NULL,NULL,'{\"status\":\"passed\",\"check\":\"lint\"}');INSERT INTO events VALUES(2,1767000000002,'check.run',NULL,NULL,'{\"status\":\"failed\",\"check\":\"test\"}');INSERT INTO events VALUES(3,1767000000003,'task.created',NULL,'t1','{\"scripted\":true}');INSERT INTO events VALUES(4,1767000000004,'task.state','a1','t1','{\"status\":\"done\"}');INSERT INTO events VALUES(5,1767000000005,'git.commit',NULL,NULL,'{\"project\":\"site\"}');INSERT INTO events VALUES(6,1767000000006,'task.state','b2','t2','{\"status\":\"done\"}');INSERT INTO events VALUES(7,1767000000007,'task.state','zz','t3','{\"status\":\"done\"}');INSERT INTO events VALUES(8,1767000000008,'note.made',NULL,NULL,'{}');INSERT INTO events VALUES(9,1767000000009,'check.run',NULL,NULL,'{\"status\":\"passed\",\"check\":\"test\"}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "questBoard",
+     "args": [
+      [
+       {
+        "id": "any",
+        "title": "Quest any",
+        "kind": "check",
+        "subject": null,
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "late",
+        "title": "Quest late",
+        "kind": "check",
+        "subject": null,
+        "after": 1,
+        "done": null
+       },
+       {
+        "id": "test",
+        "title": "Quest test",
+        "kind": "check",
+        "subject": "test",
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "ada",
+        "title": "Quest ada",
+        "kind": "task",
+        "subject": "Ada",
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "task",
+        "title": "Quest task",
+        "kind": "task",
+        "subject": null,
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "gone",
+        "title": "Quest gone",
+        "kind": "task",
+        "subject": null,
+        "after": 6,
+        "done": null
+       },
+       {
+        "id": "site",
+        "title": "Quest site",
+        "kind": "commit",
+        "subject": "site",
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "future",
+        "title": "Quest future",
+        "kind": "commit",
+        "subject": null,
+        "after": 50,
+        "done": null
+       },
+       {
+        "id": "old",
+        "title": "Quest old",
+        "kind": "check",
+        "subject": "lint",
+        "after": 0,
+        "done": {
+         "subject": "lint",
+         "at": 5,
+         "ref": "event 1"
+        }
+       },
+       {
+        "id": "odd",
+        "title": "Quest odd",
+        "kind": "commit",
+        "subject": "elsewhere",
+        "after": 0,
+        "done": {
+         "subject": null,
+         "at": 5,
+         "ref": "event 1"
+        }
+       }
+      ]
+     ],
+     "want": {
+      "quests": [
+       {
+        "id": "any",
+        "title": "Quest any",
+        "kind": "check",
+        "subject": null,
+        "after": 0,
+        "done": {
+         "subject": "lint",
+         "at": 1767000000001,
+         "ref": "event 1"
+        }
+       },
+       {
+        "id": "late",
+        "title": "Quest late",
+        "kind": "check",
+        "subject": null,
+        "after": 1,
+        "done": {
+         "subject": "test",
+         "at": 1767000000009,
+         "ref": "event 9"
+        }
+       },
+       {
+        "id": "test",
+        "title": "Quest test",
+        "kind": "check",
+        "subject": "test",
+        "after": 0,
+        "done": {
+         "subject": "test",
+         "at": 1767000000009,
+         "ref": "event 9"
+        }
+       },
+       {
+        "id": "ada",
+        "title": "Quest ada",
+        "kind": "task",
+        "subject": "Ada",
+        "after": 9,
+        "done": null
+       },
+       {
+        "id": "task",
+        "title": "Quest task",
+        "kind": "task",
+        "subject": null,
+        "after": 0,
+        "done": {
+         "subject": "Bo",
+         "at": 1767000000006,
+         "ref": "event 6"
+        }
+       },
+       {
+        "id": "gone",
+        "title": "Quest gone",
+        "kind": "task",
+        "subject": null,
+        "after": 6,
+        "done": {
+         "subject": null,
+         "at": 1767000000007,
+         "ref": "event 7"
+        }
+       },
+       {
+        "id": "site",
+        "title": "Quest site",
+        "kind": "commit",
+        "subject": "site",
+        "after": 0,
+        "done": {
+         "subject": "site",
+         "at": 1767000000005,
+         "ref": "event 5"
+        }
+       },
+       {
+        "id": "future",
+        "title": "Quest future",
+        "kind": "commit",
+        "subject": null,
+        "after": 50,
+        "done": null
+       },
+       {
+        "id": "old",
+        "title": "Quest old",
+        "kind": "check",
+        "subject": "lint",
+        "after": 0,
+        "done": {
+         "subject": "lint",
+         "at": 5,
+         "ref": "event 1"
+        }
+       },
+       {
+        "id": "odd",
+        "title": "Quest odd",
+        "kind": "commit",
+        "subject": "elsewhere",
+        "after": 0,
+        "done": {
+         "subject": null,
+         "at": 5,
+         "ref": "event 1"
+        }
+       }
+      ],
+      "view": [
+       {
+        "id": "any",
+        "title": "Quest any",
+        "eventKind": "check",
+        "subject": null,
+        "status": "complete",
+        "evidence": {
+         "kind": "check",
+         "subject": "lint",
+         "at": 1767000000001,
+         "ref": "event 1"
+        }
+       },
+       {
+        "id": "late",
+        "title": "Quest late",
+        "eventKind": "check",
+        "subject": null,
+        "status": "complete",
+        "evidence": {
+         "kind": "check",
+         "subject": "test",
+         "at": 1767000000009,
+         "ref": "event 9"
+        }
+       },
+       {
+        "id": "test",
+        "title": "Quest test",
+        "eventKind": "check",
+        "subject": "test",
+        "status": "complete",
+        "evidence": {
+         "kind": "check",
+         "subject": "test",
+         "at": 1767000000009,
+         "ref": "event 9"
+        }
+       },
+       {
+        "id": "ada",
+        "title": "Quest ada",
+        "eventKind": "task",
+        "subject": "Ada",
+        "status": "open",
+        "evidence": null
+       },
+       {
+        "id": "task",
+        "title": "Quest task",
+        "eventKind": "task",
+        "subject": null,
+        "status": "complete",
+        "evidence": {
+         "kind": "task",
+         "subject": "Bo",
+         "at": 1767000000006,
+         "ref": "event 6"
+        }
+       },
+       {
+        "id": "gone",
+        "title": "Quest gone",
+        "eventKind": "task",
+        "subject": null,
+        "status": "complete",
+        "evidence": {
+         "kind": "task",
+         "subject": "",
+         "at": 1767000000007,
+         "ref": "event 7"
+        }
+       },
+       {
+        "id": "site",
+        "title": "Quest site",
+        "eventKind": "commit",
+        "subject": "site",
+        "status": "complete",
+        "evidence": {
+         "kind": "commit",
+         "subject": "site",
+         "at": 1767000000005,
+         "ref": "event 5"
+        }
+       },
+       {
+        "id": "future",
+        "title": "Quest future",
+        "eventKind": "commit",
+        "subject": null,
+        "status": "open",
+        "evidence": null
+       },
+       {
+        "id": "old",
+        "title": "Quest old",
+        "eventKind": "check",
+        "subject": "lint",
+        "status": "complete",
+        "evidence": {
+         "kind": "check",
+         "subject": "lint",
+         "at": 5,
+         "ref": "event 1"
+        }
+       },
+       {
+        "id": "odd",
+        "title": "Quest odd",
+        "eventKind": "commit",
+        "subject": "elsewhere",
+        "status": "open",
+        "evidence": null
+       }
+      ],
+      "boss": {
+       "hp": 2,
+       "state": "standing",
+       "openQuests": 3
+      }
+     }
+    },
+    {
+     "op": "questBoard",
+     "args": [
+      [
+       {
+        "id": "x",
+        "title": " ",
+        "kind": "check",
+        "subject": null,
+        "after": 0,
+        "done": null
+       }
+      ]
+     ],
+     "error": "addQuest: title must be a non-empty string"
+    },
+    {
+     "op": "questBoard",
+     "args": [
+      [
+       {
+        "id": "x",
+        "title": "Quest x",
+        "kind": "nothing",
+        "subject": "never",
+        "after": 0,
+        "done": null
+       }
+      ]
+     ],
+     "want": {
+      "quests": [
+       {
+        "id": "x",
+        "title": "Quest x",
+        "kind": "nothing",
+        "subject": "never",
+        "after": 9,
+        "done": null
+       }
+      ],
+      "view": [
+       {
+        "id": "x",
+        "title": "Quest x",
+        "eventKind": "nothing",
+        "subject": "never",
+        "status": "open",
+        "evidence": null
+       }
+      ],
+      "boss": {
+       "hp": 2,
+       "state": "standing",
+       "openQuests": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "more than one page of events",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<4100) INSERT INTO events SELECT i,1767000000000+i,'git.commit',NULL,NULL,'{\"project\":\"p'||i||'\"}' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "questBoard",
+     "args": [
+      [
+       {
+        "id": "end",
+        "title": "Quest end",
+        "kind": "commit",
+        "subject": "p4099",
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "mid",
+        "title": "Quest mid",
+        "kind": "commit",
+        "subject": "p2000",
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "none",
+        "title": "Quest none",
+        "kind": "commit",
+        "subject": "p0",
+        "after": 0,
+        "done": null
+       },
+       {
+        "id": "later",
+        "title": "Quest later",
+        "kind": "commit",
+        "subject": null,
+        "after": 4100,
+        "done": null
+       }
+      ]
+     ],
+     "want": {
+      "quests": [
+       {
+        "id": "end",
+        "title": "Quest end",
+        "kind": "commit",
+        "subject": "p4099",
+        "after": 0,
+        "done": {
+         "subject": "p4099",
+         "at": 1767000004099,
+         "ref": "event 4099"
+        }
+       },
+       {
+        "id": "mid",
+        "title": "Quest mid",
+        "kind": "commit",
+        "subject": "p2000",
+        "after": 0,
+        "done": {
+         "subject": "p2000",
+         "at": 1767000002000,
+         "ref": "event 2000"
+        }
+       },
+       {
+        "id": "none",
+        "title": "Quest none",
+        "kind": "commit",
+        "subject": "p0",
+        "after": 4100,
+        "done": null
+       },
+       {
+        "id": "later",
+        "title": "Quest later",
+        "kind": "commit",
+        "subject": null,
+        "after": 4100,
+        "done": null
+       }
+      ],
+      "view": [
+       {
+        "id": "end",
+        "title": "Quest end",
+        "eventKind": "commit",
+        "subject": "p4099",
+        "status": "complete",
+        "evidence": {
+         "kind": "commit",
+         "subject": "p4099",
+         "at": 1767000004099,
+         "ref": "event 4099"
+        }
+       },
+       {
+        "id": "mid",
+        "title": "Quest mid",
+        "eventKind": "commit",
+        "subject": "p2000",
+        "status": "complete",
+        "evidence": {
+         "kind": "commit",
+         "subject": "p2000",
+         "at": 1767000002000,
+         "ref": "event 2000"
+        }
+       },
+       {
+        "id": "none",
+        "title": "Quest none",
+        "eventKind": "commit",
+        "subject": "p0",
+        "status": "open",
+        "evidence": null
+       },
+       {
+        "id": "later",
+        "title": "Quest later",
+        "eventKind": "commit",
+        "subject": null,
+        "status": "open",
+        "evidence": null
+       }
+      ],
+      "boss": {
+       "hp": 0,
+       "state": "defeated",
+       "openQuests": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "who was there",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO agents VALUES('a1','Ada'),('b2','Bo');INSERT INTO events VALUES(1,1767000000000,'step.model','a1',NULL,'{}');INSERT INTO events VALUES(2,1767000000005,'step.tool','a1',NULL,'{}');INSERT INTO events VALUES(3,1767000000006,'step.model','zz',NULL,'{}');INSERT INTO events VALUES(4,1767000000004,'task.created',NULL,'demo','{\"scripted\":1}');INSERT INTO events VALUES(5,1767000000007,'step.model','b2','demo','{}');INSERT INTO events VALUES(6,1767000000090,'step.model','b2','real','{}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "focusCave",
+     "args": [
+      [
+       {
+        "goal": "Write",
+        "startedAt": 1767000000001,
+        "after": 0,
+        "endedAt": 1767000000050,
+        "upTo": 5,
+        "goalMet": true
+       },
+       {
+        "goal": "All",
+        "startedAt": 1767000000000,
+        "after": 0,
+        "endedAt": null,
+        "upTo": null,
+        "goalMet": null
+       },
+       {
+        "goal": "Late",
+        "startedAt": 1767000000060,
+        "after": 5,
+        "endedAt": 1767000000100,
+        "upTo": 9,
+        "goalMet": null
+       }
+      ]
+     ],
+     "want": {
+      "sessions": [
+       {
+        "id": "cave-1",
+        "goal": "Write",
+        "host": "You",
+        "startedAt": 1767000000001,
+        "endedAt": 1767000000050,
+        "outcome": "goal-met",
+        "checkIns": [
+         {
+          "who": "Ada",
+          "at": 1767000000005,
+          "note": "1 recorded step"
+         },
+         {
+          "who": "A former crew member",
+          "at": 1767000000006,
+          "note": "1 recorded step"
+         }
+        ],
+        "witnesses": [
+         "Ada",
+         "A former crew member"
+        ],
+        "witnessed": true,
+        "durationMs": 49
+       },
+       {
+        "id": "cave-2",
+        "goal": "All",
+        "host": "You",
+        "startedAt": 1767000000000,
+        "endedAt": null,
+        "outcome": null,
+        "checkIns": [
+         {
+          "who": "Ada",
+          "at": 1767000000000,
+          "note": "2 recorded steps"
+         },
+         {
+          "who": "A former crew member",
+          "at": 1767000000006,
+          "note": "1 recorded step"
+         },
+         {
+          "who": "Bo",
+          "at": 1767000000090,
+          "note": "1 recorded step"
+         }
+        ],
+        "witnesses": [
+         "Ada",
+         "A former crew member",
+         "Bo"
+        ],
+        "witnessed": true,
+        "durationMs": null
+       },
+       {
+        "id": "cave-3",
+        "goal": "Late",
+        "host": "You",
+        "startedAt": 1767000000060,
+        "endedAt": 1767000000100,
+        "outcome": "unknown",
+        "checkIns": [
+         {
+          "who": "Bo",
+          "at": 1767000000090,
+          "note": "1 recorded step"
+         }
+        ],
+        "witnesses": [
+         "Bo"
+        ],
+        "witnessed": true,
+        "durationMs": 40
+       }
+      ],
+      "summary": {
+       "total": 3,
+       "active": 1,
+       "goalMet": 1,
+       "goalNotMet": 0,
+       "unknownOutcome": 1,
+       "witnessed": 3
+      }
+     }
+    },
+    {
+     "op": "focusCave",
+     "args": [
+      [
+       {
+        "goal": "",
+        "startedAt": 1767000000000,
+        "after": 0,
+        "endedAt": null,
+        "upTo": null,
+        "goalMet": null
+       }
+      ]
+     ],
+     "error": "start: goal must be a non-empty string"
+    },
+    {
+     "op": "focusCave",
+     "args": [
+      [
+       {
+        "goal": "Back",
+        "startedAt": 1767000000000,
+        "after": 90,
+        "endedAt": 1766999999995,
+        "upTo": null,
+        "goalMet": false
+       }
+      ]
+     ],
+     "error": "end: time is before session start"
+    }
+   ]
+  },
+  {
+   "name": "what was run",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO agents VALUES('a1','Ada'),('b2','Bo');INSERT INTO check_runs VALUES('lint','npm run lint','passed',0,1767000000005),('test','npm test --token=abc','failed',1,1767000000001),('slow','npm run slow','timeout',NULL,1767000000009),('now','npm run now','running',NULL,1767000000010);INSERT INTO events VALUES(1,1767000000003,'step.tool','a1',NULL,'{\"tool\":\"read_file\",\"summary\":\"README.md\",\"outcome\":\"ok\"}');INSERT INTO events VALUES(2,1767000000004,'step.tool','zz',NULL,'{\"tool\":\"list\"}');INSERT INTO events VALUES(3,1767000000005,'step.tool',NULL,NULL,'{\"tool\":\"write\",\"summary\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"outcome\":\"refused\"}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      ""
+     ],
+     "want": {
+      "entries": [
+       {
+        "id": 6,
+        "command": "npm run slow",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Check slow",
+        "at": 1767000000009,
+        "said": "timeout"
+       },
+       {
+        "id": 5,
+        "command": "write: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "A former crew member",
+        "at": 1767000000005,
+        "said": "refused"
+       },
+       {
+        "id": 4,
+        "command": "npm run lint",
+        "exitCode": 0,
+        "outcome": "success",
+        "session": "Check lint",
+        "at": 1767000000005,
+        "said": "passed"
+       },
+       {
+        "id": 3,
+        "command": "list",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "A former crew member",
+        "at": 1767000000004
+       },
+       {
+        "id": 2,
+        "command": "read_file: README.md",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000003,
+        "said": "ok"
+       },
+       {
+        "id": 1,
+        "command": "npm test --token=[redacted]",
+        "exitCode": 1,
+        "outcome": "failure",
+        "session": "Check test",
+        "at": 1767000000001,
+        "said": "failed"
+       }
+      ],
+      "summary": {
+       "total": 6,
+       "dropped": 0,
+       "success": 1,
+       "failure": 1,
+       "unknown": 4
+      },
+      "found": null
+     }
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      "NPM"
+     ],
+     "want": {
+      "entries": [
+       {
+        "id": 6,
+        "command": "npm run slow",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Check slow",
+        "at": 1767000000009,
+        "said": "timeout"
+       },
+       {
+        "id": 4,
+        "command": "npm run lint",
+        "exitCode": 0,
+        "outcome": "success",
+        "session": "Check lint",
+        "at": 1767000000005,
+        "said": "passed"
+       },
+       {
+        "id": 1,
+        "command": "npm test --token=[redacted]",
+        "exitCode": 1,
+        "outcome": "failure",
+        "session": "Check test",
+        "at": 1767000000001,
+        "said": "failed"
+       }
+      ],
+      "summary": {
+       "total": 6,
+       "dropped": 0,
+       "success": 1,
+       "failure": 1,
+       "unknown": 4
+      },
+      "found": 3
+     }
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      "redacted"
+     ],
+     "want": {
+      "entries": [
+       {
+        "id": 1,
+        "command": "npm test --token=[redacted]",
+        "exitCode": 1,
+        "outcome": "failure",
+        "session": "Check test",
+        "at": 1767000000001,
+        "said": "failed"
+       }
+      ],
+      "summary": {
+       "total": 6,
+       "dropped": 0,
+       "success": 1,
+       "failure": 1,
+       "unknown": 4
+      },
+      "found": 1
+     }
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      " "
+     ],
+     "error": "search: query must be a non-empty string"
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      "",
+      {
+       "limit": 2
+      }
+     ],
+     "want": {
+      "entries": [
+       {
+        "id": 4,
+        "command": "npm run slow",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Check slow",
+        "at": 1767000000009,
+        "said": "timeout"
+       },
+       {
+        "id": 3,
+        "command": "write: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "A former crew member",
+        "at": 1767000000005,
+        "said": "refused"
+       },
+       {
+        "id": 2,
+        "command": "npm run lint",
+        "exitCode": 0,
+        "outcome": "success",
+        "session": "Check lint",
+        "at": 1767000000005,
+        "said": "passed"
+       },
+       {
+        "id": 1,
+        "command": "list",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "A former crew member",
+        "at": 1767000000004
+       }
+      ],
+      "summary": {
+       "total": 4,
+       "dropped": 0,
+       "success": 1,
+       "failure": 0,
+       "unknown": 3
+      },
+      "found": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<60) INSERT INTO events SELECT i+10,1767000000000+i,'step.tool','a1',NULL,'{\"tool\":\"t'||i||'\",\"outcome\":\"ok\"}' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "blackBox",
+     "args": [
+      "t"
+     ],
+     "want": {
+      "entries": [
+       {
+        "id": 66,
+        "command": "t60",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000060,
+        "said": "ok"
+       },
+       {
+        "id": 65,
+        "command": "t59",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000059,
+        "said": "ok"
+       },
+       {
+        "id": 64,
+        "command": "t58",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000058,
+        "said": "ok"
+       },
+       {
+        "id": 63,
+        "command": "t57",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000057,
+        "said": "ok"
+       },
+       {
+        "id": 62,
+        "command": "t56",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000056,
+        "said": "ok"
+       },
+       {
+        "id": 61,
+        "command": "t55",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000055,
+        "said": "ok"
+       },
+       {
+        "id": 60,
+        "command": "t54",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000054,
+        "said": "ok"
+       },
+       {
+        "id": 59,
+        "command": "t53",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000053,
+        "said": "ok"
+       },
+       {
+        "id": 58,
+        "command": "t52",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000052,
+        "said": "ok"
+       },
+       {
+        "id": 57,
+        "command": "t51",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000051,
+        "said": "ok"
+       },
+       {
+        "id": 56,
+        "command": "t50",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000050,
+        "said": "ok"
+       },
+       {
+        "id": 55,
+        "command": "t49",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000049,
+        "said": "ok"
+       },
+       {
+        "id": 54,
+        "command": "t48",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000048,
+        "said": "ok"
+       },
+       {
+        "id": 53,
+        "command": "t47",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000047,
+        "said": "ok"
+       },
+       {
+        "id": 52,
+        "command": "t46",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000046,
+        "said": "ok"
+       },
+       {
+        "id": 51,
+        "command": "t45",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000045,
+        "said": "ok"
+       },
+       {
+        "id": 50,
+        "command": "t44",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000044,
+        "said": "ok"
+       },
+       {
+        "id": 49,
+        "command": "t43",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000043,
+        "said": "ok"
+       },
+       {
+        "id": 48,
+        "command": "t42",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000042,
+        "said": "ok"
+       },
+       {
+        "id": 47,
+        "command": "t41",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000041,
+        "said": "ok"
+       },
+       {
+        "id": 46,
+        "command": "t40",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000040,
+        "said": "ok"
+       },
+       {
+        "id": 45,
+        "command": "t39",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000039,
+        "said": "ok"
+       },
+       {
+        "id": 44,
+        "command": "t38",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000038,
+        "said": "ok"
+       },
+       {
+        "id": 43,
+        "command": "t37",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000037,
+        "said": "ok"
+       },
+       {
+        "id": 42,
+        "command": "t36",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000036,
+        "said": "ok"
+       },
+       {
+        "id": 41,
+        "command": "t35",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000035,
+        "said": "ok"
+       },
+       {
+        "id": 40,
+        "command": "t34",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000034,
+        "said": "ok"
+       },
+       {
+        "id": 39,
+        "command": "t33",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000033,
+        "said": "ok"
+       },
+       {
+        "id": 38,
+        "command": "t32",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000032,
+        "said": "ok"
+       },
+       {
+        "id": 37,
+        "command": "t31",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000031,
+        "said": "ok"
+       },
+       {
+        "id": 36,
+        "command": "t30",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000030,
+        "said": "ok"
+       },
+       {
+        "id": 35,
+        "command": "t29",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000029,
+        "said": "ok"
+       },
+       {
+        "id": 34,
+        "command": "t28",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000028,
+        "said": "ok"
+       },
+       {
+        "id": 33,
+        "command": "t27",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000027,
+        "said": "ok"
+       },
+       {
+        "id": 32,
+        "command": "t26",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000026,
+        "said": "ok"
+       },
+       {
+        "id": 31,
+        "command": "t25",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000025,
+        "said": "ok"
+       },
+       {
+        "id": 30,
+        "command": "t24",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000024,
+        "said": "ok"
+       },
+       {
+        "id": 29,
+        "command": "t23",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000023,
+        "said": "ok"
+       },
+       {
+        "id": 28,
+        "command": "t22",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000022,
+        "said": "ok"
+       },
+       {
+        "id": 27,
+        "command": "t21",
+        "exitCode": null,
+        "outcome": "unknown",
+        "session": "Ada",
+        "at": 1767000000021,
+        "said": "ok"
+       }
+      ],
+      "summary": {
+       "total": 66,
+       "dropped": 0,
+       "success": 1,
+       "failure": 1,
+       "unknown": 64
+      },
+      "found": 64
+     }
+    }
+   ]
+  },
+  {
+   "name": "a day by place",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO events VALUES(1,1766913599999,'task.state',NULL,NULL,'{}');INSERT INTO events VALUES(2,1766913600000,'task.state',NULL,NULL,'{}');INSERT INTO events VALUES(3,1767000000000,'step.model',NULL,NULL,'{}');INSERT INTO events VALUES(4,1766999999995,'hr.hired',NULL,NULL,'{}');INSERT INTO events VALUES(5,1766999999995,'approval.requested',NULL,NULL,'{}');INSERT INTO events VALUES(6,1766999999995,'odd',NULL,NULL,'{}');INSERT INTO events VALUES(7,1767000000001,'worker.link',NULL,NULL,'{}');INSERT INTO events VALUES(8,1767000000000,'memory',NULL,NULL,'{}');"
+     ],
+     "want": null
+    },
+    {
+     "op": "heatmap",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "hours": 24,
+      "capped": false,
+      "zones": [
+       {
+        "zone": "crew",
+        "covered": true,
+        "count": 3,
+        "intensity": 1,
+        "state": "measured",
+        "label": "Crew floor"
+       },
+       {
+        "zone": "approvals",
+        "covered": true,
+        "count": 1,
+        "intensity": 0.3333333333333333,
+        "state": "measured",
+        "label": "Approval desk"
+       },
+       {
+        "zone": "lab",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Engineering Lab"
+       },
+       {
+        "zone": "automation",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Automation Plant"
+       },
+       {
+        "zone": "archive",
+        "covered": true,
+        "count": 1,
+        "intensity": 0.3333333333333333,
+        "state": "measured",
+        "label": "Memory Archive"
+       },
+       {
+        "zone": "plugins",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Plugin Store"
+       },
+       {
+        "zone": "relay",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Relay Tower"
+       },
+       {
+        "zone": "other",
+        "covered": true,
+        "count": 1,
+        "intensity": 0.3333333333333333,
+        "state": "measured",
+        "label": "Everything else"
+       },
+       {
+        "zone": "radio",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 0,
+        "label": "Dream Radio"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<20000) INSERT INTO events SELECT i+10,1767000000000-1,'git.commit',NULL,NULL,'{}' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "heatmap",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "hours": 24,
+      "capped": true,
+      "zones": [
+       {
+        "zone": "crew",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Crew floor"
+       },
+       {
+        "zone": "approvals",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Approval desk"
+       },
+       {
+        "zone": "lab",
+        "covered": true,
+        "count": 20000,
+        "intensity": 1,
+        "state": "measured",
+        "label": "Engineering Lab"
+       },
+       {
+        "zone": "automation",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Automation Plant"
+       },
+       {
+        "zone": "archive",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Memory Archive"
+       },
+       {
+        "zone": "plugins",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Plugin Store"
+       },
+       {
+        "zone": "relay",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Relay Tower"
+       },
+       {
+        "zone": "other",
+        "covered": true,
+        "count": 0,
+        "intensity": 0,
+        "state": "measured",
+        "label": "Everything else"
+       },
+       {
+        "zone": "radio",
+        "covered": false,
+        "count": null,
+        "intensity": null,
+        "state": "unknown",
+        "uncoveredEvents": 0,
+        "label": "Dream Radio"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "what is open",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "INSERT INTO workflows VALUES('w1','Nightly','{\"daily\":\"02:00\"}',1,1767000000005),('w2','Often','{\"every\":15}',1,NULL),('w3','Paused','{\"every\":60}',0,1767000000009),('w4','By hand',NULL,1,NULL)"
+     ],
+     "want": null
+    },
+    {
+     "op": "hours",
+     "args": [
+      1767000000000,
+      {
+       "running": true,
+       "workers": [
+        {
+         "id": "p",
+         "name": "Pi",
+         "onlineSince": 1766999999995
+        },
+        {
+         "id": "q",
+         "name": "PC",
+         "lastSeenAt": 1766999999995
+        },
+        {
+         "id": "r",
+         "name": "Old",
+         "lastSeenAt": 1766913600000
+        },
+        {
+         "id": "s",
+         "name": "New"
+        },
+        {
+         "id": "t",
+         "name": "Gone",
+         "revokedAt": 5,
+         "onlineSince": 4
+        }
+       ]
+      }
+     ],
+     "want": [
+      {
+       "id": "workflow w1",
+       "label": "Nightly",
+       "state": "open",
+       "open": true,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, daily at 02:00",
+       "nextAt": 1767000000005
+      },
+      {
+       "id": "workflow w2",
+       "label": "Often",
+       "state": "open",
+       "open": true,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, every 15 minutes",
+       "nextAt": null
+      },
+      {
+       "id": "workflow w3",
+       "label": "Paused",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, every 60 minutes",
+       "nextAt": null
+      },
+      {
+       "id": "worker p",
+       "label": "Pi",
+       "state": "open",
+       "open": true,
+       "reportedAt": 1767000000000,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker q",
+       "label": "PC",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1766999999995,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker r",
+       "label": "Old",
+       "state": "stale",
+       "open": null,
+       "reportedAt": 1766913600000,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker s",
+       "label": "New",
+       "state": "unknown",
+       "open": null,
+       "reportedAt": null,
+       "source": null,
+       "nextAt": null
+      }
+     ]
+    },
+    {
+     "op": "hours",
+     "args": [
+      1767000000000,
+      {
+       "running": false,
+       "workers": [
+        {
+         "id": "p",
+         "name": "Pi",
+         "onlineSince": 1766999999995
+        },
+        {
+         "id": "q",
+         "name": "PC",
+         "lastSeenAt": 1766999999995
+        },
+        {
+         "id": "r",
+         "name": "Old",
+         "lastSeenAt": 1766913600000
+        },
+        {
+         "id": "s",
+         "name": "New"
+        },
+        {
+         "id": "t",
+         "name": "Gone",
+         "revokedAt": 5,
+         "onlineSince": 4
+        }
+       ]
+      }
+     ],
+     "want": [
+      {
+       "id": "workflow w1",
+       "label": "Nightly",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, daily at 02:00",
+       "nextAt": null
+      },
+      {
+       "id": "workflow w2",
+       "label": "Often",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, every 15 minutes",
+       "nextAt": null
+      },
+      {
+       "id": "workflow w3",
+       "label": "Paused",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, every 60 minutes",
+       "nextAt": null
+      },
+      {
+       "id": "worker p",
+       "label": "Pi",
+       "state": "open",
+       "open": true,
+       "reportedAt": 1767000000000,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker q",
+       "label": "PC",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1766999999995,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker r",
+       "label": "Old",
+       "state": "stale",
+       "open": null,
+       "reportedAt": 1766913600000,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker s",
+       "label": "New",
+       "state": "unknown",
+       "open": null,
+       "reportedAt": null,
+       "source": null,
+       "nextAt": null
+      }
+     ]
+    },
+    {
+     "op": "hours",
+     "args": [
+      1767000000000,
+      {
+       "running": null,
+       "workers": [
+        {
+         "id": "p",
+         "name": "Pi",
+         "onlineSince": 1766999999995
+        },
+        {
+         "id": "q",
+         "name": "PC",
+         "lastSeenAt": 1766999999995
+        },
+        {
+         "id": "r",
+         "name": "Old",
+         "lastSeenAt": 1766913600000
+        },
+        {
+         "id": "s",
+         "name": "New"
+        },
+        {
+         "id": "t",
+         "name": "Gone",
+         "revokedAt": 5,
+         "onlineSince": 4
+        }
+       ]
+      }
+     ],
+     "want": [
+      {
+       "id": "workflow w1",
+       "label": "Nightly",
+       "state": "unknown",
+       "open": null,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, daily at 02:00",
+       "nextAt": null
+      },
+      {
+       "id": "workflow w2",
+       "label": "Often",
+       "state": "unknown",
+       "open": null,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, every 15 minutes",
+       "nextAt": null
+      },
+      {
+       "id": "workflow w3",
+       "label": "Paused",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1767000000000,
+       "source": "Schedule, every 60 minutes",
+       "nextAt": null
+      },
+      {
+       "id": "worker p",
+       "label": "Pi",
+       "state": "open",
+       "open": true,
+       "reportedAt": 1767000000000,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker q",
+       "label": "PC",
+       "state": "closed",
+       "open": false,
+       "reportedAt": 1766999999995,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker r",
+       "label": "Old",
+       "state": "stale",
+       "open": null,
+       "reportedAt": 1766913600000,
+       "source": "Relay link",
+       "nextAt": null
+      },
+      {
+       "id": "worker s",
+       "label": "New",
+       "state": "unknown",
+       "open": null,
+       "reportedAt": null,
+       "source": null,
+       "nextAt": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the words of a notice",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "approval.requested",
+       "data": {},
+       "agentId": "zz"
+      }
+     ],
+     "want": [
+      "approvals",
+      "A crew member is waiting for your answer."
+     ]
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "task.state",
+       "data": {
+        "status": "done"
+       },
+       "agentId": "a1"
+      }
+     ],
+     "want": [
+      "finished",
+      "Ada finished a task."
+     ]
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "task.state",
+       "data": {
+        "status": "failed"
+       },
+       "agentId": "zz"
+      }
+     ],
+     "want": [
+      "trouble",
+      "A task of A crew member failed."
+     ]
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "task.state",
+       "data": {
+        "status": "running"
+       },
+       "agentId": "a1"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "check.run",
+       "data": {
+        "status": "failed"
+       },
+       "agentId": "zz"
+      }
+     ],
+     "want": [
+      "trouble",
+      "A check did not pass."
+     ]
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "check.run",
+       "data": {
+        "status": "timeout"
+       },
+       "agentId": "a1"
+      }
+     ],
+     "want": [
+      "trouble",
+      "A check did not pass."
+     ]
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "check.run",
+       "data": {
+        "status": "error"
+       },
+       "agentId": "zz"
+      }
+     ],
+     "want": [
+      "trouble",
+      "A check did not pass."
+     ]
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "check.run",
+       "data": {
+        "status": "passed"
+       },
+       "agentId": "a1"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "workflow.run",
+       "data": {
+        "status": "failed"
+       },
+       "agentId": "zz"
+      }
+     ],
+     "want": [
+      "trouble",
+      "A workflow run failed."
+     ]
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "workflow.run",
+       "data": {
+        "status": "done"
+       },
+       "agentId": "a1"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "note.made",
+       "data": {},
+       "agentId": "zz"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "letter",
+     "args": [
+      {
+       "type": "approval.requested",
+       "data": {},
+       "agentId": "a1"
+      }
+     ],
+     "want": [
+      "approvals",
+      "Ada is waiting for your answer."
+     ]
+    }
+   ]
+  }
+ ]
+}
