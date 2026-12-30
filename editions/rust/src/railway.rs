@@ -31,10 +31,16 @@ fn at(d: &Desk) -> PathBuf { d.stores().folder.join(FILE) }
 fn on_disk(file: &Path) -> Result<Option<String>, String> {
     match std::fs::symlink_metadata(file) {
         Err(e) if files::missing(&e) => return Ok(None),
-        Ok(m) if m.is_file() && files::links(&m) == 1 => {}
+        Ok(m) if m.is_file() && files::links(&m) == 1 => {
+            if m.len() > profile::MAX_BYTES as u64 { return Err("The file of the railway's worlds is larger than 1 MiB, so it was not read and nothing will be written over it.".into()); }
+        }
         _ => return Err(LINK.into()),
     }
-    match files::read_text(file, profile::MAX_BYTES as u64) { Ok(Some(t)) => Ok(Some(t)), Ok(None) => Err("The file of the railway's worlds is larger than 1 MiB, so it was not read and nothing will be written over it.".into()), Err(_) => Err("The file of the railway's worlds could not be read, so nothing will be written over it.".into()) }
+    if liminal_core::reading::private_file_present(file).ok() != Some(true) { return Err(LINK.into()); }
+    match liminal_core::reading::private_snapshot(file, profile::MAX_BYTES as u64) {
+        Ok(Some(bytes)) => String::from_utf8(bytes).map(|t| Some(t.strip_prefix('\u{feff}').map(str::to_owned).unwrap_or(t))).map_err(|_| "The file of the railway's worlds could not be read, so nothing will be written over it.".into()),
+        _ => Err("The file of the railway's worlds could not be read, so nothing will be written over it.".into()),
+    }
 }
 fn held(found: Result<Option<String>, String>) -> Held {
     let (text, mut why) = match found { Ok(t) => (t, None), Err(e) => (None, Some(e)) };
@@ -146,17 +152,40 @@ fn facts(p: &Profile) -> Vec<String> {
 pub fn used(d: &Desk) -> bool { std::fs::symlink_metadata(at(d)).is_ok() }
 /// Takes what was shown. What is here already is only set aside when the person said so.
 pub fn take(d: &mut Desk, found: &Found, aside: bool) -> Res<String> {
+    take_with(d, found, aside, files::replace)
+}
+/// Keep the old bytes at their live path until the new file is completely written.
+fn take_with(d: &mut Desk, found: &Found, aside: bool, replace: impl FnOnce(&Path, &str) -> Res<()>) -> Res<String> {
+    use std::io::Write;
     d.may()?;
     let file = at(d);
     let mut kept = String::new();
-    if used(d) {
+    if used(d) && !aside { fail!("This world already keeps worlds of the railway, so the copy was not taken. Nothing was changed."); }
+    let before = liminal_core::reading::private_snapshot(&file, profile::MAX_BYTES as u64)?;
+    if let Some(bytes) = &before {
         if !aside { fail!("This world already keeps worlds of the railway, so the copy was not taken. Nothing was changed."); }
         let old = file.with_file_name(format!("railway-until-{}.json", d.clock.now()));
-        if std::fs::symlink_metadata(&old).is_ok() { fail!("Something was set aside this very moment. Try again."); }
-        std::fs::rename(&file, &old)?;
+        let mut how = std::fs::OpenOptions::new();
+        how.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut how, 0o600);
+        let mut backup = match how.open(&old) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => fail!("Something was set aside this very moment. Try again."),
+            Err(e) => return Err(e.into()),
+        };
+        // A failed copy cannot remove or modify the original. Try to remove a partial backup before reporting failure.
+        let wrote = backup.write_all(bytes).and_then(|()| backup.sync_all());
+        drop(backup);
+        if let Err(e) = wrote { let _ = std::fs::remove_file(&old); return Err(e.into()); }
         kept = format!(" What was here is kept beside it as {}.", old.file_name().unwrap_or_default().to_string_lossy());
     }
-    files::replace(&file, &found.text)?;
+    if liminal_core::reading::private_snapshot(&file, profile::MAX_BYTES as u64)? != before {
+        fail!("The railway file changed while the copy was prepared. Nothing was replaced.");
+    }
+    if let Err(e) = replace(&file, &found.text) {
+        fail!("The new railway copy could not be saved: {e}.{kept}");
+    }
     d.rail.held = None;
     d.touched();
     Ok(format!("The copy was taken in. The Godot profile itself was only read. Its approval for a worker did not come with it, and its task board is paused.{kept}"))
@@ -324,6 +353,37 @@ mod tests {
         assert!(look_in(&chosen.display().to_string()).is_err());
         assert_eq!(std::fs::read_to_string(&outside).unwrap(), recovery);
         std::fs::remove_dir_all(from).unwrap();
+    }
+
+    #[test]
+    fn a_failed_railway_adoption_keeps_the_live_file_and_its_backup() {
+        let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let original = b"{broken historical bytes";
+        let file = at(&d);
+        std::fs::write(&file, original).unwrap();
+        let found = Found { from: "fixture".into(), text: Profile::new().recovery_copy().unwrap(), lines: vec![] };
+        let reason = take_with(&mut d, &found, true, |_, _| fail!("Injected write failure")).unwrap_err().0;
+        assert!(reason.contains("Injected write failure") && reason.contains("kept beside it"));
+        assert_eq!(std::fs::read(&file).unwrap(), original);
+        assert_eq!(std::fs::read(file.with_file_name("railway-until-1800000000000.json")).unwrap(), original);
+        assert!(take(&mut d, &found, true).unwrap_err().0.starts_with("Something was set aside"));
+        assert_eq!(std::fs::read(&file).unwrap(), original);
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn a_hardlinked_live_railway_file_cannot_be_read_or_replaced_by_adoption() {
+        let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let file = at(&d);
+        let sentinel = d.root.join("outside-railway.json");
+        let text = Profile::new().recovery_copy().unwrap();
+        std::fs::write(&sentinel, &text).unwrap();
+        std::fs::hard_link(&sentinel, &file).unwrap();
+        assert_eq!(trouble(&mut d).as_deref(), Some(LINK));
+        let found = Found { from: "fixture".into(), text, lines: vec![] };
+        assert!(take(&mut d, &found, true).is_err());
+        assert!(!file.with_file_name("railway-until-1800000000000.json").exists());
+        assert_eq!(std::fs::read_to_string(&sentinel).unwrap(), found.text);
     }
 
 }
