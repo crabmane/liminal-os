@@ -124,6 +124,11 @@ pub fn head(s: &str, n: usize) -> &str {
     for (at, c) in s.char_indices() { units += c.len_utf16(); if units > n { return &s[..at]; } }
     s
 }
+/// `s.slice(0, n)` where the text is kept: a character cut in half is U+FFFD, as it reads back.
+pub fn cut(s: &str, n: usize) -> String {
+    let kept = head(s, n);
+    format!("{kept}{}", if kept.len() < s.len() && len(kept) < n { "\u{fffd}" } else { "" })
+}
 /// `JSON.parse(text)`, or None where JavaScript throws. serde_json also refuses half a surrogate
 /// pair (read as U+FFFD here) and numbers past the largest double (null here). Text nested deeper
 /// than `DEEPEST` is refused, which JavaScript reads: such a value could not be let go of safely.
@@ -366,6 +371,7 @@ mod tests {
         assert_eq!([round(-2.5), round(2.5)], [-2.0, 3.0]);
         for (f, n, want) in [(0.25, 1, "0.3"), (0.35, 1, "0.3"), (-0.25, 1, "-0.3"), (2.5, 0, "3"), (1.005, 2, "1.00"), (0.0, 1, "0.0"), (99.95, 1, "100.0"), (12.0, 1, "12.0"), (-0.01, 1, "-0.0"), (0.125, 2, "0.13")] { assert_eq!(fixed(f, n), want, "{f}"); }
         assert_eq!(head("a🌃b", 2), "a");
+        assert_eq!([cut("a🌃b", 2), cut("a🌃b", 3), cut("a", 2)], ["a\u{fffd}", "a🌃", "a"]);
     }
     #[test]
     fn text_is_read_as_javascript_reads_it() {

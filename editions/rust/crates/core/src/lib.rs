@@ -41,6 +41,8 @@ pub mod session_import;
 pub mod staff;
 pub mod station_board;
 pub mod telemetry;
+pub mod traces;
+pub mod watchtower;
 pub mod workflow_graph;
 pub mod workflows;
 pub mod world_share;

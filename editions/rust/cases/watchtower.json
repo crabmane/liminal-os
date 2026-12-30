@@ -1,0 +1,2415 @@
+{
+ "source": "scripts/rust-cases/watchtower.mjs",
+ "cases": [
+  {
+   "name": "monitors",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "kinds",
+     "want": [
+      "http",
+      "tcp",
+      "keyword",
+      "ping"
+     ]
+    },
+    {
+     "op": "listMonitors",
+     "want": []
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "http",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000,
+       "more": 1
+      }
+     ],
+     "want": {
+      "id": "http",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "tcp",
+       "label": "Web",
+       "kind": "tcp",
+       "target": "https://x.example",
+       "intervalMs": 60000,
+       "more": 1
+      }
+     ],
+     "want": {
+      "id": "tcp",
+      "label": "Web",
+      "kind": "tcp",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "keyword",
+       "label": "Web",
+       "kind": "keyword",
+       "target": "https://x.example",
+       "intervalMs": 60000,
+       "more": 1
+      }
+     ],
+     "want": {
+      "id": "keyword",
+      "label": "Web",
+      "kind": "keyword",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "ping",
+       "label": "Web",
+       "kind": "ping",
+       "target": "https://x.example",
+       "intervalMs": 60000,
+       "more": 1
+      }
+     ],
+     "want": {
+      "id": "ping",
+      "label": "Web",
+      "kind": "ping",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "http",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "duplicate monitor id: http"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "id must be a non-empty string"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": " ",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "id must be a non-empty string"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": 5,
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "id must be a non-empty string"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": null,
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "label must be a non-empty string"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "target must be a non-empty string"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "dns",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "kind must be one of http, tcp, keyword, ping; got \"dns\""
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": null,
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "kind must be one of http, tcp, keyword, ping; got null"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": [
+        "http"
+       ],
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "error": "kind must be one of http, tcp, keyword, ping; got [\"http\"]"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 0
+      }
+     ],
+     "error": "intervalMs must be a positive finite number"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": -5
+      }
+     ],
+     "error": "intervalMs must be a positive finite number"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": "60"
+      }
+     ],
+     "error": "intervalMs must be a positive finite number"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": null
+      }
+     ],
+     "error": "intervalMs must be a positive finite number"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "a",
+       "label": "b"
+      }
+     ],
+     "error": "kind must be one of http, tcp, keyword, ping; got undefined"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      null
+     ],
+     "error": "monitor config must be an object { id, label, kind, target, intervalMs }"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      []
+     ],
+     "error": "monitor config must be an object { id, label, kind, target, intervalMs }"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      "x"
+     ],
+     "error": "monitor config must be an object { id, label, kind, target, intervalMs }"
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": " web ",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 0.5
+      }
+     ],
+     "want": {
+      "id": " web ",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 0.5
+     }
+    },
+    {
+     "op": "listMonitors",
+     "want": [
+      {
+       "id": "http",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      },
+      {
+       "id": "tcp",
+       "label": "Web",
+       "kind": "tcp",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      },
+      {
+       "id": "keyword",
+       "label": "Web",
+       "kind": "keyword",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      },
+      {
+       "id": "ping",
+       "label": "Web",
+       "kind": "ping",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      },
+      {
+       "id": " web ",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 0.5
+      }
+     ]
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "version": 1,
+      "monitors": [
+       {
+        "id": "http",
+        "label": "Web",
+        "kind": "http",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": []
+       },
+       {
+        "id": "tcp",
+        "label": "Web",
+        "kind": "tcp",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": []
+       },
+       {
+        "id": "keyword",
+        "label": "Web",
+        "kind": "keyword",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": []
+       },
+       {
+        "id": "ping",
+        "label": "Web",
+        "kind": "ping",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": []
+       },
+       {
+        "id": " web ",
+        "label": "Web",
+        "kind": "http",
+        "target": "https://x.example",
+        "intervalMs": 0.5,
+        "checks": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "results that are recorded or refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "web",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "lastCheck",
+     "args": [
+      "web"
+     ],
+     "want": null
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000060000,
+       "latencyMs": 12.5,
+       "detail": "200"
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": 12.5,
+      "detail": "200",
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": null,
+       "now": 1767000060000,
+       "latencyMs": null,
+       "detail": null
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000120000,
+       "latencyMs": 0,
+       "detail": "",
+       "more": 1
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": 0,
+      "detail": "",
+      "at": 1767000120000
+     }
+    },
+    {
+     "op": "lastCheck",
+     "args": [
+      "web"
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": 0,
+      "detail": "",
+      "at": 1767000120000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000060000
+      }
+     ],
+     "error": "check for web at 1767000060000 is earlier than the previous check at 1767000120000"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": "yes",
+       "now": 1767000180000
+      }
+     ],
+     "error": "ok must be true, false, or null (null = unknown/blocked)"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": 1,
+       "now": 1767000180000
+      }
+     ],
+     "error": "ok must be true, false, or null (null = unknown/blocked)"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000180000,
+       "latencyMs": -1
+      }
+     ],
+     "error": "latencyMs must be a non-negative finite number when supplied"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000180000,
+       "latencyMs": "5"
+      }
+     ],
+     "error": "latencyMs must be a non-negative finite number when supplied"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000180000,
+       "detail": 5
+      }
+     ],
+     "error": "detail must be a string when supplied"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": null
+      }
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": -1
+      }
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": "5"
+      }
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "now": 1767000000000
+      }
+     ],
+     "error": "ok must be true, false, or null (null = unknown/blocked)"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true
+      }
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      null
+     ],
+     "error": "check result must be an object { ok, latencyMs?, detail?, now }"
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      []
+     ],
+     "error": "check result must be an object { ok, latencyMs?, detail?, now }"
+    },
+    {
+     "op": "record",
+     "args": [
+      "gone",
+      {
+       "ok": true,
+       "now": 1767000000000
+      }
+     ],
+     "error": "unknown monitor: gone"
+    },
+    {
+     "op": "record",
+     "args": [
+      "",
+      {
+       "ok": true,
+       "now": 1767000000000
+      }
+     ],
+     "error": "id must be a non-empty string"
+    },
+    {
+     "op": "record",
+     "args": [
+      5,
+      {}
+     ],
+     "error": "id must be a non-empty string"
+    },
+    {
+     "op": "lastCheck",
+     "args": [
+      "gone"
+     ],
+     "error": "unknown monitor: gone"
+    },
+    {
+     "op": "lastCheck",
+     "args": [
+      null
+     ],
+     "error": "id must be a non-empty string"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "version": 1,
+      "monitors": [
+       {
+        "id": "web",
+        "label": "Web",
+        "kind": "http",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": [
+         {
+          "ok": true,
+          "latencyMs": 12.5,
+          "detail": "200",
+          "at": 1767000060000
+         },
+         {
+          "ok": null,
+          "latencyMs": null,
+          "detail": null,
+          "at": 1767000060000
+         },
+         {
+          "ok": false,
+          "latencyMs": 0,
+          "detail": "",
+          "at": 1767000120000
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "the state of a monitor",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "web",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000000000
+     ],
+     "want": {
+      "state": "unknown",
+      "sinceMs": null,
+      "lastCheckedAt": null,
+      "uptimePct": null,
+      "checks": 0,
+      "failures": 0
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000060000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000060005
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 5,
+      "lastCheckedAt": 1767000060000,
+      "uptimePct": 100,
+      "checks": 1,
+      "failures": 0
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000120000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000120000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000120005
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 60005,
+      "lastCheckedAt": 1767000120000,
+      "uptimePct": 100,
+      "checks": 2,
+      "failures": 0
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000180000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000180000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000180005
+     ],
+     "want": {
+      "state": "down",
+      "sinceMs": 5,
+      "lastCheckedAt": 1767000180000,
+      "uptimePct": 66.66666666666666,
+      "checks": 3,
+      "failures": 1
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000240000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000240000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000240005
+     ],
+     "want": {
+      "state": "down",
+      "sinceMs": 60005,
+      "lastCheckedAt": 1767000240000,
+      "uptimePct": 50,
+      "checks": 4,
+      "failures": 2
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": null,
+       "now": 1767000300000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000300000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000300005
+     ],
+     "want": {
+      "state": "unknown",
+      "sinceMs": 5,
+      "lastCheckedAt": 1767000300000,
+      "uptimePct": 50,
+      "checks": 5,
+      "failures": 2
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": null,
+       "now": 1767000360000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000360000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000360005
+     ],
+     "want": {
+      "state": "unknown",
+      "sinceMs": 60005,
+      "lastCheckedAt": 1767000360000,
+      "uptimePct": 50,
+      "checks": 6,
+      "failures": 2
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000420000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000420000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000420005
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 5,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": 60,
+      "checks": 7,
+      "failures": 2
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000540000
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 120000,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": 60,
+      "checks": 7,
+      "failures": 2
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000540001
+     ],
+     "want": {
+      "state": "stale",
+      "sinceMs": 1,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": 60,
+      "checks": 7,
+      "failures": 2
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767003600000
+     ],
+     "want": {
+      "state": "stale",
+      "sinceMs": 3060000,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": 60,
+      "checks": 7,
+      "failures": 2
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      {
+       "windowMs": 60000
+      }
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 60000,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": 100,
+      "checks": 1,
+      "failures": 0
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      {
+       "windowMs": 180000
+      }
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 60000,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": 100,
+      "checks": 3,
+      "failures": 0
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      {
+       "windowMs": 0.5
+      }
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 60000,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": null,
+      "checks": 0,
+      "failures": 0
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      {
+       "windowMs": 0
+      }
+     ],
+     "error": "windowMs must be a positive finite number when supplied"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      {
+       "windowMs": -1
+      }
+     ],
+     "error": "windowMs must be a positive finite number when supplied"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      {
+       "windowMs": "5"
+      }
+     ],
+     "error": "windowMs must be a positive finite number when supplied"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      {
+       "windowMs": null
+      }
+     ],
+     "error": "windowMs must be a positive finite number when supplied"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      null
+     ],
+     "error": "status options must be an object"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      []
+     ],
+     "error": "status options must be an object"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000,
+      5
+     ],
+     "error": "status options must be an object"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000419999
+     ],
+     "error": "now (1767000419999) is earlier than the last check for web (1767000420000)"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web"
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      "now"
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "status",
+     "args": [
+      "gone",
+      1767000000000
+     ],
+     "error": "unknown monitor: gone"
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000480000.5
+     ],
+     "want": {
+      "state": "up",
+      "sinceMs": 60000.5,
+      "lastCheckedAt": 1767000420000,
+      "uptimePct": 60,
+      "checks": 7,
+      "failures": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "only unknown results",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "web",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": null,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": null,
+       "now": 1767000060000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000060000
+     ],
+     "want": {
+      "state": "unknown",
+      "sinceMs": 60000,
+      "lastCheckedAt": 1767000060000,
+      "uptimePct": null,
+      "checks": 2,
+      "failures": 0
+     }
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "web"
+     ],
+     "want": []
+    }
+   ]
+  },
+  {
+   "name": "a third of the time",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "web",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000060000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000060000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "status",
+     "args": [
+      "web",
+      1767000060000
+     ],
+     "want": {
+      "state": "down",
+      "sinceMs": 0,
+      "lastCheckedAt": 1767000060000,
+      "uptimePct": 33.33333333333333,
+      "checks": 3,
+      "failures": 2
+     }
+    }
+   ]
+  },
+  {
+   "name": "incidents",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "web",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "web"
+     ],
+     "want": []
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "web",
+      1767000000000
+     ],
+     "want": []
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000060000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000120000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000120000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000180000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000180000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": null,
+       "now": 1767000240000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000240000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": null,
+       "now": 1767000300000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000300000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000360000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000360000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000420000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000420000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000540000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000540000
+     }
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "web"
+     ],
+     "want": [
+      {
+       "monitorId": "web",
+       "startedAt": 1767000000000,
+       "endedAt": 1767000120000,
+       "ongoing": false,
+       "durationMs": 120000,
+       "failures": 2,
+       "endReason": "recovered"
+      },
+      {
+       "monitorId": "web",
+       "startedAt": 1767000180000,
+       "endedAt": 1767000240000,
+       "ongoing": false,
+       "durationMs": 60000,
+       "failures": 1,
+       "endReason": "unknown"
+      },
+      {
+       "monitorId": "web",
+       "startedAt": 1767000420000,
+       "endedAt": null,
+       "ongoing": true,
+       "durationMs": null,
+       "failures": 2,
+       "endReason": "ongoing"
+      }
+     ]
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "web",
+      1767000600000
+     ],
+     "want": [
+      {
+       "monitorId": "web",
+       "startedAt": 1767000000000,
+       "endedAt": 1767000120000,
+       "ongoing": false,
+       "durationMs": 120000,
+       "failures": 2,
+       "endReason": "recovered"
+      },
+      {
+       "monitorId": "web",
+       "startedAt": 1767000180000,
+       "endedAt": 1767000240000,
+       "ongoing": false,
+       "durationMs": 60000,
+       "failures": 1,
+       "endReason": "unknown"
+      },
+      {
+       "monitorId": "web",
+       "startedAt": 1767000420000,
+       "endedAt": null,
+       "ongoing": true,
+       "durationMs": 180000,
+       "failures": 2,
+       "endReason": "ongoing"
+      }
+     ]
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "web",
+      1767000480000
+     ],
+     "error": "now (1767000480000) is earlier than the last check for web"
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "web",
+      null
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "incidents",
+     "args": [
+      "gone"
+     ],
+     "error": "unknown monitor: gone"
+    }
+   ]
+  },
+  {
+   "name": "all of them at once",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "summary",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "up": 0,
+      "down": 0,
+      "unknown": 0,
+      "stale": 0,
+      "total": 0
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "up",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "up",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "down",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "down",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "stale",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "stale",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "unknown",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "unknown",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "none",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "none",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "up",
+      {
+       "ok": true,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "monitorId": "up",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "down",
+      {
+       "ok": false,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "monitorId": "down",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "unknown",
+      {
+       "ok": null,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "monitorId": "unknown",
+      "ok": null,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000000000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "stale",
+      {
+       "ok": true,
+       "now": 1766999820000
+      }
+     ],
+     "want": {
+      "monitorId": "stale",
+      "ok": true,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1766999820000
+     }
+    },
+    {
+     "op": "summary",
+     "args": [
+      1767000000000
+     ],
+     "want": {
+      "up": 1,
+      "down": 1,
+      "unknown": 2,
+      "stale": 1,
+      "total": 5
+     }
+    },
+    {
+     "op": "summary",
+     "args": [
+      1766999999999
+     ],
+     "error": "now (1766999999999) is earlier than the last check for up (1767000000000)"
+    },
+    {
+     "op": "summary",
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "summary",
+     "args": [
+      "x"
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    }
+   ]
+  },
+  {
+   "name": "kept and opened again",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "addMonitor",
+     "args": [
+      {
+       "id": "web",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ],
+     "want": {
+      "id": "web",
+      "label": "Web",
+      "kind": "http",
+      "target": "https://x.example",
+      "intervalMs": 60000
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": true,
+       "now": 1767000060000,
+       "latencyMs": 5,
+       "detail": "é"
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": true,
+      "latencyMs": 5,
+      "detail": "é",
+      "at": 1767000060000
+     }
+    },
+    {
+     "op": "again",
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "version": 1,
+      "monitors": [
+       {
+        "id": "web",
+        "label": "Web",
+        "kind": "http",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": [
+         {
+          "ok": true,
+          "latencyMs": 5,
+          "detail": "é",
+          "at": 1767000060000
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      "web",
+      {
+       "ok": false,
+       "now": 1767000120000
+      }
+     ],
+     "want": {
+      "monitorId": "web",
+      "ok": false,
+      "latencyMs": null,
+      "detail": null,
+      "at": 1767000120000
+     }
+    },
+    {
+     "op": "fresh",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": [
+          {
+           "ok": true,
+           "latencyMs": null,
+           "detail": null,
+           "at": 1767000000000
+          },
+          {
+           "ok": null,
+           "at": 1767000000000,
+           "more": 1
+          }
+         ],
+         "more": 1
+        }
+       ]
+      }
+     ],
+     "want": {
+      "version": 1,
+      "monitors": [
+       {
+        "id": "web",
+        "label": "Web",
+        "kind": "http",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": [
+         {
+          "ok": true,
+          "latencyMs": null,
+          "detail": null,
+          "at": 1767000000000
+         },
+         {
+          "ok": null,
+          "latencyMs": null,
+          "detail": null,
+          "at": 1767000000000
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "fresh",
+     "args": [
+      "{\"version\":1,\"monitors\":[]}"
+     ],
+     "want": {
+      "version": 1,
+      "monitors": []
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      null
+     ],
+     "error": "watchtower snapshot must be an object with a monitors array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      5
+     ],
+     "error": "watchtower snapshot must be an object with a monitors array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      []
+     ],
+     "error": "watchtower snapshot must be an object with a monitors array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {}
+     ],
+     "error": "watchtower snapshot must be an object with a monitors array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": {}
+      }
+     ],
+     "error": "watchtower snapshot must be an object with a monitors array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      ""
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "[1,]"
+     ],
+     "error": "Unexpected token ']', \"[1,]\" is not valid JSON"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "null"
+     ],
+     "error": "watchtower snapshot must be an object with a monitors array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 99,
+       "monitors": []
+      }
+     ],
+     "error": "unsupported watchtower snapshot version: 99"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": "1",
+       "monitors": []
+      }
+     ],
+     "error": "unsupported watchtower snapshot version: 1"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": null,
+       "monitors": []
+      }
+     ],
+     "error": "unsupported watchtower snapshot version: null"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": [
+        2,
+        3
+       ],
+       "monitors": []
+      }
+     ],
+     "error": "unsupported watchtower snapshot version: 2,3"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        null
+       ]
+      }
+     ],
+     "error": "each monitor in the snapshot must be an object"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        []
+       ]
+      }
+     ],
+     "error": "each monitor in the snapshot must be an object"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "dns",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "error": "kind must be one of http, tcp, keyword, ping; got \"dns\""
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": 5,
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "error": "id must be a non-empty string"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": []
+        },
+        {
+         "id": "web",
+         "label": "A2",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "error": "duplicate monitor id: web"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000
+        }
+       ]
+      }
+     ],
+     "error": "monitor web in the snapshot must have a checks array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": {}
+        }
+       ]
+      }
+     ],
+     "error": "monitor web in the snapshot must have a checks array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": [
+          null
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "each check for monitor web must be an object"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": [
+          {
+           "ok": "yes",
+           "at": 1767000000000
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "ok must be true, false, or null (null = unknown/blocked)"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": [
+          {
+           "ok": true,
+           "now": 1767000000000
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "now must be a finite epoch-milliseconds number (injected clock)"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "web",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": [
+          {
+           "ok": true,
+           "latencyMs": null,
+           "detail": null,
+           "at": 1767000000001
+          },
+          {
+           "ok": true,
+           "latencyMs": null,
+           "detail": null,
+           "at": 1767000000000
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "error": "checks for monitor web are out of chronological order"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "version": 1,
+      "monitors": [
+       {
+        "id": "web",
+        "label": "Web",
+        "kind": "http",
+        "target": "https://x.example",
+        "intervalMs": 60000,
+        "checks": [
+         {
+          "ok": true,
+          "latencyMs": 5,
+          "detail": "é",
+          "at": 1767000060000
+         },
+         {
+          "ok": false,
+          "latencyMs": null,
+          "detail": null,
+          "at": 1767000120000
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "monitors": [
+        {
+         "id": "other",
+         "label": "Web",
+         "kind": "http",
+         "target": "https://x.example",
+         "intervalMs": 60000,
+         "checks": []
+        }
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "listMonitors",
+     "want": [
+      {
+       "id": "other",
+       "label": "Web",
+       "kind": "http",
+       "target": "https://x.example",
+       "intervalMs": 60000
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
