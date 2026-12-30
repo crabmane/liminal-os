@@ -22,6 +22,8 @@ pub fn fill(d: &mut Desk) {
         sites::check(d, &id).unwrap();
     }
     for (kind, name) in [("script", "Night walk"), ("script", "Night walk"), ("image", "The atrium"), ("video", "Lamps")] { studio::create(d, &json!({ "projectId": p, "kind": kind, "name": name, "brief": "Slow and quiet." })).unwrap(); }
+    for program in ["memory", "crew", "automation"] { research::change(d, program, "run", None).unwrap(); }
+    for program in ["memory", "crew"] { let r = report(d, program, "report"); research::change(d, program, "adopt", Some(&r)).unwrap(); }
     let id = made(d, "The atrium");
     let work = d.harness().project(&p).unwrap().workspace;
     for (name, tint) in [("one.png", 1), ("two.png", 2)] {
@@ -42,6 +44,7 @@ fn suggested(d: &mut Desk, name: &str, title: &str) -> (String, String) {
     d.touched();
     (secret, grant)
 }
+fn report(d: &Desk, program: &str, of: &str) -> String { s(&research::programs(d).unwrap().as_array().unwrap().iter().find(|p| p["id"] == program).unwrap()[of], "id").to_owned() }
 /// Two clients of one name that wait, and one that is over.
 pub fn clients(d: &mut Desk) {
     for _ in 0..2 { suggested(d, "Desk helper", "Count the lamps"); }
@@ -270,4 +273,22 @@ fn two_clients_of_one_name_are_told_apart_in_both_offices() {
         assert!(words(&t).contains("Desk helper ("), "{id}");
     }
     ALL_OPEN.with(|o| o.set(false));
+}
+#[test]
+fn research_is_kept_only_for_the_result_that_was_read() {
+    let mut d = new();
+    let mut g = Glass::new();
+    let run = format!("Run {}", s(research::programs(&d).unwrap().as_array().unwrap().iter().find(|p| p["id"] == "memory").unwrap(), "title"));
+    g.press("research", &mut d, &run);
+    assert_eq!(g.say, "Research evidence is ready.");
+    let old = report(&d, "memory", "report");
+    g.press("research", &mut d, &run);
+    assert_eq!(no(research::change(&mut d, "memory", "adopt", Some(&old))), "The research result changed. Open the current result first.");
+    let now = report(&d, "memory", "report");
+    assert_eq!(research::change(&mut d, "memory", "adopt", Some(&now)).unwrap(), "Saved this version of the artifact.");
+    assert_eq!(research::change(&mut d, "memory", "discard", Some(&now)).unwrap(), "Unkept result discarded.");
+    d.touched();
+    let t = words(&g.draw("research", Some(&mut d), vec![]));
+    assert!(t.contains("Kept: ") && t.contains("Open Memory Archive") && !t.contains("Discard result"), "{t}");
+    assert_eq!(research::change(&mut d, "memory", "rollback", Some(&now)).unwrap(), "Saved artifact removed.");
 }

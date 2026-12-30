@@ -31,6 +31,7 @@ mod models;
 mod office;
 mod parts;
 mod planning;
+mod research;
 mod rooms;
 mod sealed;
 mod security;
@@ -113,6 +114,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "web" => Box::<sites::Sites>::default(),
         "studio" => Box::<studio::Studio>::default(),
         "comms" => Box::<comms::Comms>::default(),
+        "research" => Box::<research::Lab>::default(),
         "library" => Box::<library::Library>::default(),
         "memory" => Box::<memory::Memory>::default(),
         "academy" => Box::<academy::Academy>::default(),
