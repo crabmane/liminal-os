@@ -3,12 +3,15 @@
 //! It does not read profiles, dispatch work, or grant permissions.
 //! Its tables are data.json, written from the original by scripts/rust-city.mjs.
 pub mod atmosphere;
+pub mod brakes;
 mod contract;
 pub mod cull;
 pub mod data;
 pub mod depths;
 pub mod districts;
+pub mod folk;
 pub mod furnish;
+pub mod game;
 pub mod generate;
 pub mod interior;
 pub mod kit;
@@ -16,14 +19,18 @@ pub mod live;
 pub mod looks;
 pub mod meshes;
 pub mod people;
+pub mod records;
 pub mod registry;
+pub mod rides;
 pub mod scene;
+pub mod scenes;
 pub mod schema;
 pub mod spaces;
 pub mod templates;
 pub mod transit;
 pub mod types;
 pub mod walk;
+pub mod walks;
 pub use contract::{CHUNK, DEFAULT_SEED, DISTRICT_CHUNKS, DISTRICTS, ORIGIN, PANELS};
 pub const GRID_LIMIT: i32 = 4000;
 
