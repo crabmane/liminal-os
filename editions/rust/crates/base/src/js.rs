@@ -91,6 +91,24 @@ pub fn safe_int(v: &Value) -> Option<i64> {
     let f = v.as_f64()?;
     (f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_991.0).then_some(f as i64)
 }
+/// `f.toFixed(digits)`: the exact value decides, and exactly halfway goes away from zero.
+pub fn fixed(f: f64, digits: usize) -> String {
+    if !f.is_finite() || f.abs() >= 1e21 { return num_text(f); }
+    let near = format!("{f:.digits$}");
+    // Rust takes the even one of two equally near. A tie shows in the exact digits: a five, then nothing.
+    let exact = format!("{:.1080}", f.abs());
+    let (_, rest) = exact.split_at(exact.find('.').unwrap_or(0) + 1 + digits);
+    let text = if rest.starts_with('5') && rest[1..].bytes().all(|b| b == b'0') { format!("{:.digits$}", f + f.signum() * 10f64.powi(-(digits as i32) - 2)) } else { near };
+    if f == 0.0 { text.trim_start_matches('-').into() } else { text }
+}
+/// `String(value)`; a field that is not there is `undefined`.
+pub fn string(v: Option<&Value>) -> String {
+    match v {
+        None => "undefined".into(), Some(Value::Null) => "null".into(), Some(Value::String(s)) => s.clone(), Some(Value::Object(_)) => "[object Object]".into(),
+        Some(Value::Array(a)) => a.iter().map(|v| if v.is_null() { String::new() } else { string(Some(v)) }).collect::<Vec<_>>().join(","),
+        Some(v) => stringify(v),
+    }
+}
 /// `!!value`.
 pub fn truthy(v: &Value) -> bool {
     match v { Value::Null => false, Value::Bool(b) => *b, Value::Number(n) => n.as_f64() != Some(0.0), Value::String(s) => !s.is_empty(), _ => true }
@@ -346,6 +364,7 @@ mod tests {
         assert_eq!(stringify(&json!({"b": 2.0, "a": [1, null, "é\n\u{1}"]})), "{\"b\":2,\"a\":[1,null,\"é\\n\\u0001\"]}");
         assert_eq!(pretty(&json!({"a": [1], "b": {}}), 2), "{\n  \"a\": [\n    1\n  ],\n  \"b\": {}\n}");
         assert_eq!([round(-2.5), round(2.5)], [-2.0, 3.0]);
+        for (f, n, want) in [(0.25, 1, "0.3"), (0.35, 1, "0.3"), (-0.25, 1, "-0.3"), (2.5, 0, "3"), (1.005, 2, "1.00"), (0.0, 1, "0.0"), (99.95, 1, "100.0"), (12.0, 1, "12.0"), (-0.01, 1, "-0.0"), (0.125, 2, "0.13")] { assert_eq!(fixed(f, n), want, "{f}"); }
         assert_eq!(head("a🌃b", 2), "a");
     }
     #[test]

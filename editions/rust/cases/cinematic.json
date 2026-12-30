@@ -1,0 +1,1676 @@
+{
+ "source": "scripts/rust-cases/cinematic.mjs",
+ "cases": [
+  {
+   "name": "preferences and what they may hold",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "normalize",
+     "args": [
+      {}
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      null
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      []
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      "x"
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      5
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": true,
+       "closing": true,
+       "shortened": false,
+       "tutorial": true,
+       "reducedMotion": false,
+       "narration": false,
+       "musicVolume": 50,
+       "subtitleSize": "medium",
+       "orientationVersion": 1,
+       "openingSeen": false,
+       "tutorialCompleted": false,
+       "tutorialChapter": 0
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": "yes",
+       "musicVolume": 999,
+       "tutorialChapter": 999
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "tutorialCompleted": true,
+       "tutorialChapter": 2
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": true,
+      "tutorialChapter": 8
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": false,
+       "closing": false,
+       "tutorial": false,
+       "shortened": true,
+       "reducedMotion": true,
+       "narration": true,
+       "openingSeen": true,
+       "more": 1
+      }
+     ],
+     "want": {
+      "opening": false,
+      "closing": false,
+      "shortened": true,
+      "tutorial": false,
+      "reducedMotion": true,
+      "narration": true,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": true,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": 0,
+       "closing": null,
+       "shortened": 1
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "subtitleSize": "huge"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "subtitleSize": "large"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "large",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "subtitleSize": 5
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "orientationVersion": 0
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "orientationVersion": 999
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 999,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "orientationVersion": 1000
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "orientationVersion": "2"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "tutorialChapter": 8
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 8
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "tutorialChapter": 9
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "tutorialChapter": -1
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "tutorialChapter": 2.5
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": 0
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 0,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": 100
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 100,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": 101
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": -1
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": 50.5
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": "70"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 70,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": " 70 "
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 70,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": "7e1"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 70,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": "0x10"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 16,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": ""
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 0,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": "loud"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": null
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 0,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": true
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 1,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": []
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 0,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": [
+        30
+       ]
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 30,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": [
+        1,
+        2
+       ]
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "musicVolume": {}
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "over an older choice",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      {
+       "opening": false,
+       "shortened": true,
+       "musicVolume": 12,
+       "subtitleSize": "small",
+       "orientationVersion": 4,
+       "tutorialChapter": 3,
+       "openingSeen": true
+      }
+     ],
+     "want": {
+      "opening": false,
+      "closing": true,
+      "shortened": true,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 12,
+      "subtitleSize": "small",
+      "orientationVersion": 4,
+      "openingSeen": true,
+      "tutorialCompleted": false,
+      "tutorialChapter": 3
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": true,
+       "musicVolume": "x",
+       "tutorialCompleted": false
+      },
+      {
+       "opening": false,
+       "shortened": true,
+       "musicVolume": 12,
+       "subtitleSize": "small",
+       "orientationVersion": 4,
+       "tutorialChapter": 3,
+       "openingSeen": true
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": true,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 12,
+      "subtitleSize": "small",
+      "orientationVersion": 4,
+      "openingSeen": true,
+      "tutorialCompleted": false,
+      "tutorialChapter": 3
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      {
+       "opening": 0,
+       "shortened": "yes",
+       "tutorial": null,
+       "musicVolume": "12",
+       "subtitleSize": "huge",
+       "orientationVersion": 1.5,
+       "tutorialCompleted": 1
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": true,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": true,
+      "tutorialChapter": 8
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": true,
+       "musicVolume": "x",
+       "tutorialCompleted": false
+      },
+      {
+       "opening": 0,
+       "shortened": "yes",
+       "tutorial": null,
+       "musicVolume": "12",
+       "subtitleSize": "huge",
+       "orientationVersion": 1.5,
+       "tutorialCompleted": 1
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": true,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      null
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": true,
+       "musicVolume": "x",
+       "tutorialCompleted": false
+      },
+      null
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      "x"
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": true,
+       "musicVolume": "x",
+       "tutorialCompleted": false
+      },
+      "x"
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {},
+      []
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "normalize",
+     "args": [
+      {
+       "opening": true,
+       "musicVolume": "x",
+       "tutorialCompleted": false
+      },
+      []
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {},
+      {}
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "musicVolume": 10
+      },
+      {
+       "narration": true
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": true,
+      "musicVolume": 10,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "tutorialCompleted": true
+      },
+      {
+       "tutorialCompleted": false
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 8
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "tutorialCompleted": true
+      },
+      {
+       "tutorialChapter": 2
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": true,
+      "tutorialChapter": 8
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "tutorialChapter": 4
+      },
+      {
+       "tutorialChapter": 99
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 4
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "opening": false
+      },
+      null
+     ],
+     "want": {
+      "opening": false,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      null,
+      {
+       "opening": false
+      }
+     ],
+     "want": {
+      "opening": false,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "musicVolume": 10
+      },
+      {
+       "musicVolume": "x"
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 10,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "musicVolume": 10
+      },
+      "x"
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 10,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "musicVolume": 10
+      },
+      [
+       1
+      ]
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 10,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "the saved file",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@files",
+     "want": {}
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "openingSeen": true,
+       "shortened": true,
+       "tutorialChapter": 3
+      }
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": true,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": true,
+      "tutorialCompleted": false,
+      "tutorialChapter": 3
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "cinematic.json": "{\n  \"opening\": true,\n  \"closing\": true,\n  \"shortened\": true,\n  \"tutorial\": true,\n  \"reducedMotion\": false,\n  \"narration\": false,\n  \"musicVolume\": 50,\n  \"subtitleSize\": \"medium\",\n  \"orientationVersion\": 1,\n  \"openingSeen\": true,\n  \"tutorialCompleted\": false,\n  \"tutorialChapter\": 3\n}\n"
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": true,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": true,
+      "tutorialCompleted": false,
+      "tutorialChapter": 3
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      null
+     ],
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "cinematic.json": "{\n  \"opening\": true,\n  \"closing\": true,\n  \"shortened\": false,\n  \"tutorial\": true,\n  \"reducedMotion\": false,\n  \"narration\": false,\n  \"musicVolume\": 50,\n  \"subtitleSize\": \"medium\",\n  \"orientationVersion\": 1,\n  \"openingSeen\": false,\n  \"tutorialCompleted\": false,\n  \"tutorialChapter\": 0\n}\n"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "cinematic.json",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "cinematic.json",
+      "{"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "cinematic.json",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "cinematic.json",
+      "[]"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "cinematic.json",
+      "{\"opening\":false}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": false,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "cinematic.json",
+      "﻿{\"opening\":false}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "cinematic.json",
+      "{\"tutorialCompleted\":true,\"later\":[1]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": true,
+      "tutorialChapter": 8
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "cinematic.json"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "opening": true,
+      "closing": true,
+      "shortened": false,
+      "tutorial": true,
+      "reducedMotion": false,
+      "narration": false,
+      "musicVolume": 50,
+      "subtitleSize": "medium",
+      "orientationVersion": 1,
+      "openingSeen": false,
+      "tutorialCompleted": false,
+      "tutorialChapter": 0
+     }
+    }
+   ]
+  }
+ ]
+}

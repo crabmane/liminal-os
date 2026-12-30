@@ -1,0 +1,3101 @@
+{
+ "source": "scripts/rust-cases/health.mjs",
+ "cases": [
+  {
+   "name": "why agents are held",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "words",
+     "want": [
+      [
+       "good",
+       "attention",
+       "bad",
+       "not-checked"
+      ],
+      {
+       "databases": "Databases",
+       "settings": "Settings files",
+       "catalogue": "World list",
+       "runner": "Agent runner",
+       "worker-link": "Worker link",
+       "schedules": "Schedules",
+       "failures": "Failed tasks",
+       "disk": "Free disk space",
+       "backup": "Backup",
+       "record": "Activity record",
+       "memory-growth": "Memory growth",
+       "tools": "Programs"
+      }
+     ]
+    },
+    {
+     "op": "hold",
+     "args": [
+      {}
+     ],
+     "want": {
+      "kind": null,
+      "words": ""
+     }
+    },
+    {
+     "op": "hold",
+     "args": [
+      {
+       "safe": true
+      }
+     ],
+     "want": {
+      "kind": "safe",
+      "words": "Safe mode holds agents until the app is restarted."
+     }
+    },
+    {
+     "op": "hold",
+     "args": [
+      {
+       "stopped": true
+      }
+     ],
+     "want": {
+      "kind": "stopped",
+      "words": "Dispatch is stopped, so agents wait until you resume it."
+     }
+    },
+    {
+     "op": "hold",
+     "args": [
+      {
+       "safe": true,
+       "stopped": true
+      }
+     ],
+     "want": {
+      "kind": "safe",
+      "words": "Safe mode holds agents until the app is restarted. Dispatch is also stopped, so resume it after the restart."
+     }
+    }
+   ]
+  },
+  {
+   "name": "nothing was read",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "examine",
+     "args": [
+      {},
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "not-checked",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "not-checked",
+        "line": "This check was not run."
+       }
+      ]
+     }
+    },
+    {
+     "op": "examine",
+     "args": [
+      {
+       "disk": {
+        "failed": "it could not be read (EIO)"
+       },
+       "tools": {
+        "failed": ""
+       },
+       "other": 1
+      },
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "not-checked",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "not-checked",
+        "line": "Not checked: it could not be read (EIO)."
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "not-checked",
+        "line": "Not checked: the reading could not be understood."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "the check of databases",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": []
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "No database was found to check."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "liminal.db",
+         "result": "ok"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "good",
+       "line": "1 database passed SQLite’s quick check.",
+       "detail": "liminal.db: ok",
+       "repair": "rebuild-search"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "a",
+         "result": "ok"
+        },
+        {
+         "name": "b",
+         "result": "row 3 missing"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "bad",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "bad",
+       "line": "1 database did not pass SQLite’s quick check.",
+       "detail": "a: ok; b: row 3 missing",
+       "repair": "rebuild-search"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "a",
+         "result": "bad"
+        },
+        {
+         "name": "b",
+         "result": "bad"
+        },
+        {
+         "skipped": "too large",
+         "name": "c"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "bad",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "bad",
+       "line": "2 databases did not pass SQLite’s quick check.",
+       "detail": "a: bad; b: bad; c: too large",
+       "repair": "rebuild-search"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "a",
+         "skipped": "it is over 2 GB"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "1 database not checked: it is over 2 GB.",
+       "detail": "a: it is over 2 GB",
+       "repair": "rebuild-search"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "a",
+         "skipped": "x"
+        },
+        {
+         "name": "b",
+         "skipped": "y",
+         "result": "ok"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "2 databases not checked: x.",
+       "detail": "a: x; b: y",
+       "repair": "rebuild-search"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "a"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "good",
+       "line": "1 database passed SQLite’s quick check.",
+       "detail": "a: undefined",
+       "repair": "rebuild-search"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        {}
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "good",
+       "line": "1 database passed SQLite’s quick check.",
+       "detail": "undefined: undefined",
+       "repair": "rebuild-search"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": "x"
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": null
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": [
+        null
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "databases": 5
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "databases",
+       "label": "Databases",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of settings",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "settings": []
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "settings",
+       "label": "Settings files",
+       "state": "good",
+       "line": "0 settings files read correctly. A file not yet written uses its defaults."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "settings": [
+        {
+         "name": "a.json",
+         "state": "ok"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "settings",
+       "label": "Settings files",
+       "state": "good",
+       "line": "1 settings file read correctly. A file not yet written uses its defaults."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "settings": [
+        {
+         "name": "a",
+         "state": "ok"
+        },
+        {
+         "name": "b",
+         "state": "absent"
+        },
+        {
+         "name": "c",
+         "state": "ok"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "settings",
+       "label": "Settings files",
+       "state": "good",
+       "line": "2 settings files read correctly. A file not yet written uses its defaults."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "settings": [
+        {
+         "name": "a",
+         "state": "damaged"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "settings",
+       "label": "Settings files",
+       "state": "attention",
+       "line": "Damaged: a."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "settings": [
+        {
+         "name": "a",
+         "state": "damaged",
+         "settable": true
+        },
+        {
+         "name": "b",
+         "state": "damaged"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "settings",
+       "label": "Settings files",
+       "state": "attention",
+       "line": "Damaged: a, b.",
+       "repair": "set-aside-settings"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "settings": [
+        {
+         "state": "damaged"
+        },
+        {
+         "name": "b",
+         "state": "damaged"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "settings",
+       "label": "Settings files",
+       "state": "attention",
+       "line": "Damaged: , b."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "settings": null
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "settings",
+       "label": "Settings files",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of catalogue",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "catalogue": {
+        "worlds": 1
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "catalogue",
+       "label": "World list",
+       "state": "good",
+       "line": "1 world listed."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "catalogue": {
+        "worlds": 0
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "catalogue",
+       "label": "World list",
+       "state": "good",
+       "line": "0 worlds listed."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "catalogue": {
+        "worlds": 12
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "catalogue",
+       "label": "World list",
+       "state": "good",
+       "line": "12 worlds listed."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "catalogue": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "catalogue",
+       "label": "World list",
+       "state": "good",
+       "line": "undefined worlds listed."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "catalogue": null
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "catalogue",
+       "label": "World list",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of runner",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "runner": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "runner",
+       "label": "Agent runner",
+       "state": "attention",
+       "line": "This process does not run this world."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "runner": {
+        "safe": true,
+        "active": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "runner",
+       "label": "Agent runner",
+       "state": "attention",
+       "line": "Held by safe mode until the app is restarted."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "runner": {
+        "owner": 412
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "runner",
+       "label": "Agent runner",
+       "state": "attention",
+       "line": "This world is run by another process (pid 412)."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "runner": {
+        "active": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "runner",
+       "label": "Agent runner",
+       "state": "good",
+       "line": "This process runs this world."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "runner": {
+        "active": true,
+        "paused": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "runner",
+       "label": "Agent runner",
+       "state": "good",
+       "line": "This process runs this world. Dispatch is stopped by the owner."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of worker-link",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "worker-link": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "worker-link",
+       "label": "Worker link",
+       "state": "good",
+       "line": "Off by choice."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "worker-link": {
+        "safe": true,
+        "listening": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "worker-link",
+       "label": "Worker link",
+       "state": "good",
+       "line": "Off while safe mode is on."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "worker-link": {
+        "listening": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "worker-link",
+       "label": "Worker link",
+       "state": "good",
+       "line": "Wanted, and open."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "worker-link": {
+        "wanted": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "worker-link",
+       "label": "Worker link",
+       "state": "attention",
+       "line": "Wanted, and not open.",
+       "repair": "reopen-link"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "worker-link": {
+        "wanted": true,
+        "retrying": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "worker-link",
+       "label": "Worker link",
+       "state": "attention",
+       "line": "Wanted, not open yet. It is being tried again.",
+       "repair": "reopen-link"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of schedules",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "No scheduled workflow is switched on."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 0
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "No scheduled workflow is switched on."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 1,
+        "elsewhere": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "not-checked",
+       "line": "1 scheduled workflow switched on. This process does not run this world, so whether they fire is not checked."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 2,
+        "safe": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "2 scheduled workflows switched on, waiting. Safe mode holds agents until the app is restarted."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 2,
+        "safe": true,
+        "stopped": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "2 scheduled workflows switched on, waiting. Safe mode holds agents until the app is restarted. Dispatch is also stopped, so resume it after the restart."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 1
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "1 scheduled workflow switched on, waiting. Dispatch is stopped, so agents wait until you resume it."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 1,
+        "dispatch": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "1 scheduled workflow on time."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 3,
+        "dispatch": true,
+        "late": 1
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "attention",
+       "line": "1 scheduled workflow more than one interval late."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 3,
+        "dispatch": true,
+        "late": 2
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "attention",
+       "line": "2 scheduled workflows more than one interval late."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 3,
+        "dispatch": true,
+        "stopped": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "3 scheduled workflows switched on, waiting. Dispatch is stopped, so agents wait until you resume it."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 3,
+        "stopped": false
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "3 scheduled workflows on time."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "schedules": {
+        "enabled": 3,
+        "stopped": null
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "schedules",
+       "label": "Schedules",
+       "state": "good",
+       "line": "3 scheduled workflows switched on, waiting. Dispatch is stopped, so agents wait until you resume it."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of failures",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "failures": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "failures",
+       "label": "Failed tasks",
+       "state": "good",
+       "line": "No task failed in the last 24 hours."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "failures": {
+        "count": 0
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "failures",
+       "label": "Failed tasks",
+       "state": "good",
+       "line": "No task failed in the last 24 hours."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "failures": {
+        "count": 1
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "failures",
+       "label": "Failed tasks",
+       "state": "attention",
+       "line": "1 task failed in the last 24 hours."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "failures": {
+        "count": 7
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "failures",
+       "label": "Failed tasks",
+       "state": "attention",
+       "line": "7 tasks failed in the last 24 hours."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of disk",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 104857600
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "bad",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "bad",
+       "line": "0.1 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 2147483648
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "attention",
+       "line": "2.0 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 5368709120
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "good",
+       "line": "5.0 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 5368709119
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "attention",
+       "line": "5.0 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 524288000
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "attention",
+       "line": "0.5 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 6710886400
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "good",
+       "line": "6.3 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 6818260582.4
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "good",
+       "line": "6.3 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 8321499136
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "good",
+       "line": "7.8 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 0
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "bad",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "bad",
+       "line": "0.0 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": null
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "bad",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "bad",
+       "line": "0.0 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "good",
+       "line": "NaN GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "disk": {
+        "freeBytes": 1234567890123
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "disk",
+       "label": "Free disk space",
+       "state": "good",
+       "line": "1149.8 GB free on the disk that holds your worlds.",
+       "repair": "clear-cache"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of backup",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {
+        "none": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "attention",
+       "line": "This app has no record of a backup."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "attention",
+       "line": "The newest recorded backup was not verified."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {
+        "at": 1767000000000,
+        "verified": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "good",
+       "line": "The newest verified backup is less than a day old."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {
+        "at": 1766913600000,
+        "verified": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "good",
+       "line": "The newest verified backup is 1 day old."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {
+        "at": 1766663040000,
+        "verified": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "good",
+       "line": "The newest verified backup is 3 days old."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {
+        "at": 1767432000000,
+        "verified": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "good",
+       "line": "The newest verified backup is less than a day old."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {
+        "at": 1766913600000,
+        "verified": false
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "attention",
+       "line": "The newest recorded backup was not verified."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "backup": {
+        "verified": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "backup",
+       "label": "Backup",
+       "state": "good",
+       "line": "The newest verified backup is less than a day old."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of record",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "record": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "record",
+       "label": "Activity record",
+       "state": "not-checked",
+       "line": "The activity record has not been compared with its seal yet."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "record": {
+        "damaged": true
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "bad",
+      {
+       "id": "record",
+       "label": "Activity record",
+       "state": "bad",
+       "line": "The seal file is damaged. The Station Board can start a new seal."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "record": {
+        "broken": {
+         "foundAt": 1
+        }
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "bad",
+      {
+       "id": "record",
+       "label": "Activity record",
+       "state": "bad",
+       "line": "The activity record does not match its seal. See the Station Board."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "record": {
+        "trouble": "x"
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "record",
+       "label": "Activity record",
+       "state": "attention",
+       "line": "The seal of the activity record has trouble. See the Station Board."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "record": {
+        "checkedAt": 0
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "record",
+       "label": "Activity record",
+       "state": "good",
+       "line": "The activity record matches its seal."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "record": {
+        "checkedAt": null
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "record",
+       "label": "Activity record",
+       "state": "not-checked",
+       "line": "The activity record has not been compared with its seal yet."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of memory-growth",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "memory-growth": {
+        "state": "rising",
+        "line": "Up."
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "memory-growth",
+       "label": "Memory growth",
+       "state": "attention",
+       "line": "Up."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "memory-growth": {
+        "state": "collecting",
+        "line": "Not yet."
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "memory-growth",
+       "label": "Memory growth",
+       "state": "not-checked",
+       "line": "Not yet."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "memory-growth": {
+        "state": "steady",
+        "line": "Flat."
+       }
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "memory-growth",
+       "label": "Memory growth",
+       "state": "good",
+       "line": "Flat."
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "memory-growth": {}
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "memory-growth",
+       "label": "Memory growth",
+       "state": "good"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the check of tools",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "one",
+     "args": [
+      {
+       "tools": []
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "tools",
+       "label": "Programs",
+       "state": "good",
+       "line": "Every program looked for was found.",
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "tools": [
+        {
+         "name": "git",
+         "found": true
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "tools",
+       "label": "Programs",
+       "state": "good",
+       "line": "Every program looked for was found.",
+       "detail": "git: found"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "tools": [
+        {
+         "name": "git",
+         "found": false,
+         "needed": false
+        },
+        {
+         "name": "claude",
+         "found": false
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "tools",
+       "label": "Programs",
+       "state": "good",
+       "line": "Not found, and not needed here: git, claude.",
+       "detail": "git: not found, nothing here needs it; claude: not found, nothing here needs it"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "tools": [
+        {
+         "name": "git",
+         "found": false,
+         "needed": true
+        },
+        {
+         "name": "claude",
+         "found": true
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "tools",
+       "label": "Programs",
+       "state": "attention",
+       "line": "Missing and needed: git.",
+       "detail": "git: missing, and this world needs it; claude: found"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "tools": [
+        {
+         "name": "git",
+         "needed": true
+        },
+        {
+         "name": "npm",
+         "needed": true
+        },
+        {
+         "name": "x"
+        }
+       ]
+      },
+      1767000000000
+     ],
+     "want": [
+      "attention",
+      {
+       "id": "tools",
+       "label": "Programs",
+       "state": "attention",
+       "line": "Missing and needed: git, npm.",
+       "detail": "git: missing, and this world needs it; npm: missing, and this world needs it; x: not found, nothing here needs it"
+      }
+     ]
+    },
+    {
+     "op": "one",
+     "args": [
+      {
+       "tools": null
+      },
+      1767000000000
+     ],
+     "want": [
+      "not-checked",
+      {
+       "id": "tools",
+       "label": "Programs",
+       "state": "not-checked",
+       "line": "Not checked: the reading could not be understood."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the worst finding decides",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "examine",
+     "args": [
+      {
+       "catalogue": {
+        "worlds": 1
+       },
+       "disk": {
+        "freeBytes": 9663676416
+       }
+      },
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "not-checked",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "good",
+        "line": "1 world listed."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "good",
+        "line": "9.0 GB free on the disk that holds your worlds.",
+        "repair": "clear-cache"
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "not-checked",
+        "line": "This check was not run."
+       }
+      ]
+     }
+    },
+    {
+     "op": "examine",
+     "args": [
+      {
+       "catalogue": {
+        "worlds": 1
+       },
+       "disk": {
+        "freeBytes": 9663676416
+       },
+       "failures": {
+        "count": 2
+       }
+      },
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "attention",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "good",
+        "line": "1 world listed."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "attention",
+        "line": "2 tasks failed in the last 24 hours."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "good",
+        "line": "9.0 GB free on the disk that holds your worlds.",
+        "repair": "clear-cache"
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "not-checked",
+        "line": "This check was not run."
+       }
+      ]
+     }
+    },
+    {
+     "op": "examine",
+     "args": [
+      {
+       "catalogue": {
+        "worlds": 1
+       },
+       "disk": {
+        "freeBytes": 9663676416
+       },
+       "failures": {
+        "count": 2
+       },
+       "record": {
+        "damaged": true
+       }
+      },
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "bad",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "good",
+        "line": "1 world listed."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "attention",
+        "line": "2 tasks failed in the last 24 hours."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "good",
+        "line": "9.0 GB free on the disk that holds your worlds.",
+        "repair": "clear-cache"
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "bad",
+        "line": "The seal file is damaged. The Station Board can start a new seal."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "not-checked",
+        "line": "This check was not run."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "not-checked",
+        "line": "This check was not run."
+       }
+      ]
+     }
+    },
+    {
+     "op": "examine",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "liminal.db",
+         "result": "ok"
+        }
+       ],
+       "settings": [],
+       "catalogue": {
+        "worlds": 2
+       },
+       "runner": {
+        "active": true
+       },
+       "worker-link": {},
+       "schedules": {},
+       "failures": {},
+       "disk": {
+        "freeBytes": 9663676416
+       },
+       "backup": {
+        "at": 1767000000000,
+        "verified": true
+       },
+       "record": {
+        "checkedAt": 1
+       },
+       "memory-growth": {
+        "state": "steady",
+        "line": "Flat."
+       },
+       "tools": []
+      },
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "good",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "good",
+        "line": "1 database passed SQLite’s quick check.",
+        "detail": "liminal.db: ok",
+        "repair": "rebuild-search"
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "good",
+        "line": "0 settings files read correctly. A file not yet written uses its defaults."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "good",
+        "line": "2 worlds listed."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "good",
+        "line": "This process runs this world."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "good",
+        "line": "Off by choice."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "good",
+        "line": "No scheduled workflow is switched on."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "good",
+        "line": "No task failed in the last 24 hours."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "good",
+        "line": "9.0 GB free on the disk that holds your worlds.",
+        "repair": "clear-cache"
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "good",
+        "line": "The newest verified backup is less than a day old."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "good",
+        "line": "The activity record matches its seal."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "good",
+        "line": "Flat."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "good",
+        "line": "Every program looked for was found.",
+        "detail": ""
+       }
+      ]
+     }
+    },
+    {
+     "op": "examine",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "liminal.db",
+         "result": "ok"
+        }
+       ],
+       "settings": [],
+       "catalogue": {
+        "worlds": 2
+       },
+       "runner": {
+        "active": true
+       },
+       "worker-link": {},
+       "schedules": {},
+       "failures": {
+        "count": 2
+       },
+       "disk": {
+        "freeBytes": 9663676416
+       },
+       "backup": {
+        "at": 1767000000000,
+        "verified": true
+       },
+       "record": {
+        "checkedAt": 1
+       },
+       "memory-growth": {
+        "state": "steady",
+        "line": "Flat."
+       },
+       "tools": []
+      },
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "attention",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "good",
+        "line": "1 database passed SQLite’s quick check.",
+        "detail": "liminal.db: ok",
+        "repair": "rebuild-search"
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "good",
+        "line": "0 settings files read correctly. A file not yet written uses its defaults."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "good",
+        "line": "2 worlds listed."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "good",
+        "line": "This process runs this world."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "good",
+        "line": "Off by choice."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "good",
+        "line": "No scheduled workflow is switched on."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "attention",
+        "line": "2 tasks failed in the last 24 hours."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "good",
+        "line": "9.0 GB free on the disk that holds your worlds.",
+        "repair": "clear-cache"
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "good",
+        "line": "The newest verified backup is less than a day old."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "good",
+        "line": "The activity record matches its seal."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "good",
+        "line": "Flat."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "good",
+        "line": "Every program looked for was found.",
+        "detail": ""
+       }
+      ]
+     }
+    },
+    {
+     "op": "examine",
+     "args": [
+      {
+       "databases": [
+        {
+         "name": "liminal.db",
+         "result": "ok"
+        }
+       ],
+       "settings": [],
+       "catalogue": {
+        "worlds": 2
+       },
+       "runner": {
+        "active": true
+       },
+       "worker-link": {},
+       "schedules": {},
+       "failures": {
+        "count": 2
+       },
+       "disk": {
+        "freeBytes": 9663676416
+       },
+       "backup": {
+        "at": 1767000000000,
+        "verified": true
+       },
+       "record": {
+        "damaged": true
+       },
+       "memory-growth": {
+        "state": "steady",
+        "line": "Flat."
+       },
+       "tools": []
+      },
+      1767000000000
+     ],
+     "want": {
+      "at": 1767000000000,
+      "overall": "bad",
+      "checks": [
+       {
+        "id": "databases",
+        "label": "Databases",
+        "state": "good",
+        "line": "1 database passed SQLite’s quick check.",
+        "detail": "liminal.db: ok",
+        "repair": "rebuild-search"
+       },
+       {
+        "id": "settings",
+        "label": "Settings files",
+        "state": "good",
+        "line": "0 settings files read correctly. A file not yet written uses its defaults."
+       },
+       {
+        "id": "catalogue",
+        "label": "World list",
+        "state": "good",
+        "line": "2 worlds listed."
+       },
+       {
+        "id": "runner",
+        "label": "Agent runner",
+        "state": "good",
+        "line": "This process runs this world."
+       },
+       {
+        "id": "worker-link",
+        "label": "Worker link",
+        "state": "good",
+        "line": "Off by choice."
+       },
+       {
+        "id": "schedules",
+        "label": "Schedules",
+        "state": "good",
+        "line": "No scheduled workflow is switched on."
+       },
+       {
+        "id": "failures",
+        "label": "Failed tasks",
+        "state": "attention",
+        "line": "2 tasks failed in the last 24 hours."
+       },
+       {
+        "id": "disk",
+        "label": "Free disk space",
+        "state": "good",
+        "line": "9.0 GB free on the disk that holds your worlds.",
+        "repair": "clear-cache"
+       },
+       {
+        "id": "backup",
+        "label": "Backup",
+        "state": "good",
+        "line": "The newest verified backup is less than a day old."
+       },
+       {
+        "id": "record",
+        "label": "Activity record",
+        "state": "bad",
+        "line": "The seal file is damaged. The Station Board can start a new seal."
+       },
+       {
+        "id": "memory-growth",
+        "label": "Memory growth",
+        "state": "good",
+        "line": "Flat."
+       },
+       {
+        "id": "tools",
+        "label": "Programs",
+        "state": "good",
+        "line": "Every program looked for was found.",
+        "detail": ""
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "steady memory",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fill",
+     "args": [
+      59,
+      400,
+      0
+     ],
+     "want": 59
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "collecting",
+      "line": "Not enough readings yet (59 of 60, one a minute)."
+     }
+    },
+    {
+     "op": "fill",
+     "args": [
+      1,
+      400,
+      0
+     ],
+     "want": 60
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "steady",
+      "line": "The app’s memory is about 400 MB and not rising."
+     }
+    },
+    {
+     "op": "ends",
+     "want": [
+      {
+       "at": 0,
+       "appMB": 400,
+       "processes": 3,
+       "openHandles": 0
+      },
+      {
+       "at": 0,
+       "appMB": 400,
+       "processes": 3,
+       "openHandles": 0
+      }
+     ]
+    },
+    {
+     "op": "fill",
+     "args": [
+      150,
+      401.5,
+      0
+     ],
+     "want": 180
+    },
+    {
+     "op": "ends",
+     "want": [
+      {
+       "at": 30,
+       "appMB": 400,
+       "processes": 3,
+       "openHandles": 30
+      },
+      {
+       "at": 149,
+       "appMB": 401.5,
+       "processes": 3,
+       "openHandles": 149
+      }
+     ]
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "steady",
+      "line": "The app’s memory is about 402 MB and not rising."
+     }
+    }
+   ]
+  },
+  {
+   "name": "rising memory",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fill",
+     "args": [
+      70,
+      500,
+      0
+     ],
+     "want": 70
+    },
+    {
+     "op": "fill",
+     "args": [
+      20,
+      900,
+      0
+     ],
+     "want": 90
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "rising",
+      "line": "The app’s memory has grown from 500 MB to 900 MB."
+     }
+    }
+   ]
+  },
+  {
+   "name": "over the ratio but not by enough",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fill",
+     "args": [
+      40,
+      100,
+      0
+     ],
+     "want": 40
+    },
+    {
+     "op": "fill",
+     "args": [
+      40,
+      350,
+      0
+     ],
+     "want": 80
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "steady",
+      "line": "The app’s memory is about 350 MB and not rising."
+     }
+    }
+   ]
+  },
+  {
+   "name": "by enough but not over the ratio",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fill",
+     "args": [
+      40,
+      2000,
+      0
+     ],
+     "want": 40
+    },
+    {
+     "op": "fill",
+     "args": [
+      40,
+      2500,
+      0
+     ],
+     "want": 80
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "steady",
+      "line": "The app’s memory is about 2500 MB and not rising."
+     }
+    }
+   ]
+  },
+  {
+   "name": "exactly at both lines",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fill",
+     "args": [
+      40,
+      600,
+      0
+     ],
+     "want": 40
+    },
+    {
+     "op": "fill",
+     "args": [
+      40,
+      900,
+      0
+     ],
+     "want": 80
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "steady",
+      "line": "The app’s memory is about 900 MB and not rising."
+     }
+    },
+    {
+     "op": "fill",
+     "args": [
+      200,
+      1,
+      7.25
+     ],
+     "want": 180
+    },
+    {
+     "op": "verdict",
+     "want": {
+      "state": "rising",
+      "line": "The app’s memory has grown from 215 MB to 1375 MB."
+     }
+    },
+    {
+     "op": "ends",
+     "want": [
+      {
+       "at": 20,
+       "appMB": 146,
+       "processes": 3,
+       "openHandles": 20
+      },
+      {
+       "at": 199,
+       "appMB": 1443.75,
+       "processes": 3,
+       "openHandles": 199
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

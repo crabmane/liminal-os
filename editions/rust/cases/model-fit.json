@@ -1,0 +1,1059 @@
+{
+ "source": "scripts/rust-cases/model-fit.mjs",
+ "cases": [
+  {
+   "name": "what a model says of itself",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": {
+      "bytesPerToken": 131072,
+      "maxContext": 8192
+     }
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": {
+      "bytesPerToken": 131072,
+      "maxContext": null
+     }
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192
+      }
+     ],
+     "want": {
+      "bytesPerToken": 524288,
+      "maxContext": 8192
+     }
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": null
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": [
+        8,
+        8
+       ]
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 1.5,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": "32",
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 0,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4100,
+       "llama.context_length": 8192,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": {
+      "bytesPerToken": 131072,
+      "maxContext": 8192
+     }
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "llama",
+       "llama.block_count": 32,
+       "llama.attention.head_count": 32,
+       "llama.embedding_length": 4096,
+       "llama.context_length": -1,
+       "llama.attention.head_count_kv": 8
+      }
+     ],
+     "want": {
+      "bytesPerToken": 131072,
+      "maxContext": null
+     }
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "a b"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": ""
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {
+       "general.architecture": 5
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "layoutOf",
+     "args": [
+      null
+     ],
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "what this computer can hold",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 8192
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "now",
+      "contextNow": 8192,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 4700
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "now",
+      "contextNow": 4096,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 4608
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "now",
+      "contextNow": 4096,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 4607
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "close",
+      "contextNow": null,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 2000
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "close",
+      "contextNow": null,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 4000,
+       "freeMB": 2000
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "no",
+      "contextNow": null,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": null,
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 8192
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4096,
+      "verdict": "now",
+      "contextNow": null,
+      "context": null
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 8192
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4096,
+      "verdict": "now",
+      "contextNow": null,
+      "context": null
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": null,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 8192
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": null,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": null,
+      "verdict": "unknown",
+      "contextNow": null,
+      "context": null
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 0,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 8192
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": null,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": null,
+      "verdict": "unknown",
+      "contextNow": null,
+      "context": null
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 1.5,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 8192
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": null,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": null,
+      "verdict": "unknown",
+      "contextNow": null,
+      "context": null
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "size": 1073741824
+      },
+      {
+       "totalMB": 16384,
+       "freeMB": 8192
+      }
+     ],
+     "want": {
+      "sizeMB": 1024,
+      "needMB": 1024,
+      "verdict": "now",
+      "contextNow": null,
+      "context": null
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 65536,
+       "freeMB": 60000
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "now",
+      "contextNow": 8192,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": null
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 65536,
+       "freeMB": 60000.5
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "now",
+      "contextNow": 446464,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 2048
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 65536,
+       "freeMB": 60000
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4352,
+      "verdict": "now",
+      "contextNow": 2048,
+      "context": 2048
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 2048
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 65536,
+       "freeMB": 4000
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4352,
+      "verdict": "close",
+      "contextNow": null,
+      "context": 2048
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 1073754169,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1030
+      }
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 1024,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 1537,
+      "verdict": "close",
+      "contextNow": null,
+      "context": 4096
+     }
+    }
+   ]
+  },
+  {
+   "name": "graphics memory",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1024
+      },
+      [
+       {
+        "vendor": "AMD",
+        "totalMB": 8192,
+        "usedMB": 1024
+       }
+      ]
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "graphics",
+      "contextNow": 8192,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1024
+      },
+      [
+       {
+        "vendor": "AMD",
+        "totalMB": 8192,
+        "usedMB": 4096
+       }
+      ]
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "now",
+      "contextNow": 8192,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1024
+      },
+      [
+       {
+        "vendor": "AMD",
+        "totalMB": null,
+        "usedMB": null
+       }
+      ]
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "close",
+      "contextNow": null,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1024
+      },
+      [
+       {
+        "vendor": "AMD",
+        "totalMB": 8192,
+        "usedMB": null
+       },
+       {
+        "vendor": "AMD",
+        "totalMB": 6144,
+        "usedMB": 100
+       }
+      ]
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "graphics",
+      "contextNow": 8192,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1024
+      },
+      [
+       {
+        "vendor": "AMD",
+        "totalMB": 4096,
+        "usedMB": 5000
+       },
+       {
+        "vendor": "AMD",
+        "totalMB": 1024,
+        "usedMB": 24
+       }
+      ]
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "close",
+      "contextNow": null,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1024
+      },
+      [
+       {
+        "vendor": "AMD",
+        "totalMB": 24576,
+        "usedMB": 0
+       }
+      ]
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "graphics",
+      "contextNow": 8192,
+      "context": 4096
+     }
+    },
+    {
+     "op": "fitModel",
+     "args": [
+      {
+       "name": "llama3:8b",
+       "size": 4294967296,
+       "layout": {
+        "bytesPerToken": 131072,
+        "maxContext": 8192
+       },
+       "parameters": "8.0B",
+       "quantization": "Q4_0",
+       "canChat": true
+      },
+      {
+       "totalMB": 8192,
+       "freeMB": 1024
+      },
+      []
+     ],
+     "want": {
+      "name": "llama3:8b",
+      "sizeMB": 4096,
+      "parameters": "8.0B",
+      "quantization": "Q4_0",
+      "canChat": true,
+      "needMB": 4608,
+      "verdict": "close",
+      "contextNow": null,
+      "context": 4096
+     }
+    }
+   ]
+  }
+ ]
+}

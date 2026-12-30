@@ -1,0 +1,138 @@
+{
+ "source": "scripts/rust-cases/chosen-file.mjs",
+ "cases": [
+  {
+   "name": "files, and what is no file",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "small.txt",
+      "hello\u0000é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "empty",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "dir/x",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      "small.txt",
+      1000
+     ],
+     "want": "aGVsbG8Aw6k="
+    },
+    {
+     "op": "read",
+     "args": [
+      "small.txt",
+      8
+     ],
+     "want": "aGVsbG8Aw6k="
+    },
+    {
+     "op": "read",
+     "args": [
+      "small.txt",
+      7
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      "small.txt",
+      0
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      "empty",
+      0
+     ],
+     "want": ""
+    },
+    {
+     "op": "read",
+     "args": [
+      "dir",
+      1000
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      "gone",
+      1000
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "small.txt",
+      "link"
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      "link",
+      1000
+     ],
+     "want": "aGVsbG8Aw6k="
+    },
+    {
+     "op": "link",
+     "args": [
+      "nowhere",
+      "broken"
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      "broken",
+      1000
+     ],
+     "want": null
+    },
+    {
+     "op": "pipe",
+     "args": [
+      "pipe.glb"
+     ],
+     "want": null
+    },
+    {
+     "op": "read",
+     "args": [
+      "pipe.glb",
+      1000
+     ],
+     "want": null
+    }
+   ]
+  }
+ ]
+}
