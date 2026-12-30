@@ -4,6 +4,7 @@
 use liminal_base::{fail, files, ids, js, json, Clock, Fail, Res, Value};
 use liminal_core::colony::Colony;
 use liminal_core::crew_life::CrewLife;
+use liminal_core::ecosystem::Ecosystem;
 use liminal_core::layout::LayoutStore;
 use liminal_core::mall::Mall;
 use liminal_core::multiverse::{Multiverse, DEFAULT};
@@ -163,12 +164,12 @@ struct Gone(PathBuf);
 impl Drop for Gone { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 
 /// The stores of the world that is open.
-pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: LayoutStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub harness: Harness }
+pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: LayoutStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub eco: Ecosystem, pub harness: Harness }
 impl Stores {
     fn open(id: &str, folder: PathBuf, clock: &Clock) -> Res<Self> {
         own_files(&folder)?;
         let colony = Rc::new(Colony::open(&folder, clock.clone())?);
-        Ok(Self { id: id.into(), life: CrewLife::open(colony.clone(), clock.clone())?, colony, layout: LayoutStore::open(&folder)?, staff: StaffDesk::open(&folder, clock.clone())?,
+        Ok(Self { id: id.into(), life: CrewLife::open(colony.clone(), clock.clone())?, colony, eco: Ecosystem::open(&folder, clock.clone())?, layout: LayoutStore::open(&folder)?, staff: StaffDesk::open(&folder, clock.clone())?,
             harness: Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?, folder })
     }
 }

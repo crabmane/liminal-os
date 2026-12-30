@@ -6,10 +6,14 @@
 mod academy;
 mod approvals;
 mod campaigns;
+mod case;
 mod colony;
 mod command;
 mod crew;
 mod crm;
+mod desktop;
+mod ecosystem;
+mod expansion;
 mod hq;
 mod hr;
 mod layout;
@@ -24,6 +28,7 @@ mod rooms;
 mod settings;
 mod shared;
 mod staff;
+mod station;
 #[cfg(test)]
 mod office_tests;
 #[cfg(test)]
@@ -82,6 +87,11 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "office" => Box::<office::Office>::default(),
         "models" => Box::<models::Models>::default(),
         "crew" => Box::<crew::Crew>::default(),
+        "station" => Box::<station::Station>::default(),
+        "case" => Box::<case::Case>::default(),
+        "ecosystem" => Box::<ecosystem::Ecosystem>::default(),
+        "expansion" => Box::<expansion::Expansion>::default(),
+        "desktop" => Box::<desktop::Launcher>::default(),
         "atrium" => Box::new(rooms::Room::Atrium),
         "shop" => Box::new(rooms::Room::Shop),
         "arcade" => Box::new(rooms::Room::Arcade),

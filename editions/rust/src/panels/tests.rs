@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;

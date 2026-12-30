@@ -61,6 +61,42 @@ pub fn fill(d: &mut Desk) {
     reviewed(d);
     let p = crew::quarters(d).unwrap()["pairs"][0].clone();
     crew::pair(d, &p).unwrap();
+    for _ in 0..2 { station::put_up(d, "Tidy the night log", "task", "").unwrap(); }
+    station::begin_focus(d, "Finish the stocktake").unwrap();
+    station::end_focus(d, None).unwrap();
+    case::step(d, &json!({ "do": "bureau-enable" })).unwrap();
+    ride(d);
+    packed(d);
+    let receipt = parts::list(&d.mall().unwrap().summary().unwrap(), "receipts")[0]["id"].to_string();
+    for (kind, label) in [("documentation-release", "Guide desk"), ("asset-handoff", "Guide desk")] { ecosystem::create(d, kind, label).unwrap(); }
+    for x in parts::list(&ecosystem::records(d).unwrap(), "studios") { ecosystem::link(d, &x["id"], &receipt).unwrap(); ecosystem::evaluate(d, &x["id"], &json!(receipt.parse::<i64>().unwrap())).unwrap(); }
+    let studio = ecosystem::records(d).unwrap()["studios"][0]["id"].clone();
+    ecosystem::enroll(d, &studio, true).unwrap();
+    expansion::visit(d, "N", 0).unwrap();
+    for id in ["hq", "ledger"] { desktop::pin(d, id).unwrap(); }
+}
+/// Every step of the case to the end of the last train, on the first try of each choice that is right.
+fn ride(d: &mut Desk) {
+    for _ in 0..80 {
+        let v = case::book(d).unwrap();
+        if v["final"] == "seen" { return; }
+        let m = v["now"][0].clone();
+        let before = v["leads"].clone();
+        if m["options"].is_null() { case::step(d, &json!({ "do": "act", "at": m["at"] })).unwrap(); continue; }
+        for o in m["options"].as_array().unwrap() { case::step(d, &json!({ "do": "act", "at": m["at"], "pick": o["id"] })).unwrap(); if case::book(d).unwrap()["leads"] != before { break; } }
+    }
+    panic!("the case never ends");
+}
+/// Both versions of the bundled pack, the later one active.
+fn packed(d: &mut Desk) {
+    let samples = ecosystem::records(d).unwrap()["samples"].clone();
+    for x in samples.as_array().unwrap() {
+        let seen = ecosystem::preview(d, s(x, "id"), "").unwrap();
+        let all: Vec<String> = parts::list(&seen["manifest"], "permissions").iter().map(parts::word).collect();
+        assert_eq!(no(ecosystem::install(d, s(x, "id"), &seen["digest"], &all, false)), "Confirm the manifest review first.");
+        assert_eq!(no(ecosystem::install(d, s(x, "id"), &seen["digest"], &[], true)), "Approve each exact permission first.");
+        ecosystem::install(d, s(x, "id"), &seen["digest"], &all, true).unwrap();
+    }
 }
 fn academy_id(d: &Desk) -> String { s(&d.harness().instructions(false).unwrap()[0], "id").to_owned() }
 fn rev_of(d: &Desk, name: &str) -> Value { d.harness().route(&agent(d, name)).unwrap()["revision"].clone() }
@@ -429,4 +465,157 @@ fn a_sub_agent_is_hired_filed_reviewed_fired_and_rehired() {
     assert_eq!(hr::rehire(&mut d, &ren, former["employmentVersion"].as_i64().unwrap()).unwrap(), "Ren rehired. No previous work restarted.");
     assert_eq!(d.harness().db().int("SELECT COUNT(*) n FROM tasks", &[]).unwrap(), 0);
     assert_eq!(shared::visible("a\u{202e}b\u{2764}\u{fe0f}").0, "a\\u{202e}b\u{2764}\u{fe0f}");
+}
+
+#[test]
+fn the_station_board_keeps_quests_and_a_seal_and_says_what_it_cannot_tell() {
+    let mut d = new();
+    let mut g = Glass::new();
+    command::starter_crew(&mut d).unwrap();
+    assert_eq!(station::put_up(&mut d, " Pass a check ", "check", "").unwrap(), "Quest put up.");
+    assert_eq!(no(station::put_up(&mut d, "x", "wish", "")), "Choose what finishes the quest.");
+    assert_eq!(no(station::put_up(&mut d, "a\nb", "check", "")), "A quest needs 1 to 120 characters on one line.");
+    assert_eq!(no(station::take_down(&mut d, 1, "Another")), "That quest is no longer on the board.");
+    assert_eq!(station::take_down(&mut d, 1, "Pass a check").unwrap(), "Quest taken down.");
+    for i in 0..30 { station::put_up(&mut d, &format!("Quest {i}"), "commit", "Night log").unwrap(); }
+    assert_eq!(no(station::put_up(&mut d, "One more", "check", "")), "The board holds 30 quests. Take one down first.");
+    let file = d.stores().folder.join("station.json");
+    let kept: Value = liminal_base::js::parse(&std::fs::read_to_string(&file).unwrap()).unwrap();
+    assert_eq!((&kept["quests"][0]["id"], &kept["next"]), (&json!(2), &json!(32)), "a number is never used twice");
+    assert_eq!(no(station::end_focus(&mut d, None)), "No focus session is running.");
+    station::begin_focus(&mut d, "Count the lamps").unwrap();
+    assert_eq!(no(station::begin_focus(&mut d, "Again")), "A focus session is already running.");
+    g.press("station", &mut d, "End it, goal met");
+    assert!(words(&g.draw("station", Some(&mut d), vec![])).contains("goal met · no crew step was recorded during it"));
+    // The first look sealed the record. A code copied out still fits, and an edited event is found.
+    let seal = d.stores().folder.join("seal.json");
+    let (seen, before) = (words(&g.draw("station", Some(&mut d), vec![])), std::fs::read_to_string(&seal).unwrap());
+    assert!(seen.contains("Whole when last compared") && seen.contains("Backlog"), "{seen}");
+    let head = liminal_base::js::parse(&before).unwrap()["head"].clone();
+    let code = format!("{}.{}", head[0], s(&json!({ "h": head[1] }), "h"));
+    assert!(station::compare(&d, &code).unwrap().starts_with("Same: the record up to event "));
+    assert!(no(station::compare(&d, "12")).starts_with("That is not a seal code."));
+    let mut keeper = station::Keeper::default();
+    assert_eq!(keeper.check(&d), Some(true));
+    assert_eq!(no(keeper.restart(&mut d)), "The seal is whole, so there is nothing to start again.");
+    d.harness().db().run("UPDATE events SET at=at+1 WHERE id=(SELECT MIN(id) FROM events)", &[]).unwrap();
+    g.press("station", &mut d, "Check the whole record now");
+    assert_eq!(g.say, "The record does not match its seal.");
+    command::create_project(&mut d, "Later").unwrap();
+    d.touched();
+    assert!(words(&g.draw("station", Some(&mut d), vec![])).contains("Nothing after it is sealed until you start a new seal."));
+    assert_eq!(std::fs::read_to_string(&seal).unwrap(), before, "a record that does not match is never sealed over");
+    assert!(station::compare(&d, &code).unwrap().starts_with("Different: "));
+    g.press("station", &mut d, "Start a new seal from here");
+    assert_eq!(g.say, "New seal started. The old seal file was kept beside it.");
+    assert!(std::fs::read_dir(&d.stores().folder).unwrap().any(|f| f.unwrap().file_name().to_string_lossy().starts_with("seal-until-")));
+    // A file this board did not write is never written over.
+    std::fs::write(&file, "{\"version\":1}").unwrap();
+    assert!(no(station::put_up(&mut d, "x", "check", "")).starts_with("The saved Station Board could not be read"));
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{\"version\":1}");
+    d.touched();
+    assert!(words(&g.draw("station", Some(&mut d), vec![])).contains("nothing is changed until it is moved or repaired"));
+}
+
+#[test]
+fn the_case_is_played_on_its_page_and_touches_no_work() {
+    let mut d = new();
+    let mut g = Glass::new();
+    assert_eq!(no(case::step(&mut d, &json!({ "do": "end", "choice": "market" }))), "The stop is decided after the last train. Replay closing time first.");
+    g.press("case", &mut d, "Take the ticket from the booth at 12 Hypernet Transit Hub");
+    assert!(g.say.starts_with("You take the ticket from the booth."), "{}", g.say);
+    ride(&mut d);
+    d.touched();
+    let seen = words(&g.draw("case", Some(&mut d), vec![]));
+    assert!(seen.contains("End of the scene.") && seen.contains("Midnight Bureau · optional fiction"), "{seen}");
+    g.press("case", &mut d, "Read the scene again from the start");
+    assert!(words(&g.draw("case", Some(&mut d), vec![])).contains("Line 1 of 6 · paused"));
+    g.press("case", &mut d, "Play the scene");
+    assert!(words(&g.draw("case", Some(&mut d), vec![])).contains(" · playing"));
+    g.press("case", &mut d, "Skip to the end of the scene");
+    let end = case::book(&d).unwrap()["endings"][0].clone();
+    g.press("case", &mut d, s(&end, "label"));
+    assert_eq!(case::book(&d).unwrap()["ending"], end["id"]);
+    // Starting over takes two presses, and can be taken back after the first.
+    g.press("case", &mut d, "Start the case over");
+    g.press("case", &mut d, "Keep my progress");
+    assert_eq!(case::book(&d).unwrap()["ending"], end["id"]);
+    g.press("case", &mut d, "Put the case away");
+    assert!(words(&g.draw("case", Some(&mut d), vec![])).contains("The case is put away."));
+    g.press("case", &mut d, "Reopen the case");
+    g.press("case", &mut d, "Start the case over");
+    g.press("case", &mut d, "Erase the case’s progress");
+    assert_eq!(g.say, "The case starts over. The ticket is back at the booth.");
+    g.press("case", &mut d, "Enable fictional folio");
+    g.press("case", &mut d, "File latest recorded completion");
+    assert_eq!(g.say, "No recorded completed task yet. The Bureau invents no work receipts.");
+    assert_eq!(d.harness().db().int("SELECT COUNT(*) n FROM tasks", &[]).unwrap(), 0);
+}
+#[test]
+fn the_ecosystem_installs_only_what_was_reviewed_and_promotes_only_what_passed() {
+    let mut d = new();
+    let mut g = Glass::new();
+    assert_eq!(no(ecosystem::create(&mut d, "documentation-release", "Desk")), "Choose a sample storefront before creating a studio.");
+    assert_eq!(no(ecosystem::preview(&d, "{", "").map(|_| String::new())), "Manifest JSON is invalid.");
+    packed(&mut d);
+    let old = ecosystem::records(&mut d).unwrap()["packs"].as_array().unwrap().iter().find(|p| p["active"] == false).unwrap().clone();
+    let all: Vec<String> = parts::list(&old, "permissions").iter().map(parts::word).collect();
+    assert_eq!(no(ecosystem::restore(&mut d, &old["id"], &old["version"], &all, false)), "Confirm the rollback first.");
+    assert_eq!(ecosystem::restore(&mut d, &old["id"], &old["version"], &all, true).unwrap(), "Historical data pack restored.");
+    rooms::claim(&mut d, "two").unwrap();
+    let first = rooms::run(&mut d).unwrap();
+    let done = rooms::choose(&mut d, first, "docs/quick-start.md").unwrap();
+    d.project = d.mall().unwrap().projects().unwrap()[0]["id"].as_str().map(str::to_owned);
+    ecosystem::create(&mut d, "documentation-release", "Guide desk").unwrap();
+    d.touched();
+    g.draw("ecosystem", Some(&mut d), vec![]);
+    g.press("ecosystem", &mut d, "Link real receipt to Guide desk");
+    assert_eq!(g.say, "Closing Shift receipt linked.", "the newest receipt is filled in");
+    g.press("ecosystem", &mut d, &format!("Evaluate receipt #{done} for Guide desk"));
+    assert_eq!(g.say, "Immutable evaluation recorded: pass.");
+    g.press("ecosystem", &mut d, "Promote evaluation #1");
+    assert_eq!(g.say, "Confirm this exact decision first.");
+    g.press("ecosystem", &mut d, "Approve locally promoting evaluation #1");
+    g.press("ecosystem", &mut d, "Promote evaluation #1");
+    assert_eq!(g.say, "Evaluation promoted locally.");
+    // The box was for that one decision.
+    g.press("ecosystem", &mut d, "Roll back promotion #1");
+    assert_eq!(g.say, "Confirm this exact decision first.");
+    g.press("ecosystem", &mut d, "Confirm rollback of evaluation #1");
+    g.press("ecosystem", &mut d, "Roll back promotion #1");
+    assert_eq!(g.say, "Last promotion rolled back.");
+    g.press("ecosystem", &mut d, "Require synthetic holdouts before new promotions in Guide desk");
+    g.press("ecosystem", &mut d, "Enroll in documentation holdouts for Guide desk");
+    let studio = ecosystem::records(&mut d).unwrap()["studios"][0]["id"].clone();
+    assert_eq!(no(ecosystem::promote(&mut d, &studio, &json!(1), true)), "An enrolled studio requires passing holdouts for this evaluation.");
+    g.press("ecosystem", &mut d, "Run holdouts for evaluation #1");
+    assert_eq!(g.say, "Local synthetic holdouts: pass.");
+    assert_eq!(ecosystem::promote(&mut d, &studio, &json!(1), true).unwrap(), "Evaluation promoted locally.");
+}
+#[test]
+fn a_wing_is_entered_surveyed_and_fitted_out_and_pins_are_kept() {
+    let mut d = new();
+    let mut g = Glass::new();
+    g.draw("expansion", Some(&mut d), vec![]);
+    assert_eq!(expansion::look(&d, "N", 0).unwrap()["visited"], false, "being drawn enters nothing");
+    assert_eq!(no(expansion::survey(&mut d, "N", 0, 1)), "Visit this block first and choose a room.");
+    g.press("expansion", &mut d, "Enter the Skylight Galleries by the north gate");
+    g.press("expansion", &mut d, "Survey door 2");
+    assert_eq!(g.say, "Door 2 surveyed: Bay 1.");
+    assert!(no(expansion::build(&mut d, "N", 0, 1, " ", "0")).starts_with("Survey a bay first."));
+    assert_eq!(expansion::build(&mut d, "N", 0, 1, "Moon lab", "1").unwrap(), "Bay 1 saved.");
+    d.touched();
+    assert!(words(&g.draw("expansion", Some(&mut d), vec![])).contains("Fit-out: Public exhibition"));
+    g.press("expansion", &mut d, "Explore outward");
+    assert!(words(&g.draw("expansion", Some(&mut d), vec![])).contains("Skylight Galleries · block 2"));
+    assert_eq!(no(desktop::pin(&mut d, "rm")), "Only an application of this desktop can be pinned.");
+    g.press("desktop", &mut d, "Pin Ledger");
+    assert_eq!(g.say, "Pinned applications saved on this device.");
+    g.press("desktop", &mut d, "Show pinned only");
+    let seen = words(&g.draw("desktop", Some(&mut d), vec![]));
+    assert!(seen.contains("Pin Ledger, pinned") && !seen.contains("Pin Treasury"), "{seen}");
+    g.press("desktop", &mut d, "Ledger");
+    assert_eq!(g.open.as_deref(), Some("ledger"));
+    g.press("desktop", &mut d, "Pin Ledger, pinned");
+    assert!(words(&g.draw("desktop", Some(&mut d), vec![])).contains("No pinned applications."));
 }
