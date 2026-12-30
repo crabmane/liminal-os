@@ -2,7 +2,7 @@
 //! compared as the 32-bit floats the renderer receives, with anything under a millionth taken as
 //! nothing: a sine may differ in its last bit from the original's library, and that is far below both.
 //! Single places are compared to a millionth of a metre. Everything else is compared exactly.
-use liminal_colony::{data, scene, view};
+use liminal_colony::{data, paint::{self, Form, Shape, Shift}, scene, view};
 use liminal_station::solid::Solids;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -208,4 +208,88 @@ fn names_match(map: &view::MapView, w: &Value, what: &str) {
     let signs = map.signs(true);
     for t in list(&w["signs"]) { match signs.iter().find(|g| g.id == text(&t[0])) { None => assert!(t[1].is_null(), "{what}: {t}"), Some(g) => close(g.at, &t[1]) } }
     assert_eq!(json!(map.near()), w["near"], "{what}");
+}
+/// A number as JavaScript writes it into an attribute.
+fn js(n: f64) -> String { if n == 0.0 { "0".into() } else { n.to_string() } }
+/// A shape as the recording script writes it down.
+fn line(s: &Shape) -> String {
+    let p = |q: &[f64; 2]| format!("{},{}", js(q[0]), js(q[1]));
+    let n = |v: &[f64]| v.iter().map(|v| js(*v)).collect::<Vec<_>>().join(" ");
+    let n1 = paint::n1;
+    let (tag, at, words) = match &s.form {
+        Form::Poly(l) => ("path", format!("M{}Z", l.iter().map(p).collect::<Vec<_>>().join("L")), ""),
+        Form::Lines(l) => ("path", l.iter().map(|l| format!("M{}L{}", p(&l[0]), p(&l[1]))).collect(), ""),
+        Form::Rect { at, w, h, round } => ("rect", format!("{} {}", n(&[at[0], at[1], *w, *h]), if *round == 0.0 { String::new() } else { js(*round) }), ""),
+        Form::Oval { at, rx, .. } if s.ink.class == "chip-alert" => ("circle", n(&[at[0], at[1], *rx]), ""),
+        Form::Oval { at, rx, ry } => ("ellipse", n(&[at[0], at[1], *rx, *ry]), ""),
+        Form::Line(a, b) => ("line", n(&[a[0], a[1], b[0], b[1]]), ""),
+        Form::Dome([x, y], r) => ("path", format!("M{0},{1}A{r},{2} 0 0 1 {3},{1}A{r},{4} 0 0 1 {0},{1}Z", js(n1(x - r)), js(n1(*y)), js(n1(r * 1.08)), js(n1(x + r)), js(n1(r / 2.0))), ""),
+        Form::Rim([x, y], r) => ("path", format!("M{0},{1}A{r},{2} 0 0 1 {3},{1}", js(n1(x - r)), js(n1(*y)), js(n1(r * 1.08)), js(n1(x + r))), ""),
+        Form::Gleam([x, y], r) => ("path", format!("M{},{}A{},{} 0 0 1 {},{}", js(n1(x - r * 0.62)), js(n1(y - r * 0.42)), js(n1(r * 0.8)), js(n1(r * 0.9)), js(n1(x - r * 0.1)), js(n1(y - r * 0.98))), ""),
+        Form::Moon([x, y]) => ("path", format!("M{0},{1}A9,9 0 1 0 {2},{3}A7,7 0 1 1 {0},{1}Z", js(n1(*x)), js(n1(y - 9.0)), js(n1(x + 8.0)), js(n1(y + 5.0))), ""),
+        Form::Words { at, text, anchor } => ("text", format!("{} {}", n(at), if *anchor == "start" && s.ink.class.starts_with("chip") || s.ink.class == "colony-more" { "" } else { anchor }), text.as_str()),
+    };
+    let shift = match s.shift { Shift::None => String::new(), Shift::To(c, k) => format!("translate({}) scale({})", p(&c), js(k)), Shift::About(c, k) => format!("translate({}) scale({}) translate({})", p(&c.map(n1)), js(k), p(&[n1(-c[0]), n1(-c[1])])) };
+    let fill = if s.fill == paint::NONE { if tag == "line" { String::new() } else { "none".into() } } else { hex(s.fill) };
+    let i = &s.ink;
+    [s.owner.clone(), u8::from(s.float).to_string(), shift, tag.into(), at, fill, i.stroke.map_or(String::new(), hex), if i.stroke.is_some() { js(i.width) } else { String::new() }, js(i.opacity), js(i.fill_opacity), i.dash.into(), i.class.into(), words.into()].join("|")
+}
+fn member(w: &Value) -> data::Member {
+    let s = |k: &str| words(&w[k]).unwrap_or_default();
+    data::Member { id: s("id"), label: s("label"), role: s("role"), status: s("status"), agent: w["agent"].as_bool().unwrap_or(false), profession: s("profession"), color: words(&w["color"]), off_duty: words(&w["offDuty"]["district"]) }
+}
+fn flat(c: &Value, w: &Value) -> paint::Flat {
+    let (s, r) = (&w["state"], &w["state"]["ride"]);
+    paint::Flat { status: s["status"].as_object().into_iter().flatten().map(|(id, v)| (id.clone(), words(&v["short"]).unwrap(), v["alert"] == true)).collect(), crew: s["crew"].as_array().into_iter().flatten().map(member).collect(), picked: words(&s["picked"]), case_mark: s["caseMark"].as_str().and_then(scene::CaseMark::from_id),
+        ride: r.is_object().then(|| scene::OnTrack { service: data::Service::from_id(text(&r["service"])).unwrap(), from: words(&r["from"]).unwrap(), to: words(&r["to"]).unwrap(), ahead: words(&r["ahead"]), p: number(&r["p"]) }), plain: s["plain"] == true, k: number(&c["k"]) }
+}
+#[test]
+fn every_shape_of_the_flat_map_matches() {
+    let c = &cases()["flat"];
+    for (i, w) in list(&c["flats"]).iter().enumerate() {
+        let drawn = paint::draw(&flat(w, w));
+        let mut layers: Vec<(&str, Vec<String>)> = vec![];
+        for s in &drawn { let l = line(s); match layers.last_mut() { Some(x) if x.0 == s.layer => x.1.push(l), _ => layers.push((s.layer, vec![l])) } }
+        for (got, want) in layers.iter().zip(list(&w["layers"])) {
+            let step = got.1.len().div_ceil(3);
+            for (a, b) in got.1.iter().step_by(step).zip(list(&want["some"])) { assert_eq!(a, text(b), "picture {i}, {}", got.0); }
+            assert_eq!(json!([got.0, got.1.len(), sha(got.1.join("\n").as_bytes())]), json!([want["layer"], want["n"], want["sha"]]), "picture {i}");
+        }
+        assert_eq!(layers.len(), list(&w["layers"]).len(), "picture {i}");
+    }
+}
+#[test]
+fn the_flat_camera_matches() {
+    for w in list(&cases()["flat"]["views"]) {
+        let a = &w["area"];
+        let v = paint::view_colony(number(&w["x"]), number(&w["y"]), number(&w["zoom"]), a.is_object().then(|| ["x0", "x1", "y0", "y1"].map(|k| number(&a[k]))));
+        near(&json!([v.x, v.y, v.zoom, v.k, v.mid]), &json!([w["view"]["x"], w["view"]["y"], w["view"]["zoom"], w["view"]["k"], [w["view"]["cx"], w["view"]["cy"]]]), "view");
+        assert_eq!(format!("translate({},{}) scale({}) translate(25,0)", js(v.at[0]), js(v.at[1]), js(v.scale)), text(&w["stage"]).replace("-0)", "0)"));
+    }
+}
+/// The original leaves presses and pixels to the browser, so there is no recorded answer: this checks
+/// them against the shapes themselves.
+#[test]
+fn a_press_finds_what_is_drawn_there_and_the_picture_shows_it() {
+    let c = cases();
+    let w = &c["flat"]["flats"][1];
+    let mut state = flat(w, w);
+    state.plain = false;
+    let view = paint::view_colony(0.0, 0.0, 1.0, None);
+    let shapes = paint::draw(&state);
+    let at = |id: &str| { let d = data::district(id).unwrap(); view.to_picture([d.at[0], d.at[1] - d.r * 5.0]) }; // behind the crew
+    for d in &data::DISTRICTS { let [x, y] = at(d.id); assert_eq!(paint::hit(&shapes, &view, x, y), Some(paint::FlatHit::District(d.id))); }
+    for d in &data::HIDDEN_DOORS { let [x, y] = view.to_picture(d.at); assert_eq!(paint::hit(&shapes, &view, x, y), Some(paint::FlatHit::District(d.within))); }
+    assert_eq!(paint::hit(&shapes, &view, 2.0, 2.0), None);
+    let ada = shapes.iter().find(|s| s.owner == "a" && s.layer == "pawns").unwrap();
+    let Shift::About(p, _) = ada.shift else { panic!() };
+    let [x, y] = view.to_picture([p[0], p[1] - 6.0]);
+    assert_eq!(paint::hit(&shapes, &view, x, y), Some(paint::FlatHit::Crew("a".into())));
+    let (plain, words) = paint::raster(&shapes, &view, 1440, 920, 2.0, None);
+    let (chosen, _) = paint::raster(&shapes, &view, 1440, 920, 2.0, Some("mall"));
+    for d in &data::DISTRICTS { assert!(words.iter().any(|w| w.text == d.short), "{}", d.short); }
+    let colours: std::collections::HashSet<u32> = (0..1440 * 920).map(|i| plain.at(i % 1440, i / 1440)).collect();
+    assert!(colours.len() > 500, "{} colours", colours.len());
+    let moved = (0..1440 * 920).filter(|i| plain.at(i % 1440, i / 1440) != chosen.at(i % 1440, i / 1440)).count();
+    assert!(moved > 100 && moved < 5000, "the chosen island gets its ring, and nothing else changes: {moved}");
 }

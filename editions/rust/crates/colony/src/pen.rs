@@ -3,7 +3,8 @@
 //! up from where it stands. On an island u runs to the right and the front, v to the left and the front,
 //! as on the flat map. Every solid is given by the middle of its foot, then its size; the names ending
 //! in `_t` also turn it. The letters are the original's, so the two can be read side by side.
-#![allow(non_snake_case, clippy::too_many_arguments)]
+// 6.28 is the turn the original wrote down, not two pi.
+#![allow(non_snake_case, clippy::too_many_arguments, clippy::approx_constant)]
 use crate::js::{lerp, round, sign, steps, upto};
 use liminal_station::solid::{Instance, Mesh, Paint};
 use std::cell::{Cell, RefCell};

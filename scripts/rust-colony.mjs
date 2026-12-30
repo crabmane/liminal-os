@@ -8,8 +8,9 @@
 // carry over to the next float.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { BOUNDS, BRIDGES, CASE_AT, COLONY_ZOOM, DISTRICTS, GATES, HIDDEN_DOORS, LAYERS, PAWN_MAX, SERVICES, crewTitle, crewTone, district, districtOf, isInterchange, neighbour, planRide, reach, rideCard, routesFrom } from '../src/ui/colony-map.mjs';
+import { BOUNDS, BRIDGES, CASE_AT, COLONY_ZOOM, DISTRICTS, GATES, HIDDEN_DOORS, LAYERS, PAWN_MAX, SERVICES, crewTitle, crewTone, district, districtOf, drawColony, isInterchange, moveTrain, neighbour, planRide, reach, rideCard, routesFrom, viewColony } from '../src/ui/colony-map.mjs';
 import { EXTENT, bridgeEnds, buildLive, buildMap, doorSpot, gateSpot, skyFor, spot, trackOf } from '../src/ui/map3d/scene.mjs';
+import { applyDisplay } from '../src/ui/comfort.mjs';
 import { project } from '../src/ui/city/math.mjs';
 import { HOME, LIMITS, cameraOf, createMap3d, fitDistance, inside } from '../src/ui/map3d/view.mjs';
 
@@ -132,7 +133,43 @@ const plays = [
   { still: false, steps: [['show'], ...many(9, ['tick', 60]), ...many(6, ['tick', 80]), ['set', { ride: { service: 'violet', from: 'nexus', to: 'mall', p: 0 } }], ...many(8, ['tick', 90]), ['turn', 0.5], ['tick', 90], ['tick', 90], ['set', { ride: null }], ['tick', 300], ['tick', 90], ['tick', 90], ['tick', 31000], ['tick', 40], ...many(9, ['tick', 90]), ['tick', 31000], ['tick', 40], ['tick', 31000], ['tick', 40], ['tick', 20000], ['tick', 20000], ['tick', 40]] },
 ].map(({ still, steps }) => ({ still, crew: 13, steps: play(steps, { still }) }));
 
-const body = JSON.stringify({ districts: DISTRICTS, gates: GATES, doors: HIDDEN_DOORS, layers: LAYERS, caseAt: CASE_AT, routes, scenery, view: { home: HOME, limits: LIMITS, cams, fits, hull, plays } }) + '\n';
+// --- The flat map: every shape it lays down, as one line of what decides how it looks
+const near = (node, name) => { for (let p = node; p; p = p.parentNode) { const v = p.attrs.get(name); if (v !== undefined) return v; } return null; };
+const OWNERS = ['data-district', 'data-hidden-door', 'data-colony-crew', 'data-district-label', 'data-gate-label'];
+function shapes(root) {
+  const out = new Map();
+  for (const e of root.all()) {
+    const g = (k) => e.attrs.get(k), take = { path: ['d'], rect: ['x', 'y', 'width', 'height', 'rx'], ellipse: ['cx', 'cy', 'rx', 'ry'], circle: ['cx', 'cy', 'r'], line: ['x1', 'y1', 'x2', 'y2'], text: ['x', 'y', 'text-anchor'] }[e.tagName], layer = near(e, 'data-colony');
+    if (!take || layer === 'sky' || near(e, 'display') === 'none') continue;
+    let shift = '', bob = 0;
+    for (let p = e.parentNode; p; p = p.parentNode) { shift ||= p.attrs.get('transform') ?? ''; if (p.attrs.get('class') === 'colony-float') bob = 1; if (p.attrs.get('data-colony') === layer) break; }
+    const line = [OWNERS.map((k) => near(e, k)).find((v) => v !== null) ?? '', bob, shift, e.tagName, take.map((k) => g(k) ?? '').join(' '), (g('fill') ?? '').toLowerCase(), g('stroke') ?? '', g('stroke') && g('stroke') !== 'none' ? g('stroke-width') : '', g('opacity') ?? 1, g('fill-opacity') ?? 1, g('stroke-dasharray') ?? '', g('class') ?? '', e.tagName === 'text' ? e.textContent : ''].join('|');
+    if (!out.has(layer)) out.set(layer, []);
+    out.get(layer).push(line);
+  }
+  return [...out].map(([layer, list]) => ({ layer, n: list.length, sha: sha(list.join('\n')), some: list.filter((_, i) => i % Math.ceil(list.length / 3) === 0) }));
+}
+globalThis.document = page;
+const setDisplay = (lowPower) => applyDisplay({ motion: 'system', effects: 'full', lighting: 'night', lowPower });
+const board = Object.fromEntries(ids.map((id, i) => [id, { short: ['3 open', '', 'straße läuft und läuft und läuft', 'nothing recorded yet'][i % 4], alert: i % 5 === 1 }]));
+const crowd = [...people, ...Array.from({ length: 9 }, (_, i) => ({ id: 'n' + i, label: 'N' + i, role: 'Builder', status: ['active', 'review', 'blocked'][i % 3], color: i % 2 ? '#3355aa' : undefined }))];
+const flats = [
+  {}, { plain: true, status: board, crew: crowd, picked: 'n2', zoom: 3 }, { status: board, crew: crowd.slice(0, 4), selected: 'mall', caseMark: 'silver', ride: { service: 'violet', from: 'nexus', to: 'mall', p: 0.3 }, zoom: 1.4 },
+  { caseMark: 'market', ride: { service: 'glass', from: 'engineering', to: 'industrial', ahead: 'nexus', p: 0.8 } }, { caseMark: 'garden', ride: { service: 'lift', from: 'hypernet', to: 'nexus', p: 0.25 } }, { caseMark: 'other', ride: { service: 'lift', from: 'nexus', to: 'hypernet', p: 7 } }, { crew: people.slice(0, 1), picked: 'a', zoom: 0.7 },
+].map((state) => {
+  setDisplay(!!state.plain);
+  const root = new Part('svg', page);
+  drawColony(root, state);
+  const view = viewColony(root, { x: 0, y: 0, zoom: state.zoom ?? 1 });
+  if (state.ride) moveTrain(root, { ...state.ride, service: SERVICES.find((s) => s.id === state.ride.service) });
+  return { state, k: view.k, layers: shapes(root) };
+});
+const views = [[0, 0, 1, null], [500, -400, 2, null], [-90, 30, 0.1, { x0: 200, x1: 700, y0: 40, y1: 420 }], [1e5, 1e5, 9, { x0: 300, x1: 320, y0: 0, y1: 20 }], [12.34, -5.67, 1.23, { x0: 0, x1: 4000, y0: 0, y1: 4000 }]].map(([x, y, zoom, area]) => {
+  const root = new Part('svg', page); drawColony(root); const v = viewColony(root, { x, y, zoom }, area);
+  return { x, y, zoom, area, view: v, stage: root.all().find((e) => e.attrs.get('data-colony') === 'stage').attrs.get('transform') };
+});
+
+const body = JSON.stringify({ districts: DISTRICTS, gates: GATES, doors: HIDDEN_DOORS, layers: LAYERS, caseAt: CASE_AT, routes, scenery, view: { home: HOME, limits: LIMITS, cams, fits, hull, plays }, flat: { people: crowd, status: board, flats, views } }) + '\n';
 if (process.argv.includes('--check')) {
   if (fs.readFileSync(FILE, 'utf8') !== body) { console.error('editions/rust/cases/colony.json is out of date: run node scripts/rust-colony.mjs'); process.exit(1); }
   console.log('colony.json is current');

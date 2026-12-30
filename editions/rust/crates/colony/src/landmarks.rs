@@ -1,7 +1,8 @@
 //! The twelve landmarks of src/ui/map3d/scene.mjs. Each draws one district with a pen that stands in the
 //! middle of its island: buildings at the back, low things in front, and nothing in the south corner,
 //! where the crew stands. The letters are the original's, so the two can be read side by side.
-#![allow(non_snake_case)]
+// 3.14 and 6.28 are lengths and turns the original wrote down, not pi.
+#![allow(non_snake_case, clippy::approx_constant)]
 use crate::js::{upto, steps};
 use crate::pen::*;
 use std::f64::consts::PI;
@@ -86,7 +87,7 @@ pub fn engineering(P: Pen, k: &Base) {
         T.cube(0.0, 0.0, 0.0, 6.0, tall, 6.0, m);
         for (a, b) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { T.cube(a * 2.95, 0.0, b * 2.95, 0.42, tall + 0.2, 0.42, edge); }
         T.cube(0.0, tall, 0.0, 6.36, 0.62, 6.36, edge); T.cube(0.0, tall + 0.2, 0.0, 5.7, 0.5, 5.7, roof); T.cube(0.0, tall - 0.3, 0.0, 6.24, 0.2, 6.24, frame);
-        return P.at(u, base + tall + 0.7, v);
+        P.at(u, base + tall + 0.7, v)
     };
     let A = tower(-3.5, -3.5, panes(0x5f82cc, 0.62, 1.0), 12.0, 0.0); let B = tower(3.5, -3.5, panes(0x4d6bb4, 0.55, 2.0), 8.0, 0.0); let C = tower(-3.5, 3.3, panes(0x6f8dd0, 0.7, 3.0), 4.0, 0.0);
     P.cube(-0.35, 0.5, -3.4, 1.5, 11.6, 1.7, copper); for i in upto(0.0, 5.0) { P.cube(-0.35, 2.4 + i * 2.0, -3.4, 1.66, 0.2, 1.86, edge); } // the glass lift between the towers

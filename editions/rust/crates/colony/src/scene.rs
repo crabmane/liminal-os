@@ -3,7 +3,8 @@
 //! Who is here and what moves is handed to `build_live` by the caller: nothing here makes up a person, a
 //! ride or an alert. Distances are metres, Y is up, and a point (x, y) of the flat map lies at
 //! X = x / 4, Z = y / 2.
-#![allow(non_snake_case)]
+// 3.14 and 6.28 are lengths and turns the original wrote down, not pi.
+#![allow(non_snake_case, clippy::approx_constant)]
 use crate::data::{bridges, district, hex_color, number_of, pawn_badge, Door, Gate, Service, DISTRICTS, GATES, HIDDEN_DOORS, PAWN_MAX, SERVICES};
 use crate::js::{hypot, lerp, round, sign, steps, upto};
 use crate::landmarks::{landmark, Base, FALL};
