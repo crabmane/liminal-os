@@ -7,7 +7,7 @@ Every `.gd` file of `editions/godot` (2D) and `editions/godot-3d` (3D), one line
 - **c** a picture or a screen. Nothing of it is ported yet.
 - **d** engine glue, or a check, that needs no counterpart.
 
-The last column says where it stands: **ported** means rules and saved data, held to the Godot tests by hand and to a recorder that the project's GitHub checks have still to run (`editions/rust/godot-cases`). A file that is not ported yet is described from its own header, its constants and `docs/GODOT-PORT.md`; the difference named for it is to be checked when it is ported.
+The last column says where it stands: **ported** means rules and saved data, tested against the original examples and recorded calls from the official Godot 4.8 stable engine. A file that is not ported yet is described from its own header, its constants and `docs/GODOT-PORT.md`; the difference named for it is to be checked when it is ported.
 
 ## What each edition saves
 
@@ -144,4 +144,22 @@ The files under `editions/godot/tests` are all **d**. What they assert is in `cr
 
 - `profile.gd`: nothing is written. `Profile::saved` is the exact text that edition would have saved.
 - A number too large for a decimal is refused; the engine reads it as infinite.
-- `gd.rs` holds what the engine does with numbers, JSON, sorting and texts, and `classes.rs` its Unicode classes. Both are written from knowledge of the engine, not from its source in this repository, until `cases/godot-engine.json` is recorded.
+- The engine recording covers number formatting, JSON, sorting, text and the Unicode ranges used by `gd.rs` and `classes.rs`.
+
+## Reproducing the comparisons
+
+From the repository root, use Godot 4.8 stable and a scratch directory. The recorders use synthetic data under `user://godot-cases`. The malformed input cases intentionally exercise parser errors and refused manifests.
+
+```bash
+set -euo pipefail
+out=$(mktemp -d)
+export XDG_DATA_HOME="$out/data"
+godot --headless --path editions/godot --editor --import
+for script in editions/rust/godot-cases/record_*.gd; do
+  name=$(basename "$script" .gd)
+  file="godot-${name#record_}.json"
+  godot --headless --path editions/godot --script "$PWD/$script" -- "$out/$file"
+  cmp "$out/$file" "editions/rust/cases/$file"
+done
+cargo test --locked --manifest-path editions/rust/Cargo.toml -p liminal-worlds
+```

@@ -36,12 +36,15 @@ cargo test --workspace --locked
 cargo deny check                               # licences and known security problems of the crates
 ```
 
-The recorded cases are made by running the original JavaScript, refusals included. The Rust tests replay the same steps and must give the same answers.
+The original JavaScript records both answers and refusals. Reproduce the complete set on case-sensitive Linux. Some cases create symlinks, use POSIX paths or intentionally create files that differ only in case. Both Linux runners compare all the original recordings. macOS and Windows compare the portable sample and generated views. Every native runner then replays the checked-in cases using Rust, respecting the cases marked Unix-only.
+
+The five `cases/godot-*.json` files come from the [Godot 4.8 recorders](../../docs/rust/GODOT.md). The Rust tests include them at compile time so a missing group fails the build.
 
 | Crate | What it holds |
 | --- | --- |
 | `crates/base` | files, SQLite, JavaScript-compatible text and JSON, clocks, ids, the replay used by tests |
 | `crates/core` | the mall, its worlds, layout, buildings, crew, colony, the owner's room, and reading a copied profile |
+| `crates/worlds` | Godot profile copies, crew, journeys, world registry and community packages |
 | `crates/harness` | agents, projects, tasks, approvals, tools and their event log |
 | `crates/city` | the Infinite City: blocks, buildings, rooms, transit, weather and saved layouts |
 | `crates/colony` | the colony map, flat and in 3D |

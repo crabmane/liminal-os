@@ -1,23 +1,14 @@
 //! Replays what the real classes answered in the real engine, recorded by godot-cases/record_*.gd.
-//! The engine is not in this repository: a group whose file was not recorded yet is skipped and says so.
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{fail, json, Fail, Res, Value};
 use liminal_worlds::multiverse::{self, Multiverse};
 use liminal_worlds::{atlas::Atlas, classes, community_layout as layout, custom_crew as crew, exact_text as exact, gd, profile::{Kept, Profile}, world_bundle as bundle, world_packages as packages, world_registry::Registry};
 
-fn replay(group: &str) {
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../cases/godot-{group}.json"));
-    match std::fs::read_to_string(&file) {
-        Ok(text) => assert!(run::<Godot>(&text) > 0, "no cases"),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => eprintln!("SKIPPED: cases/godot-{group}.json is not recorded yet; godot-cases/record_{group}.gd writes it."),
-        Err(e) => panic!("{e}"),
-    }
-}
-#[test] fn engine_as_recorded() { replay("engine"); }
-#[test] fn profile_as_recorded() { replay("profile"); }
-#[test] fn crew_as_recorded() { replay("crew"); }
-#[test] fn transit_as_recorded() { replay("transit"); }
-#[test] fn packages_as_recorded() { replay("packages"); }
+#[test] fn engine_as_recorded() { assert_eq!(run::<Godot>(include_str!("../../../cases/godot-engine.json")), 5); }
+#[test] fn profile_as_recorded() { assert_eq!(run::<Godot>(include_str!("../../../cases/godot-profile.json")), 4); }
+#[test] fn crew_as_recorded() { assert_eq!(run::<Godot>(include_str!("../../../cases/godot-crew.json")), 3); }
+#[test] fn transit_as_recorded() { assert_eq!(run::<Godot>(include_str!("../../../cases/godot-transit.json")), 4); }
+#[test] fn packages_as_recorded() { assert_eq!(run::<Godot>(include_str!("../../../cases/godot-packages.json")), 5); }
 
 struct Godot { p: Profile, file: Option<String>, rail: Option<Multiverse>, pending: Vec<(&'static str, Value)> }
 fn told(kept: Kept) -> Value { json!(kept.err().map_or("OK".into(), |e| e.to_string())) }
