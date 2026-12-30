@@ -89,6 +89,16 @@ pub fn outside(root: &Path, path: &str) -> Res<PathBuf> {
     Ok(real)
 }
 
+/// A new folder the owner names, or an empty one, under the same rules. It may lie beside this profile.
+pub fn new_outside(root: &Path, path: &str) -> Res<PathBuf> {
+    let p = Path::new(path.trim());
+    if !p.is_absolute() || p.file_name().is_none() { fail!("Type the whole path of the new folder, from the top folder down to its name."); }
+    let (at, own) = (resolve(p)?, files::real(root)?);
+    if at.starts_with(&own) || own.starts_with(&at) { fail!("Choose a folder outside this app’s own folder."); }
+    Place::at(at.clone()).checked().map_err(|e| if e.0 == NOT_OURS { Fail::new("That folder belongs to the desktop edition, which keeps its own profile. The native edition never writes there. Choose another folder.") } else { e })?;
+    Ok(at)
+}
+
 /// Held while a window owns the profile. The operating system drops it when its owner ends, however
 /// it ends, so a lock file left by a crash never keeps anyone out.
 struct Lock { file: fs::File }

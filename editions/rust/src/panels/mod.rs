@@ -35,10 +35,13 @@ mod sealed;
 mod security;
 mod settings;
 mod shared;
+mod sites;
 mod staff;
 mod station;
 #[cfg(test)]
 mod office_tests;
+#[cfg(test)]
+mod studio_tests;
 #[cfg(test)]
 mod works_tests;
 #[cfg(test)]
@@ -101,6 +104,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "ledger" => Box::<ledger::Ledger>::default(),
         "crm" => Box::<crm::Crm>::default(),
         "campaigns" => Box::<campaigns::Campaigns>::default(),
+        "web" => Box::<sites::Sites>::default(),
         "library" => Box::<library::Library>::default(),
         "memory" => Box::<memory::Memory>::default(),
         "academy" => Box::<academy::Academy>::default(),
