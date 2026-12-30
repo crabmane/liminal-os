@@ -77,10 +77,20 @@ async function record({ open, call, cases }) {
     }
     subject?.close?.();
     fs.rmSync(dir, { recursive: true, force: true });
-    made.push({ name: c.name, now: c.now ?? 1_767_000_000_000, steps });
+    made.push({ name: c.name, ...(c.only ? { only: c.only } : {}), now: c.now ?? 1_767_000_000_000, steps });
   }
   return made;
 }
+
+// A folder lists its files in an order of the disk's own. Here it is always the order of their names.
+const openFolder = fs.opendirSync;
+fs.opendirSync = (at, how) => {
+  const d = openFolder(at, how), all = [];
+  for (let e; (e = d.readSync());) all.push(e);
+  all.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return { readSync: () => all.shift() ?? null, closeSync: () => d.closeSync() };
+};
+syncBuiltinESMExports();
 
 const names = fs.readdirSync(new URL('./rust-cases/', import.meta.url)).filter((n) => n.endsWith('.mjs')).sort();
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-'));

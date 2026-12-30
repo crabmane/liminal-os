@@ -1250,7 +1250,7 @@
        "path": 13
       }
      ],
-     "error": "b/data.bin has a path of 15 characters with the site folder in front, and 13 is the longest a file of a site may have. Give the file or the folders it is in shorter names."
+     "error": "b/Page.HTM has a path of 15 characters with the site folder in front, and 13 is the longest a file of a site may have. Give the file or the folders it is in shorter names."
     },
     {
      "op": "scan",

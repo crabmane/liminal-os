@@ -1,5 +1,5 @@
 //! The harness as whoever has one gives it to a backup, and what is on the disk, for the tests of both.
-use liminal_base::{js, json, Clock, Db, Res, Value};
+use liminal_base::{fail, js, json, Clock, Db, Res, Value};
 use liminal_core::backup::{Backups, Records};
 use liminal_harness as harness;
 use std::fs;
@@ -10,13 +10,14 @@ pub struct Own;
 impl Records for Own {
     fn steps(&self) -> &[&str] { harness::db::MIGRATIONS }
     fn classes(&self) -> Vec<&str> { harness::classes::CATALOG.iter().map(|c| c.0).collect() }
-    fn restore(&self, room: &str, db: &Db) -> Option<Res<()>> {
-        Some(match room {
+    fn restore(&self, room: &str, db: &Db, now: i64) -> Res<()> {
+        match room {
             "organization" => harness::org::restore_organization(db).map(|_| ()), "personnel" => harness::personnel::restore_personnel(db).map(|_| ()), "academy" => harness::academy::restore_academy(db).map(|_| ()),
             "treasury" => harness::treasury::restore_treasury(db), "library" => harness::library::restore_library(db), "memory bank" => harness::memory::restore_memory_bank(db), "planning" => harness::planning::restore_planning(db),
-            "models" => harness::models::restore_models(db), "ledger" => harness::ledger::restore_ledger(db), "campaigns" => harness::campaigns::restore_campaigns(db), "sites" => harness::web_studio::restore_sites(db), "media" => harness::media::restore_media(db),
-            _ => return None,
-        })
+            "models" => harness::models::restore_models(db), "ledger" => harness::ledger::restore_ledger(db), "campaigns" => harness::campaigns::restore_campaigns(db), "sites" => harness::web_studio::restore_sites(db),
+            "media" => harness::media::restore_media(db), "watches" => harness::watch::restore_watches(db), "comms" => harness::comms::restore_comms(db, now),
+            _ => fail!("This edition has no rules for the {room} records of another world."),
+        }
     }
     fn office(&self, db: &Db) -> Res<Option<Value>> { harness::office::office_backup_record(db) }
     fn event(&self, kind: &str, data: &Value) -> Res<String> { harness::events::check(kind, data) }

@@ -2125,14 +2125,14 @@
        "local": false
       }
      ]
-    },
-    {
-     "op": "@remove",
-     "args": [
-      "logs"
-     ],
-     "want": null
-    },
+    }
+   ]
+  },
+  {
+   "name": "a folder of logs that is a file",
+   "only": "unix",
+   "now": 1767000000000,
+   "steps": [
     {
      "op": "@write",
      "args": [

@@ -63,6 +63,13 @@ pub fn by_name(a: &str, b: &str) -> Ordering {
     };
     key(a).cmp(&key(b))
 }
+/// At most `most` entries of a folder, by name: a disk lists them in an order of its own, and the same
+/// folder should always read the same.
+pub fn in_order(dir: fs::ReadDir, most: usize) -> std::io::Result<Vec<fs::DirEntry>> {
+    let mut all = dir.take(most).collect::<std::io::Result<Vec<_>>>()?;
+    all.sort_by_cached_key(|e| e.file_name().to_string_lossy().encode_utf16().collect::<Vec<_>>());
+    Ok(all)
+}
 pub fn listed(dir: &Path) -> Res<Vec<(String, fs::FileType)>> {
     let mut out = Vec::new();
     for e in fs::read_dir(dir).map_err(|e| told(&e, "scandir", dir))? { let e = e?; out.push((e.file_name().to_string_lossy().into_owned(), e.file_type()?)); }

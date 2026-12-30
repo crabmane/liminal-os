@@ -18,5 +18,6 @@ What has been seen running: the window, both mall views and the walking view on 
 
 ## Added for sealed files and model connections
 
-- `aes-gcm` and `scrypt` (RustCrypto, MIT or Apache-2.0): sealed receipts, the vault and sealed backups. Files written by either edition open in the other; samples of both are in `editions/rust/cases/samples`. Pass phrases that would need Unicode folding are refused, so no key is ever derived differently.
+- `aes-gcm` and `scrypt` (RustCrypto, MIT or Apache-2.0): sealed receipts, the vault and sealed backups. Files written by either edition open in the other; samples of both are in `editions/rust/cases/samples`.
+- `icu_normalizer` (Unicode-3.0): passphrases are brought to one Unicode form as the original does, so the same words open the same file however they were typed. The app already carried it for reading web addresses.
 - `rustls` with `rustls-platform-verifier` (Apache-2.0, ISC or MIT): https to an OpenAI-compatible endpoint, trusting the certificates of the operating system. `aws-lc-rs` comes in with it. Loopback http is plain `std::net`. No test contacts a real model: both editions are compared against the same stand-in server on this computer.

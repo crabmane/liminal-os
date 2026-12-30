@@ -56,21 +56,18 @@ pub trait Records {
     fn steps(&self) -> &[&str];
     /// The ids of the professional classes.
     fn classes(&self) -> Vec<&str>;
-    /// One room's own rules for records that came from elsewhere, run inside the restore. None where
-    /// this edition has none.
-    fn restore(&self, room: &str, db: &Db) -> Option<Res<()>>;
+    /// One room's own rules for records that came from elsewhere, run inside the restore, at `now`.
+    fn restore(&self, room: &str, db: &Db, now: i64) -> Res<()>;
     /// The office's setting, checked and with a new revision: `{key, value}`.
     fn office(&self, db: &Db) -> Res<Option<Value>>;
     /// The text the log keeps of an event, or a refusal of one it does not know.
     fn event(&self, kind: &str, data: &Value) -> Res<String>;
 }
-/// The rooms with rules of their own, the schema that brought each, and the tables that must be empty
-/// where its rules are missing (none: the rules are always needed).
-const ROOMS: [(&str, i64, &[&str]); 12] = [
-    ("organization", 11, &[]), ("personnel", 12, &[]), ("academy", 14, &[]), ("treasury", 15, &[]), ("library", 16, &[]), ("memory bank", 17, &[]), ("planning", 18, &[]), ("models", 19, &[]),
-    ("ledger", 21, &[]), ("campaigns", 22, &[]), ("sites", 23, &["sites", "site_checks", "site_previews"]), ("media", 24, &["productions", "production_assets", "campaign_piece_assets"]),
+/// The rooms with rules of their own, and the schema that brought each.
+const ROOMS: [(&str, i64); 14] = [
+    ("organization", 11), ("personnel", 12), ("academy", 14), ("treasury", 15), ("library", 16), ("memory bank", 17), ("planning", 18), ("models", 19),
+    ("ledger", 21), ("campaigns", 22), ("sites", 23), ("media", 24), ("watches", 25), ("comms", 26),
 ];
-const COMMS: [&str; 3] = ["mcp_grants", "mcp_calls", "mcp_requests"];
 
 fn store(name: &str) -> Option<&'static [&'static str]> { STORES.iter().find(|s| s.0 == name).map(|s| s.1) }
 /// A project's workspace folder name, as the harness makes it.
@@ -229,15 +226,12 @@ impl Backups<'_> {
                 agents += 1;
             }
             if schema >= 10 { self.restore_classes(&db)?; }
-            for (room, since, tables) in ROOMS {
+            for (room, since) in ROOMS {
                 // An autonomy level only narrows what an agent may do, so it is kept; one outside the ladder is the lowest.
                 if room == "academy" && schema >= 13 { db.exec("UPDATE agents SET autonomy=0 WHERE typeof(autonomy)<>'integer' OR autonomy<0 OR autonomy>5;
                     UPDATE agents SET suspended_at=NULL WHERE suspended_at IS NOT NULL AND (typeof(suspended_at)<>'integer' OR suspended_at<0 OR suspended_at>9007199254740991);")?; }
-                if schema >= since { self.room(&db, room, tables)?; }
+                if schema >= since { r.restore(room, &db, self.clock.now())?; }
             }
-            // What a workflow watched is not in a backup, and a webhook secret made in another world opens nothing here.
-            if schema >= 25 { run("DELETE FROM workflow_watch", &[])?; }
-            if schema >= 26 { self.room(&db, "comms", &COMMS)?; }
             let has = |t: &str| has_table(&db, t);
             let (mut checks, mut workflows, mut plugins, mut workers) = (0, 0, 0, 0);
             if has("checks")? {
@@ -266,13 +260,6 @@ impl Backups<'_> {
             run("INSERT INTO events(at,type,agent_id,task_id,data) VALUES(?,'harness.restored',NULL,NULL,?)", &[now, r.event("harness.restored", &counts)?.into()])?;
             db.all("SELECT folder FROM projects", &[])?.iter().map(|p| match p["folder"].as_str().filter(|f| is_folder(f)) { Some(f) => Ok(f.to_owned()), None => fail!("Invalid project folder in backup.") }).collect()
         })
-    }
-    fn room(&self, db: &Db, room: &str, tables: &[&str]) -> Res<()> {
-        if let Some(done) = self.records.restore(room, db) { return done; }
-        let mut kept = tables.is_empty();
-        for t in tables { kept |= db.get(&format!("SELECT 1 FROM {t} LIMIT 1"), &[])?.is_some(); }
-        if kept { fail!("This edition cannot make the {room} records of that world safe yet, so nothing was restored. The desktop app can restore it."); }
-        Ok(())
     }
     /// A class is a description and no permission. One that is not in the catalogue goes; the others get a revision of this world's own.
     fn restore_classes(&self, db: &Db) -> Res<()> {

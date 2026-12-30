@@ -91,7 +91,10 @@ pub fn outside(root: &Path, path: &str) -> Res<PathBuf> {
 
 /// Held while a window owns the profile. The operating system drops it when its owner ends, however
 /// it ends, so a lock file left by a crash never keeps anyone out.
-struct Lock { _file: fs::File }
+struct Lock { file: fs::File }
+/// Given up by name: a program that is just being started holds a copy of this file for a moment, and
+/// closing ours alone would leave the profile locked until then.
+impl Drop for Lock { fn drop(&mut self) { self.file.unlock().ok(); } }
 impl Lock {
     fn take(root: &Path) -> Res<Self> {
         let at = beside(root, ".lock");
@@ -99,7 +102,7 @@ impl Lock {
         if fs::symlink_metadata(&at).is_ok_and(|m| !m.is_file() || files::links(&m) != 1) { fail!("The lock file of this profile is a link, so the profile was not opened."); }
         let file = fs::OpenOptions::new().create(true).truncate(false).write(true).open(&at)?;
         match file.try_lock() {
-            Ok(()) => Ok(Self { _file: file }),
+            Ok(()) => Ok(Self { file }),
             Err(fs::TryLockError::WouldBlock) => fail!("Another LIMINAL OS native window has this profile open. Close it first; only one window may work in it at a time."),
             Err(fs::TryLockError::Error(e)) => Err(e.into()),
         }
@@ -474,6 +477,16 @@ mod tests {
         drop(d);
         let d = Desk::open(&p, Clock::system()).unwrap();
         assert_eq!(d.worlds().worlds().iter().map(|w| w.label.as_str()).collect::<Vec<_>>(), ["Closing Shift", "Kept"]);
+    }
+    #[test]
+    fn a_closed_window_gives_the_profile_up_though_a_starting_program_still_holds_the_file() {
+        let r = Room::new();
+        let first = Lock::take(&r.0.join("shift")).unwrap();
+        let copy = first.file.try_clone().unwrap();
+        assert!(Lock::take(&r.0.join("shift")).is_err());
+        drop(first);
+        Lock::take(&r.0.join("shift")).unwrap();
+        drop(copy);
     }
     #[test]
     fn the_desktop_editions_folder_is_refused_by_name_by_link_and_around_it() {

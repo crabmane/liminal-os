@@ -2,10 +2,10 @@
 //! is here as whoever has one would give it to `backup`.
 #![cfg(unix)]
 use liminal_base::replay::{run, Stage, Subject};
-use liminal_base::{js, json, Clock, Db, Fail, Map, Res, Value};
+use liminal_base::{fail, js, json, Clock, Db, Fail, Map, Res, Value};
 mod common;
-use common::{at, desk, text, tree};
-use liminal_core::backup::{Export, Key};
+use common::{at, desk, text, tree, Own};
+use liminal_core::backup::{Backups, Export, Key, Records};
 use liminal_core::mall::Mall;
 use liminal_core::vault::{read_vault, write_vault, Entry, How, DEFAULT_LIMIT};
 use liminal_harness as harness;
@@ -119,7 +119,7 @@ impl Subject for World {
     fn open(x: &Stage) -> Res<Self> { Ok(Self(x.dir.clone(), Mall::open(&x.dir.join("source"), x.clock.clone())?, x.clock.clone())) }
     fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> { self.work(op, a).map_err(|e| Fail(e.0.replace(&*self.0.to_string_lossy(), "<profile>"))) }
 }
-#[test] fn world_backups_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/world-backup.json")), 15); }
+#[test] fn world_backups_answer_as_recorded() { assert_eq!(run::<World>(include_str!("../../../cases/world-backup.json")), 16); }
 
 fn temp() -> PathBuf { let d = std::env::temp_dir().join(format!("liminal-backup-test-{}", liminal_base::ids::uuid())); fs::create_dir(&d).expect("temp folder"); fs::canonicalize(d).expect("temp folder") }
 /// A world with a guide and one project's files, as the recorded sample has it.
@@ -142,27 +142,31 @@ fn make_the_sample() {
     fs::copy(dir.join("w"), samples().join("by-rust.liminalbackup")).expect("copy");
     fs::remove_dir_all(dir).expect("remove");
 }
-/// The original's own rules for these are not in this edition's harness, and a grant or an approval
-/// must not come through a restore unread.
+/// A harness whose rules for one room fail.
+struct Without(&'static str);
+impl Records for Without {
+    fn steps(&self) -> &[&str] { Own.steps() }
+    fn classes(&self) -> Vec<&str> { harness::classes::CATALOG.iter().map(|c| c.0).collect() }
+    fn restore(&self, room: &str, db: &Db, now: i64) -> Res<()> { if room == self.0 { fail!("No rules for {room}."); } Own.restore(room, db, now) }
+    fn office(&self, db: &Db) -> Res<Option<Value>> { Own.office(db) }
+    fn event(&self, kind: &str, data: &Value) -> Res<String> { Own.event(kind, data) }
+}
+/// A grant or an approval must not come through a restore unread.
 #[test]
-fn records_this_edition_has_no_rules_for_stop_the_restore() {
+fn a_room_whose_rules_fail_stops_the_whole_restore() {
     let dir = temp();
     let w = World(dir.clone(), Mall::open(&dir.join("source"), Clock::system()).expect("mall"), Clock::system());
     w.work("claim", &["single".into()]).expect("claim");
     w.work("harness", &[]).expect("harness");
-    let sql = |s: &str| Db::open(&dir.join("source/harness/harness.db")).and_then(|d| d.exec(s)).expect("sql");
-    sql("INSERT INTO projects(id,name,folder,created_at) VALUES('p','Garden','garden',1)");
-    for (i, (room, add, table)) in [
-        ("comms", "INSERT INTO mcp_grants(id,name,capabilities,status,created_at) VALUES('g','G','[]','active',1)", "mcp_grants"),
-    ].into_iter().enumerate() {
-        sql(add);
-        let (file, out) = (dir.join(format!("w{i}")), dir.join("out"));
-        desk(&w.2).export_world(&w.1, &file, Export::default()).expect("a backup can still be made");
-        assert_eq!(desk(&w.2).restore_world(&file, &out, Key::default()).expect_err("no rules").0, format!("This edition cannot make the {room} records of that world safe yet, so nothing was restored. The desktop app can restore it."));
+    let (file, out) = (dir.join("w"), dir.join("out"));
+    desk(&w.2).export_world(&w.1, &file, Export::default()).expect("a backup");
+    for room in ["organization", "sites", "media", "watches", "comms"] {
+        let less = Backups { records: &Without(room), ..desk(&w.2) };
+        assert_eq!(less.restore_world(&file, &out, Key::default()).expect_err("no rules").0, format!("No rules for {room}."));
         assert!(!out.exists());
-        sql(&format!("DELETE FROM {table}"));
     }
-    assert_eq!(listed(&dir), ["source", "w0"]);
+    assert_eq!(listed(&dir), ["source", "w"]);
+    desk(&w.2).restore_world(&file, &out, Key::default()).expect("with every rule it comes back");
     fs::remove_dir_all(dir).expect("remove");
 }
 #[test]

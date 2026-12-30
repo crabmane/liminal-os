@@ -173,8 +173,7 @@ fn read_files(workspace: &Path, rel: &str, known: [&Value; 2], mask: &Mask) -> R
         let mut folders = vec![(target.clone(), if name == "." { String::new() } else { format!("{name}/") })];
         while let Some((at, under)) = folders.pop() {
             let dir = match std::fs::read_dir(&at) { Ok(d) => d, Err(e) if gone(&e) && at != target => continue, Err(e) => return Err(e.into()) };
-            for e in dir {
-                let e = e?;
+            for e in liminal_base::plain::in_order(dir, MAX_ENTRIES + 1)? {
                 passed += 1;
                 if passed > MAX_ENTRIES { return Err(DEEP.into()); }
                 // A name that is not text is said to be there, and its changes are not noticed.

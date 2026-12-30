@@ -87,9 +87,9 @@ impl Walk<'_> {
     }
     fn walk(&mut self, dir: &Path, prefix: &str, level: usize) -> Res<()> {
         let lim = self.lim;
-        // An entry at a time, so a limit ends the walk without the whole folder being read.
-        for e in fs::read_dir(dir).map_err(|e| plain::told(&e, "opendir", dir))? {
-            let e = e?;
+        // No more is read of a folder than the limits could ever need.
+        let most = lim.files + lim.folders + lim.skipped + 1;
+        for e in plain::in_order(fs::read_dir(dir).map_err(|e| plain::told(&e, "opendir", dir))?, most)? {
             let (name, kind) = (e.file_name().to_string_lossy().into_owned(), e.file_type()?);
             let rel = format!("{prefix}{name}");
             let why = if kind.is_symlink() { Some("link") } else { refused_name(dir, &name).or((!kind.is_dir() && !kind.is_file()).then_some("not a file")) };
