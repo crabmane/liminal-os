@@ -129,6 +129,20 @@ pub fn cut(s: &str, n: usize) -> String {
     let kept = head(s, n);
     format!("{kept}{}", if kept.len() < s.len() && len(kept) < n { "\u{fffd}" } else { "" })
 }
+/// `list.sort(order)` for an order that may go in a circle, where the answer depends on how V8
+/// sorts (the same up to 63 items) and where `sort_by` may stop the program.
+pub fn sort<T>(l: &mut [T], order: impl Fn(&T, &T) -> std::cmp::Ordering) {
+    if l.len() < 2 { return; }
+    let less = |a: &T, b: &T| order(a, b).is_lt();
+    let (falling, mut run) = (less(&l[1], &l[0]), 2);
+    while run < l.len() && less(&l[run], &l[run - 1]) == falling { run += 1; }
+    if falling { l[..run].reverse(); }
+    for i in run..l.len() {
+        let (mut lo, mut hi) = (0, i);
+        while lo < hi { let mid = lo + (hi - lo) / 2; if less(&l[i], &l[mid]) { hi = mid } else { lo = mid + 1 } }
+        l[lo..=i].rotate_right(1);
+    }
+}
 /// `JSON.parse(text)`, or None where JavaScript throws. serde_json also refuses half a surrogate
 /// pair (read as U+FFFD here) and numbers past the largest double (null here). Text nested deeper
 /// than `DEEPEST` is refused, which JavaScript reads: such a value could not be let go of safely.

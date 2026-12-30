@@ -43,6 +43,7 @@ pub mod sealed_receipt;
 pub mod secret_scan;
 pub mod security_center;
 pub mod session_import;
+pub mod skill_registry;
 pub mod staff;
 pub mod station_board;
 pub mod telemetry;
