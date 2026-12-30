@@ -206,7 +206,7 @@ fn the_register_claims_nothing_this_edition_cannot_do() {
     h.create_agent(&json!({ "name": "Cy", "provider": { "kind": "claude-code", "model": "sonnet" } })).expect("agent");
     let list = h.integrations_with(&|_| true);
     let of = |id: &str| list.iter().find(|r| r["id"] == id).expect("listed");
-    for id in ["workers", "clients"] { assert_eq!((of(id)["state"].as_str(), of(id)["blocker"].as_str(), of(id)["where"].is_null()), (Some("off"), Some("A build of this app that has this part."), true), "{id}"); }
+    assert_eq!((of("workers")["state"].as_str(), of("workers")["blocker"].as_str(), of("workers")["where"].is_null()), (Some("off"), Some("A build of this app that has this part."), true));
     assert_eq!((of("models-local")["state"].as_str(), of("models-local")["blocker"].clone()), (Some("ready"), Value::Null), "it can be asked, and nothing says it answered");
     assert_eq!((of("models-cloud")["state"].as_str(), of("models-cloud")["blocker"].as_str()), (Some("off"), Some("A build of this app that can ask 1 of these models. This one cannot yet: open this world in the desktop edition.")));
     assert!(list.iter().all(|r| r["state"] != "works"), "there is no project, so no check passed");

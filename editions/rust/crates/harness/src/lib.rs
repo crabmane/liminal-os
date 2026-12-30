@@ -2,6 +2,7 @@
 //! it over one harness.db per world. Every state it reports comes from a typed, persisted event.
 #![forbid(unsafe_code)]
 pub mod academy;
+pub mod api;
 pub mod approval_office;
 pub mod auth;
 pub mod automation;
@@ -38,6 +39,7 @@ pub mod planning;
 pub mod providers;
 pub mod runner;
 pub mod sandbox;
+pub mod server;
 pub mod tools;
 pub mod treasury;
 pub mod watch;

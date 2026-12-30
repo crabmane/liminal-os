@@ -128,6 +128,13 @@ impl<'h> Runner<'h> {
         self.h.events.append("harness.stop", json!({ "stopped": false }), About::default()).map(|_| ())
     }
 
+    /// Cancels a task and everything under it, and stops what of it is under way. Answers which.
+    pub fn cancel(&self, task: &str) -> Res<Vec<String>> {
+        let ids = self.h.cancel_task(task)?;
+        for j in self.jobs.borrow_mut().iter_mut().filter(|j| ids.contains(&j.id)) { j.cancelled = true; j.stop.stop(); }
+        Ok(ids)
+    }
+
     /// Works until nothing can go on: everything left is done, waits on a person, or is stopped.
     /// Returns how many times a task was taken up. Does nothing without the lock. While paused it
     /// starts nothing, but still saves what a full disk refused before. After an error it is called

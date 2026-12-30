@@ -5,7 +5,7 @@
 //! nothing over the network; "works" needs a check made here, now, that passed. A key is only "set" or
 //! "not set": neither its value nor the name of its variable is in the list.
 //!
-//! What this edition does not have (workers, access for outside clients, Discord) is
+//! What this edition does not have (workers, Discord) is
 //! said the way the original says it of a build without that part. A model behind Claude Code or
 //! Magnitude is counted as in the original, but this edition cannot ask it yet, so it is not called ready.
 use crate::crm::one_line;
@@ -50,6 +50,18 @@ impl Harness {
         if repos == 0 { return look("ready", format!("Git {version} answered, and no project has a repository yet."), Some("A repository. Start one for a project in the Engineering Lab.".into())); }
         look("works", format!("Git {version} answered, and {} a .git folder; this app never pushes to or fetches from another computer.", count(repos, "project has", "projects have")), None)
     }
+    /// Access to this world only.
+    fn clients_look(&self) -> Res<Look> {
+        let all = self.grants()?;
+        let live: Vec<_> = all.iter().filter(|g| g.state == "open").collect();
+        let held = all.iter().filter(|g| g.state == "clock").count();
+        let over = all.len() - live.len() - held;
+        // Refused for now, for the clock was set back: it opens again when the clock is right, so it is not called over.
+        if live.is_empty() && held > 0 { return look("off", format!("{} refused for now.", count(held, "access that you gave to an outside AI client is", "accesses that you gave to outside AI clients are")), Some("The right time on this computer. Its clock was set back to before the access was given or last tried.".into())); }
+        if live.is_empty() { return look("off", format!("No outside AI client has access to this world{}.", if over > 0 { format!("; {} over", count(over, "earlier access is", "earlier accesses are")) } else { String::new() }), Some("Access that you give to one client. Give it in the Communications Center.".into())); }
+        let used = live.iter().filter_map(|g| g.last_used_at.as_i64()).max().map_or("none has tried it yet".into(), |t| format!("the last try was at {}", when(t)));
+        look("ready", format!("{} access to this world that you gave, and {used}{}.", count(live.len(), "outside AI client has", "outside AI clients have"), if held > 0 { format!("; {held} more {} refused for now", if held == 1 { "is" } else { "are" }) } else { String::new() }), None)
+    }
     fn schedules_look(&self) -> Res<Look> {
         let all: Vec<Value> = self.workflows()?.into_iter().filter(|w| !w["schedule"].is_null()).collect();
         let on: Vec<&Value> = all.iter().filter(|w| w["enabled"] == true).collect();
@@ -89,7 +101,7 @@ impl Harness {
             ("models-local", "Models on this computer", MODELS, "models", self.models_look(key_set, "here", "on this computer", "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.")),
             ("models-cloud", "Models at a service", MODELS, "models", self.models_look(key_set, "cloud", "at a service on the internet", "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.")),
             ("workers", "Workers on other devices", MODELS, "relay", absent("This build has no link to your other machines.")),
-            ("clients", "Outside AI clients", PROGRAMS, "comms", absent("This build has no part that gives an outside AI client access to this world.")),
+            ("clients", "Outside AI clients", PROGRAMS, "comms", self.clients_look()),
             ("discord-status", "Discord status", PROGRAMS, "settings", look("off", "This build has no Discord application ID, so its status cannot be turned on and nothing is shared.", Some("An application ID that Discord gives to the maker of this app.".into()))),
             ("github", "GitHub", OUTSIDE, "lab", outside("GitHub", "the Engineering Lab writes a repository’s changes as a patch file that you can take there", "Your own GitHub account, and a fine-grained personal access token or a GitHub App limited to the repositories you choose.")),
             ("google-drive", "Google Drive", OUTSIDE, "web", outside("Google Drive", "the Web Studio copies an approved site to a folder on this computer, for you to upload", &google("for the files you pick"))),
