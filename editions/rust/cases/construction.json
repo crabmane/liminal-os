@@ -1,0 +1,2726 @@
+{
+ "source": "scripts/rust-cases/construction.mjs",
+ "cases": [
+  {
+   "name": "what can be built",
+   "now": 1767000000007,
+   "steps": [
+    {
+     "op": "catalog",
+     "want": [
+      {
+       "kind": "command_office",
+       "label": "Command Office",
+       "opens": "command",
+       "about": "Your AI agents and their tasks (Command Mode).",
+       "needsProject": false
+      },
+      {
+       "kind": "hr_department",
+       "label": "HR Department",
+       "opens": "hr",
+       "about": "Hire sub-agents, review their assignments or bring a former hire back.",
+       "needsProject": false
+      },
+      {
+       "kind": "approval_desk",
+       "label": "Approval Desk",
+       "opens": "command",
+       "about": "File writes waiting for your approval.",
+       "needsProject": false
+      },
+      {
+       "kind": "project_lab",
+       "label": "Project Lab",
+       "opens": "command",
+       "needsProject": true,
+       "about": "One agent project and its tasks."
+      },
+      {
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "about": "Measured memory, load, app processes and tokens used on this device.",
+       "needsProject": false
+      },
+      {
+       "kind": "workflow_hall",
+       "label": "Workflow Hall",
+       "opens": "workflows",
+       "about": "Your saved workflows (Workflow Stockroom).",
+       "needsProject": false
+      },
+      {
+       "kind": "automation_plant",
+       "label": "Automation Plant",
+       "opens": "automation",
+       "about": "Agent workflows the harness runs: schedules, retries and approvals.",
+       "needsProject": false
+      },
+      {
+       "kind": "engineering_lab",
+       "label": "Engineering Lab",
+       "opens": "lab",
+       "about": "Each project's own Git repository, its diff and commits, and the checks agents may ask to run.",
+       "needsProject": false
+      },
+      {
+       "kind": "plugin_store",
+       "label": "Plugin Store",
+       "opens": "market",
+       "about": "Plugins: sandboxed agent tools, professions, workflow templates and colour themes.",
+       "needsProject": false
+      },
+      {
+       "kind": "relay_tower",
+       "label": "Relay Tower",
+       "opens": "relay",
+       "about": "Worker machines (a Raspberry Pi, a second PC) that run model calls for your agents over an encrypted link.",
+       "needsProject": false
+      },
+      {
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "about": "The colony simulation, labelled as a game.",
+       "needsProject": false
+      }
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": []
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "building": {
+       "sql": "CREATE TABLE building (\n      seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, kind TEXT NOT NULL, project_id TEXT, built_at TEXT NOT NULL,\n      PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": []
+      },
+      "building_claim": {
+       "sql": "CREATE TABLE building_claim (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,\n        department_id TEXT, revision TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": []
+      },
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "one building in a wing, saved per seed",
+   "now": 1767000000007,
+   "steps": [
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "server_room"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000001"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "This wing already has a Server Room. Demolish it first."
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767086400007
+     ],
+     "want": null
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {
+       "kind": "project_lab",
+       "projectId": "p1"
+      },
+      [
+       "p1"
+      ]
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 1,
+      "kind": "project_lab",
+      "label": "Project Lab",
+      "opens": "command",
+      "projectId": "p1",
+      "builtAt": "2025-12-30T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000002"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ],
+      {
+       "kind": "commons",
+       "projectId": "ignored"
+      }
+     ],
+     "want": {
+      "cx": 2,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-30T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000003"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       -3,
+       1
+      ],
+      {
+       "kind": "hr_department"
+      }
+     ],
+     "want": {
+      "cx": -3,
+      "cy": 1,
+      "kind": "hr_department",
+      "label": "HR Department",
+      "opens": "hr",
+      "projectId": null,
+      "builtAt": "2025-12-30T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000004"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       4096,
+       -4096
+      ],
+      {
+       "kind": "relay_tower"
+      }
+     ],
+     "want": {
+      "cx": 4096,
+      "cy": -4096,
+      "kind": "relay_tower",
+      "label": "Relay Tower",
+      "opens": "relay",
+      "projectId": null,
+      "builtAt": "2025-12-30T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000005"
+      }
+     }
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ]
+     ],
+     "want": {
+      "cx": 2,
+      "cy": 0,
+      "kind": "commons"
+     }
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ]
+     ],
+     "error": "There is no building in this wing."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       5,
+       5
+      ]
+     ],
+     "error": "There is no building in this wing."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": [
+      {
+       "cx": -3,
+       "cy": 1,
+       "kind": "hr_department",
+       "label": "HR Department",
+       "opens": "hr",
+       "projectId": null,
+       "builtAt": "2025-12-30T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000004"
+       }
+      },
+      {
+       "cx": 1,
+       "cy": 0,
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000001"
+       }
+      },
+      {
+       "cx": 1,
+       "cy": 1,
+       "kind": "project_lab",
+       "label": "Project Lab",
+       "opens": "command",
+       "projectId": "p1",
+       "builtAt": "2025-12-30T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000002"
+       }
+      },
+      {
+       "cx": 4096,
+       "cy": -4096,
+       "kind": "relay_tower",
+       "label": "Relay Tower",
+       "opens": "relay",
+       "projectId": null,
+       "builtAt": "2025-12-30T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000005"
+       }
+      }
+     ]
+    },
+    {
+     "op": "seed",
+     "args": [
+      "moonbean"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "moonbean",
+      "rooms": {
+       "a": "plant",
+       "b": "sofa",
+       "c": "lamp",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      "moonbean"
+     ],
+     "want": []
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "build",
+     "args": [
+      "moonbean",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "plugin_store"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "plugin_store",
+      "label": "Plugin Store",
+      "opens": "market",
+      "projectId": null,
+      "builtAt": "2025-12-30T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000006"
+      }
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "plant",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": [
+      {
+       "cx": -3,
+       "cy": 1,
+       "kind": "hr_department",
+       "label": "HR Department",
+       "opens": "hr",
+       "projectId": null,
+       "builtAt": "2025-12-30T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000004"
+       }
+      },
+      {
+       "cx": 1,
+       "cy": 0,
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000001"
+       }
+      },
+      {
+       "cx": 1,
+       "cy": 1,
+       "kind": "project_lab",
+       "label": "Project Lab",
+       "opens": "command",
+       "projectId": "p1",
+       "builtAt": "2025-12-30T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000002"
+       }
+      },
+      {
+       "cx": 4096,
+       "cy": -4096,
+       "kind": "relay_tower",
+       "label": "Relay Tower",
+       "opens": "relay",
+       "projectId": null,
+       "builtAt": "2025-12-30T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000005"
+       }
+      }
+     ]
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "building": {
+       "sql": "CREATE TABLE building (\n      seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, kind TEXT NOT NULL, project_id TEXT, built_at TEXT NOT NULL,\n      PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": -3,
+         "y": 1,
+         "kind": "hr_department",
+         "project_id": null,
+         "built_at": "2025-12-30T09:20:00.007Z"
+        },
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 0,
+         "kind": "server_room",
+         "project_id": null,
+         "built_at": "2025-12-29T09:20:00.007Z"
+        },
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 1,
+         "kind": "project_lab",
+         "project_id": "p1",
+         "built_at": "2025-12-30T09:20:00.007Z"
+        },
+        {
+         "seed": "after-hours",
+         "x": 4096,
+         "y": -4096,
+         "kind": "relay_tower",
+         "project_id": null,
+         "built_at": "2025-12-30T09:20:00.007Z"
+        },
+        {
+         "seed": "moonbean",
+         "x": 1,
+         "y": 0,
+         "kind": "plugin_store",
+         "project_id": null,
+         "built_at": "2025-12-30T09:20:00.007Z"
+        }
+       ]
+      },
+      "building_claim": {
+       "sql": "CREATE TABLE building_claim (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,\n        department_id TEXT, revision TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": -3,
+         "y": 1,
+         "department_id": null,
+         "revision": "00000000-0000-4000-8000-000000000004"
+        },
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 0,
+         "department_id": null,
+         "revision": "00000000-0000-4000-8000-000000000001"
+        },
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 1,
+         "department_id": null,
+         "revision": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+         "seed": "after-hours",
+         "x": 4096,
+         "y": -4096,
+         "department_id": null,
+         "revision": "00000000-0000-4000-8000-000000000005"
+        },
+        {
+         "seed": "moonbean",
+         "x": 1,
+         "y": 0,
+         "department_id": null,
+         "revision": "00000000-0000-4000-8000-000000000006"
+        }
+       ]
+      },
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        },
+        {
+         "id": 2,
+         "body": "{\"version\":1,\"seed\":\"moonbean\",\"rooms\":{\"a\":\"plant\",\"b\":\"sofa\",\"c\":\"lamp\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"plant\",\"c\":\"lamp\",\"d\":\"plant\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "places and orders that are refused",
+   "now": 1767000000007,
+   "steps": [
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       0,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "The passage hub has no building plot."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       0,
+       0
+      ]
+     ],
+     "error": "The passage hub has no building plot."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       -1,
+       1
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "The Crew Neighborhood has no building plots."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       -1,
+       1
+      ]
+     ],
+     "error": "The Crew Neighborhood has no building plots."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       -2,
+       2
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "The Crew Neighborhood has no building plots."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       -2,
+       2
+      ]
+     ],
+     "error": "The Crew Neighborhood has no building plots."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       -1,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       -1,
+       0
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       -5,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       -5,
+       0
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       -5,
+       -5
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       -5,
+       -5
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       4097,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       4097,
+       0
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1.5,
+       1
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       1.5,
+       1
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       1
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       2,
+       3
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       1,
+       2,
+       3
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       "1",
+       1
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       "1",
+       1
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       null,
+       1
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       null,
+       1
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      null,
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      null
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      "x",
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      "x"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      {},
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      {}
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {
+       "kind": "casino"
+      },
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose a building from the list."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {
+       "kind": "toString"
+      },
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose a building from the list."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {
+       "kind": 7
+      },
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose a building from the list."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {},
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose a building from the list."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      null,
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose a building from the list."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      "commons",
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose a building from the list."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      [
+       "commons"
+      ],
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose a building from the list."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {
+       "kind": "project_lab"
+      },
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose an agent project for the Project Lab."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {
+       "kind": "project_lab",
+       "projectId": 5
+      },
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose an agent project for the Project Lab."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      {
+       "kind": "project_lab",
+       "projectId": "p2"
+      },
+      [
+       "p1"
+      ]
+     ],
+     "error": "Choose an agent project for the Project Lab."
+    },
+    {
+     "op": "build",
+     "args": [
+      "other-seed",
+      [
+       3,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "build",
+     "args": [
+      null,
+      [
+       3,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "list",
+     "args": [
+      "other-seed"
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "list",
+     "args": [
+      ""
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "other-seed",
+      [
+       3,
+       0
+      ]
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "other-seed",
+      [
+       3,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      }
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": []
+    }
+   ]
+  },
+  {
+   "name": "sixty-four buildings and no more",
+   "now": 1767000000007,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<63) INSERT INTO building SELECT 'old seed',i,3,'commons',NULL,'2025-12-29T09:20:00.007Z' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000001"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       9,
+       9
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "This world has 64 buildings. Demolish one before building another."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "hr_department"
+      }
+     ],
+     "error": "This wing already has a Colony Commons. Demolish it first."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ]
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "commons"
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       9,
+       9
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "want": {
+      "cx": 9,
+      "cy": 9,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000002"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "whose property it is",
+   "now": 1767000000007,
+   "steps": [
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "server_room"
+      }
+     ],
+     "save": "b",
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000001"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": {
+        "$": "b.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000001"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": {
+        "$": "b.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "save": "c",
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "revision": "00000000-0000-4000-8000-000000000002"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000002",
+       "expectedRevision": {
+        "$": "b.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001",
+       "aaaaaaaa-0000-4000-8000-000000000002"
+      ]
+     ],
+     "error": "This virtual property label changed. Reopen the wing."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000002",
+       "expectedRevision": {
+        "$": "c.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current department in this world."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": {
+        "$": "c.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      []
+     ],
+     "error": "Choose a current department in this world."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": {
+        "$": "c.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "revision": "00000000-0000-4000-8000-000000000002"
+      }
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": [
+      {
+       "cx": 1,
+       "cy": 0,
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "revision": "00000000-0000-4000-8000-000000000002"
+       }
+      }
+     ]
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000002",
+       "expectedRevision": {
+        "$": "c.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000002"
+      ]
+     ],
+     "save": "d",
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000002",
+       "revision": "00000000-0000-4000-8000-000000000003"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": {
+        "$": "d.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000004"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      }
+     ],
+     "error": "This building changed. Reopen the wing."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       0,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      }
+     ],
+     "error": "The passage hub has no building plot."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ]
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room"
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000005"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": {
+        "$": "b.claim.revision"
+       },
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "This virtual property label changed. Reopen the wing."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "building": {
+       "sql": "CREATE TABLE building (\n      seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, kind TEXT NOT NULL, project_id TEXT, built_at TEXT NOT NULL,\n      PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 0,
+         "kind": "commons",
+         "project_id": null,
+         "built_at": "2025-12-29T09:20:00.007Z"
+        }
+       ]
+      },
+      "building_claim": {
+       "sql": "CREATE TABLE building_claim (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,\n        department_id TEXT, revision TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 0,
+         "department_id": null,
+         "revision": "00000000-0000-4000-8000-000000000005"
+        }
+       ]
+      },
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "labels that are refused",
+   "now": 1767000000007,
+   "steps": [
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "server_room"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000001"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      null,
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "x",
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      [],
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {},
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z",
+       "more": 1
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": null
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": null,
+       "other": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "me",
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": 5,
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "AAAAAAAA-0000-4000-8000-000000000001",
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": "x",
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": 3,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": 5
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "Choose a current building and department."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "This building changed. Reopen the wing."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": "00000000-0000-4000-8000-000000000001",
+       "expectedBuiltAt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "This building changed. Reopen the wing."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "This virtual property label changed. Reopen the wing."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": "00000000-0000-4000-8000-000000000002",
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "error": "This virtual property label changed. Reopen the wing."
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": [
+      {
+       "cx": 1,
+       "cy": 0,
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000001"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a profile from before labels, and damaged rows",
+   "now": 1767000000007,
+   "steps": [
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "kind": "server_room"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000001"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "want": {
+      "cx": 2,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000002"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       3,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "want": {
+      "cx": 3,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000003"
+      }
+     }
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       4,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "want": {
+      "cx": 4,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000004"
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DROP TABLE building_claim"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": [
+      {
+       "cx": 1,
+       "cy": 0,
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z"
+      },
+      {
+       "cx": 2,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z"
+      },
+      {
+       "cx": 3,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z"
+      },
+      {
+       "cx": 4,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z"
+      }
+     ]
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      }
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z"
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "want": {
+      "cx": 1,
+      "cy": 0,
+      "kind": "server_room",
+      "label": "Server Room",
+      "opens": "server",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "revision": "00000000-0000-4000-8000-000000000005"
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "INSERT INTO building_claim VALUES('after-hours',2,0,'not a department','00000000-0000-4000-8000-000000000001'),('after-hours',3,0,'aaaaaaaa-0000-4000-8000-000000000001','short'),('after-hours',4,0,'aaaaaaaa-0000-4000-8000-000000000001','gggggggggggggggggggggggggggggggggggg'),('after-hours',6,0,'aaaaaaaa-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000009')"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": [
+      {
+       "cx": 1,
+       "cy": 0,
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "revision": "00000000-0000-4000-8000-000000000005"
+       }
+      },
+      {
+       "cx": 2,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z"
+      },
+      {
+       "cx": 3,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z"
+      },
+      {
+       "cx": 4,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z"
+      }
+     ]
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       6,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "want": {
+      "cx": 6,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": null,
+       "revision": "00000000-0000-4000-8000-000000000006"
+      }
+     }
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ],
+      {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      },
+      [
+       "aaaaaaaa-0000-4000-8000-000000000001"
+      ]
+     ],
+     "want": {
+      "cx": 2,
+      "cy": 0,
+      "kind": "commons",
+      "label": "Colony Commons",
+      "opens": "colony",
+      "projectId": null,
+      "builtAt": "2025-12-29T09:20:00.007Z",
+      "claim": {
+       "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+       "revision": "00000000-0000-4000-8000-000000000007"
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE building SET kind='casino' WHERE x=3; UPDATE building SET kind='constructor' WHERE x=4"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "after-hours"
+     ],
+     "want": [
+      {
+       "cx": 1,
+       "cy": 0,
+       "kind": "server_room",
+       "label": "Server Room",
+       "opens": "server",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "revision": "00000000-0000-4000-8000-000000000005"
+       }
+      },
+      {
+       "cx": 2,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": "aaaaaaaa-0000-4000-8000-000000000001",
+        "revision": "00000000-0000-4000-8000-000000000007"
+       }
+      },
+      {
+       "cx": 6,
+       "cy": 0,
+       "kind": "commons",
+       "label": "Colony Commons",
+       "opens": "colony",
+       "projectId": null,
+       "builtAt": "2025-12-29T09:20:00.007Z",
+       "claim": {
+        "departmentId": null,
+        "revision": "00000000-0000-4000-8000-000000000006"
+       }
+      }
+     ]
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       3,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "This wing already has a building. Demolish it first."
+    },
+    {
+     "op": "build",
+     "args": [
+      "after-hours",
+      [
+       4,
+       0
+      ],
+      {
+       "kind": "commons"
+      }
+     ],
+     "error": "This wing already has a building. Demolish it first."
+    },
+    {
+     "op": "claimProperty",
+     "args": [
+      "after-hours",
+      [
+       3,
+       0
+      ],
+      {
+       "departmentId": null,
+       "expectedRevision": null,
+       "expectedBuiltAt": "2025-12-29T09:20:00.007Z"
+      }
+     ],
+     "error": "This building changed. Reopen the wing."
+    },
+    {
+     "op": "demolish",
+     "args": [
+      "after-hours",
+      [
+       3,
+       0
+      ]
+     ],
+     "want": {
+      "cx": 3,
+      "cy": 0,
+      "kind": "casino"
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "building": {
+       "sql": "CREATE TABLE building (\n      seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, kind TEXT NOT NULL, project_id TEXT, built_at TEXT NOT NULL,\n      PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 0,
+         "kind": "server_room",
+         "project_id": null,
+         "built_at": "2025-12-29T09:20:00.007Z"
+        },
+        {
+         "seed": "after-hours",
+         "x": 2,
+         "y": 0,
+         "kind": "commons",
+         "project_id": null,
+         "built_at": "2025-12-29T09:20:00.007Z"
+        },
+        {
+         "seed": "after-hours",
+         "x": 4,
+         "y": 0,
+         "kind": "constructor",
+         "project_id": null,
+         "built_at": "2025-12-29T09:20:00.007Z"
+        },
+        {
+         "seed": "after-hours",
+         "x": 6,
+         "y": 0,
+         "kind": "commons",
+         "project_id": null,
+         "built_at": "2025-12-29T09:20:00.007Z"
+        }
+       ]
+      },
+      "building_claim": {
+       "sql": "CREATE TABLE building_claim (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL,\n        department_id TEXT, revision TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 0,
+         "department_id": "aaaaaaaa-0000-4000-8000-000000000001",
+         "revision": "00000000-0000-4000-8000-000000000005"
+        },
+        {
+         "seed": "after-hours",
+         "x": 2,
+         "y": 0,
+         "department_id": "aaaaaaaa-0000-4000-8000-000000000001",
+         "revision": "00000000-0000-4000-8000-000000000007"
+        },
+        {
+         "seed": "after-hours",
+         "x": 4,
+         "y": 0,
+         "department_id": "aaaaaaaa-0000-4000-8000-000000000001",
+         "revision": "gggggggggggggggggggggggggggggggggggg"
+        },
+        {
+         "seed": "after-hours",
+         "x": 6,
+         "y": 0,
+         "department_id": null,
+         "revision": "00000000-0000-4000-8000-000000000006"
+        }
+       ]
+      },
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
