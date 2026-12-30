@@ -14,6 +14,7 @@ mod panels;
 mod maps;
 mod profile;
 mod rail_art;
+mod rail_concourse;
 mod rail_view;
 mod railway;
 mod session;

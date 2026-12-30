@@ -1,5 +1,5 @@
 use super::*;
-use super::{abyssal, afterhours, crossroads, dead_signal, desk, network, poolnet, rooms, somnia};
+use super::{abyssal, afterhours, capture, concourse, crossroads, dead_signal, desk, network, poolnet, rooms, somnia};
 use crate::panels::tests::{twins, unnamed, words, Glass, ALL_OPEN};
 use crate::session::{Desk, LOOK_ONLY};
 use liminal_base::{json, Clock, Res};
@@ -46,6 +46,27 @@ fn count(d: &mut Desk, x: &dead_signal::Subject) -> Res<String> { let proof = ra
 fn board(d: &mut Desk) {
     let task = |id: f64, crew: &str, state: &str, after: f64| json!({ "id": id, "after": after, "title": format!("Links {id}"), "note": "", "recipe": "fixture", "crew": crew, "state": state, "result": {} });
     railway::change(d, |p, _, _| p.set_value("workbench", "", json!({ "next": 3.0, "paused": true, "tasks": [task(1.0, "June", "done", 0.0), task(2.0, "Kit", "queued", 1.0)], "events": [] })).map_err(|_| liminal_base::Fail::new("no"))).unwrap();
+}
+#[test]
+fn the_concourse_is_walked_and_read_and_saves_nothing() {
+    let (mut d, _) = new();
+    let mut c = concourse::Concourse::default();
+    let (at, said) = concourse::walked(&mut c, "directory");
+    assert!(at.starts_with("Access corridor. The sign here: Directory") && said[1].contains("12  ") && said[2] == "The list ends at 12.", "{at} {said:?}");
+    assert_eq!(concourse::walked(&mut c, "return").0, "Access corridor. The doorway to the mall is here.");
+    let mut g = Glass::new();
+    g.press("rail-concourse", &mut d, "Move East");
+    g.press("rail-concourse", &mut d, "Read the maintenance sign");
+    assert!(words(&g.draw("rail-concourse", Some(&mut d), vec![])).contains("nothing here opens it."));
+    assert!(!d.stores().folder.join(railway::FILE).exists());
+}
+#[test]
+fn a_session_file_is_counted_and_none_of_its_words_are_told() {
+    let at = std::env::temp_dir().join(format!("liminal-session-{}.jsonl", liminal_base::ids::uuid()));
+    std::fs::write(&at, "{\"type\":\"user\",\"message\":\"quiet words\"}\n{\"type\":\"result\",\"subtype\":\"success\",\"session_id\":\"a\",\"is_error\":false}\n").unwrap();
+    let said = capture::told(&liminal_worlds::session_capture::read(&at.display().to_string(), "claude").unwrap()).join("\n");
+    assert!(said.starts_with("Claude Code · 2 records · 0 unrecognized") && said.contains("1 successful result record ·") && !said.contains("quiet"), "{said}");
+    std::fs::remove_file(at).unwrap();
 }
 #[test]
 fn a_citation_is_tied_to_the_note_as_it_was_reviewed() {

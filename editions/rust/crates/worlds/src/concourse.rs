@@ -1,6 +1,6 @@
 //! concourse.gd: Platform 13 · Service Concourse, a proposed place to walk and not canon. Three zones on
 //! a one metre grid above a railway void that cannot be entered. Walking and reading save nothing, start
-//! no case, give no ticket and need no train. The drawing and the words hung in it are left out.
+//! no case, give no ticket and need no train. The drawing is the app's (`rail_concourse.rs`).
 use crate::{atlas::Atlas, gd, gd::text};
 use liminal_base::Value;
 use std::collections::{HashMap, VecDeque};

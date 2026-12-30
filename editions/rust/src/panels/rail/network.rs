@@ -100,13 +100,13 @@ impl Tool for Network {
             ui.label(format!("{about}{}", if *w == v.at { if id == "you" { " (You are here.)".into() } else { format!(" ({name} is here.)") } } else { String::new() }));
             for p in PLACES.iter().filter(|p| p.2 == w) { c.door(ui, p.1, p.0); }
         }
-        c.door(ui, "HYPERNET · Community Catalog", "rail-rooms");
+        for p in PLACES.iter().filter(|p| p.2.is_empty() && p.0 != "railway") { c.door(ui, p.1, p.0); }
         c.door(ui, "Command Mode", "command");
         quiet(ui, "Renaming, hiring and permitting travelers are still only in the Godot 2D edition.");
         if !v.log.is_empty() { fold(ui, "rail log", format!("Journey log ({})", v.log.len()), false, |ui| for l in &v.log { ui.label(l); }); }
 
         heading(ui, "What these worlds keep");
-        quiet(ui, "One file of this world, railway.json, in the form of a Godot 2D profile. It comes along when a copy of this profile is brought in. The Time Machine does not back it up yet.");
+        quiet(ui, "One file of this world, railway.json, in the form of a Godot 2D profile. It comes along when a copy of this profile is brought in. The Time Machine does not back it up yet. A Godot profile keeps a colony, a casebook, a Research Lab, wings and night checks of its own; this app has the first three of its own world, and those of a Godot profile stay in its file unseen.");
         fold(ui, "rail import", "Take in a copy of a Godot 2D profile", self.found.is_some(), |ui| self.import(ui, c));
     }
 }

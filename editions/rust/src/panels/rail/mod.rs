@@ -6,6 +6,8 @@
 //! of that edition is only read; work is given out in Command Mode, under this app's own approvals.
 mod abyssal;
 mod afterhours;
+mod capture;
+mod concourse;
 mod crossroads;
 mod dead_signal;
 mod desk;
@@ -23,7 +25,7 @@ use liminal_worlds::multiverse::rider_label;
 use liminal_worlds::profile::Profile;
 
 /// The screens: id, name, and the world whose picture goes with it.
-pub const PLACES: [(&str, &str, &str); 9] = [
+pub const PLACES: [(&str, &str, &str); 11] = [
     ("railway", "Railway", ""),
     ("rail-desk", "ETERNAL TRANSIT · Carriage desk", "eternal-transit"),
     ("rail-poolnet", "POOLNET · Focus Sanctuary", "poolnet"),
@@ -33,6 +35,8 @@ pub const PLACES: [(&str, &str, &str); 9] = [
     ("rail-abyssal", "ABYSSAL · Evidence Archive", "abyssal"),
     ("rail-afterhours", "AFTERHOURS · Operations Floor", "afterhours"),
     ("rail-rooms", "HYPERNET · Community Catalog", ""),
+    ("rail-concourse", "Service concourse · Platform 13 approach", ""),
+    ("rail-capture", "Count an exported session file", ""),
 ];
 /// A saved time, such as 2027-01-15T08:01:05Z, in words.
 fn at_utc(utc: &str) -> String { format!("{} UTC", utc.trim_end_matches('Z').replace('T', " ")) }
@@ -47,6 +51,8 @@ pub fn make(id: &str) -> Option<Box<dyn Tool>> {
         "rail-abyssal" => Box::<abyssal::Abyssal>::default(),
         "rail-afterhours" => Box::<afterhours::Afterhours>::default(),
         "rail-rooms" => Box::<rooms::Rooms>::default(),
+        "rail-concourse" => Box::<concourse::Concourse>::default(),
+        "rail-capture" => Box::<capture::Capture>::default(),
         _ => return None,
     })
 }

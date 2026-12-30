@@ -101,7 +101,7 @@ impl Brush {
     }
 }
 /// The part of a convex shape that lies inside another one.
-fn cut(shape: &[V], room: &[V]) -> Vec<V> {
+pub fn cut(shape: &[V], room: &[V]) -> Vec<V> {
     let turn = |a: V, b: V, p: V| (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
     let round = (0..room.len()).map(|i| { let (a, b) = (room[i], room[(i + 1) % room.len()]); a.x * b.y - b.x * a.y }).sum::<f32>().signum();
     let mut left = shape.to_vec();
