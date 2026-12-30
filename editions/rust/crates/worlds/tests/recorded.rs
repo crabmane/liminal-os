@@ -391,7 +391,7 @@ impl Records {
             "card.read" => json!({"entries": crew_card::read_selected(&Filled::of(&json!({"crew.json": s(0)})).file("crew.json"))?}),
             "card.local" => json!(crew_card::local_id(s(0))),
             "card.electron" => json!(crew_card::electron_id(s(0))),
-            "crew.adopt" => done(crew::adopt(p, s(0), s(1)))?,
+            "crew.adopt" => { crew::adopt(p, s(0), s(1))?; json!({"ok": true, "id": s(0)}) }
             "card.preview" => crew_card::preview_export(p, s(0), &format!("{NOW}.000Z"))?,
             "hall.path" => json!(Concourse::new().path((n(0), n(1))).into_iter().map(cell).collect::<Vec<_>>()),
             "hall.read" => json!(Concourse::new().read(s(0), &Atlas::new())),
