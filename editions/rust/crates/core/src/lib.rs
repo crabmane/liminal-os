@@ -8,3 +8,5 @@ pub mod mall;
 pub mod reading;
 pub mod multiverse;
 pub mod sample;
+pub mod session_import;
+pub mod staff;

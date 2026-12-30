@@ -1,0 +1,1632 @@
+{
+ "source": "scripts/rust-cases/staff-tools.mjs",
+ "cases": [
+  {
+   "name": "scripts are found, only native programs could be asked",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "discover",
+     "args": [
+      "~/bin",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/claude",
+      "23212f62696e2f73680a",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "7f454c4600",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "discover",
+     "args": [
+      "~/bin",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": true,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "7f454c4600",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "discover",
+     "args": [
+      "~/bin",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": true,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": true,
+       "diagnostic": true,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "discover",
+     "args": [
+      null,
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "discover",
+     "args": [
+      "",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "discover",
+     "args": [
+      "bin",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "discover",
+     "args": [
+      "/~/bin",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "discover",
+     "args": [
+      "\"~/bin\"",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": true,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": true,
+       "diagnostic": true,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "discover",
+     "args": [
+      "~/bin\"",
+      "linux"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": false,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the first that fits, through links",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "file",
+     "args": [
+      "one/codex",
+      "7f45",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "two/codex/x",
+      "",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "real/tool",
+      "7f454c4600",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "four/codex",
+      "7f454c4600",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "one/x",
+      "",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "symlink",
+     "args": [
+      "one/gone",
+      "one/claude"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "three/x",
+      "",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "symlink",
+     "args": [
+      "real/tool",
+      "three/codex"
+     ],
+     "want": null
+    },
+    {
+     "op": "symlink",
+     "args": [
+      "two/codex",
+      "three/claude"
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/one:~/two:~/three:~/four",
+      "linux",
+      "codex",
+      false
+     ],
+     "want": "<profile>/one/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/one:~/two:~/three:~/four",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": "<profile>/real/tool"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/two:~/four",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": "<profile>/four/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/one",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/one:~/three",
+      "linux",
+      "claude",
+      false
+     ],
+     "want": "<profile>/one/claude"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/one:~/three",
+      "linux",
+      "claude",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/four",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": "<profile>/four/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/none:~/four",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "what a native program begins with",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "7f454c4600",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "7f454c4600",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "feedfacf",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "feedfacf",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "cffaedfe",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "cffaedfe",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "cafebabe",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "cafebabe",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "bebafeca",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "bebafeca",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "cafebabf",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "cafebabf",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "bfbafeca",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "bfbafeca",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex"
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "4d5a0000",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "4d5a0000",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": "<profile>/bin/codex.exe"
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "feedface",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "feedface",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "7f454c",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.exe",
+      "7f454c",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "darwin",
+      "codex",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "codex",
+      true
+     ],
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "a transcript that is a link",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"error\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "import",
+     "args": [
+      "a.jsonl"
+     ],
+     "want": {
+      "format": "codex-exec-jsonl",
+      "events": {
+       "error": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "symlink",
+     "args": [
+      "a.jsonl",
+      "b.jsonl"
+     ],
+     "want": null
+    },
+    {
+     "op": "import",
+     "args": [
+      "b.jsonl"
+     ],
+     "error": "Choose a regular local JSONL file."
+    },
+    {
+     "op": "link",
+     "args": [
+      "a.jsonl",
+      "c.jsonl"
+     ],
+     "want": null
+    },
+    {
+     "op": "import",
+     "args": [
+      "a.jsonl"
+     ],
+     "error": "Choose a regular local JSONL file."
+    },
+    {
+     "op": "import",
+     "args": [
+      "c.jsonl"
+     ],
+     "error": "Choose a regular local JSONL file."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "c.jsonl"
+     ],
+     "want": null
+    },
+    {
+     "op": "import",
+     "args": [
+      "a.jsonl"
+     ],
+     "want": {
+      "format": "codex-exec-jsonl",
+      "events": {
+       "error": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "Windows names",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "file",
+     "args": [
+      "bin/claude.cmd",
+      "00",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex.bat",
+      "00",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "4d5a0000",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "discover",
+     "args": [
+      "~/bin",
+      "win32"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": true,
+       "diagnostic": false,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": true,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/claude.exe",
+      "4d5a9000",
+      420
+     ],
+     "want": null
+    },
+    {
+     "op": "find",
+     "args": [
+      "~/bin",
+      "win32",
+      "claude",
+      false
+     ],
+     "want": "<profile>/bin/claude.exe"
+    },
+    {
+     "op": "discover",
+     "args": [
+      "~/bin",
+      "win32"
+     ],
+     "want": [
+      {
+       "name": "claude",
+       "found": true,
+       "diagnostic": true,
+       "mode": "path-only"
+      },
+      {
+       "name": "codex",
+       "found": true,
+       "diagnostic": false,
+       "mode": "path-only"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "asking for a version",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "file",
+     "args": [
+      "bin/codex",
+      "7f454c4600",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "bin/claude",
+      "2321",
+      493
+     ],
+     "want": null
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "./codex",
+      true,
+      "",
+      0,
+      0
+     ],
+     "error": "Unsupported local tool."
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      false,
+      "",
+      0,
+      0
+     ],
+     "error": "Approve this fixed version command first."
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "claude",
+      true,
+      "",
+      0,
+      0
+     ],
+     "error": "No eligible native executable on PATH. Shell and JavaScript shims are not run."
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "bash",
+      false,
+      "",
+      0,
+      0
+     ],
+     "error": "Unsupported local tool."
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "codex-cli 1.2.3\n",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "CODEX 1.2.3-beta.1",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3-beta.1"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "claude 2.0.1 (Claude Code)",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "2.0.1"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "2.0.1 (claude code)",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "2.0.1"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "claude-code 1.2.3+x-y.z",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3+x-y.z"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "12345.1.1",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3.4",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3-",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3_1",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "v1.2.3",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "node 1.2.3",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "codex  1.2.3",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "codex",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3\n1.2.3",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      " \n1.2.3 \t",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.é",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3-a+b",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3 (Claude Code) ",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           ",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ",
+      0,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "output-limit",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3",
+      0,
+      1
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3",
+      0,
+      null
+     ],
+     "want": {
+      "name": "codex",
+      "status": "unavailable",
+      "version": null
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3",
+      2043,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "version-reported",
+      "version": "1.2.3"
+     }
+    },
+    {
+     "op": "diagnose",
+     "args": [
+      "~/bin",
+      "linux",
+      "codex",
+      true,
+      "1.2.3",
+      2044,
+      0
+     ],
+     "want": {
+      "name": "codex",
+      "status": "output-limit",
+      "version": null
+     }
+    }
+   ]
+  }
+ ]
+}
