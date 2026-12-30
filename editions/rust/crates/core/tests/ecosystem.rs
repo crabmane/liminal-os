@@ -1,7 +1,7 @@
 //! Packs, studios and the Academy against what the original JavaScript answered.
 use liminal_base::replay::{run, Stage, Subject};
 use liminal_base::{json, Res, Value};
-use liminal_core::{ecosystem::Ecosystem, mall::Mall};
+use liminal_core::{ecosystem::Ecosystem, mall::Mall, studio_artifact::release_card};
 
 struct Exchange(Mall, Ecosystem);
 impl Subject for Exchange {
@@ -30,9 +30,10 @@ impl Subject for Exchange {
             "assess" => e.assess(m, v(0), v(1), yes(2))?,
             "promote" => e.promote(m, v(0), v(1), yes(2))?,
             "revert" => e.revert(v(0), v(1), yes(2))?,
+            "card" => { let c = release_card(e, m, v(0), v(1))?; json!({"html": c.html, "filename": c.filename, "sha256": c.sha256, "studioId": c.studio, "evaluationId": c.evaluation, "receiptId": c.receipt}) }
             "summary" => e.summary()?,
             _ => panic!("no call {op}"),
         })
     }
 }
-#[test] fn the_exchange_answers_as_recorded() { assert_eq!(run::<Exchange>(include_str!("../../../cases/ecosystem.json")), 9); }
+#[test] fn the_exchange_answers_as_recorded() { assert_eq!(run::<Exchange>(include_str!("../../../cases/ecosystem.json")), 10); }

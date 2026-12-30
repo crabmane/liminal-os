@@ -1,0 +1,1351 @@
+{
+ "source": "scripts/rust-cases/harness-site-preview.mjs",
+ "cases": [
+  {
+   "name": "pages and widths",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "names",
+     "want": [
+      "liminal-site",
+      [
+       [
+        375,
+        667
+       ],
+       [
+        768,
+        1024
+       ],
+       [
+        1280,
+        800
+       ]
+      ]
+     ]
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/a b.html",
+      "space"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/out.html",
+      "outside"
+     ],
+     "want": null
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 375
+      }
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000001/index.html",
+        375,
+        667
+       ]
+      ],
+      "served": 0,
+      "blocked": 0,
+      "blank": false
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 768
+      }
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000002/index.html",
+        768,
+        1024
+       ]
+      ],
+      "served": 0,
+      "blocked": 0,
+      "blank": false
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "b/Page.HTM",
+       "width": 1280
+      }
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000003/b/Page.HTM",
+        1280,
+        800
+       ]
+      ],
+      "served": 0,
+      "blocked": 0,
+      "blank": false
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "a b.html",
+       "width": 375
+      }
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000004/a%20b.html",
+        375,
+        667
+       ]
+      ],
+      "served": 0,
+      "blocked": 0,
+      "blank": false
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "./index.html",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "style.css",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "none.html",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "../out.html",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "/index.html",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "",
+       "width": 375
+      }
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000005/index.html",
+        375,
+        667
+       ]
+      ],
+      "served": 0,
+      "blocked": 0,
+      "blank": false
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "b",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "b\\Page.HTM",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "%69ndex.html",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html?x",
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": null,
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": 5,
+       "width": 375
+      }
+     ],
+     "error": "That is not a page of this site. Choose one of the pages the site lists."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 0
+      }
+     ],
+     "error": "A page is drawn 375, 768 or 1280 pixels wide. Choose one of those widths."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 376
+      }
+     ],
+     "error": "A page is drawn 375, 768 or 1280 pixels wide. Choose one of those widths."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": null
+      }
+     ],
+     "error": "A page is drawn 375, 768 or 1280 pixels wide. Choose one of those widths."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": "375"
+      }
+     ],
+     "error": "A page is drawn 375, 768 or 1280 pixels wide. Choose one of those widths."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 375.5
+      }
+     ],
+     "error": "A page is drawn 375, 768 or 1280 pixels wide. Choose one of those widths."
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "none.html",
+       "width": 1
+      }
+     ],
+     "error": "A page is drawn 375, 768 or 1280 pixels wide. Choose one of those widths."
+    }
+   ]
+  },
+  {
+   "name": "what the window may ask for",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/a b.html",
+      "space"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/out.html",
+      "outside"
+     ],
+     "want": null
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "may",
+        "liminal-site://~/style.css"
+       ],
+       [
+        "may",
+        "liminal-site://~/"
+       ],
+       [
+        "may",
+        "liminal-site://~"
+       ],
+       [
+        "may",
+        "liminal-site://~x/style.css"
+       ],
+       [
+        "may",
+        "liminal-site://x/style.css"
+       ],
+       [
+        "may",
+        "https://example.com/~"
+       ],
+       [
+        "may",
+        "file:///etc/hosts"
+       ],
+       [
+        "may",
+        "data:text/css,x"
+       ],
+       [
+        "may",
+        "ws://~/"
+       ],
+       [
+        "may",
+        "LIMINAL-SITE://~/style.css"
+       ],
+       [
+        "may",
+        "about:blank"
+       ],
+       [
+        "may",
+        ""
+       ],
+       [
+        "stay"
+       ],
+       [
+        "stay"
+       ]
+      ],
+      null
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000001/index.html",
+        1280,
+        800
+       ],
+       true,
+       true,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false,
+       false
+      ],
+      "served": 0,
+      "blocked": 12,
+      "blank": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "what the window is handed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/a b.html",
+      "space"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/out.html",
+      "outside"
+     ],
+     "want": null
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "GET",
+        "liminal-site://~/style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b/Page.HTM"
+       ],
+       [
+        "GET",
+        "liminal-site://~/%C3%A9.png"
+       ],
+       [
+        "GET",
+        "liminal-site://~/é.png"
+       ],
+       [
+        "GET",
+        "liminal-site://~/a%20b.html"
+       ],
+       [
+        "GET",
+        "liminal-site://~/a b.html"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css?v=1#x"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b/../style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b/%2e%2E/style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~/../../style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~/./style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~/../out.html"
+       ],
+       [
+        "GET",
+        "liminal-site://~/%2e%2e/out.html"
+       ],
+       [
+        "GET",
+        "liminal-site://~/%2e%2e%2fout.html"
+       ],
+       [
+        "GET",
+        "liminal-site://~/..%2fout.html"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b/data.bin"
+       ],
+       [
+        "GET",
+        "liminal-site://~/none.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~/"
+       ],
+       [
+        "GET",
+        "liminal-site://~"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b/"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b/.."
+       ],
+       [
+        "GET",
+        "liminal-site://~/%00"
+       ],
+       [
+        "GET",
+        "liminal-site://~/%"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css/"
+       ],
+       [
+        "GET",
+        "liminal-site://~//style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b//Page.HTM"
+       ],
+       [
+        "GET",
+        "liminal-site://~/b\\Page.HTM"
+       ],
+       [
+        "GET",
+        "liminal-site://~/%252e%252e/out.html"
+       ],
+       [
+        "GET",
+        "liminal-site://~/st\tyle.css"
+       ],
+       [
+        "HEAD",
+        "liminal-site://~/style.css"
+       ],
+       [
+        "POST",
+        "liminal-site://~/style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://x/style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://~:80/style.css"
+       ],
+       [
+        "GET",
+        "liminal-site://a@~/style.css"
+       ],
+       [
+        "GET",
+        "LIMINAL-SITE://~/style.css"
+       ],
+       [
+        "GET",
+        " liminal-site://~/style.css "
+       ],
+       [
+        "GET",
+        "https://~/style.css"
+       ],
+       [
+        "GET",
+        "liminal-site:/~/style.css"
+       ],
+       [
+        "GET",
+        "style.css"
+       ],
+       [
+        "GET",
+        ""
+       ]
+      ],
+      null
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000001/index.html",
+        1280,
+        800
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        200,
+        "text/html; charset=utf-8",
+        true,
+        "é"
+       ],
+       [
+        200,
+        "image/png",
+        true,
+        "p"
+       ],
+       [
+        200,
+        "image/png",
+        true,
+        "p"
+       ],
+       [
+        200,
+        "text/html; charset=utf-8",
+        true,
+        "space"
+       ],
+       [
+        200,
+        "text/html; charset=utf-8",
+        true,
+        "space"
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        200,
+        "text/html; charset=utf-8",
+        true,
+        "<h1>Quay</h1>"
+       ],
+       [
+        200,
+        "text/html; charset=utf-8",
+        true,
+        "<h1>Quay</h1>"
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        200,
+        "text/html; charset=utf-8",
+        true,
+        "<h1>Quay</h1>"
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ],
+       [
+        404,
+        null,
+        true,
+        null
+       ]
+      ],
+      "served": 18,
+      "blocked": 0,
+      "blank": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "a flat picture",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/a b.html",
+      "space"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/out.html",
+      "outside"
+     ],
+     "want": null
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "may",
+        "x"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css"
+       ]
+      ],
+      []
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000001/index.html",
+        1280,
+        800
+       ],
+       false,
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ]
+      ],
+      "served": 1,
+      "blocked": 1,
+      "blank": true
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "may",
+        "x"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css"
+       ]
+      ],
+      [
+       1,
+       2,
+       3,
+       4
+      ]
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000002/index.html",
+        1280,
+        800
+       ],
+       false,
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ]
+      ],
+      "served": 1,
+      "blocked": 1,
+      "blank": true
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "may",
+        "x"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css"
+       ]
+      ],
+      [
+       1,
+       2,
+       3,
+       4,
+       1,
+       2,
+       3,
+       9
+      ]
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000003/index.html",
+        1280,
+        800
+       ],
+       false,
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ]
+      ],
+      "served": 1,
+      "blocked": 1,
+      "blank": true
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "may",
+        "x"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css"
+       ]
+      ],
+      [
+       1,
+       2,
+       3,
+       4,
+       1,
+       2,
+       4,
+       4
+      ]
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000004/index.html",
+        1280,
+        800
+       ],
+       false,
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ]
+      ],
+      "served": 1,
+      "blocked": 1,
+      "blank": false
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "may",
+        "x"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css"
+       ]
+      ],
+      [
+       1,
+       2,
+       3,
+       4,
+       2,
+       2,
+       3,
+       4
+      ]
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000005/index.html",
+        1280,
+        800
+       ],
+       false,
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ]
+      ],
+      "served": 1,
+      "blocked": 1,
+      "blank": false
+     }
+    },
+    {
+     "op": "draw",
+     "args": [
+      {
+       "page": "index.html",
+       "width": 1280
+      },
+      [
+       [
+        "may",
+        "x"
+       ],
+       [
+        "GET",
+        "liminal-site://~/style.css"
+       ]
+      ],
+      [
+       1,
+       2,
+       3,
+       4,
+       1,
+       2,
+       3,
+       4,
+       1,
+       1,
+       3,
+       4
+      ]
+     ],
+     "want": {
+      "said": [
+       [
+        "liminal-site://00000000000000000000000000000006/index.html",
+        1280,
+        800
+       ],
+       false,
+       [
+        200,
+        "text/css; charset=utf-8",
+        true,
+        "h1{}"
+       ]
+      ],
+      "served": 1,
+      "blocked": 1,
+      "blank": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -88,7 +88,7 @@ impl Subject for Receipts {
         })
     }
 }
-#[test] fn vaults_are_the_same_bytes_and_answers() { assert_eq!(run::<Files>(include_str!("../../../cases/vault.json")), 9); }
+#[test] fn vaults_are_the_same_bytes_and_answers() { assert_eq!(run::<Files>(include_str!("../../../cases/vault.json")), 10); }
 #[test] fn sealed_receipts_are_the_same_bytes_and_answers() { assert_eq!(run::<Receipts>(include_str!("../../../cases/sealed-receipt.json")), 8); }
 
 fn temp() -> PathBuf { let d = std::env::temp_dir().join(format!("liminal-sealed-{}", liminal_base::ids::uuid())); std::fs::create_dir(&d).expect("temp folder"); d }
@@ -106,10 +106,10 @@ fn a_stopped_backup_leaves_no_file_and_keys_are_not_repeated() {
     std::fs::remove_dir_all(&dir).expect("remove");
 }
 #[test]
-fn a_passphrase_this_edition_would_write_differently_is_refused_and_said_so() {
-    for other in ["ｃａｆé-passphrase", "cafe\u{301}-passphrase", "ﬁfteen letters", "twelve\u{a0}chars"] {
-        let words = vault::check_passphrase(other).expect_err(other).0;
-        assert!(words.starts_with("This edition cannot use a passphrase with those letters yet"), "{words}");
-    }
-    for fine in ["café-passphrase", "długie hasło tutaj", "пароль для копии", "合言葉合言葉合言葉合言葉", "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"] { vault::check_passphrase(fine).expect(fine); }
+fn the_same_letters_typed_in_another_unicode_form_open_it() {
+    let dir = temp();
+    write_vault(&dir.join("z"), &mut std::iter::empty(), How { passphrase: Some("ｃａｆé-passphrase"), meta: json!({}), limit: 1 << 20, stop: &|| false, on_piece: &mut |_| () }).expect("sealed");
+    for same in ["café-passphrase", "cafe\u{301}-passphrase"] { read_vault(&dir.join("z"), Some(same), 1 << 20, &|| false).map(|_| ()).expect(same); }
+    assert_eq!(read_vault(&dir.join("z"), Some("cafe-passphrase"), 1 << 20, &|| false).map(|_| ()).expect_err("other letters").0, vault::CHANGED);
+    std::fs::remove_dir_all(&dir).expect("remove");
 }

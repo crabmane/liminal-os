@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { Mall } = require('../../src/core/shift.js');
 const { Ecosystem } = require('../../src/core/ecosystem.js');
+const { renderStudioReleaseCard } = require('../../src/core/studio-artifact.js');
 const T = 1_767_000_000_000, DB = 'ecosystem.sqlite', P = { $: 'p.id' }, Q = { $: 'q.id' }, S = { $: 's.id' }, nobody = '00000000-0000-4000-8000-0000000000ff';
 const N = ['notes:read'], NT = ['notes:read', 'template:read'];
 const pack = (more) => ({ schema: 1, id: 'my-kit', version: '1.0.0', name: 'My Kit', description: 'Notes.', permissions: N, assets: [{ path: 'a.txt', text: ' Hello \n' }], ...more });
@@ -15,6 +16,7 @@ export default {
   open(dir, now) { const m = new Mall(dir, { now }); const eco = new Ecosystem(dir, { now, receiptFor: (id) => m.receipt(id), projectFor: (id) => m.project(id) }); return { m, eco, close() { eco.close(); m.close(); } }; },
   call({ m, eco }, op, a) {
     if (op === 'claim' || op === 'run') return m[op](...a);
+    if (op === 'card') return renderStudioReleaseCard(eco, ...a);
     if (op === 'spaces') return eco.preview(' '.repeat(a[0]));
     if (op === 'quotes') return eco.preview(pack({ assets: Array.from({ length: 8 }, (_, i) => ({ path: 'a' + i + '.txt', text: '"'.repeat(a[0]) })) })).digest;
     if (['preview', 'install', 'rollback', 'createStudio', 'studio', 'linkReceipt', 'evaluate', 'enroll', 'assess', 'promote', 'revert', 'summary'].includes(op)) return eco[op](...a);
@@ -36,5 +38,9 @@ export default {
     { name: 'receipts that are damaged', now: T, steps: [...desk, ...["'$.digest','x'", "'$.digest',NULL", "'$.status',''", "'$.mode','" + 'x'.repeat(33) + "'", "'$.before',5", "'$.before',json('[{\"line\":0,\"target\":\"docs/a.md\",\"exists\":true}]')", "'$.before',json('[{\"line\":1,\"target\":\"a.md\",\"exists\":true}]')", "'$.before',json('[{\"line\":1,\"target\":\"docs/a.md\",\"exists\":1}]')", "'$.before',json('[null]')"].flatMap((change) => [mall(`CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,${change}) FROM kept WHERE kept.id=receipts.id)`), ['linkReceipt', [S, 2]]]),
       mall("UPDATE receipts SET payload=(SELECT json_set(kept.payload,'$.before',NULL,'$.after',NULL,'$.patch','') FROM kept WHERE kept.id=receipts.id)"), ['linkReceipt', [S, 2]], ['evaluate', [S, 2]], mall("UPDATE receipts SET payload=(SELECT json_remove(kept.payload,'$.after') FROM kept WHERE kept.id=receipts.id)"), ['linkReceipt', [S, 2]]] },
     { name: 'forty receipts of one studio', now: T, steps: [...desk, many(40, "INSERT INTO studio_receipts SELECT (SELECT id FROM studios),i+10,'x','{}',5"), ['linkReceipt', [S, 2]]] },
+    { name: 'the card of a promotion', now: T, steps: [['claim', ['single'], 'p'], ['claim', ['two'], 'q'], ['run', [P, true], 'r'], ['createStudio', ['documentation-release', `<b> & "Tide" [[label]] '`, P], 's'], ['createStudio', ['asset-handoff', 'Other', P], 'o'], ['linkReceipt', [S, 1]], ['evaluate', [S, 1], 'e'], ['card', [S, 1]], ['@clock', [T + 5]], ['promote', [S, 1, true]], ['card', [S, 1]],
+      ...[[S, 2], [S, 0], [S, 1.5], [S, '1'], [S, null], ['x', 1], [nobody, 1], [null, 1], [nobody.toUpperCase(), 1], [{ $: 'o.id' }, 1]].map((a) => ['card', a]),
+      ...["'$.mode','other <x>'", "'$.status','held'", "'$.patch',''", "'$.digest','x'"].flatMap((x) => [mall(`CREATE TABLE IF NOT EXISTS kept AS SELECT * FROM receipts; UPDATE receipts SET payload=(SELECT json_set(kept.payload,${x}) FROM kept WHERE kept.id=receipts.id)`), ['card', [S, 1]]]), mall('UPDATE receipts SET payload=(SELECT payload FROM kept WHERE kept.id=receipts.id)'), ['card', [S, 1]],
+      ['revert', [S, 1, true]], ['card', [S, 1]], ['promote', [S, 1, true]], ['card', [S, 1]], loose('evaluations'), ...["'$.checks.patchReview',json('false')", "'$.checks.patchReview',json('true'),'$.linkedDigest','x'"].flatMap((x) => [['@sql', [DB, `UPDATE evaluations SET details=json_set(details,${x})`]], ['card', [S, 1]]]), ['@sql', [DB, "UPDATE evaluations SET verdict='fail'"]], ['card', [S, 1]]] },
   ],
 };

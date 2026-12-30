@@ -1,0 +1,760 @@
+{
+ "source": "scripts/rust-cases/harness-graphics.mjs",
+ "cases": [
+  {
+   "name": "the files of a driver",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "amd",
+     "want": []
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card1/device/mem_info_vram_total",
+      "17179869184\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card1/device/mem_info_vram_used",
+      "2147483648\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card1/device/gpu_busy_percent",
+      "7\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card10/device/mem_info_vram_total",
+      "1048576"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card10/device/mem_info_vram_used",
+      "524288"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card10/device/gpu_busy_percent",
+      "0"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card2/device/mem_info_vram_total",
+      "1572864"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card2/device/mem_info_vram_used",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card2/device/gpu_busy_percent",
+      "-1"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card3/device/mem_info_vram_total",
+      "0"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card4/device/mem_info_vram_total",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card4/device/mem_info_vram_used",
+      "5"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card5/device/mem_info_vram_total",
+      "1111111111111111"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card6/device/mem_info_vram_total",
+      "111111111111111"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card6/device/mem_info_vram_used",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card6/device/gpu_busy_percent",
+      "12.5"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card1-DP-1/device/mem_info_vram_total",
+      "1048576"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/card1234/device/mem_info_vram_total",
+      "1048576"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "drm/renderD128/device/mem_info_vram_total",
+      "1048576"
+     ],
+     "want": null
+    },
+    {
+     "op": "amd",
+     "want": [
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 16384,
+       "usedMB": 2048,
+       "busy": 7
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 0
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 2,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 105963813,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "cards",
+     "args": [
+      null,
+      []
+     ],
+     "want": [
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 16384,
+       "usedMB": 2048,
+       "busy": 7
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 0
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 2,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 105963813,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "cards",
+     "args": [
+      "A, 5, 1, 2",
+      [
+       4318,
+       4098,
+       32902,
+       32902,
+       65535,
+       4203,
+       20803,
+       5348,
+       4130
+      ]
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "A",
+       "totalMB": 5,
+       "usedMB": 1,
+       "busy": 2
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 16384,
+       "usedMB": 2048,
+       "busy": 7
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 0
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 2,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "AMD",
+       "name": null,
+       "totalMB": 105963813,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "Intel",
+       "name": null,
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "Intel",
+       "name": null,
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "Apple",
+       "name": null,
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "Qualcomm",
+       "name": null,
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      },
+      {
+       "vendor": "Broadcom",
+       "name": null,
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "what the program says",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "args",
+     "want": [
+      "--query-gpu=name,memory.total,memory.used,utilization.gpu",
+      "--format=csv,noheader,nounits"
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      ""
+     ],
+     "want": []
+    },
+    {
+     "op": "smi",
+     "args": [
+      "NVIDIA GeForce RTX 4070, 12282, 1024, 3\r\nNVIDIA Old, [N/A], [N/A], [N/A]\r\n"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "NVIDIA GeForce RTX 4070",
+       "totalMB": 12282,
+       "usedMB": 1024,
+       "busy": 3
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "NVIDIA Old",
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      "x"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "x",
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      ",1,2,3"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": null,
+       "totalMB": 1,
+       "usedMB": 2,
+       "busy": 3
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      " é ,1,2,3"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": null,
+       "totalMB": 1,
+       "usedMB": 2,
+       "busy": 3
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      "a\u0001bc, 01 ,\t2,3 ,4"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "abc",
+       "totalMB": 1,
+       "usedMB": 2,
+       "busy": 3
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      "\n\n a, 1, 2, 3\n"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "a",
+       "totalMB": 1,
+       "usedMB": 2,
+       "busy": 3
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,1"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "totalMB": 1,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      "a,1234567890123456,1.5,-2"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "a",
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      "n,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\nn,1,1,1\n"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      },
+      {
+       "vendor": "NVIDIA",
+       "name": "n",
+       "totalMB": 1,
+       "usedMB": 1,
+       "busy": 1
+      }
+     ]
+    },
+    {
+     "op": "smi",
+     "args": [
+      "a\rb,1,2,3"
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "ab",
+       "totalMB": 1,
+       "usedMB": 2,
+       "busy": 3
+      }
+     ]
+    },
+    {
+     "op": "cards",
+     "args": [
+      "A, 5, 1, 2",
+      [
+       4318,
+       32902
+      ]
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": "A",
+       "totalMB": 5,
+       "usedMB": 1,
+       "busy": 2
+      },
+      {
+       "vendor": "Intel",
+       "name": null,
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "cards",
+     "args": [
+      null,
+      [
+       4318
+      ]
+     ],
+     "want": [
+      {
+       "vendor": "NVIDIA",
+       "name": null,
+       "totalMB": null,
+       "usedMB": null,
+       "busy": null
+      }
+     ]
+    },
+    {
+     "op": "cards",
+     "args": [
+      "",
+      []
+     ],
+     "want": []
+    }
+   ]
+  },
+  {
+   "name": "where the program is",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "path",
+     "args": [
+      "linux"
+     ],
+     "want": "/usr/bin/nvidia-smi"
+    },
+    {
+     "op": "path",
+     "args": [
+      "darwin",
+      "C:\\Windows"
+     ],
+     "want": null
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32"
+     ],
+     "want": null
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "C:\\Windows"
+     ],
+     "want": "C:\\Windows\\System32\\nvidia-smi.exe"
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "d:\\Win_1\\x"
+     ],
+     "want": "d:\\Win_1\\x\\System32\\nvidia-smi.exe"
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "\\\\share\\x"
+     ],
+     "want": null
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "C:\\Win dows"
+     ],
+     "want": null
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "C:/Windows"
+     ],
+     "want": null
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "C:\\"
+     ],
+     "want": null
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "C:\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": "C:\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\System32\\nvidia-smi.exe"
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "C:\\xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "path",
+     "args": [
+      "win32",
+      "C:\\..\\x"
+     ],
+     "want": null
+    }
+   ]
+  }
+ ]
+}

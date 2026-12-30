@@ -1,10 +1,6 @@
 //! The harness of one world: the durable record (agents, projects, tasks, messages, tool calls,
 //! approvals) and its rules. runner.rs drives tasks through it. Rust counterpart of
 //! `src/harness/index.js`.
-//!
-//! Some of the rooms built on top (the Web Studio and the Media Studio) have not been
-//! moved. A task that belongs to one is left exactly as it is here (`elsewhere`), because
-//! what must happen when it runs or ends, and what of it must stay private, is that room's rule.
 use crate::events::{About, EventLog, TERMINAL};
 use crate::providers::{self, Reply};
 use crate::{avatar, db, tools};
@@ -183,23 +179,10 @@ impl Harness {
         })
     }
 
-    /// The room of the desktop edition that a task, or a task above it, belongs to; nothing for a
-    /// task that is run here.
-    pub fn elsewhere(&self, task_id: &str) -> Res<Option<&'static str>> {
-        const ROOMS: &[(&str, &str)] = &[("the Web Studio", "SELECT 1 FROM sites WHERE task_id=?1"),
-            ("the Media Studio", "SELECT 1 FROM productions WHERE proposal_task_id=?1 UNION SELECT 1 FROM events WHERE task_id=?1 AND type='media.proposal'")];
-        let mut at = Some(task_id.to_owned());
-        for _ in 0..=MAX_DEPTH {
-            let Some(id) = at else { break };
-            for (room, sql) in ROOMS { if self.has(sql, &[id.as_str().into()])? { return Ok(Some(room)); } }
-            at = self.row("SELECT parent_id FROM tasks WHERE id=?", &[id.into()])?.and_then(|r| maybe(&r, "parent_id"));
-        }
-        Ok(None)
-    }
-    /// Says that a task is left alone here, or nothing.
-    pub fn elsewhere_refusal(&self, task_id: &str) -> Res<Option<String>> {
-        Ok(self.elsewhere(task_id)?.map(|room| format!("This task belongs to {room}, which has not been moved to the native edition yet. Open this world in the desktop edition to go on with it.")))
-    }
+    /// The room of the desktop edition that a task belongs to: none, since every room that gives tasks is
+    /// here. Kept for the panels that ask.
+    pub fn elsewhere(&self, _task_id: &str) -> Res<Option<&'static str>> { Ok(None) }
+    pub fn elsewhere_refusal(&self, _task_id: &str) -> Res<Option<String>> { Ok(None) }
 
     // Agents
     pub fn create_agent(&self, input: &Value) -> Res<Agent> {
@@ -337,7 +320,6 @@ impl Harness {
             depth = p.depth + 1;
             if depth > MAX_DEPTH { fail!("Delegation goes at most {MAX_DEPTH} levels deep."); }
             if self.db().int("SELECT COUNT(*) n FROM tasks WHERE parent_id=?", &[p.id.as_str().into()])? >= MAX_CHILDREN { fail!("A task may hand off at most {MAX_CHILDREN} sub-tasks."); }
-            if let Some(why) = self.elsewhere_refusal(&p.id)? { fail!("{why}"); }
         }
         let (id, at) = (ids::uuid(), self.now());
         let parent_id: Value = parent.as_ref().map(|p| p.id.clone()).into();
@@ -366,7 +348,7 @@ impl Harness {
     /// it goes to memory, and no workflow starts on it.
     pub(crate) fn private(&self, id: &str) -> Res<Option<Private>> {
         if let Some(d) = self.contact_held(id)? { return Ok(Some(Private { task: d.task, contact: true })); }
-        Ok(self.piece_held(id)?.map(|task| Private { task, contact: false }))
+        Ok(self.piece_held(id)?.or(self.production_held(id)?).map(|task| Private { task, contact: false }))
     }
     /// Whether what a task wrote is a script's line (scripted, not AI). The task's own record
     /// decides, not what its agent runs today.
@@ -408,7 +390,6 @@ impl Harness {
     }
     /// Ends a task once. Pending approvals are voided, and a waiting parent is woken.
     pub(crate) fn finish(&self, id: &str, status: &str, result: Option<&str>, error: Option<&str>) -> Res<bool> {
-        if let Some(why) = self.elsewhere_refusal(id)? { fail!("{why}"); }
         if status == "done" { self.before_done(&self.task(id)?)?; }
         let woke = self.events.transaction(|| {
             let t = self.task(id)?;
@@ -431,6 +412,8 @@ impl Harness {
             self.plan_task_finished(id, status)?;
             self.contact_task_finished(id, &t.agent_id, status, result)?;
             self.piece_task_finished(id, &t.agent_id, status, result)?;
+            self.site_task_finished(id, &t.agent_id)?;
+            self.production_task_finished(id, &t.agent_id, status, result)?;
             Ok(woke)
         })?;
         self.changed();

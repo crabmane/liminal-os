@@ -1,6 +1,6 @@
 //! The weather outside (src/core/weather.js): a rounded place, kept only after the person said yes, and
 //! the newest reading for it. Not here: the request itself. `view` says when one is due, `request` is
-//! its address, and whoever sends it hands the answer back to `answered`; it must follow no redirect,
+//! its address, and whoever sends it (the harness's `weather::forecast`) hands the answer back to `answered`; it must follow no redirect,
 //! send no cookie, give up after ten seconds and write the connection down. No address, name or error
 //! of the provider's reaches the view.
 use liminal_base::{fail, files, js, json, Clock, Res, Value};

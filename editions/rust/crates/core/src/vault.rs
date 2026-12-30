@@ -7,12 +7,8 @@
 //! JSON summary with every file's SHA-256, the count and the meta. The header's hash, the chunk's
 //! number and the "last chunk" flag are bound into each chunk, so a changed, moved or missing chunk is
 //! refused.
-//!
-//! The original writes a passphrase in Unicode's NFKC form first. This edition has no table for that, so
-//! it takes only letters that form leaves alone and refuses the rest, both ways, instead of making or
-//! failing to open a file with another key. Two names that differ only in how an accent is written
-//! are not seen as one here; a disk that takes them for one refuses the second when it is restored.
 use aes_gcm::{aead::AeadInOut, Aes256Gcm, Key, KeyInit, Nonce, Tag};
+use liminal_base::unicode::{nfc, nfkc};
 use liminal_base::{fail, files, ids, js, json, plain, Fail, Res, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -39,29 +35,21 @@ pub const STOPPED: &str = "This operation was aborted";
 
 fn sha(parts: &[&[u8]]) -> [u8; 32] { parts.iter().fold(Sha256::new(), |h, p| h.chain_update(p)).finalize().into() }
 fn hex(b: impl AsRef<[u8]>) -> String { b.as_ref().iter().map(|b| format!("{b:02x}")).collect() }
-/// The key two names share when a disk that ignores case would take them for one file. The dotless i is
-/// its own letter everywhere; upper-casing would make it an "i".
-pub fn fold(name: &str) -> String { name.split('\u{131}').map(|p| p.to_uppercase().to_lowercase()).collect::<Vec<_>>().join("\u{131}") }
+/// The key two names share when a case-insensitive or normalising disk would take them for one file. The
+/// dotless i is its own letter everywhere; upper-casing would make it an "i".
+pub fn fold(name: &str) -> String { nfc(&nfc(name).split('\u{131}').map(|p| p.to_uppercase().to_lowercase()).collect::<Vec<_>>().join("\u{131}")) }
 pub fn valid_name(name: &str) -> bool {
     let drive = name.as_bytes().get(1) == Some(&b':') && name.as_bytes()[0].is_ascii_alphabetic();
     !name.is_empty() && js::len(name) <= MAX_NAME && !name.bytes().any(|c| c < b' ' || c == 0x7f || c == b'\\') && !drive && !name.split('/').any(|p| matches!(p, "" | "." | ".."))
 }
-/// A letter that NFKC leaves as it is, beside any other of these.
-fn settled(c: char) -> bool {
-    matches!(c, ' '..='~' | '\u{c0}'..='\u{131}' | '\u{134}'..='\u{13e}' | '\u{141}'..='\u{148}' | '\u{14a}'..='\u{17e}' | '\u{400}'..='\u{45f}' | '\u{2013}' | '\u{2014}' | '\u{2018}' | '\u{2019}' | '\u{201c}' | '\u{201d}'
-        | '\u{3041}'..='\u{3096}' | '\u{30a1}'..='\u{30fa}' | '\u{4e00}'..='\u{9fff}' | '\u{ac00}'..='\u{d7a3}' | '\u{1f300}'..='\u{1f64f}' | '\u{1f680}'..='\u{1f6ff}' | '\u{1f900}'..='\u{1f9ff}')
-}
-/// Refuses a passphrase this edition cannot turn into the key the others would.
-pub fn plain_letters(passphrase: &str) -> Res<()> { if passphrase.chars().all(settled) { Ok(()) } else { fail!("This edition cannot use a passphrase with those letters yet, so nothing was done with it. Letters with their accents typed as one, digits and usual signs work.") } }
 pub fn check_passphrase(passphrase: &str) -> Res<()> {
-    if passphrase.chars().count() < MIN_PASSPHRASE || js::len(passphrase) > 1024 { fail!("A passphrase needs {MIN_PASSPHRASE} characters or more."); }
-    plain_letters(passphrase)
+    if nfkc(passphrase).chars().count() < MIN_PASSPHRASE || js::len(passphrase) > 1024 { fail!("A passphrase needs {MIN_PASSPHRASE} characters or more."); }
+    Ok(())
 }
 /// The number of rounds as a power of two, block size, lanes and salt.
 fn derive_key(passphrase: &str, log_n: u8, r: u32, p: u32, salt: &[u8]) -> Res<[u8; 32]> {
-    plain_letters(passphrase)?;
     let mut key = [0; 32];
-    let made = scrypt::Params::new(log_n, r, p).is_ok_and(|how| scrypt::scrypt(passphrase.as_bytes(), salt, &how, &mut key).is_ok());
+    let made = scrypt::Params::new(log_n, r, p).is_ok_and(|how| scrypt::scrypt(nfkc(passphrase).as_bytes(), salt, &how, &mut key).is_ok());
     if made { Ok(key) } else { fail!("{DAMAGED}") }
 }
 

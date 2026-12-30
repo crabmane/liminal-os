@@ -55,7 +55,7 @@ pub(crate) fn check_name(n: &str) -> bool { (1..=32).contains(&n.len()) && n.sta
 fn program_name(n: &str) -> bool { (1..=64).contains(&n.len()) && n.starts_with(|c: char| c.is_ascii_alphanumeric()) && n.bytes().all(|b| b.is_ascii_alphanumeric() || b"_.+-".contains(&b)) }
 type Env = Vec<(String, String)>;
 /// Only what a build tool needs: no API keys, tokens or GIT_* settings reach a child process.
-fn scrubbed_env() -> Env {
+pub(crate) fn scrubbed_env() -> Env {
     let mut env: Env = std::env::vars_os().filter_map(|(k, v)| Some((k.into_string().ok()?, v.into_string().ok()?))).filter(|(k, _)| KEEP_ENV.contains(&k.to_uppercase().as_str())).collect();
     if cfg!(windows) { env.push(("NoDefaultCurrentDirectoryInExePath".into(), "1".into())); } // cmd.exe must not run programs from the project folder
     env
@@ -63,7 +63,7 @@ fn scrubbed_env() -> Env {
 fn env_get(env: &Env, name: &str) -> Option<String> { env.iter().find(|(k, _)| k.to_uppercase() == name).map(|(_, v)| v.clone()).filter(|v| !v.is_empty()) }
 /// A bare program name to an absolute file on PATH, skipping relative PATH entries and any folder
 /// inside `avoid` (the workspaces). The current folder is never searched.
-fn resolve_program(name: &str, env: &Env, avoid: &Path) -> Option<PathBuf> {
+pub(crate) fn resolve_program(name: &str, env: &Env, avoid: &Path) -> Option<PathBuf> {
     if !program_name(name) { return None; }
     let avoid = files::real(avoid).unwrap_or_else(|_| avoid.into());
     let exts: Vec<String> = if cfg!(windows) && Path::new(name).extension().is_none() { env_get(env, "PATHEXT").unwrap_or_else(|| ".COM;.EXE;.BAT;.CMD".into()).split(';').filter(|e| !e.is_empty()).map(Into::into).collect() } else { vec![String::new()] };
@@ -120,7 +120,7 @@ fn tail(s: &str, n: usize) -> String {
 fn size(n: u64) -> String { let m = n as f64 / MB as f64; if n >= 1024 * MB { format!("{} GB", js::num_text((m / 10.24).ceil() / 100.0)) } else { format!("{} MB", js::num_text((m * 10.0).ceil() / 10.0)) } }
 fn count(n: usize) -> String { format!("{n} file{}", if n == 1 { "" } else { "s" }) }
 type Big = Vec<(String, u64)>;
-fn legible(s: &str) -> String { s.chars().map(|c| if c < ' ' || ('\u{7f}'..='\u{9f}').contains(&c) || crate::watch::hidden(c) || c == '\u{2800}' { '?' } else { c }).collect() }
+pub(crate) fn legible(s: &str) -> String { s.chars().map(|c| if c < ' ' || ('\u{7f}'..='\u{9f}').contains(&c) || crate::watch::hidden(c) || c == '\u{2800}' { '?' } else { c }).collect() }
 /// The files a commit leaves out, by name, for a sentence. Names are the project's, not ours.
 fn named(big: &Big, most: usize) -> String {
     let list: Vec<String> = big.iter().take(most).map(|(p, n)| { let p = legible(p); let len = js::len(&p); format!("{} ({})", if len > 80 { format!("…{}", String::from_utf16_lossy(&p.encode_utf16().skip(len - 79).collect::<Vec<_>>())) } else { p }, size(*n)) }).collect();

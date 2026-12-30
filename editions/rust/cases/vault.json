@@ -225,6 +225,48 @@
      "want": "🌃"
     },
     {
+     "op": "fold",
+     "args": [
+      "é"
+     ],
+     "want": "é"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "é"
+     ],
+     "want": "é"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "Å"
+     ],
+     "want": "å"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "ﬁ.TXT"
+     ],
+     "want": "fi.txt"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "각"
+     ],
+     "want": "각"
+    },
+    {
+     "op": "fold",
+     "args": [
+      "각"
+     ],
+     "want": "각"
+    },
+    {
      "op": "checkPassphrase",
      "args": [
       ""
@@ -272,6 +314,41 @@
       "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
      ],
      "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "ﬃﬃﬃﬃ"
+     ],
+     "want": null
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "éééééé"
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "éééééééééééé"
+     ],
+     "want": null
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "ｃａｆé-pass"
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "checkPassphrase",
+     "args": [
+      "ÅÅÅÅÅÅÅÅÅÅÅÅ"
+     ],
+     "want": null
     }
    ]
   },
@@ -734,6 +811,301 @@
       }
      ],
      "error": "The passphrase is wrong, or the file was changed."
+    }
+   ]
+  },
+  {
+   "name": "one passphrase in several Unicode forms",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "write",
+     "args": [
+      "v",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "passphrase": "ｃａｆé-passphrase"
+      }
+     ],
+     "want": {
+      "bytes": 679,
+      "entries": 3,
+      "sha256": "e1ee5b290a0db63ebefebddb33015eaa08ad15e5502b9f96d9207bf5595afbae"
+     }
+    },
+    {
+     "op": "hex",
+     "args": [
+      "v"
+     ],
+     "want": "4c494d494e414c2d4241434b55502f330a000000cc7b2276657273696f6e223a332c227365616c6564223a747275652c226b6466223a7b226e616d65223a22736372797074222c224e223a3133313037322c2272223a382c2270223a312c2273616c74223a22414141414141414141414141414141414141414141513d3d227d2c226368756e6b223a313034383537362c226e6f6e6365223a22414141414141414141673d3d222c226d657461223a7b226d616465223a22323032362d31322d32395431303a32303a33302e3030305a222c22617070223a22312e322e33227d7dbdace7ff37fcdf11eeac7702eb80a9a4a2dcccd73792433f54dc6ecea5e3e56185bf52ab6e4c18a43a1dd28c76cbdba405e6000e99cfc34f03eb196bd6a4c2680182349b7c43c67b46723056cf8ab353fc1c7300aa3b18ebc8743bacf0d13cc0a04ca997d4ad306ccca3fed1bc371c3105d49ebd1216e5565f42d9423ddb7c54b5f5ecb484c734b0b550de043e70c778274760bd3a78411c670dda6ece8193094653fcb477fc87bfeacee57a9307a0851cfa3f4f4ffe2c6bbf868e0a75c844471d42879f0f9808f2cc1f16c306d9d8c4075e2b238e5869ccfb7d4c4ec79cb5bc67715f1636d38155039ce69d57f824e93556faacc140bf0824485338a6bada02fc2f02e915921ba7451e1c917e0523f9e398d7b1351019cb5b065656feb43df2ba6bb2f719352db907f4aa3d30b3e7331d6bff184c678d4d213421350ee71e769b806dc650ef1967ff2a8bbd8969ad1de4ba5f72b95ace0d8609bb3bacc9be778157773b5182d3f645dceee38246da343ac8ea27d91605ddb1ee911d791c7f8ca1c36890dba3d2978db80b49a775a4b6996891f3aa3a3872ad1865ba86e9a755c0353ba0f2a25b9f67dd637e0de454ac8ed4ce5aef3379d61e5beb1eed8cf7fb85f7dbb8d74b"
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "café-passphrase"
+      }
+     ],
+     "want": {
+      "sealed": true,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "café-passphrase"
+      }
+     ],
+     "want": {
+      "sealed": true,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "ｃａｆｅ́-passphrase"
+      }
+     ],
+     "want": {
+      "sealed": true,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "cafe-passphrase"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "open",
+     "args": [
+      "v",
+      {
+       "passphrase": "CAFÉ-passphrase"
+      }
+     ],
+     "error": "The passphrase is wrong, or the file was changed."
+    },
+    {
+     "op": "write",
+     "args": [
+      "w",
+      [
+       [
+        "é.txt",
+        "a"
+       ],
+       [
+        "é.TXT",
+        "b"
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       }
+      }
+     ],
+     "error": "Two files would have the same name: é.TXT"
+    },
+    {
+     "op": "write",
+     "args": [
+      "k",
+      [
+       [
+        "a.txt",
+        "hello"
+       ],
+       [
+        "dir/é.txt",
+        "é🌃",
+        2,
+        true
+       ],
+       [
+        "empty",
+        ""
+       ]
+      ],
+      {
+       "meta": {
+        "made": "2026-12-29T10:20:30.000Z",
+        "app": "1.2.3",
+        "world": "Secret Garden"
+       },
+       "passphrase": "한국어 암호 문장입니다"
+      }
+     ],
+     "want": {
+      "bytes": 679,
+      "entries": 3,
+      "sha256": "d62468437c6e8996e79267c7d66fc0fabc23ae0f6e3c713c925813e6837deed0"
+     }
+    },
+    {
+     "op": "open",
+     "args": [
+      "k",
+      {
+       "passphrase": "한국어 암호 문장입니다"
+      }
+     ],
+     "want": {
+      "sealed": true,
+      "meta": {
+       "made": "2026-12-29T10:20:30.000Z",
+       "app": "1.2.3",
+       "world": "Secret Garden"
+      },
+      "entries": [
+       {
+        "name": "a.txt",
+        "size": 5,
+        "x": false,
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+       },
+       {
+        "name": "dir/é.txt",
+        "size": 12,
+        "x": true,
+        "sha256": "43a2eeb24ba768fa42b3ecbd45be85c1d693f7dc570992a6e6eed5c4e358a7cf"
+       },
+       {
+        "name": "empty",
+        "size": 0,
+        "x": false,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+       }
+      ],
+      "texts": {
+       "a.txt": "hello",
+       "dir/é.txt": "é🌃é🌃",
+       "empty": ""
+      }
+     }
     }
    ]
   },

@@ -1,0 +1,3913 @@
+{
+ "source": "scripts/rust-cases/harness-media-files.mjs",
+ "cases": [
+  {
+   "name": "what a file is",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "types",
+     "want": [
+      {
+       "png": {
+        "kind": "image",
+        "label": "PNG",
+        "ext": [
+         "png"
+        ]
+       },
+       "jpeg": {
+        "kind": "image",
+        "label": "JPEG",
+        "ext": [
+         "jpg",
+         "jpeg",
+         "jfif"
+        ]
+       },
+       "gif": {
+        "kind": "image",
+        "label": "GIF",
+        "ext": [
+         "gif"
+        ]
+       },
+       "webp": {
+        "kind": "image",
+        "label": "WebP",
+        "ext": [
+         "webp"
+        ]
+       },
+       "svg": {
+        "kind": "image",
+        "label": "SVG",
+        "ext": [
+         "svg"
+        ]
+       },
+       "mp4": {
+        "kind": "video",
+        "label": "MP4",
+        "ext": [
+         "mp4",
+         "m4v"
+        ]
+       },
+       "webm": {
+        "kind": "video",
+        "label": "WebM",
+        "ext": [
+         "webm"
+        ]
+       },
+       "mp3": {
+        "kind": "audio",
+        "label": "MP3",
+        "ext": [
+         "mp3"
+        ]
+       },
+       "wav": {
+        "kind": "audio",
+        "label": "WAV",
+        "ext": [
+         "wav"
+        ]
+       }
+      },
+      {
+       "image": "image",
+       "thumbnail": "image",
+       "video": "video",
+       "audio": "audio"
+      },
+      {
+       "bytes": 2147483648,
+       "list": 500,
+       "walk": 5000,
+       "depth": 8,
+       "subtitles": 500000,
+       "cues": 5000
+      }
+     ]
+    },
+    {
+     "op": "sniff",
+     "args": [
+      0
+     ],
+     "want": {
+      "type": "png"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      1
+     ],
+     "want": {
+      "type": "jpeg"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      2
+     ],
+     "want": {
+      "type": "jpeg"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      3
+     ],
+     "want": {
+      "type": "gif"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      4
+     ],
+     "want": {
+      "type": "gif"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      5
+     ],
+     "want": {
+      "type": "webp"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      6
+     ],
+     "want": {
+      "type": "wav"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      7
+     ],
+     "want": {
+      "type": "webm"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      8
+     ],
+     "want": {
+      "type": "webm"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      9
+     ],
+     "want": {
+      "type": "mp3"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      10
+     ],
+     "want": {
+      "type": "mp3"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      11
+     ],
+     "want": {
+      "type": "mp3"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      12
+     ],
+     "want": {
+      "type": "mp3"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      13
+     ],
+     "want": {
+      "type": "svg"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      14
+     ],
+     "want": {
+      "type": "svg"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      15
+     ],
+     "want": {
+      "type": "svg"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      16
+     ],
+     "want": {
+      "type": "svg"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      17
+     ],
+     "want": {
+      "type": "svg"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      18
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      19
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      20
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      21
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      22
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      23
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      24
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      25
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      26
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      27
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      28
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      29
+     ],
+     "want": {
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      30
+     ],
+     "want": {
+      "type": null,
+      "saw": "an AVIF image"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      31
+     ],
+     "want": {
+      "type": null,
+      "saw": "an AVIF image"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      32
+     ],
+     "want": {
+      "type": null,
+      "saw": "an AVIF image"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      33
+     ],
+     "want": {
+      "type": null,
+      "saw": "a HEIC image"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      34
+     ],
+     "want": {
+      "type": null,
+      "saw": "a HEIC image"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      35
+     ],
+     "want": {
+      "type": null,
+      "saw": "a HEIC image"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      36
+     ],
+     "want": {
+      "type": null,
+      "saw": "a HEIC image"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      37
+     ],
+     "want": {
+      "type": null,
+      "saw": "a QuickTime video"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      38
+     ],
+     "want": {
+      "type": null,
+      "saw": "an M4A sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      39
+     ],
+     "want": {
+      "type": null,
+      "saw": "an M4A sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      40
+     ],
+     "want": {
+      "type": null,
+      "saw": "a 3GP video"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      41
+     ],
+     "want": {
+      "type": null,
+      "saw": "a relative of MP4 that this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      42
+     ],
+     "want": {
+      "type": null,
+      "saw": "a relative of MP4 that this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      43
+     ],
+     "want": {
+      "type": null,
+      "saw": "a relative of MP4 that this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      44
+     ],
+     "want": {
+      "type": null,
+      "saw": "a Matroska video"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      45
+     ],
+     "want": {
+      "type": null,
+      "saw": "a relative of WebM that this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      46
+     ],
+     "want": {
+      "type": null,
+      "saw": "a relative of WebM that this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      47
+     ],
+     "want": {
+      "type": null,
+      "saw": "a relative of WebM that this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      48
+     ],
+     "want": {
+      "type": null,
+      "saw": "a relative of WebM that this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      49
+     ],
+     "want": {
+      "type": null,
+      "saw": "an AVI video"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      50
+     ],
+     "want": {
+      "type": null,
+      "saw": "a RIFF file that is neither WebP nor WAV"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      51
+     ],
+     "want": {
+      "type": null,
+      "saw": "a RIFF file that is neither WebP nor WAV"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      52
+     ],
+     "want": {
+      "type": null,
+      "saw": "an HTML page"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      53
+     ],
+     "want": {
+      "type": null,
+      "saw": "an HTML page"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      54
+     ],
+     "want": {
+      "type": null,
+      "saw": "an HTML page"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      55
+     ],
+     "want": {
+      "type": null,
+      "saw": "an HTML page"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      56
+     ],
+     "want": {
+      "type": null,
+      "saw": "an XML file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      57
+     ],
+     "want": {
+      "type": null,
+      "saw": "an XML file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      58
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      59
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      60
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      61
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      62
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      63
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      64
+     ],
+     "want": {
+      "type": null,
+      "saw": "text with no first element in its first 4 KB"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      65
+     ],
+     "want": {
+      "type": null,
+      "saw": "text with no first element in its first 4 KB"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      66
+     ],
+     "want": {
+      "type": null,
+      "saw": "an empty file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      67
+     ],
+     "want": {
+      "type": null,
+      "saw": "a PDF"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      68
+     ],
+     "want": {
+      "type": null,
+      "saw": "a FLAC sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      69
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      70
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      71
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      72
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      73
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      74
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      75
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      76
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      77
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      78
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      79
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      80
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      81
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      82
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      83
+     ],
+     "want": {
+      "type": null,
+      "saw": "a file of a kind this app does not know"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      84
+     ],
+     "want": {
+      "type": null,
+      "saw": "an AAC sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      85
+     ],
+     "want": {
+      "type": null,
+      "saw": "an AAC sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      86
+     ],
+     "want": {
+      "type": null,
+      "saw": "an AAC sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      87
+     ],
+     "want": {
+      "type": null,
+      "saw": "a FLAC sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      88
+     ],
+     "want": {
+      "type": null,
+      "saw": "a FLAC sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      89
+     ],
+     "want": {
+      "type": null,
+      "saw": "a FLAC sound file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      90
+     ],
+     "want": {
+      "type": null,
+      "saw": "an Ogg file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      91
+     ],
+     "want": {
+      "type": null,
+      "saw": "an Ogg file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      92
+     ],
+     "want": {
+      "type": null,
+      "saw": "an Ogg file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      93
+     ],
+     "want": {
+      "type": "mp3"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      94
+     ],
+     "want": {
+      "type": "mp3"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      95
+     ],
+     "want": {
+      "type": "mp3"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      96
+     ],
+     "want": {
+      "type": null,
+      "saw": "an SVG whose elements carry a namespace prefix, which this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      97
+     ],
+     "want": {
+      "type": null,
+      "saw": "an SVG whose elements carry a namespace prefix, which this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      98
+     ],
+     "want": {
+      "type": null,
+      "saw": "an SVG whose elements carry a namespace prefix, which this app does not take"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      99
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      100
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      101
+     ],
+     "want": {
+      "type": null,
+      "saw": "an XML file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      102
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      103
+     ],
+     "want": {
+      "type": null,
+      "saw": "an XML file"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      104
+     ],
+     "want": {
+      "type": null,
+      "saw": "plain text"
+     }
+    },
+    {
+     "op": "sniff",
+     "args": [
+      105
+     ],
+     "want": {
+      "type": null,
+      "saw": "an XML file"
+     }
+    }
+   ]
+  },
+  {
+   "name": "subtitles",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "subtitles",
+     "args": [
+      0
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      1
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      2
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      3
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      4
+     ],
+     "want": {
+      "format": "vtt",
+      "cues": 3
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      5
+     ],
+     "want": {
+      "format": "vtt",
+      "cues": 3
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      6
+     ],
+     "want": {
+      "format": "vtt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      7
+     ],
+     "error": "Line 1: there is no cue in these subtitles."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      8
+     ],
+     "error": "Line 1: there is no cue in these subtitles."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      9
+     ],
+     "error": "Line 1: there is no cue in these subtitles."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      10
+     ],
+     "error": "Line 1: there is no cue in these subtitles."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      11
+     ],
+     "error": "Line 1: a cue begins with its number, such as 1. Subtitles in the WebVTT format have the word WEBVTT on the first line instead."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      12
+     ],
+     "error": "Line 1: a cue begins with its number, such as 1. Subtitles in the WebVTT format have the word WEBVTT on the first line instead."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      13
+     ],
+     "error": "Line 3: a cue begins with its number, such as 1. Subtitles in the WebVTT format have the word WEBVTT on the first line instead."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      14
+     ],
+     "error": "Line 1: a cue begins with its number, such as 1. Subtitles in the WebVTT format have the word WEBVTT on the first line instead."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      15
+     ],
+     "error": "Line 10: a cue begins with its number, such as 1. Subtitles in the WebVTT format have the word WEBVTT on the first line instead."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      16
+     ],
+     "error": "Line 1: a cue begins with its number, such as 1. Subtitles in the WebVTT format have the word WEBVTT on the first line instead."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      17
+     ],
+     "error": "Line 1: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      18
+     ],
+     "error": "Line 2: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      19
+     ],
+     "error": "Line 2: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      20
+     ],
+     "error": "Line 2: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      21
+     ],
+     "error": "Line 7: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      22
+     ],
+     "error": "Line 2: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      23
+     ],
+     "error": "Line 2: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      24
+     ],
+     "error": "Line 2: this cue has no text under its times."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      25
+     ],
+     "error": "Line 2: this cue has no text under its times."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      26
+     ],
+     "error": "Line 6: there are times inside the text of a cue. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      27
+     ],
+     "error": "Line 7: this cue does not end after it starts."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      28
+     ],
+     "error": "Line 7: this cue does not end after it starts."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      29
+     ],
+     "error": "Line 7: this cue starts before the one above it. Put the cues in the order they are shown."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      30
+     ],
+     "error": "Line 3: the times of a cue belong here, written as 00:01.000 --> 00:04.000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      31
+     ],
+     "error": "Line 4: the times of a cue belong here, written as 00:01.000 --> 00:04.000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      32
+     ],
+     "error": "Line 3: the times of a cue belong here, written as 00:01.000 --> 00:04.000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      33
+     ],
+     "error": "Line 4: the times of a cue belong here, written as 00:01.000 --> 00:04.000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      34
+     ],
+     "error": "Line 3: the times of a cue belong here, written as 00:01.000 --> 00:04.000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      35
+     ],
+     "error": "Line 3: the times of a cue belong here, written as 00:01.000 --> 00:04.000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      36
+     ],
+     "error": "Line 3: the times of a cue belong here, written as 00:01.000 --> 00:04.000."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      37
+     ],
+     "error": "Line 3: this cue does not end after it starts."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      38
+     ],
+     "error": "Line 6: this cue starts before the one above it. Put the cues in the order they are shown."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      39
+     ],
+     "error": "Line 4: there are times inside a NOTE block. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      40
+     ],
+     "error": "Line 4: there are times inside a STYLE block. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      41
+     ],
+     "error": "Line 2: there are times inside the lines under WEBVTT. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      42
+     ],
+     "error": "Line 6: there are times inside the text of a cue. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      43
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      44
+     ],
+     "error": "Line 4: WebVTT does not allow --> in the text of a cue. Write it in another way, such as ->."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      45
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      46
+     ],
+     "error": "Line 4: WebVTT does not allow --> in the text of a cue. Write it in another way, such as ->."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      47
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      48
+     ],
+     "error": "Line 4: WebVTT does not allow --> in the text of a cue. Write it in another way, such as ->."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      49
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      50
+     ],
+     "error": "Line 4: WebVTT does not allow --> in the text of a cue. Write it in another way, such as ->."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      51
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      52
+     ],
+     "error": "Line 4: WebVTT does not allow --> in the text of a cue. Write it in another way, such as ->."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      53
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 2
+     }
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      54
+     ],
+     "error": "Line 4: WebVTT does not allow --> in the text of a cue. Write it in another way, such as ->."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      55
+     ],
+     "error": "Line 3: WebVTT does not allow --> in a NOTE block. Write it in another way, such as ->."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      56
+     ],
+     "error": "Line 4: there are times inside the text of a cue. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      57
+     ],
+     "error": "Line 4: there are times inside the text of a cue. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      58
+     ],
+     "error": "Line 4: there are times inside the text of a cue. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "subtitles",
+     "args": [
+      59
+     ],
+     "error": "Line 4: there are times inside the text of a cue. Leave an empty line, without even a space in it, before the next cue."
+    },
+    {
+     "op": "cues",
+     "args": [
+      5000
+     ],
+     "want": {
+      "format": "srt",
+      "cues": 5000
+     }
+    },
+    {
+     "op": "cues",
+     "args": [
+      5001
+     ],
+     "error": "Line 20002: this is cue 5001, and 5000 is the most there may be."
+    },
+    {
+     "op": "long",
+     "args": [
+      [
+       "x",
+       500001
+      ]
+     ],
+     "error": "The subtitles are 500001 characters long, and 500000 is the most they may be."
+    },
+    {
+     "op": "long",
+     "args": [
+      [
+       "WEBVTT\n\n",
+       1
+      ],
+      [
+       "00:01.000 --> 00:02.000\n",
+       1
+      ],
+      [
+       "-",
+       400000
+      ]
+     ],
+     "want": {
+      "format": "vtt",
+      "cues": 1
+     }
+    },
+    {
+     "op": "long",
+     "args": [
+      [
+       "1\n",
+       1
+      ],
+      [
+       "1:1-",
+       100000
+      ]
+     ],
+     "error": "Line 2: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    }
+   ]
+  },
+  {
+   "name": "one file is read, typed and hashed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "inspect",
+     "args": [
+      "a.png",
+      {}
+     ],
+     "error": "The folder of this project cannot be opened."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f0",
+      "png",
+      "x",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f1",
+      "jpeg",
+      "x",
+      1,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f2",
+      "gif",
+      "x",
+      2,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f3",
+      "mp4",
+      "x",
+      3,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f4",
+      "webm",
+      "x",
+      4,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f5",
+      "mp3",
+      "x",
+      5,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f6",
+      "wav",
+      "x",
+      6,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f7",
+      "<svg/>",
+      "x",
+      7,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f8",
+      "pdf",
+      "x",
+      8,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f9",
+      "m4a",
+      "x",
+      9,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f10",
+      "words",
+      "x",
+      10,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f0",
+      {}
+     ],
+     "want": {
+      "rel": "f0",
+      "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "bytes": 17,
+      "type": "png",
+      "mtimeMs": 1700000000000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f1",
+      {}
+     ],
+     "want": {
+      "rel": "f1",
+      "sha256": "93289c2961a40a8481034d98785bf8925a0db9db8cbe067f6b3c853edaed3a5b",
+      "bytes": 11,
+      "type": "jpeg",
+      "mtimeMs": 1700000001000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f2",
+      {}
+     ],
+     "want": {
+      "rel": "f2",
+      "sha256": "7e14cd507dd3f4ebaab4d845bed87ba22b4cedd6b47734b63c9f923072f53de9",
+      "bytes": 7,
+      "type": "gif",
+      "mtimeMs": 1700000002000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f3",
+      {}
+     ],
+     "want": {
+      "rel": "f3",
+      "sha256": "5b3114c56c03d5e221d7d018335cf6c1fa48c7adbdd556876d57211c046464ff",
+      "bytes": 21,
+      "type": "mp4",
+      "mtimeMs": 1700000003000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f4",
+      {}
+     ],
+     "want": {
+      "rel": "f4",
+      "sha256": "46e9894b017d5668ee1bfe6c7f1496269a2a0b261c25e43520063f7515112c3c",
+      "bytes": 13,
+      "type": "webm",
+      "mtimeMs": 1700000004000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f5",
+      {}
+     ],
+     "want": {
+      "rel": "f5",
+      "sha256": "ab67804aa713e97791ba743511e6528960e5e561cb86447c94866593da8addc6",
+      "bytes": 9,
+      "type": "mp3",
+      "mtimeMs": 1700000005000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f6",
+      {}
+     ],
+     "want": {
+      "rel": "f6",
+      "sha256": "f4bf954f358a3c6e0915dce31cf41eda4a0f9c18e62d8a0a77d777d996cd65f9",
+      "bytes": 17,
+      "type": "wav",
+      "mtimeMs": 1700000006000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f7",
+      {}
+     ],
+     "want": {
+      "rel": "f7",
+      "sha256": "96fd086436a2534c648fe4407f708bf78669957270afc94be2c07678d8b23763",
+      "bytes": 7,
+      "type": "svg",
+      "mtimeMs": 1700000007000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f8",
+      {}
+     ],
+     "want": {
+      "rel": "f8",
+      "sha256": "e85f4cc60eb3e01b5c6bc0d8d6de1bbdf573a9e8eb0c8372d1b1493bec866671",
+      "bytes": 9,
+      "type": null,
+      "mtimeMs": 1700000008000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f9",
+      {}
+     ],
+     "want": {
+      "rel": "f9",
+      "sha256": "d2fc9bb15272a01b08b04529b6e917f2f01ff015419e350af3daa834f75696f9",
+      "bytes": 17,
+      "type": null,
+      "mtimeMs": 1700000009000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f10",
+      {}
+     ],
+     "want": {
+      "rel": "f10",
+      "sha256": "c9a7ff2748aa3fa79dc73d85328e063d53fea680bd2d31b0dcb0154cb5c21db3",
+      "bytes": 6,
+      "type": null,
+      "mtimeMs": 1700000010000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f0",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "f0",
+      "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "bytes": 17,
+      "type": "png",
+      "mtimeMs": 1700000000000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f3",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "f3 is an MP4 file, and this app takes MP4 as video. An image production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f5",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "f5 is an MP3 sound file, and an image production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f8",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "f8 is a PDF, and an image production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f9",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "f9 is an M4A sound file, and an image production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f0",
+      {
+       "kind": "thumbnail"
+      }
+     ],
+     "want": {
+      "rel": "f0",
+      "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "bytes": 17,
+      "type": "png",
+      "mtimeMs": 1700000000000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f3",
+      {
+       "kind": "thumbnail"
+      }
+     ],
+     "error": "f3 is an MP4 file, and this app takes MP4 as video. A thumbnail production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f5",
+      {
+       "kind": "thumbnail"
+      }
+     ],
+     "error": "f5 is an MP3 sound file, and a thumbnail production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f8",
+      {
+       "kind": "thumbnail"
+      }
+     ],
+     "error": "f8 is a PDF, and a thumbnail production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f9",
+      {
+       "kind": "thumbnail"
+      }
+     ],
+     "error": "f9 is an M4A sound file, and a thumbnail production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f0",
+      {
+       "kind": "video"
+      }
+     ],
+     "error": "f0 is a PNG image, and a video production takes MP4 or WebM."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f3",
+      {
+       "kind": "video"
+      }
+     ],
+     "want": {
+      "rel": "f3",
+      "sha256": "5b3114c56c03d5e221d7d018335cf6c1fa48c7adbdd556876d57211c046464ff",
+      "bytes": 21,
+      "type": "mp4",
+      "mtimeMs": 1700000003000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f5",
+      {
+       "kind": "video"
+      }
+     ],
+     "error": "f5 is an MP3 sound file, and a video production takes MP4 or WebM."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f8",
+      {
+       "kind": "video"
+      }
+     ],
+     "error": "f8 is a PDF, and a video production takes MP4 or WebM."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f9",
+      {
+       "kind": "video"
+      }
+     ],
+     "error": "f9 is an M4A sound file, and a video production takes MP4 or WebM."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f0",
+      {
+       "kind": "audio"
+      }
+     ],
+     "error": "f0 is a PNG image, and an audio production takes MP3 or WAV."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f3",
+      {
+       "kind": "audio"
+      }
+     ],
+     "error": "f3 is an MP4 file, and this app takes MP4 as video. An audio production takes MP3 or WAV."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f5",
+      {
+       "kind": "audio"
+      }
+     ],
+     "want": {
+      "rel": "f5",
+      "sha256": "ab67804aa713e97791ba743511e6528960e5e561cb86447c94866593da8addc6",
+      "bytes": 9,
+      "type": "mp3",
+      "mtimeMs": 1700000005000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f8",
+      {
+       "kind": "audio"
+      }
+     ],
+     "error": "f8 is a PDF, and an audio production takes MP3 or WAV."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f9",
+      {
+       "kind": "audio"
+      }
+     ],
+     "error": "f9 is an M4A sound file, and an audio production takes MP3 or WAV."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f0",
+      {
+       "kind": "script"
+      }
+     ],
+     "error": "Only image, thumbnail, video or audio productions take a file."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f3",
+      {
+       "kind": "script"
+      }
+     ],
+     "error": "Only image, thumbnail, video or audio productions take a file."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f5",
+      {
+       "kind": "script"
+      }
+     ],
+     "error": "Only image, thumbnail, video or audio productions take a file."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f8",
+      {
+       "kind": "script"
+      }
+     ],
+     "error": "Only image, thumbnail, video or audio productions take a file."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f9",
+      {
+       "kind": "script"
+      }
+     ],
+     "error": "Only image, thumbnail, video or audio productions take a file."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/ns.svg",
+      "<n:svg xmlns:n=\"http://www.w3.org/2000/svg\"/>",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "ns.svg",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "ns.svg is an SVG whose elements carry a namespace prefix, which this app does not take. Save it as plain SVG, then try again."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "ns.svg",
+      {
+       "kind": "audio"
+      }
+     ],
+     "error": "ns.svg is an SVG whose elements carry a namespace prefix, which this app does not take, and an audio production takes MP3 or WAV."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/empty",
+      "",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "empty",
+      {}
+     ],
+     "error": "empty is empty."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/big",
+      "png",
+      "x",
+      0,
+      300000
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "big",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "big",
+      "sha256": "cdcc7a79ad9f918db537a30a4bb47f40682d3e8187d2bfd1ccea0aec083665fc",
+      "bytes": 300016,
+      "type": "png",
+      "mtimeMs": 1700000000000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "big",
+      {
+       "kind": "image",
+       "limits": {
+        "bytes": 300015
+       }
+      }
+     ],
+     "error": "big is 293 KB, and 293 KB is the most a media file may be."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "big",
+      {
+       "kind": "image",
+       "limits": {
+        "bytes": 1024
+       }
+      }
+     ],
+     "error": "big is 293 KB, and 1 KB is the most a media file may be."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/d/a.png",
+      "png",
+      "é",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "d/./a.png",
+      {}
+     ],
+     "want": {
+      "rel": "d/a.png",
+      "sha256": "efbaf85bb3849c87e70f0b93898652994b78e07e7431455240c4fe611109d305",
+      "bytes": 18,
+      "type": "png",
+      "mtimeMs": 1700000000000
+     }
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "d",
+      {}
+     ],
+     "error": "d is a folder, not a file."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      ".",
+      {}
+     ],
+     "error": ". is a folder, not a file."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "",
+      {}
+     ],
+     "error": "That place is a folder, not a file."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "../x",
+      {}
+     ],
+     "error": "Paths must stay inside the project workspace."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "/etc/passwd",
+      {}
+     ],
+     "error": "Use a path relative to the project workspace."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      ".git/x",
+      {}
+     ],
+     "error": "The repository folder (.git) is not reached through file tools. Use the repository tools."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "f0/x",
+      {}
+     ],
+     "error": "f0/x cannot be found."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "d/none.png",
+      {}
+     ],
+     "error": "d/none.png cannot be found."
+    },
+    {
+     "op": "link",
+     "args": [
+      "a.png",
+      "~/work/d/l.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "d/l.png",
+      {}
+     ],
+     "error": "Symbolic links are not followed."
+    },
+    {
+     "op": "link",
+     "args": [
+      "d",
+      "~/work/up"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "up/a.png",
+      {}
+     ],
+     "error": "Symbolic links are not followed."
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "x‮yzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      {}
+     ],
+     "error": "x?yzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz… cannot be found."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work"
+     ],
+     "want": null
+    },
+    {
+     "op": "inspect",
+     "args": [
+      "a",
+      {}
+     ],
+     "error": "The folder of this project cannot be opened."
+    }
+   ]
+  },
+  {
+   "name": "the list",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "list",
+     "args": [
+      {}
+     ],
+     "error": "The folder of this project cannot be opened."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f0",
+      "png",
+      "x",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f1",
+      "jpeg",
+      "x",
+      1,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f2",
+      "gif",
+      "x",
+      2,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f3",
+      "mp4",
+      "x",
+      3,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f4",
+      "webm",
+      "x",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f5",
+      "mp3",
+      "x",
+      1,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f6",
+      "wav",
+      "x",
+      2,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f7",
+      "<svg/>",
+      "x",
+      3,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f8",
+      "pdf",
+      "x",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f9",
+      "m4a",
+      "x",
+      1,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f10",
+      "words",
+      "x",
+      2,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/deep/er/a.png",
+      "png",
+      "x",
+      99,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/.git/a.png",
+      "png",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/deep/.GIT/a.png",
+      "png",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/con.png",
+      "png",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/aux/a.png",
+      "png",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/aux/b.mp3",
+      "mp3",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/media/.bring-in-aaaaaaaa-0000-4000-8000-aaaaaaaaaaaa.part",
+      "png",
+      "",
+      0,
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "f0",
+      "~/work/l.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "deep",
+      "~/work/way"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      {}
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "deep/er/a.png",
+        "bytes": 17,
+        "mtimeMs": 1700000099000,
+        "type": "png"
+       },
+       {
+        "rel": "f3",
+        "bytes": 21,
+        "mtimeMs": 1700000003000,
+        "type": "mp4"
+       },
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       },
+       {
+        "rel": "f2",
+        "bytes": 7,
+        "mtimeMs": 1700000002000,
+        "type": "gif"
+       },
+       {
+        "rel": "f6",
+        "bytes": 17,
+        "mtimeMs": 1700000002000,
+        "type": "wav"
+       },
+       {
+        "rel": "f1",
+        "bytes": 11,
+        "mtimeMs": 1700000001000,
+        "type": "jpeg"
+       },
+       {
+        "rel": "f5",
+        "bytes": 9,
+        "mtimeMs": 1700000001000,
+        "type": "mp3"
+       },
+       {
+        "rel": "f0",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       },
+       {
+        "rel": "f4",
+        "bytes": 13,
+        "mtimeMs": 1700000000000,
+        "type": "webm"
+       }
+      ],
+      "more": false,
+      "leftOut": 3,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "deep/er/a.png",
+        "bytes": 17,
+        "mtimeMs": 1700000099000,
+        "type": "png"
+       },
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       },
+       {
+        "rel": "f2",
+        "bytes": 7,
+        "mtimeMs": 1700000002000,
+        "type": "gif"
+       },
+       {
+        "rel": "f1",
+        "bytes": 11,
+        "mtimeMs": 1700000001000,
+        "type": "jpeg"
+       },
+       {
+        "rel": "f0",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       }
+      ],
+      "more": false,
+      "leftOut": 2,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "thumbnail"
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "deep/er/a.png",
+        "bytes": 17,
+        "mtimeMs": 1700000099000,
+        "type": "png"
+       },
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       },
+       {
+        "rel": "f2",
+        "bytes": 7,
+        "mtimeMs": 1700000002000,
+        "type": "gif"
+       },
+       {
+        "rel": "f1",
+        "bytes": 11,
+        "mtimeMs": 1700000001000,
+        "type": "jpeg"
+       },
+       {
+        "rel": "f0",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       }
+      ],
+      "more": false,
+      "leftOut": 2,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "video"
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "f3",
+        "bytes": 21,
+        "mtimeMs": 1700000003000,
+        "type": "mp4"
+       },
+       {
+        "rel": "f4",
+        "bytes": 13,
+        "mtimeMs": 1700000000000,
+        "type": "webm"
+       }
+      ],
+      "more": false,
+      "leftOut": 0,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "audio"
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "f6",
+        "bytes": 17,
+        "mtimeMs": 1700000002000,
+        "type": "wav"
+       },
+       {
+        "rel": "f5",
+        "bytes": 9,
+        "mtimeMs": 1700000001000,
+        "type": "mp3"
+       }
+      ],
+      "more": false,
+      "leftOut": 1,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "script"
+      }
+     ],
+     "error": "Only image, thumbnail, video or audio productions take a file."
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "image",
+       "limits": {
+        "list": 2
+       }
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "deep/er/a.png",
+        "bytes": 17,
+        "mtimeMs": 1700000099000,
+        "type": "png"
+       },
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       }
+      ],
+      "more": true,
+      "leftOut": 2,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "image",
+       "limits": {
+        "depth": 0
+       }
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       },
+       {
+        "rel": "f2",
+        "bytes": 7,
+        "mtimeMs": 1700000002000,
+        "type": "gif"
+       },
+       {
+        "rel": "f1",
+        "bytes": 11,
+        "mtimeMs": 1700000001000,
+        "type": "jpeg"
+       },
+       {
+        "rel": "f0",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       }
+      ],
+      "more": true,
+      "leftOut": 1,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "image",
+       "limits": {
+        "depth": 1
+       }
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       },
+       {
+        "rel": "f2",
+        "bytes": 7,
+        "mtimeMs": 1700000002000,
+        "type": "gif"
+       },
+       {
+        "rel": "f1",
+        "bytes": 11,
+        "mtimeMs": 1700000001000,
+        "type": "jpeg"
+       },
+       {
+        "rel": "f0",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       }
+      ],
+      "more": true,
+      "leftOut": 2,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "kind": "image",
+       "limits": {
+        "bytes": 7
+       }
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       },
+       {
+        "rel": "f2",
+        "bytes": 7,
+        "mtimeMs": 1700000002000,
+        "type": "gif"
+       }
+      ],
+      "more": false,
+      "leftOut": 2,
+      "tooLarge": 3
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "limits": {
+        "walk": 0
+       }
+      }
+     ],
+     "want": {
+      "files": [],
+      "more": true,
+      "leftOut": 0,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "limits": {
+        "walk": 200
+       }
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "deep/er/a.png",
+        "bytes": 17,
+        "mtimeMs": 1700000099000,
+        "type": "png"
+       },
+       {
+        "rel": "f3",
+        "bytes": 21,
+        "mtimeMs": 1700000003000,
+        "type": "mp4"
+       },
+       {
+        "rel": "f7",
+        "bytes": 7,
+        "mtimeMs": 1700000003000,
+        "type": "svg"
+       },
+       {
+        "rel": "f2",
+        "bytes": 7,
+        "mtimeMs": 1700000002000,
+        "type": "gif"
+       },
+       {
+        "rel": "f6",
+        "bytes": 17,
+        "mtimeMs": 1700000002000,
+        "type": "wav"
+       },
+       {
+        "rel": "f1",
+        "bytes": 11,
+        "mtimeMs": 1700000001000,
+        "type": "jpeg"
+       },
+       {
+        "rel": "f5",
+        "bytes": 9,
+        "mtimeMs": 1700000001000,
+        "type": "mp3"
+       },
+       {
+        "rel": "f0",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       },
+       {
+        "rel": "f4",
+        "bytes": 13,
+        "mtimeMs": 1700000000000,
+        "type": "webm"
+       }
+      ],
+      "more": false,
+      "leftOut": 3,
+      "tooLarge": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "a file is brought in",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "put",
+     "args": [
+      "out/Quay é No. 1.PNG",
+      "png",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/Quay é No. 1.PNG",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "The folder of this project cannot be opened."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/f",
+      "png"
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/a.txt",
+      "png",
+      "a.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/a.png",
+      "sha256": "64b90bb8e7598fc0fb6b1c62a83ea92217cbf01fe58e9cee35e1daa04f155994",
+      "bytes": 21,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/take 1.2",
+      "png",
+      "take 1.2"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/take 1.2",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/take-1.2.png",
+      "sha256": "0a428607ea945d32bf37e709a32544be8d4a454de6821e75e77ab0856e8f3d94",
+      "bytes": 24,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/..hidden",
+      "png",
+      "..hidden"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/..hidden",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/hidden.png",
+      "sha256": "036366c22b046b91d346a0cfb3362af1ca2fb668089f638f0e3a3b7747df18f6",
+      "bytes": 24,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/.png",
+      "png",
+      ".png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/.png",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/png.png",
+      "sha256": "6ef7828b103dce3c682a998a48aff19ddc53c33d65eeb2699dba1f39f8e7262e",
+      "bytes": 20,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/con.png",
+      "png",
+      "con.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/con.png",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/_con.png",
+      "sha256": "a2d062d547e9ab42fdf76924dd56a994b9566afea56dea5384f309c2cbddd449",
+      "bytes": 23,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/COM1",
+      "png",
+      "COM1"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/COM1",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/_COM1.png",
+      "sha256": "238b08bc4148471ea93059274998f03797253e4bfe40ab24b9f8e42658df5d90",
+      "bytes": 20,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/ﬁne Ünï—cödé (2).jpeg",
+      "png",
+      "ﬁne Ünï—cödé (2).jpeg"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/ﬁne Ünï—cödé (2).jpeg",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/fine-Uni-code-2.png",
+      "sha256": "11902c3bf4e1ec87aaf0df392583cfbb22f354f1e6ae790706b57d7b0abe041e",
+      "bytes": 45,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/---",
+      "png",
+      "---"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/---",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/image.png",
+      "sha256": "fb8cf164cd024540f981557155911ed2ca4acd7d5c00045bdc2754ac084d3166",
+      "bytes": 19,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+      "png",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png",
+      "sha256": "e0e751caf22b5d2e1e5a613fec2181bf5296092b876760ddfccdcc52d7062675",
+      "bytes": 140,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/a.b.c",
+      "png",
+      "a.b.c"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.b.c",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/a.b.png",
+      "sha256": "eb2dbabaef485c833e17c5559cf1c745a5ec1d8fa1f0ddefaedf67068c9ae6e6",
+      "bytes": 21,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/com10.png",
+      "png",
+      "com10.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/com10.png",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/com10.png",
+      "sha256": "a82ba907a7542eb3da21227e53716a77398891ec23dcfb277db5f8a42d11c72f",
+      "bytes": 25,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/日本.gif",
+      "png",
+      "日本.gif"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/日本.gif",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/image-2.png",
+      "sha256": "b0439b67c067b787d5156834f8a92e3f6c2e42c3599a705421cf67457ad83f2a",
+      "bytes": 26,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/a.7z",
+      "png",
+      "a.7z"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.7z",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/a-2.png",
+      "sha256": "57134993c49c3413ac912445a1638de51a1dd5b7e06895c9e58593780239edfa",
+      "bytes": 20,
+      "type": "png"
+     }
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/a_b..png",
+      "png",
+      "a_b..png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a_b..png",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/a_b.png",
+      "sha256": "0524a4052202dc89eeb920a92c68ffdf2740ef95147bdc65427fea56705078ff",
+      "bytes": 24,
+      "type": "png"
+     }
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/a-3.png",
+      "sha256": "64b90bb8e7598fc0fb6b1c62a83ea92217cbf01fe58e9cee35e1daa04f155994",
+      "bytes": 21,
+      "type": "png"
+     }
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {}
+     ],
+     "want": {
+      "rel": "media/a-4.png",
+      "sha256": "64b90bb8e7598fc0fb6b1c62a83ea92217cbf01fe58e9cee35e1daa04f155994",
+      "bytes": 21,
+      "type": "png"
+     }
+    },
+    {
+     "op": "names",
+     "args": [
+      "work/media"
+     ],
+     "want": [
+      "_COM1.png",
+      "_con.png",
+      "a-2.png",
+      "a-3.png",
+      "a-4.png",
+      "a.b.png",
+      "a.png",
+      "a_b.png",
+      "com10.png",
+      "fine-Uni-code-2.png",
+      "hidden.png",
+      "image-2.png",
+      "image.png",
+      "png.png",
+      "take-1.2.png",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png"
+     ]
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "image",
+       "has": "old/a.png"
+      }
+     ],
+     "want": {
+      "rel": "old/a.png",
+      "sha256": "64b90bb8e7598fc0fb6b1c62a83ea92217cbf01fe58e9cee35e1daa04f155994",
+      "bytes": 21,
+      "type": "png",
+      "already": true
+     }
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "image",
+       "has": "fail"
+      }
+     ],
+     "error": "It broke."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "audio"
+      }
+     ],
+     "error": "a.txt is a PNG image, and an audio production takes MP3 or WAV."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "script"
+      }
+     ],
+     "error": "Only image, thumbnail, video or audio productions take a file."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "image",
+       "limits": {
+        "bytes": 5
+       }
+      }
+     ],
+     "error": "a.txt is 21 bytes, and 5 bytes is the most a media file may be."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/none",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "none cannot be found."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "out is a folder, not a file."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "out/a.txt",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "Choose one file on this computer."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "Choose one file on this computer."
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/w.txt",
+      "words"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/w.txt",
+      {}
+     ],
+     "error": "w.txt is plain text, and a production takes PNG, JPEG, GIF, WebP, SVG, MP4, WebM, MP3 or WAV."
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/v",
+      "mp4"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/v",
+      {
+       "kind": "video"
+      }
+     ],
+     "want": {
+      "rel": "media/v.mp4",
+      "sha256": "21eea70d426f21f608737876312d2b7bce5a624bf1367d2408801ba930010305",
+      "bytes": 20,
+      "type": "mp4"
+     }
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/v",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "v is an MP4 file, and this app takes MP4 as video. An image production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "link",
+     "args": [
+      "a.txt",
+      "~/out/l"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/l",
+      {
+       "kind": "image"
+      }
+     ],
+     "error": "l is a link. Links are not followed: choose the file itself."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/media/.bring-in-bbbbbbbb-0000-4000-8000-bbbbbbbbbbbb.part",
+      "png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.txt",
+      {
+       "kind": "image"
+      }
+     ],
+     "want": {
+      "rel": "media/a-5.png",
+      "sha256": "64b90bb8e7598fc0fb6b1c62a83ea92217cbf01fe58e9cee35e1daa04f155994",
+      "bytes": 21,
+      "type": "png"
+     }
+    },
+    {
+     "op": "names",
+     "args": [
+      "work/media"
+     ],
+     "want": [
+      "_COM1.png",
+      "_con.png",
+      "a-2.png",
+      "a-3.png",
+      "a-4.png",
+      "a-5.png",
+      "a.b.png",
+      "a.png",
+      "a_b.png",
+      "com10.png",
+      "fine-Uni-code-2.png",
+      "hidden.png",
+      "image-2.png",
+      "image.png",
+      "png.png",
+      "take-1.2.png",
+      "v.mp4",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "where nothing is brought in",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "put",
+     "args": [
+      "out/a.png",
+      "png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.png",
+      {}
+     ],
+     "error": "The folder of this project cannot be opened."
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/media",
+      "words"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.png",
+      {}
+     ],
+     "error": "media/ in this project is not a real folder. Nothing is written through a link or over a file: move it away and try again."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/media"
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "else/x",
+      "png"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "../else",
+      "~/work/media"
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "else/.bring-in-cccccccc-0000-4000-8000-cccccccccccc.part",
+      "png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.png",
+      {}
+     ],
+     "error": "media/ in this project is not a real folder. Nothing is written through a link or over a file: move it away and try again."
+    },
+    {
+     "op": "names",
+     "args": [
+      "else"
+     ],
+     "want": [
+      ".bring-in-cccccccc-0000-4000-8000-cccccccccccc.part",
+      "x"
+     ]
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work"
+     ],
+     "want": null
+    },
+    {
+     "op": "put",
+     "args": [
+      "work/media/x",
+      "png"
+     ],
+     "want": null
+    },
+    {
+     "op": "taken",
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/a.png",
+      {}
+     ],
+     "error": "media/ already holds 999 files with this name. Give the file another name and try again."
+    },
+    {
+     "op": "put",
+     "args": [
+      "out/b.png",
+      "png"
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "~/out/b.png",
+      {}
+     ],
+     "want": {
+      "rel": "media/b.png",
+      "sha256": "02a3e298f1533f62558c58e4c70edcab9af5a50d62d925fd5390942020fb0fb8",
+      "bytes": 16,
+      "type": "png"
+     }
+    }
+   ]
+  }
+ ]
+}

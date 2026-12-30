@@ -24,7 +24,7 @@ const URL: usize = 500;
 const DAY: i64 = 86_400_000;
 const LAST: i64 = 32_503_680_000_000;
 /// The highest revision a restored file may bring: far below what can still be counted up from.
-const MOST: i64 = 1_000_000_000;
+pub(crate) const MOST: i64 = 1_000_000_000;
 const DEPTH: usize = 8;
 const STALE: &str = "This changed since you opened it. Reload and try again.";
 const LINK: &str = "Give the address as a full https link, or leave it empty.";
@@ -53,13 +53,13 @@ fn address(v: Option<&Value>) -> Res<String> {
 fn state_name(s: &str) -> &str { if s == "review" { "in review" } else { s } }
 
 impl Harness {
-    fn campaign_row(&self, campaign: &Value) -> Res<Row> {
+    pub(crate) fn campaign_row(&self, campaign: &Value) -> Res<Row> {
         match id(campaign).map(|i| self.row("SELECT * FROM campaigns WHERE id=?", &[i.into()])).transpose()?.flatten() { Some(r) => Ok(r), None => fail!("Unknown campaign.") }
     }
     fn piece_row(&self, piece: &Value) -> Res<Row> {
         match id(piece).map(|i| self.row("SELECT * FROM campaign_pieces WHERE id=?", &[i.into()])).transpose()?.flatten() { Some(r) => Ok(r), None => fail!("Unknown piece.") }
     }
-    fn piece_fresh(&self, piece: &Value, expected: &Value) -> Res<Row> {
+    pub(crate) fn piece_fresh(&self, piece: &Value, expected: &Value) -> Res<Row> {
         let p = self.piece_row(piece)?;
         current(whole(&p, "revision"), expected, STALE)?;
         Ok(p)
@@ -234,7 +234,7 @@ impl Harness {
     }
     /// Cancels what is still open of a draft request: the task with its sub-tasks, or a sub-task still
     /// open under one that has ended.
-    fn stop_piece_draft(&self, task: &str, reason: &str) -> Res<usize> {
+    pub(crate) fn stop_piece_draft(&self, task: &str, reason: &str) -> Res<usize> {
         let Some(t) = self.row("SELECT status FROM tasks WHERE id=?", &[task.into()])? else { return Ok(0) };
         if !TERMINAL.contains(&&*text(&t, "status")) { return Ok(self.cancel_for(task, reason)?.len()); }
         let mut n = 0;
@@ -380,7 +380,7 @@ impl Harness {
 /// A moment a calendar can show.
 pub(crate) fn time(v: &Value) -> bool { js::safe_int(v).is_some_and(|n| (0..=LAST).contains(&n)) }
 /// A revision too high to be raised again starts from 1: it says only that something changed.
-fn lowered(db: &Db, table: &str, r: &Row) -> Res<()> { if whole(r, "revision") > MOST { db.run(&format!("UPDATE {table} SET revision=1 WHERE rowid=?"), &[r["rid"].clone()])?; } Ok(()) }
+pub(crate) fn lowered(db: &Db, table: &str, r: &Row) -> Res<()> { if whole(r, "revision") > MOST { db.run(&format!("UPDATE {table} SET revision=1 WHERE rowid=?"), &[r["rid"].clone()])?; } Ok(()) }
 /// What is left of a restored proposal, and which task it belongs to: text, task and agent. The events
 /// come from the same file, so a waiting text stays only if the task one names is there, finished, of
 /// this project and this agent, and its report is this text.

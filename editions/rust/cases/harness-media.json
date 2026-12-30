@@ -1,0 +1,7974 @@
+{
+ "source": "scripts/rust-cases/harness-media.mjs",
+ "cases": [
+  {
+   "name": "a text from its brief to its approval",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "mediaTools",
+     "want": {
+      "programs": [
+       "ffmpeg",
+       "ffprobe",
+       "magick"
+      ],
+      "generation": {
+       "image": {
+        "state": "not_configured",
+        "needs": "A program or a service that makes images. None is connected to this app."
+       },
+       "video": {
+        "state": "not_configured",
+        "needs": "A program or a service that makes video. None is connected to this app."
+       },
+       "voice": {
+        "state": "not_configured",
+        "needs": "A program or a service that makes a voice from text. None is connected to this app."
+       }
+      }
+     }
+    },
+    {
+     "op": "media.create",
+     "args": [
+      null
+     ],
+     "error": "A production is a set of named fields."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": "x",
+       "kind": "script"
+      }
+     ],
+     "error": "No such project."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "Tides",
+       "why": 1
+      }
+     ],
+     "error": "A production has no field “why”."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": " "
+      }
+     ],
+     "error": "Enter the name."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The name is one line of at most 120 characters."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "a\nb"
+      }
+     ],
+     "error": "The name is one line of at most 120 characters."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "Tides",
+       "brief": 5
+      }
+     ],
+     "error": "The brief is text of at most 4000 characters."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "Tides",
+       "brief": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "The brief is text of at most 4000 characters."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "film",
+       "name": "Tides"
+      }
+     ],
+     "error": "A production is one of: script, storyboard, subtitles, carousel, voice_script, image, thumbnail, video, audio."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "Tides",
+       "brief": " Say\r\nwhen. "
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "Say\nwhen.",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "image",
+       "name": "Tides"
+      }
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.get",
+     "args": [
+      "x"
+     ],
+     "error": "Unknown production."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      null,
+      1
+     ],
+     "error": "A change to a production is a set of named fields."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "kind": "x"
+      },
+      1
+     ],
+     "error": "A change to a production has no field “kind”."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "name": "T"
+      },
+      2
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "body": "\u0001"
+      },
+      1
+     ],
+     "error": "The text is text of at most 100000 characters."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "name": "Tides"
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "Say\nwhen.",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "body": "x"
+      },
+      1
+     ],
+     "error": "This production is a file and has no text of its own. Register a file instead."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "brief": "Blue."
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "Blue.",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      1
+     ],
+     "error": "Write the text before sending it for review."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "body": "Low at six.\r\n"
+      },
+      1
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "Say\nwhen.",
+      "body": "Low at six.",
+      "sha": "b6382ec527015d32b933fa8b1a2251caf062ac45fa3750574267efb17f5c6270",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      null,
+      2
+     ],
+     "error": "What you looked at is a set of named fields."
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {},
+      2
+     ],
+     "error": "This is not what you looked at. Look again."
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      2
+     ],
+     "error": "This is not what you looked at. Look again."
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       },
+       "why": 1
+      },
+      2
+     ],
+     "error": "What you looked at has no field “why”."
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      2
+     ],
+     "error": "This production is a draft, not in review."
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      1
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "Say\nwhen.",
+      "body": "Low at six.",
+      "sha": "b6382ec527015d32b933fa8b1a2251caf062ac45fa3750574267efb17f5c6270",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      3
+     ],
+     "error": "This production is in review, not a draft."
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": "x"
+      },
+      3
+     ],
+     "error": "This is not what you looked at. Look again."
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "Say\nwhen.",
+      "body": "Low at six.",
+      "sha": "b6382ec527015d32b933fa8b1a2251caf062ac45fa3750574267efb17f5c6270",
+      "approvedSha": "b6382ec527015d32b933fa8b1a2251caf062ac45fa3750574267efb17f5c6270",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "name": "Tides 2",
+       "brief": ""
+      },
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Low at six.",
+      "sha": "b6382ec527015d32b933fa8b1a2251caf062ac45fa3750574267efb17f5c6270",
+      "approvedSha": "b6382ec527015d32b933fa8b1a2251caf062ac45fa3750574267efb17f5c6270",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE productions SET body='Not approved.' WHERE kind='script'"
+     ],
+     "want": null
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "s.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Not approved.",
+      "sha": "08101108f59edc1eb441260133fc3786c5fdfb6c16efd028179b9f8f36f12500",
+      "approvedSha": "b6382ec527015d32b933fa8b1a2251caf062ac45fa3750574267efb17f5c6270",
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "UPDATE productions SET body='Low at six.' WHERE kind='script'"
+     ],
+     "want": null
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "body": "Low at seven."
+      },
+      5
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Low at seven.",
+      "sha": "59f60a0fbd52817207eea8d34f2b3f06006bc36d115672180960636eff2bca26",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      6
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 7,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Low at seven.",
+      "sha": "59f60a0fbd52817207eea8d34f2b3f06006bc36d115672180960636eff2bca26",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "body": "Low at eight."
+      },
+      7
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 8,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Low at eight.",
+      "sha": "f576984d8d94479ebf53d4a857aa395973a3465e3087ce18e7b79b9d74b7ea4a",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.sendBack",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      null,
+      8
+     ],
+     "error": "This production is a draft already."
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "s.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 8,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Low at eight.",
+      "sha": "f576984d8d94479ebf53d4a857aa395973a3465e3087ce18e7b79b9d74b7ea4a",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "sha": {
+        "$": "s.sha"
+       }
+      },
+      8
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 9,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Low at eight.",
+      "sha": "f576984d8d94479ebf53d4a857aa395973a3465e3087ce18e7b79b9d74b7ea4a",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.sendBack",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "why": 1
+      },
+      9
+     ],
+     "error": "A reason has no field “why”."
+    },
+    {
+     "op": "media.sendBack",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      9
+     ],
+     "error": "The reason is one line of at most 300 characters."
+    },
+    {
+     "op": "media.sendBack",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "note": "Say when."
+      },
+      9
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides 2",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "Say when.",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 10,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "Low at eight.",
+      "sha": "f576984d8d94479ebf53d4a857aa395973a3465e3087ce18e7b79b9d74b7ea4a",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.candidates",
+     "args": [
+      {
+       "$": "s.id"
+      }
+     ],
+     "error": "This production is a text and takes no file. Write its text instead."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      {
+       "path": "a.png"
+      },
+      10
+     ],
+     "error": "This production is a text and takes no file. Write its text instead."
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "subtitles",
+       "name": "Tides"
+      }
+     ],
+     "save": "t",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "subtitles",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "t.id"
+      },
+      {
+       "body": "1\n00:00:01.000 --> 00:00:02,000\nLow at six."
+      },
+      1
+     ],
+     "save": "t",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "subtitles",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "1\n00:00:01.000 --> 00:00:02,000\nLow at six.",
+      "sha": "4122ed2240be88282595687caa756286b2759a16b3e2015095a37e8d8467dc55",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "t.id"
+      },
+      {
+       "sha": {
+        "$": "t.sha"
+       }
+      },
+      2
+     ],
+     "error": "Line 2: the times of a cue belong here, written as 00:00:01,000 --> 00:00:04,000."
+    },
+    {
+     "op": "media.update",
+     "args": [
+      {
+       "$": "t.id"
+      },
+      {
+       "body": "1\n00:00:01,000 --> 00:00:02,000\nLow at six."
+      },
+      2
+     ],
+     "save": "t",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "subtitles",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "1\n00:00:01,000 --> 00:00:02,000\nLow at six.",
+      "sha": "5e71128c7b9e4dd89b9fd3f04cbd7723f3bde638d6e293f75ae1b3668c828956",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "t.id"
+      },
+      {
+       "sha": {
+        "$": "t.sha"
+       }
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "subtitles",
+      "name": "Tides",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": true,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "1\n00:00:01,000 --> 00:00:02,000\nLow at six.",
+      "sha": "5e71128c7b9e4dd89b9fd3f04cbd7723f3bde638d6e293f75ae1b3668c828956",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.list",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000009",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "script",
+       "name": "Tides 2",
+       "state": "draft",
+       "approvedAt": null,
+       "note": "Say when.",
+       "written": true,
+       "versions": 0,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 10,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "image",
+       "name": "Tides",
+       "state": "draft",
+       "approvedAt": null,
+       "note": "",
+       "written": false,
+       "versions": 0,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 2,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "subtitles",
+       "name": "Tides",
+       "state": "review",
+       "approvedAt": null,
+       "note": "",
+       "written": true,
+       "versions": 0,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 4,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "media.remove",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      1
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "media.remove",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      10
+     ],
+     "want": {
+      "removed": true,
+      "cancelled": 0,
+      "filesKept": true
+     }
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "s.id"
+      }
+     ],
+     "error": "Unknown production."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "media.list",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "image",
+       "name": "Tides",
+       "state": "draft",
+       "approvedAt": null,
+       "note": "",
+       "written": false,
+       "versions": 0,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 2,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000b",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "subtitles",
+       "name": "Tides",
+       "state": "review",
+       "approvedAt": null,
+       "note": "",
+       "written": true,
+       "versions": 0,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 4,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "reopened"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "reopened"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "sent_back"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000b",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000b",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000b",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000b",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000009",
+        "state": "removed"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "events": "18 1dfe13cb00e6f62fbaadee6684242ada739c6f2513b5d756e751359ad2160a48",
+      "productions": "2 196b55a74b23ed01c8d530e4aa5978fd279a797c1ef0941168287c5ee29fa1c4",
+      "projects": "1 16c385ea810957aa4c826ca1c2392b5ab227fcfe07811a608dab73d97b845b3a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a file by its versions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "thumbnail",
+       "name": "Tides"
+      }
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": "x"
+      },
+      1
+     ],
+     "error": "Register a file before sending it for review."
+    },
+    {
+     "op": "media.candidates",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "files": [],
+      "more": false,
+      "leftOut": 0,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "a.png",
+      "png",
+      "one",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "b.jpg",
+      "jpeg",
+      "two",
+      1,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "c.mp3",
+      "mp3",
+      "",
+      2,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "empty",
+      "",
+      "",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.candidates",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "b.jpg",
+        "bytes": 13,
+        "mtimeMs": 1700000001000,
+        "type": "jpeg"
+       },
+       {
+        "rel": "a.png",
+        "bytes": 19,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       }
+      ],
+      "more": false,
+      "leftOut": 0,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "none"
+      },
+      1
+     ],
+     "error": "none cannot be found."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "c.mp3"
+      },
+      1
+     ],
+     "error": "c.mp3 is an MP3 sound file, and a thumbnail production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "empty"
+      },
+      1
+     ],
+     "error": "empty is empty."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "../a"
+      },
+      1
+     ],
+     "error": "Paths must stay inside the project workspace."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "."
+      },
+      1
+     ],
+     "error": ". is a folder, not a file."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": ".git/x"
+      },
+      1
+     ],
+     "error": "The repository folder (.git) is not reached through file tools. Use the repository tools."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": 5
+      },
+      1
+     ],
+     "error": "Give a short relative path."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": null
+      },
+      1
+     ],
+     "error": "Give a short relative path."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      null,
+      1
+     ],
+     "error": "A file to register is a set of named fields."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "why": 1
+      },
+      1
+     ],
+     "error": "A file to register has no field “why”."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "a.png"
+      },
+      9
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "./a.png"
+      },
+      1
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "a.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000003",
+       "version": 1,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "a.png"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "a.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000003",
+       "version": 1,
+       "result": "already"
+      }
+     }
+    },
+    {
+     "op": "@move",
+     "args": [
+      "world/workspaces/tide-tables/a.png",
+      "world/workspaces/tide-tables/d.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "a.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      2
+     ],
+     "error": "The file a.png is not there now. Put it back, or register another file."
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "d.png"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000003",
+       "version": 1,
+       "result": "moved"
+      }
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": "x"
+      },
+      3
+     ],
+     "error": "This is not what you looked at. Look again."
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "d.png",
+      "png",
+      "two",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      {
+       "$": "i.registered.assetId"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000003",
+      "productionId": "00000000-0000-4000-8000-000000000002",
+      "version": 1,
+      "path": "d.png",
+      "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "state": "changed",
+      "now": "moved_on",
+      "found": {
+       "sha256": "1b3ee9d6648fcfb3d39f5e19bf93fab95717200e4758816fa805158c160a6698",
+       "bytes": 19,
+       "type": "png"
+      },
+      "holds": null,
+      "full": false,
+      "canRegister": true
+     }
+    },
+    {
+     "op": "media.sendBack",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {},
+      5
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      6
+     ],
+     "error": "This is not what you looked at. Look again. The file d.png is no longer what was registered as version 1. Register it again to make it a new version."
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "d.png",
+      "png",
+      "one",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      {
+       "$": "i.registered.assetId"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000003",
+      "productionId": "00000000-0000-4000-8000-000000000002",
+      "version": 1,
+      "path": "d.png",
+      "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "state": "same",
+      "now": "as_registered",
+      "found": {
+       "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+       "bytes": 19,
+       "type": "png"
+      },
+      "holds": 1,
+      "full": false,
+      "canRegister": false
+     }
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "d.png",
+      "png",
+      "one",
+      5,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      6
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 7,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "d.png",
+      "mp3",
+      "",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      7
+     ],
+     "error": "This is not what you looked at. Look again. The file d.png is no longer what was registered as version 1. What is there now cannot be registered here. Put the registered file back, or register another one."
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      {
+       "$": "i.registered.assetId"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000003",
+      "productionId": "00000000-0000-4000-8000-000000000002",
+      "version": 1,
+      "path": "d.png",
+      "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "state": "changed",
+      "now": "moved_on",
+      "found": {
+       "sha256": "6384aaefd0037f3985b3d5e935fa4f6cec4ed5107c904da538e1ccd5e25873a1",
+       "bytes": 8,
+       "type": "mp3"
+      },
+      "holds": null,
+      "full": false,
+      "canRegister": false
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "world/workspaces/tide-tables/d.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      7
+     ],
+     "error": "The file d.png is not there now. Put it back, or register another file."
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      {
+       "$": "i.registered.assetId"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000003",
+      "productionId": "00000000-0000-4000-8000-000000000002",
+      "version": 1,
+      "path": "d.png",
+      "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "state": "missing",
+      "now": "missing",
+      "found": null,
+      "holds": null,
+      "full": false,
+      "canRegister": false
+     }
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      "x"
+     ],
+     "error": "Unknown file."
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "d.png",
+      "png",
+      "one",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      7
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 8,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "b.jpg"
+      },
+      8
+     ],
+     "save": "j",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 2,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 9,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "path": "b.jpg",
+        "sha256": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+        "bytes": 13,
+        "type": "jpeg",
+        "version": 2,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000004",
+       "version": 2,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "d.png"
+      },
+      9
+     ],
+     "save": "k",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 2,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 10,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 3,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "path": "b.jpg",
+        "sha256": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+        "bytes": 13,
+        "type": "jpeg",
+        "version": 2,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000003",
+       "version": 3,
+       "result": "again"
+      }
+     }
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      {
+       "$": "j.registered.assetId"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000004",
+      "productionId": "00000000-0000-4000-8000-000000000002",
+      "version": 2,
+      "path": "b.jpg",
+      "sha256": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+      "state": "same",
+      "now": "as_registered",
+      "found": {
+       "sha256": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+       "bytes": 13,
+       "type": "jpeg"
+      },
+      "holds": 2,
+      "full": false,
+      "canRegister": true
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "d.png",
+      "jpeg",
+      "two",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      {
+       "$": "i.registered.assetId"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000003",
+      "productionId": "00000000-0000-4000-8000-000000000002",
+      "version": 3,
+      "path": "d.png",
+      "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "state": "changed",
+      "now": "moved_on",
+      "found": {
+       "sha256": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+       "bytes": 13,
+       "type": "jpeg"
+      },
+      "holds": 2,
+      "full": false,
+      "canRegister": true
+     }
+    },
+    {
+     "op": "media.standing",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "$": "i.sha"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "media.standing",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "$": "j.sha"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000004",
+      "version": 2,
+      "path": "b.jpg"
+     }
+    },
+    {
+     "op": "media.standing",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "media.standing",
+     "args": [
+      "x",
+      {
+       "$": "j.sha"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "media.get",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 2,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 10,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 3,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "path": "b.jpg",
+        "sha256": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+        "bytes": 13,
+        "type": "jpeg",
+        "version": 2,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "INSERT INTO production_assets(id,production_id,path,sha256,bytes,type,version,registered_at) WITH RECURSIVE n(i) AS (SELECT 10 UNION ALL SELECT i+1 FROM n WHERE i<57) SELECT '00000000-0000-4000-9000-0000000000'||i,(SELECT id FROM productions),'f'||i,printf('%064d',i),1,'png',i,1 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "new.png",
+      "png",
+      "new",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "new.png"
+      },
+      10
+     ],
+     "error": "A production keeps up to 50 versions of its file. Make another production for the next one."
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "d.png",
+      "png",
+      "other",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.verify",
+     "args": [
+      {
+       "$": "i.registered.assetId"
+      }
+     ],
+     "want": {
+      "assetId": "00000000-0000-4000-8000-000000000003",
+      "productionId": "00000000-0000-4000-8000-000000000002",
+      "version": 3,
+      "path": "d.png",
+      "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+      "state": "changed",
+      "now": "moved_on",
+      "found": {
+       "sha256": "5d12dbbf7e4863cce87f6f6fa6ba68f3bd16c6a060efa09d1694354d8d6a6b95",
+       "bytes": 21,
+       "type": "png"
+      },
+      "holds": null,
+      "full": true,
+      "canRegister": false
+     }
+    },
+    {
+     "op": "digest",
+     "args": [
+      "media.get",
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": "9e64ea783189ba78c5aa7e5e7ec061684b27d5393900be5609b2415bc20df70b"
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "b.jpg"
+      },
+      10
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "thumbnail",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 50,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 11,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "path": "b.jpg",
+        "sha256": "584e59f2f17427d79088cf646b12a614484887f0e4b7abd8c6c8b47c838b17c5",
+        "bytes": 13,
+        "type": "jpeg",
+        "version": 58,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000057",
+        "path": "f57",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000057",
+        "bytes": 1,
+        "type": "png",
+        "version": 57,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000056",
+        "path": "f56",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000056",
+        "bytes": 1,
+        "type": "png",
+        "version": 56,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000055",
+        "path": "f55",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000055",
+        "bytes": 1,
+        "type": "png",
+        "version": 55,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000054",
+        "path": "f54",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000054",
+        "bytes": 1,
+        "type": "png",
+        "version": 54,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000053",
+        "path": "f53",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000053",
+        "bytes": 1,
+        "type": "png",
+        "version": 53,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000052",
+        "path": "f52",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000052",
+        "bytes": 1,
+        "type": "png",
+        "version": 52,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000051",
+        "path": "f51",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000051",
+        "bytes": 1,
+        "type": "png",
+        "version": 51,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000050",
+        "path": "f50",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000050",
+        "bytes": 1,
+        "type": "png",
+        "version": 50,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000049",
+        "path": "f49",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000049",
+        "bytes": 1,
+        "type": "png",
+        "version": 49,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000048",
+        "path": "f48",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000048",
+        "bytes": 1,
+        "type": "png",
+        "version": 48,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000047",
+        "path": "f47",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000047",
+        "bytes": 1,
+        "type": "png",
+        "version": 47,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000046",
+        "path": "f46",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000046",
+        "bytes": 1,
+        "type": "png",
+        "version": 46,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000045",
+        "path": "f45",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000045",
+        "bytes": 1,
+        "type": "png",
+        "version": 45,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000044",
+        "path": "f44",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000044",
+        "bytes": 1,
+        "type": "png",
+        "version": 44,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000043",
+        "path": "f43",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000043",
+        "bytes": 1,
+        "type": "png",
+        "version": 43,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000042",
+        "path": "f42",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000042",
+        "bytes": 1,
+        "type": "png",
+        "version": 42,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000041",
+        "path": "f41",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000041",
+        "bytes": 1,
+        "type": "png",
+        "version": 41,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000040",
+        "path": "f40",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000040",
+        "bytes": 1,
+        "type": "png",
+        "version": 40,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000039",
+        "path": "f39",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000039",
+        "bytes": 1,
+        "type": "png",
+        "version": 39,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000038",
+        "path": "f38",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000038",
+        "bytes": 1,
+        "type": "png",
+        "version": 38,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000037",
+        "path": "f37",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000037",
+        "bytes": 1,
+        "type": "png",
+        "version": 37,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000036",
+        "path": "f36",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000036",
+        "bytes": 1,
+        "type": "png",
+        "version": 36,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000035",
+        "path": "f35",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000035",
+        "bytes": 1,
+        "type": "png",
+        "version": 35,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000034",
+        "path": "f34",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000034",
+        "bytes": 1,
+        "type": "png",
+        "version": 34,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000033",
+        "path": "f33",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000033",
+        "bytes": 1,
+        "type": "png",
+        "version": 33,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000032",
+        "path": "f32",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000032",
+        "bytes": 1,
+        "type": "png",
+        "version": 32,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000031",
+        "path": "f31",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000031",
+        "bytes": 1,
+        "type": "png",
+        "version": 31,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000030",
+        "path": "f30",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000030",
+        "bytes": 1,
+        "type": "png",
+        "version": 30,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000029",
+        "path": "f29",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000029",
+        "bytes": 1,
+        "type": "png",
+        "version": 29,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000028",
+        "path": "f28",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000028",
+        "bytes": 1,
+        "type": "png",
+        "version": 28,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000027",
+        "path": "f27",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000027",
+        "bytes": 1,
+        "type": "png",
+        "version": 27,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000026",
+        "path": "f26",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000026",
+        "bytes": 1,
+        "type": "png",
+        "version": 26,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000025",
+        "path": "f25",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000025",
+        "bytes": 1,
+        "type": "png",
+        "version": 25,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000024",
+        "path": "f24",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000024",
+        "bytes": 1,
+        "type": "png",
+        "version": 24,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000023",
+        "path": "f23",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000023",
+        "bytes": 1,
+        "type": "png",
+        "version": 23,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000022",
+        "path": "f22",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000022",
+        "bytes": 1,
+        "type": "png",
+        "version": 22,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000021",
+        "path": "f21",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000021",
+        "bytes": 1,
+        "type": "png",
+        "version": 21,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000020",
+        "path": "f20",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000020",
+        "bytes": 1,
+        "type": "png",
+        "version": 20,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000019",
+        "path": "f19",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000019",
+        "bytes": 1,
+        "type": "png",
+        "version": 19,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000018",
+        "path": "f18",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000018",
+        "bytes": 1,
+        "type": "png",
+        "version": 18,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000017",
+        "path": "f17",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000017",
+        "bytes": 1,
+        "type": "png",
+        "version": 17,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000016",
+        "path": "f16",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000016",
+        "bytes": 1,
+        "type": "png",
+        "version": 16,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000015",
+        "path": "f15",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000015",
+        "bytes": 1,
+        "type": "png",
+        "version": 15,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000014",
+        "path": "f14",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000014",
+        "bytes": 1,
+        "type": "png",
+        "version": 14,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000013",
+        "path": "f13",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000013",
+        "bytes": 1,
+        "type": "png",
+        "version": 13,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000012",
+        "path": "f12",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000012",
+        "bytes": 1,
+        "type": "png",
+        "version": 12,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000011",
+        "path": "f11",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000011",
+        "bytes": 1,
+        "type": "png",
+        "version": 11,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-9000-000000000010",
+        "path": "f10",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000010",
+        "bytes": 1,
+        "type": "png",
+        "version": 10,
+        "registeredAt": 1,
+        "now": "missing",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "path": "d.png",
+        "sha256": "f8f65359988d6a032f20707b3b5b998de90c6c7678e5c230d9501f049090a887",
+        "bytes": 19,
+        "type": "png",
+        "version": 3,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000004",
+       "version": 58,
+       "result": "again"
+      }
+     }
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "assetId": "00000000-0000-4000-8000-000000000003",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "assetId": "00000000-0000-4000-8000-000000000003",
+        "state": "moved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "sent_back"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "assetId": "00000000-0000-4000-8000-000000000004",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "reopened"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "assetId": "00000000-0000-4000-8000-000000000003",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "assetId": "00000000-0000-4000-8000-000000000004",
+        "state": "registered"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "events": "13 0a65aa15c9499d1e10cce8d3523602cebcbe9da8f5574cf3912a04c03a3efa2a",
+      "production_assets": "50 700df733c0ab737131af2fb07ebf39901143295fa15990ad94b8e256f2c3c034",
+      "productions": "1 9e42b238488404383a36ebf10602abbd94bdc5a64ac4935cd23e7535878da308",
+      "projects": "1 16c385ea810957aa4c826ca1c2392b5ab227fcfe07811a608dab73d97b845b3a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "what goes with a piece of a campaign",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Other"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Other",
+      "folder": "other",
+      "workspace": "<profile>/world/workspaces/other",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "o.id"
+       },
+       "name": "Spring"
+      }
+     ],
+     "save": "d",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "projectName": "Other",
+      "name": "Spring",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "a",
+       "body": "Low at six."
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "b",
+       "body": "Low at six."
+      }
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "d.id"
+      },
+      {
+       "kind": "post",
+       "title": "z",
+       "body": "Low at six."
+      }
+     ],
+     "save": "z",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "campaignId": "00000000-0000-4000-8000-000000000004",
+      "kind": "post",
+      "channel": "",
+      "title": "z",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "m.png",
+      "png",
+      "m",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "image",
+       "name": "m"
+      }
+     ],
+     "save": "m",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "m",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "path": "m.png"
+      },
+      1
+     ],
+     "save": "m",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "m",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "path": "m.png",
+        "sha256": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000009",
+       "version": 1,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "sha": {
+        "$": "m.sha"
+       }
+      },
+      2
+     ],
+     "save": "m",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "m",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "path": "m.png",
+        "sha256": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "sha": {
+        "$": "m.sha"
+       }
+      },
+      3
+     ],
+     "save": "m",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "m",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvedSha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "path": "m.png",
+        "sha256": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "n.png",
+      "png",
+      "n",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "image",
+       "name": "n"
+      }
+     ],
+     "save": "n",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      {
+       "path": "n.png"
+      },
+      1
+     ],
+     "save": "n",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "path": "n.png",
+        "sha256": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-00000000000b",
+       "version": 1,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      {
+       "sha": {
+        "$": "n.sha"
+       }
+      },
+      2
+     ],
+     "save": "n",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "path": "n.png",
+        "sha256": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      {
+       "sha": {
+        "$": "n.sha"
+       }
+      },
+      3
+     ],
+     "save": "n",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvedSha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "path": "n.png",
+        "sha256": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "image",
+       "name": "raw"
+      }
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000c",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "raw",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "w.png",
+      "png",
+      "w",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "path": "w.png"
+      },
+      1
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000c",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "raw",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "281ecea489dad09dc0f116a9ed65e75c0944f8adb340cbcb6d86b2c2022828ed",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000d",
+        "path": "w.png",
+        "sha256": "281ecea489dad09dc0f116a9ed65e75c0944f8adb340cbcb6d86b2c2022828ed",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-00000000000d",
+       "version": 1,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 9
+      }
+     ],
+     "error": "This changed since you opened it. Reload and try again."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      "x",
+      {
+       "revision": 1
+      }
+     ],
+     "error": "Unknown file."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      "x",
+      "x",
+      {}
+     ],
+     "error": "Unknown piece."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      "x",
+      null
+     ],
+     "error": "An attachment is a set of named fields."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "w.assets.0.id"
+      },
+      {
+       "revision": 1
+      }
+     ],
+     "error": "Only the approved version of a production can be attached. Have this one approved first."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "z.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 1
+      }
+     ],
+     "error": "This file belongs to another project than the campaign. Bring it into the campaign's project first."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 1
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "name": "m",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "m.png",
+        "now": "as_registered",
+        "approved": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 2
+      }
+     ],
+     "error": "This file is attached to this piece already."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "n.assets.0.id"
+      },
+      {
+       "revision": 2
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "name": "m",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "m.png",
+        "now": "as_registered",
+        "approved": true
+       },
+       {
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "name": "n",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "n.png",
+        "now": "as_registered",
+        "approved": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.detach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "w.assets.0.id"
+      },
+      {
+       "revision": 3
+      }
+     ],
+     "error": "This file is not attached to this piece."
+    },
+    {
+     "op": "media.detach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "n.assets.0.id"
+      },
+      {
+       "revision": 3
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "name": "m",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "m.png",
+        "now": "as_registered",
+        "approved": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      5
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "n.assets.0.id"
+      },
+      {
+       "revision": 6
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 7,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "name": "m",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "m.png",
+        "now": "as_registered",
+        "approved": true
+       },
+       {
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "name": "n",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "n.png",
+        "now": "as_registered",
+        "approved": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      7
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 8,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      8
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 9,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      9
+     ],
+     "error": "This piece has 2 attached files that were not read again just now. Record it through the Media Studio, which reads each file first."
+    },
+    {
+     "op": "media.remove",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      4
+     ],
+     "error": "A file of this production is attached to 1 piece of a campaign. Detach it there first."
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "n.png",
+      "png",
+      "changed",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      9
+     ],
+     "error": "The file n.png is no longer what was registered as version 1. Register it again to make it a new version."
+    },
+    {
+     "op": "media.attachments",
+     "args": [
+      {
+       "$": "a.id"
+      }
+     ],
+     "want": [
+      {
+       "assetId": "00000000-0000-4000-8000-000000000009",
+       "productionId": "00000000-0000-4000-8000-000000000008",
+       "name": "m",
+       "kind": "image",
+       "type": "png",
+       "version": 1,
+       "path": "m.png",
+       "now": "as_registered",
+       "approved": true
+      },
+      {
+       "assetId": "00000000-0000-4000-8000-00000000000b",
+       "productionId": "00000000-0000-4000-8000-00000000000a",
+       "name": "n",
+       "kind": "image",
+       "type": "png",
+       "version": 1,
+       "path": "n.png",
+       "now": "moved_on",
+       "approved": true
+      }
+     ]
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      {
+       "path": "n.png"
+      },
+      4
+     ],
+     "save": "n2",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 2,
+      "attached": 1,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "136069b25ee7795feafce3a727df0a45aa45a4fe799cdde1031880dfcfd7f29e",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000e",
+        "path": "n.png",
+        "sha256": "136069b25ee7795feafce3a727df0a45aa45a4fe799cdde1031880dfcfd7f29e",
+        "bytes": 23,
+        "type": "png",
+        "version": 2,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "path": "n.png",
+        "sha256": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 1
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-00000000000e",
+       "version": 2,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      9
+     ],
+     "error": "Version 1 of the attached “n” is no longer approved, and version 2 is the newest. Detach it, or register its file again and have that approved."
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "n.png",
+      "png",
+      "n",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      {
+       "path": "n.png"
+      },
+      5
+     ],
+     "save": "n",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 2,
+      "attached": 1,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "path": "n.png",
+        "sha256": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+        "bytes": 17,
+        "type": "png",
+        "version": 3,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 1
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000e",
+        "path": "n.png",
+        "sha256": "136069b25ee7795feafce3a727df0a45aa45a4fe799cdde1031880dfcfd7f29e",
+        "bytes": 23,
+        "type": "png",
+        "version": 2,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-00000000000b",
+       "version": 3,
+       "result": "again"
+      }
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      {
+       "sha": {
+        "$": "n.sha"
+       }
+      },
+      6
+     ],
+     "save": "n",
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 2,
+      "attached": 1,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 7,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "path": "n.png",
+        "sha256": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+        "bytes": 17,
+        "type": "png",
+        "version": 3,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 1
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000e",
+        "path": "n.png",
+        "sha256": "136069b25ee7795feafce3a727df0a45aa45a4fe799cdde1031880dfcfd7f29e",
+        "bytes": 23,
+        "type": "png",
+        "version": 2,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      9
+     ],
+     "error": "Version 3 of the attached “n” is no longer approved. Detach it, or have it approved again."
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      {
+       "sha": {
+        "$": "n.sha"
+       }
+      },
+      7
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "n",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 2,
+      "attached": 1,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 8,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvedSha": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "path": "n.png",
+        "sha256": "ccdd9344068cf8ad5348904ff5abcdf54584aceba392e3f9f064a6f484f4f183",
+        "bytes": 17,
+        "type": "png",
+        "version": 3,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 1
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000e",
+        "path": "n.png",
+        "sha256": "136069b25ee7795feafce3a727df0a45aa45a4fe799cdde1031880dfcfd7f29e",
+        "bytes": 23,
+        "type": "png",
+        "version": 2,
+        "registeredAt": 1767000000000,
+        "now": "moved_on",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.sendBack",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {},
+      4
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "m",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 1,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "path": "m.png",
+        "sha256": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {},
+      9
+     ],
+     "error": "Version 1 of the attached “m” is no longer approved. Detach it, or have it approved again."
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "sha": {
+        "$": "m.sha"
+       }
+      },
+      5
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "m",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 1,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "path": "m.png",
+        "sha256": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      {
+       "sha": {
+        "$": "m.sha"
+       }
+      },
+      6
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "m",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 1,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 7,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvedSha": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "path": "m.png",
+        "sha256": "cb6915d32a276120ea390313bd04f092db22d3f76cdacf0068e867ade11cad46",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 1
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      {},
+      1
+     ],
+     "error": "This piece is draft, not approved."
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": "http://x"
+      },
+      9
+     ],
+     "error": "Give the address as a full https link, or leave it empty."
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "url": "https://example.com/a"
+      },
+      9
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "published",
+      "approvedAt": 1767000000000,
+      "approvalHolds": true,
+      "publishedAt": 1767000000000,
+      "publishedUrl": "https://example.com/a",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 10,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "name": "m",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "m.png",
+        "now": "as_registered",
+        "approved": true
+       },
+       {
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "name": "n",
+        "kind": "image",
+        "type": "png",
+        "version": 3,
+        "path": "n.png",
+        "now": "as_registered",
+        "approved": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.attachments",
+     "args": [
+      {
+       "$": "a.id"
+      }
+     ],
+     "want": [
+      {
+       "assetId": "00000000-0000-4000-8000-000000000009",
+       "productionId": "00000000-0000-4000-8000-000000000008",
+       "name": "m",
+       "kind": "image",
+       "type": "png",
+       "version": 1,
+       "path": "m.png",
+       "now": "as_registered",
+       "approved": true
+      },
+      {
+       "assetId": "00000000-0000-4000-8000-00000000000b",
+       "productionId": "00000000-0000-4000-8000-00000000000a",
+       "name": "n",
+       "kind": "image",
+       "type": "png",
+       "version": 3,
+       "path": "n.png",
+       "now": "as_registered",
+       "approved": true
+      }
+     ]
+    },
+    {
+     "op": "media.detach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 10
+      }
+     ],
+     "error": "This piece is recorded as published. It is kept as it went out."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 10
+      }
+     ],
+     "error": "This piece is recorded as published. It is kept as it went out."
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 1
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": [
+       {
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "name": "m",
+        "kind": "image",
+        "type": "png",
+        "version": 1,
+        "path": "m.png",
+        "now": "as_registered",
+        "approved": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.remove",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      7
+     ],
+     "error": "A file of this production is attached to 1 piece of a campaign. Detach it there first. A file of this production is part of 1 piece recorded as published, and stays there as it went out. The production can be removed only after that piece is removed at the Campaign Desk."
+    },
+    {
+     "op": "media.remove",
+     "args": [
+      {
+       "$": "n.id"
+      },
+      8
+     ],
+     "error": "A file of this production is part of 1 piece recorded as published, and stays there as it went out. The production can be removed only after that piece is removed at the Campaign Desk."
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      2
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      3
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "media.detach",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      {
+       "$": "m.assets.0.id"
+      },
+      {
+       "revision": 4
+      }
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 5,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": []
+     }
+    },
+    {
+     "op": "campaigns.submit",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      5
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "review",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 6,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.approve",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      6
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "approvalHolds": true,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 7,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "media.recordPublished",
+     "args": [
+      {
+       "$": "b.id"
+      },
+      {},
+      7
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "campaignId": "00000000-0000-4000-8000-000000000003",
+      "kind": "post",
+      "channel": "",
+      "title": "b",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "published",
+      "approvedAt": 1767000000000,
+      "approvalHolds": true,
+      "publishedAt": 1767000000000,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 8,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "attachments": []
+     }
+    },
+    {
+     "op": "media.list",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000008",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "image",
+       "name": "m",
+       "state": "approved",
+       "approvedAt": 1767000000000,
+       "note": "",
+       "written": false,
+       "versions": 1,
+       "attached": 1,
+       "published": 1,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 7,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000a",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "image",
+       "name": "n",
+       "state": "approved",
+       "approvedAt": 1767000000000,
+       "note": "",
+       "written": false,
+       "versions": 2,
+       "attached": 1,
+       "published": 1,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 8,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-00000000000c",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "image",
+       "name": "raw",
+       "state": "draft",
+       "approvedAt": null,
+       "note": "",
+       "written": false,
+       "versions": 1,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 2,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "campaigns.remove",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      1
+     ],
+     "want": {
+      "removed": true,
+      "cancelled": 0
+     }
+    },
+    {
+     "op": "media.remove",
+     "args": [
+      {
+       "$": "m.id"
+      },
+      7
+     ],
+     "want": {
+      "removed": true,
+      "cancelled": 0,
+      "filesKept": true
+     }
+    },
+    {
+     "op": "media.attachments",
+     "args": [
+      "x"
+     ],
+     "error": "Unknown piece."
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Other"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "added"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "added"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000004",
+        "pieceId": "00000000-0000-4000-8000-000000000007",
+        "state": "added"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000c",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000c",
+        "assetId": "00000000-0000-4000-8000-00000000000d",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "state": "attached"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "state": "attached"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "state": "detached"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "reopened"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "state": "attached"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "assetId": "00000000-0000-4000-8000-00000000000e",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "reopened"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "assetId": "00000000-0000-4000-8000-00000000000b",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-00000000000a",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "state": "sent_back"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000005",
+        "state": "published"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "changed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "state": "attached"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "reopened"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "state": "detached"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "approved"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "pieceId": "00000000-0000-4000-8000-000000000006",
+        "state": "published"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000003",
+        "state": "removed"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000008",
+        "state": "removed"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "campaign_pieces": "1 c1c141928383b46e4f0eb05271d89d718f794afb52b3f975a6af24556fc2c831",
+      "campaigns": "1 53cf266a77d453679ab8fdee10f7f6cd81d53260e672a2cc56ee28f787b6d11a",
+      "events": "49 e40966ebdf3d0dab735116851307f095866bacbea40763965d6b058c8a6d28c9",
+      "production_assets": "3 d0444ec68228f89f5bcde64929ff0a225a3bf75c8a0847365f84ba9c441fdf4a",
+      "productions": "2 36462545709c12bd6ccba77c63ae471c9c1074b2ac620d612d00967d58b6c9c6",
+      "projects": "2 59ec4b8678bcea76aa47da7ce21cc5ace90acd10883cfe306f4512d8b016cce5"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a file brought in from outside",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "image",
+       "name": "Tides"
+      }
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "Tides"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "script",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "../../../pic one.png",
+      "png",
+      "x",
+      0
+     ],
+     "want": null
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "../../../song.mp3",
+      "mp3",
+      "",
+      0
+     ],
+     "want": null
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "../../../empty",
+      "",
+      "",
+      0
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "s.id"
+      },
+      "../../../pic one.png"
+     ],
+     "error": "This production is a text and takes no file. Write its text instead."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      "x",
+      "../../../pic one.png"
+     ],
+     "error": "Unknown production."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "../../../song.mp3"
+     ],
+     "error": "song.mp3 is an MP3 sound file, and an image production takes PNG, JPEG, GIF, WebP or SVG."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "../../../empty"
+     ],
+     "error": "empty is empty."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "../../../none.png"
+     ],
+     "error": "none.png cannot be found."
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "../../../pic one.png"
+     ],
+     "save": "b",
+     "want": {
+      "rel": "media/pic-one.png",
+      "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "bytes": 17,
+      "type": "png"
+     }
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "../../../pic one.png"
+     ],
+     "want": {
+      "rel": "media/pic-one-2.png",
+      "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "bytes": 17,
+      "type": "png"
+     }
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": {
+        "$": "b.rel"
+       }
+      },
+      1
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "path": "media/pic-one.png",
+        "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000009",
+       "version": 1,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "../../../pic one.png"
+     ],
+     "want": {
+      "rel": "media/pic-one.png",
+      "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "bytes": 17,
+      "type": "png",
+      "already": true
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "../../../pic one.png",
+      "png",
+      "y",
+      0
+     ],
+     "want": null
+    },
+    {
+     "op": "bringIn",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      "../../../pic one.png"
+     ],
+     "want": {
+      "rel": "media/pic-one-3.png",
+      "sha256": "508b5f6acefaca000d404faeeb1084af1bf0e6dc9f58108da582456afb19148d",
+      "bytes": 17,
+      "type": "png"
+     }
+    },
+    {
+     "op": "media.candidates",
+     "args": [
+      {
+       "$": "i.id"
+      }
+     ],
+     "want": {
+      "files": [
+       {
+        "rel": "media/pic-one-2.png",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       },
+       {
+        "rel": "media/pic-one-3.png",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       },
+       {
+        "rel": "media/pic-one.png",
+        "bytes": 17,
+        "mtimeMs": 1700000000000,
+        "type": "png"
+       }
+      ],
+      "more": false,
+      "leftOut": 0,
+      "tooLarge": 0
+     }
+    },
+    {
+     "op": "media.list",
+     "want": [
+      {
+       "id": "00000000-0000-4000-8000-000000000002",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "image",
+       "name": "Tides",
+       "state": "draft",
+       "approvedAt": null,
+       "note": "",
+       "written": false,
+       "versions": 1,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 2,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000003",
+       "projectId": "00000000-0000-4000-8000-000000000001",
+       "projectName": "Tide Tables",
+       "kind": "script",
+       "name": "Tides",
+       "state": "draft",
+       "approvedAt": null,
+       "note": "",
+       "written": false,
+       "versions": 0,
+       "attached": 0,
+       "published": 0,
+       "proposalWaits": false,
+       "proposalTaskId": null,
+       "proposalTaskStatus": null,
+       "proposalBy": null,
+       "proposalScripted": false,
+       "writingBy": null,
+       "writingScripted": false,
+       "revision": 1,
+       "createdAt": 1767000000000,
+       "updatedAt": 1767000000000
+      }
+     ]
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000003",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000002",
+        "assetId": "00000000-0000-4000-8000-000000000009",
+        "state": "registered"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "events": "4 0e6d8b506ea69b34680b04e1f1e3415ac07922ddd963d901bdad0f2b1edc4ddc",
+      "production_assets": "1 fa82154818b330e1806e094cd13ecf0842819ac0c81f7906628f5bdc7b7bfd31",
+      "productions": "2 1f651e2db1b03d649603fc8b1b6d0cedb32aaa861d0c70a6537ca9676ebc8120",
+      "projects": "1 16c385ea810957aa4c826ca1c2392b5ab227fcfe07811a608dab73d97b845b3a"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the most a studio and a piece hold",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "createProject",
+     "args": [
+      {
+       "name": "Tide Tables"
+      }
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Tide Tables",
+      "folder": "tide-tables",
+      "workspace": "<profile>/world/workspaces/tide-tables",
+      "createdAt": 1767000000000
+     }
+    },
+    {
+     "op": "campaigns.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "name": "Spring"
+      }
+     ],
+     "save": "c",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "name": "Spring",
+      "goal": "",
+      "audience": "",
+      "startsOn": null,
+      "endsOn": null,
+      "run": "planned",
+      "counts": {
+       "draft": 0,
+       "review": 0,
+       "approved": 0,
+       "published": 0
+      },
+      "pieces": 0,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "list": []
+     }
+    },
+    {
+     "op": "campaigns.addPiece",
+     "args": [
+      {
+       "$": "c.id"
+      },
+      {
+       "kind": "post",
+       "title": "a",
+       "body": "Low at six."
+      }
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "campaignId": "00000000-0000-4000-8000-000000000002",
+      "kind": "post",
+      "channel": "",
+      "title": "a",
+      "body": "Low at six.",
+      "dueDay": null,
+      "state": "draft",
+      "approvedAt": null,
+      "approvalHolds": false,
+      "publishedAt": null,
+      "publishedUrl": "",
+      "note": "",
+      "proposal": "",
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000
+     }
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "image",
+       "name": "Tides"
+      }
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 0,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 1,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": null,
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": []
+     }
+    },
+    {
+     "op": "mediaPut",
+     "args": [
+      "a.png",
+      "png",
+      "x",
+      0,
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "media.register",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "path": "a.png"
+      },
+      1
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "draft",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 2,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "path": "a.png",
+        "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ],
+      "registered": {
+       "assetId": "00000000-0000-4000-8000-000000000005",
+       "version": 1,
+       "result": "registered"
+      }
+     }
+    },
+    {
+     "op": "media.submit",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      2
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "review",
+      "approvedAt": null,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 3,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "approvedSha": null,
+      "approvalHolds": false,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "path": "a.png",
+        "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": false,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "media.approve",
+     "args": [
+      {
+       "$": "i.id"
+      },
+      {
+       "sha": {
+        "$": "i.sha"
+       }
+      },
+      3
+     ],
+     "save": "i",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "projectId": "00000000-0000-4000-8000-000000000001",
+      "projectName": "Tide Tables",
+      "kind": "image",
+      "name": "Tides",
+      "state": "approved",
+      "approvedAt": 1767000000000,
+      "note": "",
+      "written": false,
+      "versions": 1,
+      "attached": 0,
+      "published": 0,
+      "proposalWaits": false,
+      "proposalTaskId": null,
+      "proposalTaskStatus": null,
+      "proposalBy": null,
+      "proposalScripted": false,
+      "writingBy": null,
+      "writingScripted": false,
+      "revision": 4,
+      "createdAt": 1767000000000,
+      "updatedAt": 1767000000000,
+      "brief": "",
+      "body": "",
+      "sha": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "approvedSha": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+      "approvalHolds": true,
+      "proposal": "",
+      "assets": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "path": "a.png",
+        "sha256": "e015f4defdb2ced6aabeffc6e4aa1b93cf027557e1665a62862d8472965dc727",
+        "bytes": 17,
+        "type": "png",
+        "version": 1,
+        "registeredAt": 1767000000000,
+        "now": "as_registered",
+        "approved": true,
+        "attached": 0
+       }
+      ]
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 10 UNION ALL SELECT i+1 FROM n WHERE i<19) INSERT INTO production_assets(id,production_id,path,sha256,bytes,type,version,registered_at) SELECT '00000000-0000-4000-9000-0000000000'||i,(SELECT id FROM productions),'f'||i,printf('%064d',i),1,'png',i,1 FROM n; INSERT INTO campaign_piece_assets(piece_id,asset_id,sha256,attached_at) SELECT (SELECT id FROM campaign_pieces),id,sha256,1 FROM production_assets WHERE version>=10"
+     ],
+     "want": null
+    },
+    {
+     "op": "media.attach",
+     "args": [
+      {
+       "$": "a.id"
+      },
+      {
+       "$": "i.assets.0.id"
+      },
+      {
+       "revision": 1
+      }
+     ],
+     "error": "A piece takes up to 10 files."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "world/harness.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<499) INSERT INTO productions(id,project_id,kind,name,created_at,updated_at) SELECT 'n'||i,(SELECT id FROM projects),'script','n',1,1 FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "media.create",
+     "args": [
+      {
+       "projectId": {
+        "$": "p.id"
+       },
+       "kind": "script",
+       "name": "Tides"
+      }
+     ],
+     "error": "The studio keeps up to 500 productions. Remove one first."
+    },
+    {
+     "op": "news",
+     "want": [
+      [
+       1767000000000,
+       "project.created",
+       null,
+       null,
+       {
+        "name": "Tide Tables"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.saved",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "campaign.piece",
+       null,
+       null,
+       {
+        "campaignId": "00000000-0000-4000-8000-000000000002",
+        "pieceId": "00000000-0000-4000-8000-000000000003",
+        "state": "added"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000004",
+        "state": "created"
+       }
+      ],
+      [
+       1767000000000,
+       "media.asset",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000004",
+        "assetId": "00000000-0000-4000-8000-000000000005",
+        "state": "registered"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000004",
+        "state": "submitted"
+       }
+      ],
+      [
+       1767000000000,
+       "media.production",
+       null,
+       null,
+       {
+        "productionId": "00000000-0000-4000-8000-000000000004",
+        "state": "approved"
+       }
+      ]
+     ]
+    },
+    {
+     "op": "tables",
+     "want": {
+      "campaign_piece_assets": "10 26dff0362be5bca011fcec1c1a57c47f2e1f908008a7c5d2cf8bd673561947e8",
+      "campaign_pieces": "1 91cd4e40649049fd37c148a3fc4e23f4833de59315ca0ba889314391d285393e",
+      "campaigns": "1 42a6e4cfa49e63695c4150ce8df60c1769d07b0a46e3104dfc3c08deaa2dbc7b",
+      "events": "7 4baf44acb4a274d8725c72820a4849e24531f707a11dc60b09c3c569f7e32458",
+      "production_assets": "11 894ad5877f0c9e7dc6d69e55b7ec109693e3d78db4a8467f9beb87f6834a4d57",
+      "productions": "500 32a6c0ab797cb930708c388feb6661147e37d16a44e68719cfcefdbd41d51f64",
+      "projects": "1 16c385ea810957aa4c826ca1c2392b5ab227fcfe07811a608dab73d97b845b3a"
+     }
+    }
+   ]
+  }
+ ]
+}

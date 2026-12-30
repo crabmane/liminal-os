@@ -368,8 +368,13 @@ pub fn from_base64(text: &str) -> Vec<u8> {
 pub fn to_base64url(bytes: &[u8]) -> String { to_base64(bytes).trim_end_matches('=').replace('+', "-").replace('/', "_") }
 /// JavaScript's default sort order for strings.
 pub fn cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
-pub fn sha256(bytes: impl AsRef<[u8]>) -> String {
-    Sha256::digest(bytes.as_ref()).iter().fold(String::with_capacity(64), |mut s, b| { let _ = write!(s, "{b:02x}"); s })
+pub fn sha256(bytes: impl AsRef<[u8]>) -> String { let mut s = Sha::default(); s.add(bytes.as_ref()); s.hex() }
+/// The same hash of bytes that come in pieces.
+#[derive(Default)]
+pub struct Sha(Sha256);
+impl Sha {
+    pub fn add(&mut self, piece: &[u8]) { self.0.update(piece); }
+    pub fn hex(self) -> String { self.0.finalize().iter().fold(String::with_capacity(64), |mut s, b| { let _ = write!(s, "{b:02x}"); s }) }
 }
 
 #[cfg(test)]

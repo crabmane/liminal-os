@@ -81,6 +81,30 @@ fn host(raw: &str) -> Option<String> {
     if !end.is_empty() && (end.bytes().all(|b| b.is_ascii_digit()) || end.starts_with("0x") && number(end).is_some()) { return numbers(&name); }
     Some(name)
 }
+fn with_port(place: &str) -> Option<(&str, Option<u16>)> {
+    let (name, port) = match place.rsplit_once(':') { Some((n, p)) if !p.contains(']') => (n, p), _ => (place, "") };
+    let port = if port.is_empty() { None } else { Some(port).filter(|p| p.bytes().all(|b| b.is_ascii_digit()))?.trim_start_matches('0').parse::<u16>().ok().or_else(|| port.bytes().all(|b| b == b'0').then_some(0)).map(Some)? };
+    Some((name, port))
+}
+/// `new URL(addr, 'http://site.invalid/').host`, or the address where that is empty or throws: the host
+/// a form of a page would send to.
+pub(crate) fn form_host(addr: &str) -> String {
+    let slash = |c| c == '/' || c == '\\';
+    let two = |s: &str| s.chars().take(2).filter(|c| slash(*c)).count() == 2;
+    let read = || -> Option<String> {
+        let (scheme, rest) = if two(addr) { ("http".into(), addr) } else { let (s, r) = addr.split_once(':')?; (s.to_ascii_lowercase(), r) };
+        let usual = match &*scheme { "http" | "ws" => 80, "https" | "wss" => 443, "ftp" => 21, _ => 0 };
+        let special = usual > 0 || scheme == "file";
+        if scheme == "http" && !two(rest) { return Some("site.invalid".into()); } // a relative address of the page's own scheme
+        let rest = if usual > 0 { rest.trim_start_matches(slash) } else if special && two(rest) { &rest[2..] } else { rest.strip_prefix("//").filter(|_| !special)? };
+        let authority = &rest[..rest.find(|c| matches!(c, '/' | '?' | '#') || special && c == '\\').unwrap_or(rest.len())];
+        if scheme == "file" { return host(authority).filter(|h| h != "localhost"); }
+        let (name, port) = with_port(authority.rsplit_once('@').map_or(authority, |(_, p)| p))?;
+        let name = if special || name.starts_with('[') { host(name)? } else if name.bytes().any(|b| b <= b' ' || b"<>@[\\]^|:".contains(&b)) { return None } else { escape(name, b"") };
+        Some(match port.filter(|p| *p != usual || !special) { Some(p) => format!("{name}:{p}"), None => name })
+    };
+    read().filter(|h| !h.is_empty()).unwrap_or_else(|| addr.into())
+}
 /// The address as a browser writes it; nothing when it is not a full https address.
 pub(crate) fn https(raw: &str) -> Option<String> {
     let (scheme, rest) = raw.split_once(':')?;
@@ -88,8 +112,7 @@ pub(crate) fn https(raw: &str) -> Option<String> {
     let rest = rest.trim_start_matches(['/', '\\']);
     let (authority, tail) = rest.split_at(rest.find(['/', '\\', '?', '#']).unwrap_or(rest.len()));
     let place = match authority.rsplit_once('@') { Some((who, p)) if who.is_empty() || who == ":" => p, Some(_) => return None, None => authority };
-    let (name, port) = match place.rsplit_once(':') { Some((n, p)) if !p.contains(']') => (n, p), _ => (place, "") };
-    let port = if port.is_empty() { None } else { Some(port).filter(|p| p.bytes().all(|b| b.is_ascii_digit()))?.trim_start_matches('0').parse::<u16>().ok().or_else(|| port.bytes().all(|b| b == b'0').then_some(0)).map(Some)? };
+    let (name, port) = with_port(place)?;
     let (before, fragment) = match tail.split_once('#') { Some((b, f)) => (b, Some(f)), None => (tail, None) };
     let (path, query) = match before.split_once('?') { Some((p, q)) => (p, Some(q)), None => (before, None) };
     let mut parts: Vec<String> = Vec::new();
@@ -108,6 +131,12 @@ pub(crate) fn https(raw: &str) -> Option<String> {
     Some(format!("https://{}{port}/{}{query}{fragment}", host(name)?, parts.join("/")))
 }
 
+#[cfg(test)]
+#[test] fn a_form_names_the_host_it_sends_to() {
+    // Each second value is what `new URL(first, 'http://site.invalid/').host || first` answered in Node 22.
+    for (raw, want) in [("https://Example.com/a", "example.com"), ("//evil.example:80/x", "evil.example"), ("\\\\evil.example:8080", "evil.example:8080"), ("http:x", "site.invalid"), ("http:/x", "site.invalid"), ("https:x", "x"), ("https://me:pw@a.example:443/", "a.example"), ("mailto:a@b", "mailto:a@b"),
+        ("ftp://x:21/", "x"), ("foo://Bar:9/x", "Bar:9"), ("foo:bar", "foo:bar"), ("foo://a b/", "foo://a b/"), ("https://", "https://"), ("https://a b/", "https://a b/"), ("file:///etc", "file:///etc"), ("file://server/x", "server"), ("data:text/html,x", "data:text/html,x"), ("//münchen.de", "xn--mnchen-3ya.de"), ("https://a:99999/", "https://a:99999/"), ("ws://a:80/", "a"), ("http:\\/a.example", "a.example")] { assert_eq!(form_host(raw), want, "{raw}"); }
+}
 #[cfg(test)]
 #[test] fn an_address_is_written_as_a_browser_writes_it() {
     // Each second value is what `new URL(first).href` answered in Node 22.
