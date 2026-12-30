@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 thread_local! { pub(super) static ALL_OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 /// The tools of the business offices.
-pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio", "comms", "research", "chat", "scout"];
+pub(super) const NEW: &[&str] = &["hq", "hr", "planning", "treasury", "ledger", "crm", "campaigns", "library", "memory", "academy", "office", "models", "crew", "station", "case", "ecosystem", "expansion", "desktop", "automation", "workflows", "graphs", "lab", "security", "timemachine", "maintenance", "web", "studio", "comms", "research", "chat", "scout", "market", "server", "relay"];
 const TOOLS: [&str; 11 + NEW.len()] = {
     let mut all = [""; 11 + NEW.len()];
     let mut i = 0;
@@ -87,6 +87,7 @@ fn fill(mut d: Desk) -> Desk {
     super::office_tests::fill(&mut d);
     super::works_tests::fill(&mut d);
     super::studio_tests::fill(&mut d);
+    super::store_tests::fill(&mut d);
     d.touched();
     let t = queue(&mut d, "Write the log");
     wait(&mut d, "the first write to be asked for", |d| waiting(d) == 1);

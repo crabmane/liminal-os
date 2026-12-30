@@ -73,7 +73,7 @@ impl Inbox {
         let can = c.can() && self.plan.is_none();
         line(ui, can, "Encrypted receipt file from sender", &mut self.path, 1000, "/home/you/receipt.liminalreceipt");
         let label = ui.label("Receipt code from sender");
-        ui.scope(|ui| { ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, crate::app::ink(0x6f678f)); ui.add_enabled(can, egui::TextEdit::singleline(&mut self.code).password(true).char_limit(43).hint_text("43-character receipt code").desired_width(f32::INFINITY)).labelled_by(label.id); });
+        ui.scope(|ui| { ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, crate::theme::shade(0x6f678f)); ui.add_enabled(can, egui::TextEdit::singleline(&mut self.code).password(true).char_limit(43).hint_text("43-character receipt code").desired_width(f32::INFINITY)).labelled_by(label.id); });
         if button(ui, can && !self.path.trim().is_empty(), "Approve and open encrypted receipt", "Approve and open encrypted receipt") {
             let (path, code, mut plan) = (self.path.clone(), std::mem::take(&mut self.code), None);
             c.act(|d| { plan = Some(preview(d, inbox, &project, &path, &code)?); Ok("Review the external summary before importing.".into()) });

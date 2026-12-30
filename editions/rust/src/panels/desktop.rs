@@ -4,7 +4,7 @@
 //! picture of one, has not been moved.
 use super::parts::*;
 use super::{has, known, settings, Ctx, Tool};
-use crate::app::ink;
+use crate::theme::shade as ink;
 use crate::session::Desk;
 use eframe::egui::{self, RichText, Ui};
 use liminal_base::{fail, json, Res, Value};

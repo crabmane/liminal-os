@@ -28,12 +28,14 @@ fn present(d: &mut Desk, project: &str) -> Res<()> {
 }
 pub fn run(d: &mut Desk) -> Res<i64> {
     d.may()?;
+    d.not_when_safe()?;
     let Some(p) = d.project.clone() else { fail!("Claim a sample storefront first.") };
     present(d, &p)?;
     id_of(&d.mall()?.run(&p, true, None, None)?)
 }
 pub fn choose(d: &mut Desk, receipt: i64, guide: &str) -> Res<i64> {
     d.may()?;
+    d.not_when_safe()?;
     let of = d.mall()?.receipt(receipt)?;
     let p = of["project"].as_str().unwrap_or("").to_owned();
     present(d, &p)?;

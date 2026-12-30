@@ -1,7 +1,8 @@
 //! The Station Finder and its calculator: what "Find a tool" on the desk finds, in which order, and what it
 //! answers itself. Navigation only: a query never becomes an action. Counterpart of
 //! `src/ui/station-finder.mjs` and `src/ui/calculator.mjs`.
-use crate::app::{ink, App, View, QUIET};
+use crate::app::{App, View, QUIET};
+use crate::theme::shade as ink;
 use crate::maps::members;
 use eframe::egui::{self, RichText, Ui};
 use liminal_base::js;
@@ -237,7 +238,7 @@ fn home(room: &str) -> Option<&'static str> { Some(match room { "atrium" => "nex
 impl App {
     fn people(&self) -> Vec<Person> {
         let agents = self.desk.as_ref().and_then(|d| d.harness().agents().ok()).unwrap_or_default();
-        members(&self.scene.crew, self.reading.as_ref()).into_iter().map(|m| {
+        members(&self.scene.crew, self.reading.as_ref(), crate::city::now().hour).into_iter().map(|m| {
             let a = m.id.strip_prefix("h:").and_then(|id| agents.iter().find(|a| a.id == id));
             Person { state: a.map_or(m.status.clone(), |a| a.state.clone()), scripted: a.is_some_and(|a| a.scripted), member: m }
         }).collect()

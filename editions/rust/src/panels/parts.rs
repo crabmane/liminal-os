@@ -1,5 +1,6 @@
 //! The controls every tool is made of. Each one has a name a screen reader can say.
-use crate::app::{ink, QUIET};
+use crate::app::{ink as raw, QUIET};
+use crate::theme::shade as ink;
 use eframe::egui::{self, Color32, Response, RichText, Ui, WidgetInfo, Role};
 use liminal_base::{Clock, Fail, Res, Value};
 use liminal_station::sprites::{Avatar, Sprite};
@@ -52,7 +53,7 @@ pub fn portrait(ui: &mut Ui, s: &Sprite) {
     let p = ui.painter();
     for (y, row) in rows.iter().enumerate() {
         for (x, g) in row.bytes().enumerate() {
-            if let Some((_, c)) = colors.iter().find(|(k, _)| *k == g) { p.rect_filled(egui::Rect::from_min_size(at.min + egui::vec2(x as f32, y as f32) * 2.0, egui::vec2(2.0, 2.0)), 0.0, ink(*c)); }
+            if let Some((_, c)) = colors.iter().find(|(k, _)| *k == g) { p.rect_filled(egui::Rect::from_min_size(at.min + egui::vec2(x as f32, y as f32) * 2.0, egui::vec2(2.0, 2.0)), 0.0, raw(*c)); }
         }
     }
 }

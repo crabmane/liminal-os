@@ -21,7 +21,11 @@ pub fn apply(ctx: &egui::Context, prefs: &Value) {
 }
 /// The light over the colony map: the one that was chosen, or that of the hour. An artist's phase, not a
 /// forecast of the sun.
-pub fn light(ctx: &egui::Context, hour: i64) -> Phase { match follow(ctx).light.as_str() { "night" => Phase::Night, "dusk" => Phase::Dusk, "day" => Phase::Day, _ => phase_at(hour) } }
+pub fn light(ctx: &egui::Context, hour: i64) -> Phase { match follow(ctx).light.as_str() { "night" => Phase::Night, "dusk" => Phase::Dusk, "day" => Phase::Day, _ => ctx.data(|d| d.get_temp::<Option<&'static str>>(egui::Id::unique("sun"))).flatten().map_or_else(|| phase_at(hour), Phase::from_id) } }
+/// The light of the place whose weather is shown, which local time then follows.
+pub fn sun(ctx: &egui::Context, light: Option<&'static str>) { ctx.data_mut(|d| d.insert_temp(egui::Id::unique("sun"), light)); }
+/// Whether less motion is chosen.
+pub fn calm(ctx: &egui::Context) -> bool { follow(ctx).less }
 /// Holds a map still while less motion is chosen, and lets it go again after. What the owner held stays held.
 pub fn hold(ctx: &egui::Context, still: &mut bool, held: &mut bool) -> bool {
     let less = follow(ctx).less;
@@ -30,12 +34,11 @@ pub fn hold(ctx: &egui::Context, still: &mut bool, held: &mut bool) -> bool {
     less
 }
 /// Whether less motion was chosen here.
-pub fn less_motion(ctx: &egui::Context) -> bool { follow(ctx).less }
 pub fn change(d: &mut Desk, what: &Value) -> Res<Value> { d.may()?; display::save(&d.root, &display::merge(&display::load(&d.root), what, false)) }
 
 const KEYS: [(&str, &str); 7] = [("Tab and Shift+Tab", "Move between controls"), ("Space or Enter", "Press the control that has focus"), ("Arrows or W A S D", "Move over the map, or walk in 3D"), ("+ and -", "Zoom"), ("V", "Change the view: 2D, 3D, walk"), ("Q and E", "Turn the 3D views"), ("Enter on a doorway", "Open that room")];
 #[derive(Default)]
-pub struct Comfort { kept: Kept<Value>, journey: Kept<Value> }
+pub struct Comfort { kept: Kept<Value>, journey: Kept<Value>, profiles: super::performance::Profiles, outside: super::weather::Outside }
 pub fn set_tasks(d: &mut Desk, tasks: i64) -> Res<String> { d.set_tasks(tasks)?; Ok(format!("Agent tasks at once: {tasks}.")) }
 impl Tool for Comfort {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
@@ -67,14 +70,12 @@ impl Tool for Comfort {
         heading(ui, "Light");
         choose(ui, "lighting", "Light", &[("local", "Follow local time"), ("night", "Night, as drawn"), ("dusk", "Dusk: a little brighter"), ("day", "Day: brightest, lamps off")]);
         quiet(ui, "On the colony map in 3D. The city has a clock of its own, and the mall is always drawn at night.");
+        self.outside.draw(ui, c);
         heading(ui, "Agents");
         let t = profiles::load_tasks(&c.desk.root);
         if t.damaged { quiet(ui, "The saved number of agent tasks is damaged and was left alone; 2 is used."); }
         if let Some(x) = pick(ui, can, "Agent tasks at once", &options((1..=8).map(|i| (i.to_string(), i.to_string()))), &t.tasks.to_string()) { c.act(|d| set_tasks(d, x.parse().unwrap_or(0))); }
-        fold(ui, "profiles", "Performance profiles", false, |ui| {
-            ui.label("A profile sets effects, the colony map, the city’s graphics and street scenery, and agent tasks at once. This window follows only the number of agent tasks so far, so no profile can be put to work here. Set that number above.");
-            for p in &profiles::PROFILES { ui.strong(p.name); quiet(ui, p.line); }
-        });
+        fold(ui, "profiles", "Performance profiles", false, |ui| self.profiles.draw(ui, c));
         heading(ui, "Arrival, orientation and departure");
         if let Ok(j) = self.journey.get(c.desk.stamp, || Ok(liminal_core::cinematic::load(&c.desk.root))) {
             for (field, label) in [("opening", "Play the full arrival on first launch"), ("closing", "Play the departure when you choose End shift and quit"), ("tutorial", "Offer Employee Orientation"), ("shortened", "Use the shortened, low-motion arrival and departure")] {
@@ -93,4 +94,5 @@ impl Tool for Comfort {
         heading(ui, "Keyboard");
         egui::Grid::new("keys").num_columns(2).show(ui, |ui| for (k, what) in KEYS { ui.strong(k); ui.label(what); ui.end_row(); });
     }
+    fn left(&mut self) { self.outside.left(); }
 }

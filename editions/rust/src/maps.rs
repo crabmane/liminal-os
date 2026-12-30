@@ -64,11 +64,14 @@ pub fn statuses(r: Option<&Reading>, crew: &[Member]) -> Vec<(String, String, bo
     ].map(|(id, words, alert)| (id.into(), words, alert)).into()
 }
 /// The crew and the agents of the scene as the map takes them.
-pub fn members(crew: &[Crew], r: Option<&Reading>) -> Vec<Member> {
+/// An agent with nothing open is drawn where the off-duty routine has them at `hour`, a simulation.
+pub fn members(crew: &[Crew], r: Option<&Reading>, hour: i64) -> Vec<Member> {
     crew.iter().map(|c| {
         let agent = c.id.strip_prefix("h:");
         let profession = agent.and_then(|id| r?.agents.iter().find(|a| text(a, "id") == id)).map_or(String::new(), |a| text(a, "profession").to_owned());
-        Member { id: c.id.clone(), label: c.label.clone(), role: c.role.clone(), status: c.status.clone(), agent: agent.is_some(), profession, color: c.color.clone(), off_duty: None }
+        let idle = agent.is_some() && c.status == "idle" && c.job.is_none();
+        let off_duty = idle.then(|| crate::panels::off_duty_place(&c.label, &profession, hour as i8).to_owned());
+        Member { id: c.id.clone(), label: c.label.clone(), role: c.role.clone(), status: c.status.clone(), agent: agent.is_some(), profession, color: c.color.clone(), off_duty }
     }).collect()
 }
 /// The flat map's picture and what it was painted for.
@@ -76,7 +79,7 @@ struct Painted { image: TextureHandle, words: Vec<Words>, view: FlatView, size: 
 pub struct Colony {
     chosen: Id, layers: Layers, map: MapView, set: Set, built: Option<(Phase, Layers)>, pawns: Vec<Pawn>, labels: Vec<(Id, Rect)>, up: bool, slide: bool,
     x: f64, y: f64, zoom: f64, flat: Option<Painted>, picked: Option<String>, ride: Option<Riding>, to: Id, still: bool, /** Held still by the comfort choice, not by a press here. */ held: bool, plan: bool,
-    crew: Vec<Member>, status: Vec<(String, String, bool)>, read: Option<usize>, stamp: u64,
+    crew: Vec<Member>, status: Vec<(String, String, bool)>, read: Option<(usize, i64)>, stamp: u64,
 }
 impl Default for Colony {
     fn default() -> Self {
@@ -120,10 +123,11 @@ impl App {
     /// The colony map: flat, or in 3D.
     pub(crate) fn colony(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let mut c = self.colony.take().unwrap_or_default();
-        if c.read != Some(self.revision) {
-            c.crew = members(&self.scene.crew, self.reading.as_ref());
+        let hour = crate::city::now().hour;
+        if c.read != Some((self.revision, hour)) {
+            c.crew = members(&self.scene.crew, self.reading.as_ref(), hour);
             c.status = statuses(self.reading.as_ref(), &c.crew);
-            c.read = Some(self.revision); c.stamp += 1; c.map.set(Some(c.chosen));
+            c.read = Some((self.revision, hour)); c.stamp += 1; c.map.set(Some(c.chosen));
         }
         let ms = ui.input(|i| i.time) * 1000.0;
         let less = crate::panels::hold(ui.ctx(), &mut c.still, &mut c.held);
@@ -152,7 +156,7 @@ impl App {
         });
         let (rect, r) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         self.colony_keys(ui, &mut c, solid, &mut asks);
-        if solid { self.colony_solid(ui, frame, &mut c, rect, &r, ms, &mut asks); } else { colony_flat(ui, &mut c, rect, &r, ms, &mut asks); }
+        if solid { self.colony_solid(ui, frame, &mut c, rect, &r, ms, &mut asks); } else { colony_flat(ui, &mut c, rect, &r, ms, &mut asks); self.weather(ui, rect); }
         let hint = if solid { "Drag turns · right button or Shift and drag moves · wheel zooms · arrow keys choose · E enters" } else { "Drag moves · wheel zooms · arrow keys choose · E enters · V shows it in 3D" };
         ui.painter().text(rect.left_bottom() + vec2(10.0, -8.0), Align2::LEFT_BOTTOM, hint, FontId::proportional(12.0), ink(QUIET));
         self.colony_asked(ui, &mut c, asks, ms);
@@ -330,16 +334,16 @@ fn colony_flat(ui: &mut egui::Ui, c: &mut Colony, rect: Rect, r: &egui::Response
 fn district_card(ui: &mut egui::Ui, c: &mut Colony, ms: f64, asks: &mut Vec<Ask>) {
     let Some(d) = district(c.chosen) else { return };
     ui.add_space(8.0);
-    ui.label(RichText::new(format!("{}  {}", d.n, d.name)).color(ink(d.color)).size(17.0).strong());
-    let small = |t: &str| RichText::new(t).small().color(ink(QUIET));
+    ui.label(RichText::new(format!("{}  {}", d.n, d.name)).color(crate::theme::shade(d.color)).size(17.0).strong());
+    let small = |t: &str| RichText::new(t).small().color(crate::theme::shade(QUIET));
     ui.label(d.role);
-    if let Some(s) = c.status.iter().find(|s| s.0 == d.id) { ui.colored_label(ink(if s.2 { 0xffd69f } else { 0xbaf4d1 }), &s.1); }
+    if let Some(s) = c.status.iter().find(|s| s.0 == d.id) { ui.colored_label(crate::theme::shade(if s.2 { 0xffd69f } else { 0xbaf4d1 }), &s.1); }
     ui.horizontal_wrapped(|ui| {
         for (name, id) in d.tool.iter().chain(d.more) { if ui.button(*name).clicked() { asks.push(Ask::Tool(id)); } }
         for (name, id) in d.enter { if ui.button(format!("Enter {name}")).clicked() { asks.push(Ask::Room(id)); } }
     });
     let here: Vec<&Member> = c.crew.iter().filter(|m| district_of(m) == d.id).collect();
-    for m in here.iter().take(6) { if ui.selectable_label(c.picked.as_ref() == Some(&m.id), crew_title(m)).clicked() { asks.push(Ask::Crew(m.id.clone())); } }
+    for m in here.iter().take(6) { if ui.selectable_label(c.picked.as_ref() == Some(&m.id), crew_title(m)).clicked() { asks.push(Ask::Crew(m.id.clone())); } if m.off_duty.is_some() { ui.label(small(&format!("Off duty (simulation): {}.", crate::panels::off_duty(&m.label, &m.profession, crate::city::now().hour as i8)))); } }
     if here.len() > 6 { ui.label(small(&format!("and {} more", here.len() - 6))); }
     ui.separator();
     let routes = routes_from(d.id);

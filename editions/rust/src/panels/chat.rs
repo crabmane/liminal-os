@@ -12,7 +12,7 @@ use liminal_core::crew_chat::{self, Asked, MAX_TEXT, ROUTES};
 use liminal_harness::ollama::Ollama;
 
 const LIST: &str = "chat:models";
-const REPLY: &str = "chat:reply";
+pub const REPLY: &str = "chat:reply";
 fn route(id: &str) -> &str { ROUTES.iter().find(|r| r.0 == id).map_or(id, |r| r.1) }
 /// The local Ollama, or a stand-in on another port of this computer.
 fn ollama(port: Option<u16>) -> Ollama<'static> { port.map_or_else(Ollama::local, Ollama::on_port) }
@@ -27,6 +27,7 @@ pub fn find(d: &mut Desk, port: Option<u16>) -> Res<String> {
 pub struct Sent { asked: Asked, staff: String }
 pub fn send(d: &mut Desk, staff: &str, text: &str, model: &str, port: Option<u16>) -> Res<(Sent, String)> {
     d.may()?;
+    d.not_when_safe()?;
     let (paused, p, all) = (d.paused()?, project(d)?, super::staff::summary(d)?);
     let who = Value::from(staff);
     let asked = crew_chat::Desk { colony: &d.stores().colony, project: p.as_str(), summary: &all, staff: &who }.ask(&json!({ "text": text, "route": "ollama", "model": model, "approved": true }), paused, false)?;

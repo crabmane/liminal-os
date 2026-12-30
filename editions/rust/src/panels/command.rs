@@ -7,7 +7,7 @@ use super::{Ctx, Tool};
 use crate::session::Desk;
 use eframe::egui::{self, Ui};
 use liminal_base::{fail, json, Res, Value};
-use liminal_harness::avatar::{PARTS, PROFESSIONS};
+use liminal_harness::avatar::PARTS;
 use liminal_harness::events::Event;
 use liminal_harness::index::{Agent, Approval, Project, Task, ToolCall};
 use liminal_harness::providers;
@@ -51,7 +51,7 @@ const FIND: &str = "models:installed";
 pub fn find_models(d: &mut Desk) -> Res<String> { d.errand(FIND, || Ok(providers::installed(None)?.into()))?; Ok("Asking Ollama on this computer which models it has.".into()) }
 fn found(d: &mut Desk) -> Option<Res<Vec<String>>> { Some(d.back(FIND)?.map(|v| v.as_array().into_iter().flatten().map(word).collect())) }
 /// The choice of a model in one form. True when the list of installed models is asked for.
-fn model_row(ui: &mut Ui, can: bool, label: &str, x: &mut Choice, installed: &[String], asking: bool) -> bool {
+pub fn model_row(ui: &mut Ui, can: bool, label: &str, x: &mut Choice, installed: &[String], asking: bool) -> bool {
     let mut find = false;
     if let Some(k) = pick(ui, can, &format!("{label} provider"), &options(KINDS), &x.kind) { x.kind = k; }
     match x.kind.as_str() {
@@ -219,7 +219,7 @@ pub fn event_text(e: &Event, v: &View) -> String {
 }
 
 /// A territory chooses existing project records for the board. It never changes a draft or an assignment.
-fn territories(ui: &mut Ui, c: &Ctx<'_>, v: &View, selected: &str) -> Option<String> {
+fn territories(ui: &mut Ui, c: &mut Ctx<'_>, v: &View, selected: &str) -> Option<String> {
     let mut to = None;
     heading(ui, "Project territories");
     quiet(ui, "Choose a territory to filter the task board. Counts cover all departments. Your draft stays put.");
@@ -245,7 +245,10 @@ fn territories(ui: &mut Ui, c: &Ctx<'_>, v: &View, selected: &str) -> Option<Str
             quiet(ui, format!("Tokens · {} in / {} out{} · {} s model time · cost unknown", count(n(u, "tokensIn")), count(n(u, "tokensOut")), if u["estimated"] == true { " (includes estimates)" } else { " (recorded)" }, word(&u["modelSeconds"])));
             quiet(ui, format!("Last task update · {}", when(&c.desk.clock, l.last)));
         } else { ui.label("No task history for this project."); }
-        if button(ui, true, "All territories", "All territories") { to = Some(String::new()); }
+        ui.horizontal(|ui| {
+            if button(ui, true, "All territories", "All territories") { to = Some(String::new()); }
+            if button(ui, true, "View production lines", "View production lines") { c.send("automation", json!({ "project": p.id })); }
+        });
     });
     to
 }
@@ -266,7 +269,7 @@ fn historical(ui: &mut Ui, l: &Value) {
 }
 
 #[derive(Default)]
-pub struct Command { kept: Kept<View>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, installed: Vec<String> }
+pub struct Command { kept: Kept<View>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, intake: super::intake::Intake, jobs: Kept<Vec<(String, String)>>, installed: Vec<String> }
 impl Tool for Command {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
@@ -282,6 +285,8 @@ impl Tool for Command {
         if asking { ui.ctx().request_repaint_after(std::time::Duration::from_millis(200)); }
         let stamp = c.desk.stamp;
         let (board, open) = (self.board.clone(), self.task.clone());
+        // The professions of the app, then those of the plugins that are on.
+        let jobs = self.jobs.get(stamp, || Ok(c.desk.harness().professions()?.iter().map(|p| (s(p, "name").to_owned(), format!("{} · {}{}", s(p, "name"), s(p, "focus"), p["plugin"]["name"].as_str().map_or(String::new(), |n| format!(" (from {n})"))))).collect())).map_or_else(|_| Vec::new(), Clone::clone);
         let v = match self.kept.get(stamp, || view(c.desk, &board.0, &board.1, open.as_deref())) { Ok(v) => v, Err(e) => { ui.label(format!("This world’s agents could not be read. {e}")); return; } };
         let mut stale = false;
         ui.horizontal_wrapped(|ui| { c.door(ui, "Approval Office", "approvals"); c.door(ui, "Staff Tower", "staff"); c.door(ui, "Automation Plant", "automation"); c.door(ui, "Engineering Lab", "lab"); c.door(ui, "Model Lab", "models"); });
@@ -353,7 +358,7 @@ impl Tool for Command {
         egui::CollapsingHeader::new("Add an agent").default_open(v.agents.is_empty()).show(ui, |ui| {
             line(ui, can, "New agent name", &mut self.name, 40, "");
             if self.profession.is_empty() { self.profession = "Engineer".into(); }
-            if let Some(x) = pick(ui, can, "New agent profession", &options(PROFESSIONS.iter().map(|p| (p.0, format!("{} · {}", p.0, p.1)))), &self.profession) { self.profession = x; }
+            if let Some(x) = pick(ui, can, "New agent profession", &jobs, &self.profession) { self.profession = x; }
             find |= model_row(ui, can, "New agent", &mut self.add, &self.installed, asking);
             if button(ui, can, "Add agent", "Add agent") {
                 let (name, profession, x) = (self.name.clone(), self.profession.clone(), self.add.clone());
@@ -361,6 +366,12 @@ impl Tool for Command {
                 if c.act(|d| { let a = add_agent(d, &name, &profession, &x)?; made = Some(a.id); Ok(format!("{} joined the colony.", a.name)) }) { self.name.clear(); self.look = None; self.draft.agent = made.clone().unwrap_or_default(); self.agent = made; }
             }
         });
+        fold(ui, "intake", "Take in a traveler from the Godot edition", false, |ui| {
+            let (came, look) = self.intake.draw(ui, c, &jobs, &self.installed, asking);
+            find |= look;
+            if let Some(a) = came { self.look = None; self.draft.agent = a.clone(); self.agent = Some(a); }
+        });
+        if !v.agents.is_empty() { fold(ui, "crew file", "Write a crew file", false, |ui| self.intake.export(ui, c)); }
 
         if find { c.act(find_models); }
 

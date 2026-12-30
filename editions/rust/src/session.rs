@@ -3,6 +3,7 @@
 //! it. The desktop edition's own folder is never opened from here, whatever path or link leads to it.
 use crate::health::Health;
 use crate::keep::Keep;
+use crate::safe_start::{self, Marks, SAFE_WORDS};
 use liminal_base::{fail, files, ids, js, json, Clock, Fail, Res, Value};
 use liminal_core::colony::Colony;
 use liminal_core::crew_life::CrewLife;
@@ -218,10 +219,11 @@ impl Drop for Errand { fn drop(&mut self) { if let Some(s) = &self.stop { s.stop
 /// The stores of the world that is open.
 pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: Rc<LayoutStore>, /** Your room, which is kept beside the housing. */ pub home: HomeStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub eco: Ecosystem, pub harness: Harness }
 impl Stores {
-    fn open(id: &str, folder: PathBuf, clock: &Clock) -> Res<Self> {
+    fn open(id: &str, folder: PathBuf, clock: &Clock, safe: bool) -> Res<Self> {
         own_files(&folder)?;
         let (layout, colony) = (Rc::new(LayoutStore::open(&folder)?), Rc::new(Colony::open(&folder, clock.clone())?));
         let harness = Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?;
+        if safe { harness.hold_plugins(); }
         plugin_buildings(&harness)?;
         Ok(Self { id: id.into(), home: HomeStore::open(layout.clone(), clock.clone())?, layout, life: CrewLife::open(colony.clone(), clock.clone())?, colony, eco: Ecosystem::open(&folder, clock.clone())?, staff: StaffDesk::open(&folder, clock.clone())?,
             harness, folder })
@@ -239,19 +241,35 @@ pub fn log_connections(place: &Place) -> Res<Arc<NetLog>> {
 }
 pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
-    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health,
+    engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** Nothing runs until the app is started again. */ pub safe: bool, marks: Option<Marks>, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health, /** The weather outside, where a place was chosen. */ pub sky: crate::sky::Sky,
     /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
     errands: Vec<Errand>, lock: Option<Arc<Lock>>, throwaway: Option<Gone>,
 }
 impl Desk {
     /// This edition's own profile, made on the first run.
-    pub fn open(place: &Place, clock: Clock) -> Res<Self> {
+    pub fn open(place: &Place, clock: Clock) -> Res<Self> { Self::open_again(place, clock, false) }
+    pub fn open_again(place: &Place, clock: Clock, safe: bool) -> Res<Self> {
         let root = place.checked()?;
         let lock = Lock::take(&root)?;
         prepare(&root)?;
         own_files(&root)?;
-        Self::with(root, clock, false, Some(lock))
+        Self::with(root, clock, false, Some(lock), safe)
     }
+    /// The same for a window: it is marked as a start, and in safe mode no agent, plugin or schedule runs.
+    pub fn started(place: &Place, clock: Clock, safe: bool) -> Res<Self> {
+        let root = place.checked()?;
+        let lock = Lock::take(&root)?;
+        prepare(&root)?;
+        own_files(&root)?;
+        let marks = Marks::begin(&root, clock.now());
+        let mut d = Self::with(root, clock, false, Some(lock), safe)?;
+        d.marks = Some(marks);
+        Ok(d)
+    }
+    /// The window has been open long enough for this start to count as finished.
+    pub fn finish_start(&mut self) { if let Some(m) = self.marks.take() { m.finish(); } }
+    /// Refuses in safe mode.
+    pub fn not_when_safe(&self) -> Res<()> { if self.safe { fail!("{SAFE_WORDS}") } Ok(()) }
     /// A fresh profile that is removed again, for a picture or a test.
     pub fn throwaway(clock: Clock) -> Res<Self> {
         let at = std::env::temp_dir().join(format!("liminal-native-{}", ids::uuid()));
@@ -260,19 +278,19 @@ impl Desk {
         Ok(d)
     }
     /// The tools of a private copy: everything can be read and nothing changed.
-    pub fn looking(copy: &Path, clock: Clock) -> Res<Self> { Self::with(files::real(copy)?, clock, true, None) }
-    fn with(root: PathBuf, clock: Clock, look: bool, lock: Option<Lock>) -> Res<Self> {
-        let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| e.error)?;
+    pub fn looking(copy: &Path, clock: Clock) -> Res<Self> { Self::with(files::real(copy)?, clock, true, None, false) }
+    fn with(root: PathBuf, clock: Clock, look: bool, lock: Option<Lock>, safe: bool) -> Res<Self> {
+        let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| if look { e.error } else { Fail(safe_start::failure(&e, &root)) })?;
         let id = worlds.active_id().to_owned();
-        let stores = Stores::open(&id, worlds.folder(&id), &clock)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, log: None, keep: Keep::default(), health: Health::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
+        let stores = Stores::open(&id, worlds.folder(&id), &clock, safe)?;
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, safe, marks: None, log: None, keep: Keep::default(), health: Health::default(), sky: Default::default(), project: None, stamp: 1, events: 0, errands: vec![], lock: lock.map(Arc::new), throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
     fn settle_in(&mut self) -> Res<()> {
         self.project = self.mall()?.projects()?.first().and_then(|p| p["id"].as_str()).map(str::to_owned);
         self.events = 0;
-        if !self.look { let paused = self.paused()?; self.engine = Some(Engine::start(self.stores.folder.join("harness"), self.clock.clone(), paused, profiles::load_tasks(&self.root).tasks)?); }
+        if !self.look && !self.safe { let paused = self.paused()?; self.engine = Some(Engine::start(self.stores.folder.join("harness"), self.clock.clone(), paused, profiles::load_tasks(&self.root).tasks)?); }
         self.touched();
         Ok(())
     }
@@ -344,6 +362,7 @@ impl Desk {
     /// Stops or resumes everything in this world: checks, night work and agents.
     pub fn pause(&mut self, paused: bool) -> Res<()> {
         self.may()?;
+        if !paused { self.not_when_safe()?; }
         if !paused && self.keep.writing { fail!("Files are being brought back from a backup. Wait for that to finish."); }
         if let (true, Some(e)) = (paused, &self.engine) { e.stop.stop(); }
         if paused { for s in self.errands.iter().filter_map(|e| e.stop.as_ref()) { s.stop(); } }
@@ -359,7 +378,7 @@ impl Desk {
         if self.stores.id == id { return Ok(()); }
         if self.keep.writing { fail!("Files are being brought back from a backup. Wait for that to finish."); }
         // The new world is opened whole before the old one is left.
-        let next = Stores::open(id, self.worlds.folder(id), &self.clock)?;
+        let next = Stores::open(id, self.worlds.folder(id), &self.clock, self.safe)?;
         if !self.look { self.worlds.switch(id)?; }
         self.engine = None;
         self.keep.left();
@@ -445,6 +464,7 @@ pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
         for e in fs::read_dir(&taken)? { let e = e?; fs::rename(e.path(), next.join(e.file_name()))?; }
         fs::remove_dir(&taken)?;
         if root.join("display.json").is_file() { fs::copy(root.join("display.json"), next.join("display.json"))?; } // comfort choices are this window's own
+        let _ = fs::remove_file(next.join("weather-location.json")); // a place is sent from here only after a yes given here
         Multiverse::open(&next, clock.clone()).map_err(|e| e.error)?;
         Ok(())
     };
@@ -452,7 +472,7 @@ pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
     fs::rename(&root, &old)?;
     if let Err(e) = fs::rename(&next, &root) { fs::rename(&old, &root)?; let _ = fs::remove_dir_all(&next); return Err(e.into()); }
     let _ = fs::remove_dir_all(&old);
-    Desk::with(root, clock.clone(), false, Some(lock))
+    Desk::with(root, clock.clone(), false, Some(lock), false)
 }
 /// Nothing that was allowed, running or waiting in the other edition is allowed, running or waiting here.
 fn ungrant(folder: &Path, clock: &Clock) -> Res<()> {

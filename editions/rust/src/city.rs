@@ -3,7 +3,7 @@
 //! into rooms, onto roofs and down to the trains, and the hour and the weather. `maps.rs` draws it.
 use crate::view3d::{CityCamera, CITY_ZOOM};
 use liminal_base::clock::Clock;
-use liminal_city::atmosphere::{CLOCKS, WEATHERS, hours_of, season_of, sky_of, weathered, Sky, When};
+use liminal_city::atmosphere::{CLOCKS, WEATHERS, hours_of, season_of, sky_of, weathered, LiveWeather, Sky, When};
 use liminal_city::cull::Bounds;
 use liminal_city::districts::{district, district_at, outer_name, CHUNK, ROAD};
 use liminal_city::generate::{block_of, directory, Block, Building, Origin, SPAWN};
@@ -139,7 +139,7 @@ impl Indoors { pub fn room(&self) -> Option<&Room> { if let Space::Inside(r) = &
 pub struct City {
     pub world: World, pub mode: Mode, pub flat: bool, pub me: Walker, pub pitch: f64, pub free: Flyer, pub free_pitch: f64, pub zoom: f32, pub back: f32, pub pan: (f64, f64), stride: f64,
     pub inside: Option<Indoors>, pub near: Option<(Near, String, bool)>, pub rides: Option<(String, Vec<(String, Goal)>)>, pub card: Option<Building>, pub travel: Option<String>,
-    pub preset: &'static Preset, /** The look that was chosen; `preset` is the one that is drawn. */ pub asked: String, /** The Cinematic look is being drawn. */ pub fine: bool, /** Why it cannot be, once that is known. */ pub no_fine: Option<String>, /** The strange hours that were asked for, near the walker. */ pub strange: Vec<Strange>, pub clock: &'static str, pub weather: &'static str, pub still: bool, /** Held still by the comfort choice, not by a press here. */ pub held: bool, pub traffic: bool, pub passers: bool, pub labels: bool, pub minimap: bool, pub reactions: bool, /** The owner's choice of street life, as a factor. */ pub life_factor: f64, pub fov: f64, pub look_speed: f64, pub invert: bool, pub sprint_switch: bool, pub sprinting: bool, pub season_choice: String, /** The question the map answers in colour. */ pub question: String,
+    pub preset: &'static Preset, /** The look that was chosen; `preset` is the one that is drawn. */ pub asked: String, /** The Cinematic look is being drawn. */ pub fine: bool, /** Why it cannot be, once that is known. */ pub no_fine: Option<String>, /** The strange hours that were asked for, near the walker. */ pub strange: Vec<Strange>, pub clock: &'static str, pub weather: &'static str, /** The reading of the place that was chosen, if there is one. */ pub outside: Option<crate::sky::Air>, pub still: bool, /** Held still by the comfort choice, not by a press here. */ pub held: bool, pub traffic: bool, pub passers: bool, pub labels: bool, pub minimap: bool, pub reactions: bool, /** The owner's choice of street life, as a factor. */ pub life_factor: f64, pub fov: f64, pub look_speed: f64, pub invert: bool, pub sprint_switch: bool, pub sprinting: bool, pub season_choice: String, /** The question the map answers in colour. */ pub question: String,
     /** The choices as they are saved on this computer. */ pub prefs: Value, pub record: Record, pub life: Life, pub ride: Option<Riding>, pub game: Option<Game>, /** The agent whose card is open. */ pub who: Option<String>, /** An unmarked passage just found, for the saved city. */ pub found: Option<String>,
     pub people: Vec<Person>, pub say: Option<String>, /** A tool a building opened, for the app. */ pub tool: Option<String>, /** A room of the station a building leads to. */ pub floor: Option<String>,
     pub sky: Sky, pub hours: f64, pub season: &'static str, pub env: liminal_city::atmosphere::Env, sky_due: f64, places: Vec<(String, Goal)>,
@@ -150,7 +150,7 @@ impl City {
         let season = season_of("auto", when);
         let mut c = Self {
             world: World::new(seed), mode: Mode::First, flat: false, me: Walker { x: SPAWN.0, z: SPAWN.1, yaw: SPAWN.2 }, pitch: 0.0, free: Flyer { x: SPAWN.0, y: 70.0, z: SPAWN.1 + 90.0, yaw: 0.0 }, free_pitch: -0.55, zoom: 70.0, back: 6.0, pan: (0.0, 0.0), stride: 0.0,
-            inside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), asked: String::new(), fine: false, no_fine: None, strange: vec![], clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true, minimap: true, reactions: true, life_factor: 1.0, fov: 70.0, look_speed: 1.0, invert: false, sprint_switch: false, sprinting: false, season_choice: "auto".into(), question: "none".into(),
+            inside: None, outside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), asked: String::new(), fine: false, no_fine: None, strange: vec![], clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true, minimap: true, reactions: true, life_factor: 1.0, fov: 70.0, look_speed: 1.0, invert: false, sprint_switch: false, sprinting: false, season_choice: "auto".into(), question: "none".into(),
             prefs: city_prefs::defaults(), record: Record::default(), life: Life::default(), ride: None, game: None, who: None, found: None,
             people: vec![], say: None, tool: None, floor: None, sky: sky_of(seed, when, "auto", season, None), hours: 12.0, season, env: env_at(12.0), sky_due: 0.0, places: vec![],
         };
@@ -162,7 +162,7 @@ impl City {
     pub fn air(&mut self, when: When) -> bool {
         self.hours = hours_of(self.clock, when);
         let season = season_of(&self.season_choice, when);
-        self.sky = sky_of(&self.world.seed, when, self.weather, season, None);
+        self.sky = sky_of(&self.world.seed, when, self.weather, season, self.outside.as_ref().map(|a| LiveWeather { fall: a.fall, mist: a.mist, strength: a.strength, clouds: a.clouds, drift: a.drift }));
         self.env = weathered(themed_env(env_at(self.hours), self.theme()), &self.sky);
         std::mem::replace(&mut self.season, season) != season
     }

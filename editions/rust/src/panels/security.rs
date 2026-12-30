@@ -15,7 +15,7 @@ const LIMIT: u64 = 64 * 1024;
 const KEEP: usize = 500;
 const SCAN: &str = "security:scan";
 const UNREAD: &str = "The file of dismissed alerts could not be read, so it is left as it is.";
-fn kind(k: &str) -> &str { match k { "window" => "This program", "agent" => "Agent", "plugin" => "Plugin", "service" => "Service", "endpoint" => "Endpoint", k => k } }
+fn kind(k: &str) -> &str { match k { "window" => "This program", "agent" => "Agent", "plugin" => "Plugin", "worker" => "Worker", "service" => "Service", "endpoint" => "Endpoint", k => k } }
 fn found(k: &str) -> &str { match k { "private-key" => "a private key", "key" => "a key", "assignment" => "a secret set in a line", "secret-file" => "a file that usually holds secrets", k => k } }
 fn many(n: i64, one: &str) -> String { plural(n, one, &format!("{one}s")) }
 
@@ -47,9 +47,9 @@ pub fn dismiss(d: &mut Desk, alert: &Value) -> Res<String> {
 fn who(d: &Desk) -> Res<Vec<Value>> {
     let h = d.harness();
     let agents = h.agents()?.iter().map(|a| Ok(json!({ "id": a.id, "name": a.name, "provider": a.provider, "fallbacks": list(&h.route(&a.id)?, "fallbacks").iter().map(|f| f["config"].clone()).collect::<Vec<_>>(), "level": h.autonomy(&a.id)?.to_json(), "tools": h.offered_names(&a.id)? }))).collect::<Res<Vec<Value>>>()?;
-    let mut rows = reach(&json!({ "agents": agents, "plugins": h.plugins_checked()? }));
-    rows.retain(|r| r["kind"] != "service" && r["kind"] != "window");
-    rows.insert(0, json!({ "id": "window", "kind": "window", "name": "LIMINAL OS", "on": true, "narrow": null, "can": ["Reads and writes its own profile folder", "Reads or writes any other file only at a path you type", "Connects only to the models your agents are set to use, and to Ollama when you ask what it has or check this computer in Maintenance"] }));
+    let mut rows = reach(&json!({ "agents": agents, "plugins": h.plugins_checked()?, "workers": h.workers()?, "services": { "weather": { "on": !d.safe && d.sky.point().is_some() } } }));
+    rows.retain(|r| r["id"] != "service:discord" && r["kind"] != "window");
+    rows.insert(0, json!({ "id": "window", "kind": "window", "name": "LIMINAL OS", "on": true, "narrow": null, "can": ["Reads and writes its own profile folder", "Reads or writes any other file only at a path you type", "Connects only to the models your agents are set to use, and to Ollama when you ask what it has or check this computer in Maintenance, and to Open-Meteo while live weather is on"] }));
     Ok(rows)
 }
 pub fn suspend(d: &mut Desk, row: &Value) -> Res<String> {
@@ -60,6 +60,8 @@ pub fn suspend(d: &mut Desk, row: &Value) -> Res<String> {
         crate::session::plugin_buildings(d.harness())?;
         return Ok(format!("{}: done.", s(x, "label")));
     }
+    if x["action"] == "weatherDisable" { crate::sky::disable(d)?; return Ok(format!("{}: done.", s(x, "label"))); }
+    if x["action"] == "harnessWorkerRevoke" { d.harness().revoke_worker(x["args"][0].as_str().unwrap_or(""))?; return Ok(format!("{}: done.", s(x, "label"))); }
     if x["action"] != "harnessAutonomySuspend" { fail!("Nothing to narrow."); }
     super::hr::suspend(d, x["args"][0].as_str().unwrap_or(""), &x["args"][1], true)?;
     Ok(format!("{}: done.", s(x, "label")))
@@ -118,7 +120,7 @@ impl Tool for Security {
             for l in list(r, "can") { ui.label(format!("• {}", word(l))); }
             if r["narrow"].is_null() { quiet(ui, "Nothing to narrow"); } else if button(ui, can, s(&r["narrow"], "label"), s(&r["narrow"], "label")) { c.act(|d| suspend(d, r)); }
         }); }
-        quiet(ui, "Worker computers, weather and Discord have not been moved into the native edition yet, so nothing here uses them and none is listed. A plugin can be turned off here; the Plugin Store, where one is installed or turned on, has not been moved.");
+        quiet(ui, "The link to worker computers and Discord have not been moved into the native edition yet, so nothing here uses them; a worker is listed because its key was let in before. A plugin can be turned off here; the Plugin Store installs one or turns it on.");
 
         heading(ui, "Connections");
         match c.desk.log.clone() {

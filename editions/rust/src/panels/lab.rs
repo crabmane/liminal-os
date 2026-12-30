@@ -68,6 +68,7 @@ pub fn save_check(d: &mut Desk, project: &str, x: &Check, confirmed: bool) -> Re
 pub fn remove_check(d: &mut Desk, id: &str) -> Res<String> { d.may()?; d.harness().remove_check(id)?; Ok("Check removed.".into()) }
 pub fn run_check(d: &mut Desk, id: &str) -> Res<(String, String)> {
     d.may()?;
+    d.not_when_safe()?;
     if d.paused()? { fail!("Stop All is on. Resume dispatch first."); }
     let name = s(&d.harness().check(id)?, "name").to_owned();
     Ok((d.harness().run_check(id)?, format!("Running “{name}”.")))

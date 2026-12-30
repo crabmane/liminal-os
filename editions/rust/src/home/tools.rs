@@ -1,7 +1,8 @@
 //! The desk beside your room: what stands in it, and while decorating the catalogue, the walls, the
 //! light, your own look and the furnished rooms (the tools and the card of src/ui/home/view.mjs).
 use super::{names, num, what, Home};
-use crate::app::{ink, App, QUIET};
+use crate::app::{App, QUIET};
+use crate::theme::shade as ink;
 use crate::session::{Desk, LOOK_ONLY};
 use eframe::egui::{self, vec2, RichText, Role, Ui, WidgetInfo};
 use liminal_base::{json, Value};

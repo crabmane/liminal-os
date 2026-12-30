@@ -6,7 +6,7 @@
 //! lobby. There is no second process here to end a window that hangs, so the five seconds are kept by the
 //! window's own frames; closing the window is immediate as ever.
 use crate::app::{ink, App, QUIET};
-use crate::panels::{self, less_motion};
+use crate::panels::{self, calm};
 use crate::session::Desk;
 use eframe::egui::{self, vec2, Align2, Color32, FontId, Key, Painter, Pos2, Rect, RichText};
 use liminal_base::{json, Res, Value};
@@ -65,15 +65,16 @@ impl App {
         let replay = what == "departure";
         if !replay && prefs["closing"] != true { ctx.send_viewport_cmd(egui::ViewportCommand::Close); return true; }
         let lines = self.desk.as_mut().map(leaving).unwrap_or_default();
-        self.arrival.put(Show::Departure { replay, since: None, calm: prefs["shortened"] == true || prefs["reducedMotion"] == true || less_motion(ctx), lines });
+        self.arrival.put(Show::Departure { replay, since: None, calm: prefs["shortened"] == true || prefs["reducedMotion"] == true || calm(ctx), lines });
         true
     }
     fn orient(&mut self) { self.arrival.chapter = self.journey()["tutorialChapter"].as_u64().map_or(0, |n| (n as usize).min(CHAPTERS.len() - 1)); self.arrival.put(Show::Chapter); }
     /// Draws the screen that is on, if one is. True when the desk is not to be drawn.
     pub(crate) fn arrive(&mut self, ui: &mut egui::Ui) -> bool {
+        if self.asking { return false; } // how to start is settled first
         if !std::mem::replace(&mut self.arrival.asked, true) && self.start.shot.is_none() && self.desk.as_ref().is_some_and(|d| !d.look) {
             let p = self.journey();
-            if p["opening"] == true && p["openingSeen"] != true { self.arrival.put(Show::Arrival { since: None, calm: p["reducedMotion"] == true || less_motion(ui.ctx()) }); }
+            if p["opening"] == true && p["openingSeen"] != true { self.arrival.put(Show::Arrival { since: None, calm: p["reducedMotion"] == true || calm(ui.ctx()) }); }
         }
         let Some(mut show) = self.arrival.show.take() else { return false };
         let (now, prefs, live) = (ui.input(|i| i.time), self.journey(), status(self.reading.as_ref()));
