@@ -120,25 +120,43 @@ impl Subject for Bench {
     fn call(&mut self, op: &str, a: &[Value]) -> Res<Value> { settled(&self.dir, self.answer(op, a)) }
 }
 /// A refusal names the case's folder as the recording does, and a long answer is kept as a digest.
+// Normalize only the fixture's own generated path, preserving all other error text.
+fn portable_error_path(mut msg: String) -> String {
+    if let Some(at) = msg.find("<profile>") {
+        let start = at + "<profile>".len();
+        let rest = &msg[start..];
+        // Filesystem errors quote the path. Site export's two refusals instead start
+        // with the destination, followed by a fixed sentence.
+        let end = if msg[..at].ends_with('\'') {
+            rest.find('\'')
+        } else if at == 0 {
+            [" holds the site folder,", " is not empty."].into_iter().filter_map(|suffix| rest.find(suffix)).min()
+        } else { None };
+        if let Some(end) = end {
+            let end = start + end;
+            let path = msg[start..end].replace('\\', "/");
+            msg.replace_range(start..end, &path);
+        }
+    }
+    msg
+}
 fn settled(dir: &std::path::Path, got: Res<Value>) -> Res<Value> {
     match got {
         Ok(Value::String(t)) if js::len(&t) > 2000 => Ok(json!({ "length": js::len(&t), "sha256": js::sha256(&t), "start": js::head(&t, 80) })),
-        Err(e) => {
-            let root = dir.to_string_lossy();
-            let mut msg = e.0.replace(&*root, "<profile>");
-            // Only the generated, quoted fixture path following the marker is platform dependent.
-            if let Some(at) = msg.find("<profile>") {
-                let start = at + "<profile>".len();
-                if let Some(end) = msg[start..].find('\'') {
-                    let end = start + end;
-                    let path = msg[start..end].replace('\\', "/");
-                    msg.replace_range(start..end, &path);
-                }
-            }
-            Err(liminal_base::Fail(msg))
-        },
+        Err(e) => Err(liminal_base::Fail(portable_error_path(e.0.replace(&*dir.to_string_lossy(), "<profile>")))),
         v => v,
     }
+}
+#[test]
+fn fixture_error_paths_are_portable_without_rewriting_other_text() {
+    assert_eq!(portable_error_path(r"ENOTDIR: not a directory, lstat '<profile>\world\taken\in'".into()),
+        "ENOTDIR: not a directory, lstat '<profile>/world/taken/in'");
+    assert_eq!(portable_error_path(r"<profile>\world holds the site folder, so the copy cannot go there. Choose a new or empty folder somewhere else.".into()),
+        "<profile>/world holds the site folder, so the copy cannot go there. Choose a new or empty folder somewhere else.");
+    assert_eq!(portable_error_path(r"<profile>\out is not empty. Choose a new or empty folder, so that nothing is overwritten.".into()),
+        "<profile>/out is not empty. Choose a new or empty folder, so that nothing is overwritten.");
+    assert_eq!(portable_error_path(r"Unrelated <profile>\literal is not empty.".into()),
+        r"Unrelated <profile>\literal is not empty.");
 }
 impl Bench {
     fn answer(&self, op: &str, a: &[Value]) -> Res<Value> {
