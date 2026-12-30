@@ -26,11 +26,30 @@ impl Clock {
     pub fn days_later(&self, ms: i64, days: i64) -> i64 {
         self.local(ms).checked_add(days.days()).map_or(ms + days * 86_400_000, |z| z.timestamp().as_millisecond())
     }
+    /// `new Date().toISOString()`: universal time, always with milliseconds.
+    pub fn iso(&self) -> String { iso(self.now()) }
     pub fn stopwatch(&self) -> Stopwatch { Stopwatch(self.0.is_none().then(Instant::now)) }
 }
+
+/// `new Date(ms).toISOString()`.
+pub fn iso(ms: i64) -> String { Timestamp::from_millisecond(ms).unwrap_or(Timestamp::UNIX_EPOCH).strftime("%Y-%m-%dT%H:%M:%S.%3fZ").to_string() }
+/// The milliseconds of a text that `iso` would write, and of nothing else.
+pub fn from_iso(text: &str) -> Option<i64> { text.parse::<Timestamp>().ok().map(|t| t.as_millisecond()).filter(|ms| iso(*ms) == text) }
 
 pub struct Stopwatch(Option<Instant>);
 impl Stopwatch {
     /// Elapsed milliseconds to two decimals, the way receipts record it. A fixed clock measures 0.
     pub fn ms(&self) -> f64 { self.0.map_or(0.0, |t| (t.elapsed().as_secs_f64() * 100_000.0).round() / 100.0) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn times_are_written_as_javascript_writes_them() {
+        for (ms, text) in [(0, "1970-01-01T00:00:00.000Z"), (1_767_000_000_007, "2025-12-29T09:20:00.007Z"), (-62_135_596_800_000, "0001-01-01T00:00:00.000Z"), (-1, "1969-12-31T23:59:59.999Z")] {
+            assert_eq!((iso(ms).as_str(), from_iso(text)), (text, Some(ms)));
+        }
+        for text in ["2025-02-29T00:00:00.000Z", "2025-01-01T24:00:00.000Z", "2025-01-01T23:59:60.000Z", "2025-01-01T00:00:00Z", "2025-01-01 00:00:00.000Z", "x"] { assert_eq!(from_iso(text), None, "{text}"); }
+    }
 }

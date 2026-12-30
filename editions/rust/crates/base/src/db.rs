@@ -76,7 +76,9 @@ impl Db {
         let mut out = Map::new();
         for t in self.all("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name", &[])? {
             let name = t["name"].as_str().ok_or_else(|| Fail::new("A table has no name."))?.to_owned();
-            let rows = self.all(&format!("SELECT * FROM \"{name}\" ORDER BY rowid"), &[])?;
+            // A table without rowids is read in the order of its key.
+            let order = if t["sql"].as_str().is_some_and(|s| s.ends_with("WITHOUT ROWID")) { "" } else { " ORDER BY rowid" };
+            let rows = self.all(&format!("SELECT * FROM \"{name}\"{order}"), &[])?;
             out.insert(name, serde_json::json!({ "sql": t["sql"], "rows": rows }));
         }
         Ok(Value::Object(out))

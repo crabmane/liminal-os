@@ -35,7 +35,7 @@ function dump(file) {
   const db = new DatabaseSync(file, { readOnly: true });
   try {
     return Object.fromEntries(db.prepare("SELECT name,sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all()
-      .map(({ name, sql }) => [name, { sql, rows: db.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all() }]));
+      .map(({ name, sql }) => [name, { sql, rows: db.prepare(`SELECT * FROM "${name}"${/WITHOUT ROWID$/.test(sql) ? '' : ' ORDER BY rowid'}`).all() }]));
   } finally { db.close(); }
 }
 const fill = (v, saved) => {

@@ -1,6 +1,7 @@
 //! The mall and its stores, ported from src/core. Each module names the file it matches; the
 //! recorded cases in `cases/` come from running that file (scripts/rust-cases.mjs).
 #![forbid(unsafe_code)]
+pub mod layout;
 pub mod mall;
 pub mod reading;
 pub mod multiverse;

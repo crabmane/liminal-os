@@ -79,6 +79,10 @@ pub fn safe_int(v: &Value) -> Option<i64> {
     let f = v.as_f64()?;
     (f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_991.0).then_some(f as i64)
 }
+/// `!!value`.
+pub fn truthy(v: &Value) -> bool {
+    match v { Value::Null => false, Value::Bool(b) => *b, Value::Number(n) => n.as_f64() != Some(0.0), Value::String(s) => !s.is_empty(), _ => true }
+}
 /// The characters `\s` and `trim()` treat as space.
 pub fn is_space(c: char) -> bool { c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}') }
 pub fn trim(s: &str) -> &str { s.trim_matches(is_space) }
@@ -89,6 +93,104 @@ pub fn head(s: &str, n: usize) -> &str {
     let mut units = 0;
     for (at, c) in s.char_indices() { units += c.len_utf16(); if units > n { return &s[..at]; } }
     s
+}
+/// `JSON.parse(text)`, or None where JavaScript throws. serde_json also refuses half a surrogate
+/// pair (read as U+FFFD here) and numbers past the largest double (null here). Text nested deeper
+/// than `DEEPEST` is refused, which JavaScript reads: such a value could not be let go of safely.
+pub fn parse(text: &str) -> Option<Value> {
+    let mut p = Parser { text, at: 0 };
+    let mut open: Vec<(Value, String)> = Vec::new(); // what is being filled, and the key waiting in it
+    loop {
+        p.space();
+        let mut done = if p.eat(b'[') {
+            p.space();
+            if !p.eat(b']') { open.push((Value::Array(Vec::new()), String::new())); if open.len() > DEEPEST { return None; } continue; }
+            Value::Array(Vec::new())
+        } else if p.eat(b'{') {
+            p.space();
+            if !p.eat(b'}') { open.push((Value::Object(serde_json::Map::new()), p.key()?)); if open.len() > DEEPEST { return None; } continue; }
+            Value::Object(serde_json::Map::new())
+        } else { p.plain()? };
+        loop {
+            p.space();
+            let Some((into, key)) = open.last_mut() else { return (p.at == text.len()).then_some(done) };
+            let end = match into {
+                Value::Array(items) => { items.push(done); b']' }
+                Value::Object(map) => { map.insert(std::mem::take(key), done); b'}' }
+                _ => return None,
+            };
+            if p.eat(b',') { if end == b'}' { *key = p.key()?; } break; }
+            if !p.eat(end) { return None; }
+            done = open.pop()?.0;
+        }
+    }
+}
+const DEEPEST: usize = 1100;
+struct Parser<'a> { text: &'a str, at: usize }
+impl Parser<'_> {
+    fn peek(&self) -> u8 { self.text.as_bytes().get(self.at).copied().unwrap_or(0) }
+    fn space(&mut self) { while matches!(self.peek(), b' ' | b'\t' | b'\n' | b'\r') { self.at += 1; } }
+    fn eat(&mut self, c: u8) -> bool { let yes = self.peek() == c; self.at += usize::from(yes); yes }
+    /// A value that holds no other. A list or an object is built by `parse`, without recursion.
+    fn plain(&mut self) -> Option<Value> {
+        match self.peek() {
+            b'"' => self.string().map(Value::String),
+            b'-' | b'0'..=b'9' => self.number(),
+            _ => [("null", Value::Null), ("true", true.into()), ("false", false.into())].into_iter()
+                .find(|(word, _)| self.text[self.at..].starts_with(word)).map(|(word, v)| { self.at += word.len(); v }),
+        }
+    }
+    fn key(&mut self) -> Option<String> {
+        self.space();
+        let key = self.string()?;
+        self.space();
+        self.eat(b':').then_some(key)
+    }
+    fn digits(&mut self) -> bool { let from = self.at; while self.peek().is_ascii_digit() { self.at += 1; } self.at > from }
+    fn number(&mut self) -> Option<Value> {
+        let from = self.at;
+        self.eat(b'-');
+        if !self.eat(b'0') && !self.digits() { return None; }
+        if self.eat(b'.') && !self.digits() { return None; }
+        if self.eat(b'e') || self.eat(b'E') { let _ = self.eat(b'+') || self.eat(b'-'); if !self.digits() { return None; } }
+        self.text[from..self.at].parse().ok().map(num)
+    }
+    fn hex(&mut self) -> Option<u32> {
+        let h = self.text.get(self.at..self.at + 4).filter(|h| h.bytes().all(|c| c.is_ascii_hexdigit()))?;
+        self.at += 4;
+        u32::from_str_radix(h, 16).ok()
+    }
+    fn string(&mut self) -> Option<String> {
+        if !self.eat(b'"') { return None; }
+        let mut out = String::new();
+        loop {
+            let c = self.text[self.at..].chars().next().filter(|c| *c >= ' ')?;
+            self.at += c.len_utf8();
+            match c {
+                '"' => return Some(out),
+                '\\' => {
+                    let e = self.peek();
+                    self.at += 1;
+                    out.push(match e {
+                        b'"' | b'\\' | b'/' => char::from(e),
+                        b'b' => '\u{8}', b'f' => '\u{c}', b'n' => '\n', b'r' => '\r', b't' => '\t',
+                        b'u' => {
+                            let mut unit = self.hex()?;
+                            if (0xd800..0xdc00).contains(&unit) && self.text[self.at..].starts_with("\\u") {
+                                let back = self.at;
+                                self.at += 2;
+                                let low = self.hex()?;
+                                if (0xdc00..0xe000).contains(&low) { unit = 0x10000 + ((unit - 0xd800) << 10) + (low - 0xdc00); } else { self.at = back; }
+                            }
+                            char::from_u32(unit).unwrap_or('\u{fffd}')
+                        }
+                        _ => return None,
+                    });
+                }
+                c => out.push(c),
+            }
+        }
+    }
 }
 /// JavaScript's default sort order for strings.
 pub fn cmp(a: &str, b: &str) -> std::cmp::Ordering { a.encode_utf16().cmp(b.encode_utf16()) }
@@ -110,5 +212,14 @@ mod tests {
         assert_eq!(pretty(&json!({"a": [1], "b": {}}), 2), "{\n  \"a\": [\n    1\n  ],\n  \"b\": {}\n}");
         assert_eq!([round(-2.5), round(2.5)], [-2.0, 3.0]);
         assert_eq!(head("a🌃b", 2), "a");
+    }
+    #[test]
+    fn text_is_read_as_javascript_reads_it() {
+        for (text, want) in [(r#" {"b":1.0,"a":[1e999,-0,"\ud83c\udf03\ud800x\ud800\u0041\/"],"b":2} "#, json!({"b": 2, "a": [null, 0, "🌃\u{fffd}x\u{fffd}A/"]})), ("[]", json!([])), ("-1.5e+2", json!(-150))] {
+            assert_eq!(parse(text), Some(want), "{text}");
+        }
+        for text in ["", "{", "01", "1.", ".5", "+1", "1e", "[1,]", "{\"a\":1,}", "{a:1}", "'a'", "\"\t\"", "\"\\x\"", "\"\\u12g4\"", "\"\\ud800\\u12\"", "nul", "1 2", "\u{feff}1", "NaN", "\"é"] { assert_eq!(parse(text), None, "{text}"); }
+        assert!(parse(&format!("{}{}", "[".repeat(DEEPEST), "]".repeat(DEEPEST))).is_some());
+        assert_eq!(parse(&format!("{}{}", "[".repeat(100_000), "]".repeat(100_000))), None);
     }
 }

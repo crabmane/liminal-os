@@ -8,6 +8,10 @@ pub fn uuid() -> String {
         None => uuid::Uuid::new_v4().to_string(),
     }
 }
+/// Lower-case hexadecimal in groups of 8-4-4-4-12, whatever its version.
+pub fn is_uuid(id: &str) -> bool {
+    id.len() == 36 && id.bytes().enumerate().all(|(i, c)| if matches!(i, 8 | 13 | 18 | 23) { c == b'-' } else { c.is_ascii_digit() || (b'a'..=b'f').contains(&c) })
+}
 /// Ids on this thread count from 1 until `random()` is called. For replaying recorded cases only.
 pub fn counted() { COUNTED.set(Some(0)); }
 pub fn random() { COUNTED.set(None); }
