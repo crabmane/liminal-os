@@ -7,7 +7,6 @@ use crate::session::{self, Desk, Place};
 use crate::view3d::Walker;
 use eframe::egui::{self, Color32, Key, RichText, TextureHandle};
 use liminal_base::{Clock, Res};
-use liminal_city::find_panels;
 use liminal_core::display;
 use liminal_core::reading::{text, Reading};
 use liminal_station::art::{self, describe, Label, Scene};
@@ -33,7 +32,7 @@ pub(crate) const QUIET: u32 = 0xa9a3c4;
 pub struct App {
     // The desk closes before the copy it looks at is removed.
     pub(crate) start: Start, pub(crate) desk: Option<Desk>, /** Why no tool can work now. */ pub(crate) why: String, pub(crate) shown: u64, pub(crate) panels: Panels, pub(crate) copy: Option<Copy>, pub(crate) reading: Option<Reading>, pub(crate) scene: Scene, pub(crate) view: View, pub(crate) camera: Camera, pub(crate) walker: Walker, pub(crate) turn: f32, pub(crate) half: f32,
-    pub(crate) picked: Option<String>, pub(crate) say: String, pub(crate) find: String, pub(crate) path: String, pub(crate) panel: Option<String>,
+    pub(crate) picked: Option<String>, pub(crate) say: String, pub(crate) find: crate::finder::Finder, pub(crate) path: String, pub(crate) panel: Option<String>,
     /// The 2D picture and what it was painted for.
     pub(crate) flat: Option<(TextureHandle, Vec<Label>, Camera, usize, (f64, f64), [usize; 2])>, pub(crate) revision: usize,
     pub(crate) gpu: Option<Gpu>, pub(crate) set: Set, pub(crate) built: Option<(usize, i32, i32)>, pub(crate) names: Vec<([f32; 3], String, u32)>,
@@ -51,7 +50,7 @@ impl App {
         ctx.set_visuals(style);
         let mut app = Self {
             desk: None, why: String::new(), shown: 0, panels: Panels::default(), copy: None, reading: None, scene: Scene::new("after-hours", "default"), view: start.view.unwrap_or(View::Flat), camera: Camera::default(), walker: Walker { x: 11.0, z: 17.0, yaw: 0.5, pitch: -0.05 }, turn: std::f32::consts::FRAC_PI_4, half: 13.0,
-            picked: None, say: String::new(), find: String::new(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start,
+            picked: None, say: String::new(), find: Default::default(), path: String::new(), panel: None, flat: None, revision: 0, gpu: None, set: Set::default(), built: None, names: Vec::new(), frames: 0, shot: None, start,
             colony: None, city: None,
             room_view: None,
         };
@@ -174,7 +173,7 @@ impl App {
         }
         self.panels.leave();
         if self.desk.is_none() && !self.why.is_empty() { ui.label(RichText::new(&self.why).color(ink(0xffd69f))); }
-        if matches!(self.view, View::Colony | View::ColonySolid) { return self.colony_desk(ui); }
+        if matches!(self.view, View::Colony | View::ColonySolid) { self.colony_desk(ui); return self.finder(ui); }
         if matches!(self.view, View::Room | View::RoomFlat | View::RoomSolid | View::RoomPc) { return self.room_desk(ui); }
         let at = self.scene.selected;
         let facts = describe(&self.scene, at.0, at.1);
@@ -209,10 +208,7 @@ impl App {
         let name = ui.label("Profile folder, or drop it on the window");
         ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(f32::INFINITY)).labelled_by(name.id);
         if ui.add_enabled(!self.path.trim().is_empty(), egui::Button::new("Open a copy")).clicked() { let p = PathBuf::from(self.path.trim()); self.open(p, None); }
-        heading(ui, "Tools");
-        let name = ui.label("Find a tool");
-        ui.add(egui::TextEdit::singleline(&mut self.find).desired_width(f32::INFINITY)).labelled_by(name.id);
-        for (id, code, name) in find_panels(&self.find) { if ui.button(format!("{code}  {name}")).clicked() { self.panel = Some((*id).into()); } }
+        self.finder(ui);
     }
     /// What can be done with the profile as a whole.
     fn whose(&mut self, ui: &mut egui::Ui) {

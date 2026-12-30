@@ -48,6 +48,7 @@ bytemuck = { version = "1", features = ["derive"] }
 png = "0.18"
 
 [dev-dependencies]
+liminal-base = { workspace = true, features = ["replay"] }
 rusqlite.workspace = true
 sha2.workspace = true
 

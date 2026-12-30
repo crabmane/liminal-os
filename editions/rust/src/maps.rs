@@ -92,6 +92,12 @@ impl Colony {
         if here { self.map.press(id); }
         self.map.set(Some(id));
     }
+    /// The chosen district, and whether a ride runs.
+    pub(crate) fn place(&self) -> (&'static str, bool) { (self.chosen, self.ride.is_some()) }
+    /// Shows a district, with one of the crew picked out in it.
+    pub(crate) fn visit(&mut self, id: Id, who: Option<String>) { self.choose(id, false); self.picked = who; }
+    /// Shows the boarding card from one district to another; nothing is boarded.
+    pub(crate) fn trip(&mut self, from: Id, to: Id) { self.choose(from, false); self.to = to; }
     fn track(&self, now: f64) -> Option<OnTrack> { self.ride.as_ref().filter(|_| self.layers.transit)?.at(now) }
     /// The flat map nearer or farther; what lies at a point of the picture stays there.
     fn closer(&mut self, by: f64, at: [f64; 2], area: [f64; 4]) {
