@@ -126,7 +126,7 @@ impl Bench {
             "validate" => { let c = providers::validate(&a[0])?; json!({ "label": providers::label(&c), "scripted": providers::is_scripted(&c), "config": c }).as_object().map(|m| json!({ "config": m["config"], "label": m["label"], "scripted": m["scripted"] })).expect("object") }
             "chat" => {
                 let config = providers::validate(&a[0])?;
-                let r = providers::chat(&providers::Request { config: &config, messages: a[1].as_array().expect("messages"), tools: &[], stop: &providers::Stop::default(), timeout_ms: 1000, max_output_tokens: None }).map_err(|e| liminal_base::Fail(e.text))?;
+                let r = providers::chat(&providers::Request { config: &config, messages: a[1].as_array().expect("messages"), tools: &[], stop: &providers::Stop::default(), timeout_ms: 1000, max_output_tokens: None, keys: &providers::Keys::default() }).map_err(|e| liminal_base::Fail(e.text))?;
                 json!({ "text": r.text, "calls": r.calls.iter().map(|c| json!({ "id": c.id, "name": c.name, "arguments": c.arguments })).collect::<Vec<_>>(), "model": r.model, "usage": { "input": r.usage.input, "output": r.usage.output, "estimated": r.usage.estimated } })
             }
             "parts" => {
@@ -345,7 +345,8 @@ impl World {
                 const LOOKED_UP: &[&str] = &["files", "schedules", "watched", "hooks", "discord-status", "github", "google-drive", "gmail", "google-calendar", "discord-messages", "notion", "databases"];
                 h.integrations_with(&|k| a[0][k].as_str().is_some_and(|v| !v.is_empty())).into_iter().filter_map(|r| {
                     let id = r["id"].as_str().expect("an id");
-                    if LOOKED_UP.contains(&id) { Some(r) } else if id.starts_with("models-") { Some(json!([r["id"], r["name"], r["group"], r["now"], r["where"]])) } else { None }
+                    let models = id.starts_with("models-");
+                    if LOOKED_UP.contains(&id) || models && !r["now"].as_str().is_some_and(|n| n.contains("Claude Code")) { Some(r) } else if models { Some(json!([r["id"], r["name"], r["group"], r["now"], r["where"]])) } else { None }
                 }).collect()
             }
             "parseDay" => json!(crm::parse_day(s(a, 0))),

@@ -9,7 +9,7 @@ use crate::events::{About, EventLog, TERMINAL};
 use crate::providers::{self, Reply};
 use crate::{avatar, db, tools};
 use liminal_base::{fail, files, ids, js, json, Clock, Db, Map, Res, Value};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
 pub(crate) type Row = Map<String, Value>;
@@ -103,7 +103,7 @@ pub struct TokenBudget { pub used: i64, pub max: i64, pub left: i64 }
 pub struct How { pub expire: bool, pub attach: bool }
 impl Default for How { fn default() -> Self { Self { expire: true, attach: false } } }
 
-pub struct Harness { pub folder: PathBuf, pub events: EventLog, unsettled: Cell<Option<bool>>, dirty: Cell<bool>, pub(crate) dev: crate::devtools::DevTools, pub(crate) wrong: crate::watch::Wrong }
+pub struct Harness { pub folder: PathBuf, pub events: EventLog, unsettled: Cell<Option<bool>>, dirty: Cell<bool>, pub(crate) dev: crate::devtools::DevTools, pub(crate) wrong: crate::watch::Wrong, keys: RefCell<providers::Keys> }
 
 fn clean_name(x: Option<&Value>, label: &str, max: usize) -> Res<String> {
     let t = x.and_then(Value::as_str).map(js::trim).unwrap_or("");
@@ -136,7 +136,7 @@ impl Harness {
         std::fs::create_dir_all(folder)?;
         let folder = files::real(folder)?;
         let events = EventLog::new(db::open_harness_db(&folder.join("harness.db"))?, clock);
-        let h = Self { folder, events, unsettled: Cell::new(Some(how.expire)), dirty: Cell::new(false), dev: Default::default(), wrong: Default::default() };
+        let h = Self { folder, events, unsettled: Cell::new(Some(how.expire)), dirty: Cell::new(false), dev: Default::default(), wrong: Default::default(), keys: RefCell::default() };
         if !how.attach { h.settle()?; }
         Ok(h)
     }
@@ -153,6 +153,9 @@ impl Harness {
     }
     /// Has the next `settle` look again at what seems to be running, after a write that failed.
     pub(crate) fn unsettle(&self) { self.unsettled.set(Some(false)); }
+    /// Where key variables are read. A test gives its own.
+    pub fn use_keys(&self, keys: providers::Keys) { *self.keys.borrow_mut() = keys; }
+    pub(crate) fn keys(&self) -> providers::Keys { self.keys.borrow().clone() }
     pub fn db(&self) -> &Db { &self.events.db }
     pub fn now(&self) -> i64 { self.events.clock.now() }
     pub fn workspaces(&self) -> PathBuf { self.folder.join("workspaces") }

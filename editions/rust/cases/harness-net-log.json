@@ -1,0 +1,1207 @@
+{
+ "source": "scripts/rust-cases/harness-net-log.mjs",
+ "cases": [
+  {
+   "name": "only a host and a port",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "target",
+     "args": [
+      "https://api.example.com/v1?key=x#y",
+      "http://127.0.0.1:8080/v1",
+      "https://[::1]:8443/x",
+      "http://localhost",
+      "https://example.com:444",
+      "claude-code",
+      "discord-ipc",
+      "words",
+      "",
+      "ftp://x"
+     ],
+     "want": [
+      "api.example.com:443",
+      "127.0.0.1:8080",
+      "[::1]:8443",
+      "localhost:80",
+      "example.com:444",
+      "claude-code",
+      "discord-ipc",
+      "unknown",
+      "unknown",
+      "x:80"
+     ]
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "http://127.0.0.1:1/",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "127.0.0.1:1",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "http://127.10.2.3/",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "127.10.2.3:80",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "http://[::1]:9/",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "[::1]:9",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "http://localhost/x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "localhost:80",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://127.0.0.1.example.com/",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "127.0.0.1.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "discord-ipc",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "discord-ipc",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "claude-code",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "claude-code",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "nothing",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "unknown",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "what a line may hold",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "spying",
+       "by": "someone",
+       "result": "fine",
+       "ms": -1,
+       "code": "has spaces",
+       "bytesIn": 1.5,
+       "bytesOut": "7"
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "other",
+      "by": "other",
+      "result": "failed",
+      "code": null,
+      "ms": null,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "refused",
+       "ms": 12,
+       "code": "HTTP_401",
+       "bytesIn": 0,
+       "bytesOut": 9
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "refused",
+      "code": "HTTP_401",
+      "ms": 12,
+      "bytesIn": 0,
+      "bytesOut": 9,
+      "local": false
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000050000
+     ],
+     "want": null
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "blocked",
+       "ms": 12,
+       "code": "HTTP_302",
+       "extra": "a key"
+      }
+     ],
+     "want": {
+      "at": 1767000050000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "blocked",
+      "code": "HTTP_302",
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "http://127.0.0.1:11434/api/chat",
+       "why": "model",
+       "by": "crew",
+       "result": "failed",
+       "ms": 12,
+       "code": "ECONNREFUSED"
+      }
+     ],
+     "want": {
+      "at": 1767000050000,
+      "to": "127.0.0.1:11434",
+      "why": "model",
+      "by": "crew",
+      "result": "failed",
+      "code": "ECONNREFUSED",
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": true
+     }
+    },
+    {
+     "op": "recent",
+     "args": [
+      3
+     ],
+     "want": [
+      {
+       "at": 1767000050000,
+       "to": "127.0.0.1:11434",
+       "why": "model",
+       "by": "crew",
+       "result": "failed",
+       "code": "ECONNREFUSED",
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": true
+      },
+      {
+       "at": 1767000050000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "blocked",
+       "code": "HTTP_302",
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1767000000000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "refused",
+       "code": "HTTP_401",
+       "ms": 12,
+       "bytesIn": 0,
+       "bytesOut": 9,
+       "local": false
+      }
+     ]
+    },
+    {
+     "op": "totals",
+     "want": [
+      {
+       "to": "api.example.com:443",
+       "local": false,
+       "count": 4,
+       "problems": 3
+      },
+      {
+       "to": "127.0.0.1:11434",
+       "local": true,
+       "count": 1,
+       "problems": 1
+      }
+     ]
+    },
+    {
+     "op": "problems",
+     "want": [
+      {
+       "at": 1767000000000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "refused",
+       "code": "HTTP_401",
+       "ms": 12,
+       "bytesIn": 0,
+       "bytesOut": 9,
+       "local": false
+      },
+      {
+       "at": 1767000050000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "blocked",
+       "code": "HTTP_302",
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      }
+     ]
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": null,
+      "kept": 5
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "profile/": null,
+      "profile/network-log.jsonl": "{\"at\":1767000000000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":12,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1767000000000,\"to\":\"api.example.com:443\",\"why\":\"other\",\"by\":\"other\",\"result\":\"failed\",\"code\":null,\"ms\":null,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1767000000000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"refused\",\"code\":\"HTTP_401\",\"ms\":12,\"bytesIn\":0,\"bytesOut\":9,\"local\":false}\n{\"at\":1767000050000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"blocked\",\"code\":\"HTTP_302\",\"ms\":12,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1767000050000,\"to\":\"127.0.0.1:11434\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"failed\",\"code\":\"ECONNREFUSED\",\"ms\":12,\"bytesIn\":null,\"bytesOut\":null,\"local\":true}\n"
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767086450000
+     ],
+     "want": null
+    },
+    {
+     "op": "totals",
+     "want": [
+      {
+       "to": "api.example.com:443",
+       "local": false,
+       "count": 1,
+       "problems": 1
+      },
+      {
+       "to": "127.0.0.1:11434",
+       "local": true,
+       "count": 1,
+       "problems": 1
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "recent",
+     "args": [
+      3
+     ],
+     "want": [
+      {
+       "at": 1767000050000,
+       "to": "127.0.0.1:11434",
+       "why": "model",
+       "by": "crew",
+       "result": "failed",
+       "code": "ECONNREFUSED",
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": true
+      },
+      {
+       "at": 1767000050000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "blocked",
+       "code": "HTTP_302",
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1767000000000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "refused",
+       "code": "HTTP_401",
+       "ms": 12,
+       "bytesIn": 0,
+       "bytesOut": 9,
+       "local": false
+      }
+     ]
+    },
+    {
+     "op": "totals",
+     "want": [
+      {
+       "to": "api.example.com:443",
+       "local": false,
+       "count": 1,
+       "problems": 1
+      },
+      {
+       "to": "127.0.0.1:11434",
+       "local": true,
+       "count": 1,
+       "problems": 1
+      }
+     ]
+    },
+    {
+     "op": "problems",
+     "want": [
+      {
+       "at": 1767000000000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "refused",
+       "code": "HTTP_401",
+       "ms": 12,
+       "bytesIn": 0,
+       "bytesOut": 9,
+       "local": false
+      },
+      {
+       "at": 1767000050000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "blocked",
+       "code": "HTTP_302",
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      }
+     ]
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": null,
+      "kept": 5
+     }
+    },
+    {
+     "op": "clear",
+     "want": null
+    },
+    {
+     "op": "recent",
+     "args": [
+      3
+     ],
+     "want": []
+    },
+    {
+     "op": "totals",
+     "want": []
+    },
+    {
+     "op": "problems",
+     "want": []
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": null,
+      "kept": 0
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "profile/": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "in memory only",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "setFile",
+     "args": [
+      false
+     ],
+     "want": null
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": false,
+      "problem": null,
+      "kept": 1
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "profile/": null,
+      "profile/network-log.off": ""
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": false,
+      "problem": null,
+      "kept": 0
+     }
+    },
+    {
+     "op": "all",
+     "want": []
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "setFile",
+     "args": [
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": null,
+      "kept": 2
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "all",
+     "want": [
+      {
+       "at": 1767000000000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "code": null,
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "the last five hundred",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "many",
+     "args": [
+      {
+       "to": "https://a.example",
+       "why": "reader",
+       "by": "security",
+       "result": "refused"
+      },
+      3
+     ],
+     "want": [
+      3,
+      0,
+      2
+     ]
+    },
+    {
+     "op": "many",
+     "args": [
+      {
+       "to": "https://b.example",
+       "why": "reader",
+       "by": "security",
+       "result": "ok"
+      },
+      510
+     ],
+     "want": [
+      500,
+      10,
+      509
+     ]
+    },
+    {
+     "op": "totals",
+     "want": [
+      {
+       "to": "b.example:443",
+       "local": false,
+       "count": 500,
+       "problems": 0
+      }
+     ]
+    },
+    {
+     "op": "problems",
+     "want": [
+      {
+       "at": 1767000000000,
+       "to": "a.example:443",
+       "why": "reader",
+       "by": "security",
+       "result": "refused",
+       "code": null,
+       "ms": 0,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1767000000000,
+       "to": "a.example:443",
+       "why": "reader",
+       "by": "security",
+       "result": "refused",
+       "code": null,
+       "ms": 1,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1767000000000,
+       "to": "a.example:443",
+       "why": "reader",
+       "by": "security",
+       "result": "refused",
+       "code": null,
+       "ms": 2,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "problems",
+     "want": [
+      {
+       "at": 1767000000000,
+       "to": "a.example:443",
+       "why": "reader",
+       "by": "security",
+       "result": "refused",
+       "code": null,
+       "ms": 0,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1767000000000,
+       "to": "a.example:443",
+       "why": "reader",
+       "by": "security",
+       "result": "refused",
+       "code": null,
+       "ms": 1,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1767000000000,
+       "to": "a.example:443",
+       "why": "reader",
+       "by": "security",
+       "result": "refused",
+       "code": null,
+       "ms": 2,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      }
+     ]
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": null,
+      "kept": 500
+     }
+    }
+   ]
+  },
+  {
+   "name": "a file that is read again",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "profile/network-log.jsonl",
+      "{\"at\":1766999999000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\nwords\n\n{\"at\":1766999999000,\"to\":\"a b\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1766999999000,\"to\":\"api.example.com:443\",\"why\":\"x\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1766999999000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":7,\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1766999999000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"x\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1.5,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n{\"at\":1766999999000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":\"low\",\"ms\":-2,\"bytesIn\":\"x\",\"bytesOut\":null,\"local\":true,\"extra\":1}\n{\"at\":1766999999000,\"to\":\"127.0.0.1:1\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\nnull\n[]"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/network-log.1.jsonl",
+      "{\"at\":5,\"to\":\"old:1\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "all",
+     "want": [
+      {
+       "at": 5,
+       "to": "old:1",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "code": null,
+       "ms": 5,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1766999999000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "code": null,
+       "ms": 5,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1766999999000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "code": null,
+       "ms": null,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      },
+      {
+       "at": 1766999999000,
+       "to": "127.0.0.1:1",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "code": null,
+       "ms": 5,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a file that grew full",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "grow",
+     "args": [
+      "network-log.jsonl",
+      "{\"at\":1766999999000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": null,
+      "kept": 500
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "sizes",
+     "want": [
+      [
+       "network-log.1.jsonl",
+       1048496
+      ],
+      [
+       "network-log.jsonl",
+       153
+      ]
+     ]
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "sizes",
+     "want": [
+      [
+       "network-log.1.jsonl",
+       1048496
+      ],
+      [
+       "network-log.jsonl",
+       306
+      ]
+     ]
+    },
+    {
+     "op": "grow",
+     "args": [
+      "network-log.jsonl",
+      "{\"at\":1766999999000,\"to\":\"api.example.com:443\",\"why\":\"model\",\"by\":\"crew\",\"result\":\"ok\",\"code\":null,\"ms\":5,\"bytesIn\":null,\"bytesOut\":null,\"local\":false}",
+      2.5
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": "A saved connection log could not be read and was left alone.",
+      "kept": 500
+     }
+    }
+   ]
+  },
+  {
+   "name": "something else where the file should be",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "folder",
+     "args": [
+      "network-log.jsonl"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": "A saved connection log could not be read and was left alone.",
+      "kept": 0
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "to": "https://api.example.com/v1/chat?key=x",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "ms": 12
+      }
+     ],
+     "want": {
+      "at": 1767000000000,
+      "to": "api.example.com:443",
+      "why": "model",
+      "by": "crew",
+      "result": "ok",
+      "code": null,
+      "ms": 12,
+      "bytesIn": null,
+      "bytesOut": null,
+      "local": false
+     }
+    },
+    {
+     "op": "status",
+     "want": {
+      "file": true,
+      "problem": "The connection log could not be written, so it is kept in memory only.",
+      "kept": 1
+     }
+    },
+    {
+     "op": "recent",
+     "want": [
+      {
+       "at": 1767000000000,
+       "to": "api.example.com:443",
+       "why": "model",
+       "by": "crew",
+       "result": "ok",
+       "code": null,
+       "ms": 12,
+       "bytesIn": null,
+       "bytesOut": null,
+       "local": false
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

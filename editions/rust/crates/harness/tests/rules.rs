@@ -40,14 +40,18 @@ fn a_task_of_a_room_that_has_not_moved_is_left_alone() {
     assert_eq!(h.create_task(&json!({ "projectId": p, "agentId": a, "title": "S", "goal": "G", "parentId": t })).expect_err("left alone").0, why);
 }
 #[test]
-fn a_network_model_is_refused_plainly_and_nothing_stands_in_for_it() {
-    let f = Folder::new("network");
-    let h = f.open();
-    let (_, t) = task(&h, json!({ "kind": "openai-compatible", "model": "m", "endpoint": "http://127.0.0.1:9/v1", "keyEnv": "LIMINAL_TEST_KEY" }), json!({}));
-    work(&h);
-    let t = h.task(&t).expect("task");
-    assert_eq!((t.status.as_str(), t.usage.steps), ("failed", 0));
-    assert!(t.error.expect("a reason").contains("has not been moved to the native edition yet, so nothing was sent to it"));
+fn a_model_this_edition_cannot_ask_is_refused_plainly_and_nothing_stands_in_for_it() {
+    for (name, provider) in [("code", json!({ "kind": "claude-code", "model": "sonnet" })), ("magnitude", json!({ "kind": "magnitude", "model": "m" }))] {
+        let f = Folder::new(name);
+        let h = f.open();
+        let (a, t) = task(&h, provider, json!({}));
+        h.set_fallbacks(&a, &json!([{ "kind": "ollama", "model": "m", "endpoint": "http://127.0.0.1:9" }]), &json!(0), true).expect("a route");
+        work(&h);
+        let t = h.task(&t).expect("task");
+        assert_eq!((t.status.as_str(), t.usage.steps), ("failed", 0));
+        assert!(t.error.expect("a reason").contains("has not been moved to the native edition yet, so nothing was sent to it"));
+        assert!(!kinds(&h).contains(&"route.fallback".into()));
+    }
 }
 #[test]
 fn a_model_at_a_spending_limit_is_not_asked() {
@@ -143,28 +147,16 @@ fn a_draft_about_a_contact_starts_no_workflow_and_none_is_said_to_be_skipped() {
     assert!(!kinds(&h).contains(&"workflow.skipped".into()));
 }
 #[test]
-fn a_model_that_must_be_asked_over_the_network_is_not_said_to_be_checked() {
-    let f = Folder::new("check");
-    let h = f.open();
-    let agent = |name: &str, provider: Value| h.create_agent(&json!({ "name": name, "provider": provider })).expect("agent").id;
-    let (code, near) = (agent("Ada", json!({ "kind": "claude-code", "model": "sonnet" })), agent("Bea", json!({ "kind": "ollama", "model": "m" })));
-    let remote = agent("Cy", json!({ "kind": "openai-compatible", "model": "m", "endpoint": "https://api.example.com/v1", "keyEnv": "LIMINAL_TEST_KEY_NEVER_SET", "remote": true }));
-    let said = |id: &str| h.check_models(id).expect("checked")["primary"]["health"].clone();
-    assert_eq!((said(&code)["ok"].clone(), said(&code)["message"].as_str()), (Value::Null, Some("Not asked here. It is tried when a task uses it.")));
-    assert_eq!((said(&remote)["ok"].clone(), said(&remote)["message"].as_str()), (false.into(), Some("The environment variable LIMINAL_TEST_KEY_NEVER_SET is not set, so nothing was sent.")));
-    let before = kinds(&h).len();
-    assert!(h.check_models(&near).expect_err("not asked").0.contains("has not been moved to the native edition yet"));
-    assert_eq!(kinds(&h).len(), before, "nothing was recorded for it");
-}
-#[test]
 fn the_register_claims_nothing_this_edition_cannot_do() {
     let f = Folder::new("register");
     let h = f.open();
     h.create_agent(&json!({ "name": "Ada", "provider": { "kind": "ollama", "model": "m" } })).expect("agent");
+    h.create_agent(&json!({ "name": "Cy", "provider": { "kind": "claude-code", "model": "sonnet" } })).expect("agent");
     let list = h.integrations_with(&|_| true);
     let of = |id: &str| list.iter().find(|r| r["id"] == id).expect("listed");
     for id in ["workers", "clients"] { assert_eq!((of(id)["state"].as_str(), of(id)["blocker"].as_str(), of(id)["where"].is_null()), (Some("off"), Some("A build of this app that has this part."), true), "{id}"); }
-    assert_eq!((of("models-local")["state"].as_str(), of("models-local")["blocker"].as_str()), (Some("off"), Some("A build of this app that can ask a model. This one cannot yet: open this world in the desktop edition.")));
+    assert_eq!((of("models-local")["state"].as_str(), of("models-local")["blocker"].clone()), (Some("ready"), Value::Null), "it can be asked, and nothing says it answered");
+    assert_eq!((of("models-cloud")["state"].as_str(), of("models-cloud")["blocker"].as_str()), (Some("off"), Some("A build of this app that can ask 1 of these models. This one cannot yet: open this world in the desktop edition.")));
     assert!(list.iter().all(|r| r["state"] != "works"), "there is no project, so no check passed");
 }
 #[test]

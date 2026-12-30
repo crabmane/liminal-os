@@ -237,7 +237,7 @@ impl<'h> Runner<'h> {
         for (i, setting) in route.iter().enumerate() {
             // Checked again on every turn, not only when the agent was saved: a stored setting (say,
             // from a restored backup) never reaches a model this app would refuse to set up.
-            let asked = providers::validate(setting).map_err(Trouble::from).and_then(|config| (self.chat)(&Request { config: &config, messages, tools: offered, stop: &self.stop, timeout_ms: t.budget.call_timeout_ms, max_output_tokens: cap }));
+            let asked = providers::validate(setting).map_err(Trouble::from).and_then(|config| (self.chat)(&Request { config: &config, messages, tools: offered, stop: &self.stop, timeout_ms: t.budget.call_timeout_ms, max_output_tokens: cap, keys: &h.keys() }));
             let e = match asked { Ok(reply) => return Ok((reply, setting.clone())), Err(e) => e };
             if self.stop.stopped() || e.aborted { return Err(Halt::Stopped); }
             let message = js::head(&e.text, 500);

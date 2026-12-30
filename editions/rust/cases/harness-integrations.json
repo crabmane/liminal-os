@@ -59,26 +59,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer.",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -246,26 +250,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer.",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -433,26 +441,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer.",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -613,26 +625,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer.",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -838,26 +854,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer.",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -1018,26 +1038,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer.",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -1198,26 +1222,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer.",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -1422,26 +1450,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -1633,26 +1665,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "1 agent uses 1 model on this computer; none has been asked yet whether it can be reached; 1 agent follows a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "1 agent uses 1 model on this computer; none has been asked yet whether it can be reached; 1 agent follows a script: scripted (not AI).",
+       "blocker": null,
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -1934,26 +1970,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "2 agents use 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       "blocker": null,
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "1 agent uses 1 model at a service on the internet; none has been asked yet whether it can be reached; its key is not set in the environment.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "1 agent uses 1 model at a service on the internet; none has been asked yet whether it can be reached; its key is not set in the environment.",
+       "blocker": "The key of 1 model. Its environment variable was not set when this was started, so nothing is sent there.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -2108,26 +2148,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "2 agents use 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       "blocker": null,
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "1 agent uses 1 model at a service on the internet; none has been asked yet whether it can be reached; its key is set in the environment.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "1 agent uses 1 model at a service on the internet; none has been asked yet whether it can be reached; its key is set in the environment.",
+       "blocker": null,
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -2360,26 +2404,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "2 agents use 2 models on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       "blocker": null,
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "2 agents use 2 models at a service on the internet; none has been asked yet whether it can be reached; 1 of 2 keys are set in the environment.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models at a service on the internet; none has been asked yet whether it can be reached; 1 of 2 keys are set in the environment.",
+       "blocker": "The key of 1 model. Its environment variable was not set when this was started, so nothing is sent there.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -2602,26 +2650,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       "blocker": "An answer from 1 model. Start its server, then check it again in the Model Lab.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "2 agents use 2 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 1 not asked yet; 1 of 2 keys are set in the environment.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 1 not asked yet; 1 of 2 keys are set in the environment.",
+       "blocker": "The key of 1 model. Its environment variable was not set when this was started, so nothing is sent there.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -2777,26 +2829,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       "blocker": "An answer from 1 model. Start its server, then check it again in the Model Lab.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "2 agents use 2 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 1 not asked yet; 2 of 2 keys are set in the environment.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models at a service on the internet; by the record up to 2026-12-28 12:01 UTC, 1 gave no clear answer, 1 not asked yet; 2 of 2 keys are set in the environment.",
+       "blocker": null,
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -2987,16 +3043,18 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       "blocker": "An answer from 1 model. Start its server, then check it again in the Model Lab.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       [
        "models-cloud",
        "Models at a service",
@@ -3205,16 +3263,18 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "2 agents use 2 models on this computer; by the record up to 2026-12-28 12:01 UTC, 1 could not be reached, 1 not asked yet; 2 agents follow a script: scripted (not AI).",
+       "blocker": "An answer from 1 model. Start its server, then check it again in the Model Lab.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       [
        "models-cloud",
        "Models at a service",
@@ -3385,16 +3445,18 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "1 agent uses 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "ready",
+       "now": "1 agent uses 1 model on this computer; none has been asked yet whether it can be reached; 2 agents follow a script: scripted (not AI).",
+       "blocker": "2 model settings this build does not accept. The Model Lab says why.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       [
        "models-cloud",
        "Models at a service",
@@ -3565,26 +3627,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer; 2 agents follow a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer; 2 agents follow a script: scripted (not AI).",
+       "blocker": "1 model setting this build does not accept. The Model Lab says why.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -3745,26 +3811,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "This could not be looked up, so nothing is claimed about it.",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "This could not be looked up, so nothing is claimed about it.",
+       "blocker": "A check that works. This one failed (an unexpected error).",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "This could not be looked up, so nothing is claimed about it.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "This could not be looked up, so nothing is claimed about it.",
+       "blocker": "A check that works. This one failed (an unexpected error).",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -4149,26 +4219,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -4457,26 +4531,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -4633,26 +4711,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -4812,26 +4894,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",
@@ -5037,26 +5123,30 @@
         "label": "Automation Plant"
        }
       },
-      [
-       "models-local",
-       "Models on this computer",
-       "Models and machines",
-       "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
-       {
+      {
+       "id": "models-local",
+       "name": "Models on this computer",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model on this computer; 1 agent follows a script: scripted (not AI).",
+       "blocker": "An agent whose model runs here, such as one in Ollama. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
-      [
-       "models-cloud",
-       "Models at a service",
-       "Models and machines",
-       "No agent uses a model at a service on the internet.",
-       {
+      },
+      {
+       "id": "models-cloud",
+       "name": "Models at a service",
+       "group": "Models and machines",
+       "state": "off",
+       "now": "No agent uses a model at a service on the internet.",
+       "blocker": "An agent whose model runs at a service, with your own account there. Choose it in Command Mode.",
+       "where": {
         "panel": "models",
         "label": "Model Lab"
        }
-      ],
+      },
       {
        "id": "discord-status",
        "name": "Discord status",

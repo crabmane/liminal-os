@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const { Harness } = require('../../../src/harness/index.js'), { Runner } = require('../../../src/harness/runner.js'), providers = require('../../../src/harness/providers.js'), classes = require('../../../src/harness/classes.js'), office = require('../../../src/harness/office.js'), crm = require('../../../src/harness/crm.js'), { register } = require('../../../src/harness/integrations.js');
 const plants = require('../../../src/harness/automation.js');
 const sha = (s) => createHash('sha256').update(s).digest('hex');
-// What the native edition looks up as the original does. Of a model it says the same sentence, and that it cannot ask one yet.
+// What the native edition looks up as the original does. Of Claude Code it says the same sentence, and that it cannot ask it yet.
 const LOOKED_UP = ['files', 'schedules', 'watched', 'hooks', 'discord-status', 'github', 'google-drive', 'gmail', 'google-calendar', 'discord-messages', 'notion', 'databases'];
 
 class World {
@@ -63,7 +63,7 @@ class World {
       case 'library.large': { h.library.add({ scope: 'colony', name: a[0], text: a[1].repeat(a[2]) }); return null; }
       // A file's bytes, in hexadecimal, as its rows.
       case 'csv': return crm.parseCsv(crm.decodeCsv(Buffer.from(a[0], 'hex')));
-      case 'integrations': return register(h, { env: a[0] }).flatMap((r) => (LOOKED_UP.includes(r.id) ? [r] : r.id.startsWith('models-') ? [[r.id, r.name, r.group, r.now, r.where]] : []));
+      case 'integrations': return register(h, { env: a[0] }).flatMap((r) => (LOOKED_UP.includes(r.id) || (r.id.startsWith('models-') && !/Claude Code/.test(r.now)) ? [r] : r.id.startsWith('models-') ? [[r.id, r.name, r.group, r.now, r.where]] : []));
       case 'parseDay': { const d = crm.parseDay(a[0]); return Number.isNaN(d) ? null : d; }
       // The next times a schedule fires after each moment; of a cron expression, or as a workflow keeps it.
       case 'cron': { const c = plants.parseCron(a[0]); return [c.text, ...a[1].map((at) => plants.cronNext(c, at))]; }

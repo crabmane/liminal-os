@@ -10,6 +10,8 @@ license.workspace = true
 liminal-base.workspace = true
 serde_json.workspace = true
 rusqlite.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-platform-verifier = { version = "0.6", default-features = false }
 
 [dev-dependencies]
 liminal-base = { workspace = true, features = ["replay"] }

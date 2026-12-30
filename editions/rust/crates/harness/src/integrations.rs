@@ -6,8 +6,8 @@
 //! "not set": neither its value nor the name of its variable is in the list.
 //!
 //! What this edition does not have (workers, access for outside clients, Discord) is
-//! said the way the original says it of a build without that part. A model is counted as in the
-//! original, but this edition cannot ask one yet, so none is called ready.
+//! said the way the original says it of a build without that part. A model behind Claude Code or
+//! Magnitude is counted as in the original, but this edition cannot ask it yet, so it is not called ready.
 use crate::crm::one_line;
 use crate::index::{text, Harness};
 use liminal_base::{clock, js, json, Res, Value};
@@ -146,7 +146,14 @@ impl Harness {
         };
         let key = match keys.len() { 0 => String::new(), 1 => format!("; its key is {} in the environment", if unset > 0 { "not set" } else { "set" }), n => format!("; {} of {n} keys are set in the environment", n - unset) };
         let own = if last.values().any(|(c, _)| c["kind"] == "claude-code") { "; the sign-in of Claude Code was not checked" } else { "" };
-        look("off", format!("{} {} {at}; {said}{key}{own}{script}.", count(users, "agent uses", "agents use"), count(last.len(), "model", "models")),
-            Some("A build of this app that can ask a model. This one cannot yet: open this world in the desktop edition.".into()))
+        let now = format!("{} {} {at}; {said}{key}{own}{script}.", count(users, "agent uses", "agents use"), count(last.len(), "model", "models"));
+        // What this edition has no connection to yet is never called ready by itself.
+        let elsewhere = last.values().filter(|(c, _)| !crate::providers::askable(c)).count();
+        if elsewhere > 0 { return look(if unset + elsewhere == last.len() { "off" } else { "ready" }, now, Some(format!("A build of this app that can ask {}. This one cannot yet: open this world in the desktop edition.", count(elsewhere, "of these models", "of these models")))); }
+        let no = of(false.into());
+        look(if unset == last.len() { "off" } else { "ready" }, now,
+            if unset > 0 { Some(format!("The key of {}. Its environment variable was not set when this was started, so nothing is sent there.", count(unset, "model", "models"))) }
+            else if no > 0 { Some(format!("An answer from {}. Start its server, then check it again in the Model Lab.", count(no, "model", "models"))) }
+            else { (refused > 0 && place == "here").then(|| format!("{} this build does not accept. The Model Lab says why.", count(refused, "model setting", "model settings"))) })
     }
 }
