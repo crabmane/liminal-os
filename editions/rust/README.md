@@ -26,7 +26,7 @@ Keys: arrows or W A S D move, + and - zoom, V changes the view, Q and E turn the
 
 ```sh
 node ../../scripts/rust-contract.mjs --check   # city names, districts, tools
-node ../../scripts/rust-cases.mjs --check      # recorded answers of the original stores
+node ../../scripts/rust-cases.mjs --check      # recorded answers of the original stores, with the Node version in .nvmrc, on Linux
 node ../../scripts/rust-station.mjs --check    # recorded wings, routes, camera frames and sprites
 node ../../scripts/rust-city.mjs --check       # recorded city blocks, rooms and transit
 node ../../scripts/rust-colony-map.mjs --check # recorded colony map, flat and in 3D

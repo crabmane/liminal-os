@@ -127,7 +127,7 @@ pub(crate) fn send<'s>(a: &Ask<'_>, stop: &'s Stop) -> Result<Answer<'s>, Miss> 
             if more(&mut line, &mut held, &watch, "UND_ERR_HEADERS_TIMEOUT")? == 0 { return Err(Miss::Failed(if held.is_empty() { "UND_ERR_SOCKET" } else { "HPE_INVALID_EOF_STATE" })); }
         };
         let head: Vec<u8> = held.drain(..end + 4).collect();
-        let (status, body, length) = first_lines(&head[..end]).ok_or(Miss::Failed("HPE_INVALID_CONSTANT"))?;
+        let (status, body, length) = first_lines(&head[..end]).ok_or(Miss::Failed("ERROR"))?;
         if matches!(status, 100 | 101) { return Err(Miss::Failed("UND_ERR_SOCKET")); } // answers to what was never asked
         if status < 200 { continue; }
         return Ok(Answer { status, length, body, line, ahead: held, watch });

@@ -55,9 +55,14 @@ jobs:
           node-version-file: .nvmrc
       - name: Verify generated shared contract
         run: node scripts/rust-contract.mjs --check
+      # The original's answers are recorded on Linux. Elsewhere it names other paths and gives other
+      # system errors, so a recording made there would differ without anything being stale. Every
+      # system still replays them all, in the tests below.
       - name: Verify recorded answers of the original
+        if: runner.os == 'Linux'
+        run: node scripts/rust-cases.mjs --check
+      - name: Verify what was drawn from the original
         run: |
-          node scripts/rust-cases.mjs --check
           node scripts/rust-station.mjs --check
           node scripts/rust-city.mjs --check
           node scripts/rust-colony-map.mjs --check
@@ -147,4 +152,13 @@ jobs:
       - name: Compare with the recorded files that the Rust edition is held to
         shell: bash
         run: |
-          for made in "$RUNNER_TEMP"/godot-cases/*.json; do cmp "$made" "editions/rust/cases/$(basename "$made")"; done
+          # What is new or changed is also printed, packed as text, so that it can be read from this log.
+          stale=0
+          for made in "$RUNNER_TEMP"/godot-cases/*.json; do
+            name="$(basename "$made")"
+            if ! cmp "$made" "editions/rust/cases/$name"; then
+              stale=1
+              echo "BEGIN $name"; gzip -9 -c "$made" | base64 -w 1000; echo "END $name"
+            fi
+          done
+          exit $stale
