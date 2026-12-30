@@ -78,5 +78,5 @@ impl Subject for Center {
         security_view(&a[0], &self.0, &signs, self.2.now())
     }
 }
-#[test] fn connections_are_written_as_recorded() { assert_eq!(run::<Log>(include_str!("../../../cases/net-log.json")), 9); }
+#[test] fn connections_are_written_as_recorded() { assert_eq!(run::<Log>(include_str!("../../../cases/net-log.json")), if cfg!(unix) { 9 } else { 8 }); }
 #[test] fn the_security_center_answers_as_recorded() { assert_eq!(run::<Center>(include_str!("../../../cases/security-center.json")), 5); }

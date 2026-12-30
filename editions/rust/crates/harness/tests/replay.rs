@@ -123,7 +123,20 @@ impl Subject for Bench {
 fn settled(dir: &std::path::Path, got: Res<Value>) -> Res<Value> {
     match got {
         Ok(Value::String(t)) if js::len(&t) > 2000 => Ok(json!({ "length": js::len(&t), "sha256": js::sha256(&t), "start": js::head(&t, 80) })),
-        Err(e) => Err(liminal_base::Fail(e.0.replace(&*dir.to_string_lossy(), "<profile>"))),
+        Err(e) => {
+            let root = dir.to_string_lossy();
+            let mut msg = e.0.replace(&*root, "<profile>");
+            // Only the generated, quoted fixture path following the marker is platform dependent.
+            if let Some(at) = msg.find("<profile>") {
+                let start = at + "<profile>".len();
+                if let Some(end) = msg[start..].find('\'') {
+                    let end = start + end;
+                    let path = msg[start..end].replace('\\', "/");
+                    msg.replace_range(start..end, &path);
+                }
+            }
+            Err(liminal_base::Fail(msg))
+        },
         v => v,
     }
 }

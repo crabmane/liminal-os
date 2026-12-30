@@ -39,11 +39,32 @@ pub fn fit_model(model: &Value, machine: &Value, cards: &[Value]) -> Value {
     let layout = Some(&model["layout"]).filter(|l| js::truthy(l)).map(|l| (l["bytesPerToken"].as_f64().unwrap_or(f64::NAN), l["maxContext"].as_f64()));
     let context = BASE_CONTEXT.min(layout.and_then(|l| l.1).unwrap_or(BASE_CONTEXT));
     let need = ((size + layout.map_or(0.0, |l| l.0 * context)) / MB).ceil();
-    let verdict = if need <= card_free { "graphics" } else if need <= free + card_free { "now" } else if need <= total + card_total { "close" } else { "no" };
+    let verdict = if need <= card_free { "graphics" }
+        else if free.is_finite() && need <= free + card_free { "now" }
+        else if !free.is_finite() || !total.is_finite() { "unknown" }
+        else if need <= total + card_total { "close" } else { "no" };
     let now = layout.filter(|_| matches!(verdict, "graphics" | "now")).map(|(per, max)| {
-        let room = (((free + card_free) * MB - size) / per).floor();
+        let usable = if free.is_finite() { free + card_free } else { card_free };
+        let room = ((usable * MB - size) / per).floor();
         context.max((room / 1024.0).floor() * 1024.0).min(max.unwrap_or(f64::INFINITY))
     });
     say(js::num(need), verdict, now.map(js::num).into(), layout.map(|_| js::num(context)).into());
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn unavailable_ram_is_not_a_false_negative() {
+        let model = json!({"size": 1_073_741_824_i64, "layout": null});
+        let unknown = json!({"totalMB": null, "freeMB": null});
+        let v = fit_model(&model, &unknown, &[]);
+        assert_eq!(v["verdict"], "unknown");
+        assert_eq!(v["needMB"], 1024);
+        assert!(v["contextNow"].is_null());
+        assert_eq!(fit_model(&model, &unknown, &[json!({"totalMB": 4096, "usedMB": 0})])["verdict"], "graphics");
+        assert_eq!(fit_model(&model, &json!({"totalMB": 512, "freeMB": 256}), &[])["verdict"], "no");
+        assert_eq!(fit_model(&model, &json!({"totalMB": 4096, "freeMB": 2048}), &[])["verdict"], "now");
+    }
 }
