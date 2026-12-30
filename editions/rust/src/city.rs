@@ -67,9 +67,9 @@ pub fn missing(has: impl Fn(At) -> Option<bool>, (cx, cz): At, radius: i64) -> V
     list
 }
 /// The generated blocks around the walker.
-pub struct World { pub seed: String, /** What the owner changed, where a world is open. */ pub edits: Option<Edits>, blocks: RefCell<HashMap<At, Rc<Block>>> }
+pub struct World { pub seed: String, /** What the owner changed, where a world is open. */ pub edits: Option<Edits>, /** The size of each imported model that stands in it. One this world does not have has none, and nothing is drawn for it. */ pub models: HashMap<String, [f64; 3]>, blocks: RefCell<HashMap<At, Rc<Block>>> }
 impl World {
-    pub fn new(seed: &str) -> Self { Self { seed: seed.to_owned(), edits: None, blocks: RefCell::default() } }
+    pub fn new(seed: &str) -> Self { Self { seed: seed.to_owned(), edits: None, models: HashMap::new(), blocks: RefCell::default() } }
     pub fn saved(seed: &str, edits: Edits) -> Self { Self { edits: Some(edits), ..Self::new(seed) } }
     pub fn block(&self, cx: i64, cz: i64) -> Rc<Block> { self.blocks.borrow_mut().entry((cx, cz)).or_insert_with(|| Rc::new(block_of(&self.seed, cx, cz, self.edits.as_ref()))).clone() }
     pub fn under(&self, x: f64, z: f64) -> Rc<Block> { self.block(chunk_of(x), chunk_of(z)) }
@@ -88,6 +88,23 @@ impl World {
     pub fn solid(&self, x: f64, z: f64, r: f64) -> bool {
         let b = self.under(x, z);
         b.buildings.iter().any(|b| x + r > b.x as f64 && x - r < (b.x + b.w) as f64 && z + r > b.z as f64 && z - r < (b.z + b.d) as f64) || b.props.iter().any(|p| hits(p.part, (p.x as f64, p.z as f64), p.rot, (x, z), r))
+    }
+    /// An imported model stops the walker like a box of its own size.
+    pub fn model_at(&self, x: f64, z: f64, r: f64) -> bool {
+        self.edits.iter().flat_map(|e| &e.models).any(|m| self.models.get(&m.asset).is_some_and(|size| {
+            let (k, turned) = (m.scale as f64 / 200.0, m.rot % 2 != 0);
+            let (w, d) = if turned { (size[2] * k, size[0] * k) } else { (size[0] * k, size[2] * k) };
+            x + r > m.x as f64 - w && x - r < m.x as f64 + w && z + r > m.z as f64 - d && z - r < m.z as f64 + d
+        }))
+    }
+    /// Where each imported model stands, as the renderer takes it.
+    pub fn models_stand(&self) -> std::collections::BTreeMap<String, Vec<[f32; STRIDE]>> {
+        let mut out = std::collections::BTreeMap::<String, Vec<_>>::new();
+        for m in self.edits.iter().flat_map(|e| &e.models).filter(|m| self.models.contains_key(&m.asset)) {
+            let k = m.scale as f32 / 100.0;
+            out.entry(m.asset.clone()).or_default().push([m.x as f32, 0.2, m.z as f32, k, k, k, 1.0, 1.0, 1.0, -(m.rot as f32) * std::f32::consts::FRAC_PI_2, 0.0, 0.0, 0.0, 0.0]);
+        }
+        out
     }
     fn around(&self, x: f64, z: f64, n: i64) -> Vec<Rc<Block>> { let (cx, cz) = (chunk_of(x), chunk_of(z)); (-n..=n).flat_map(|j| (-n..=n).map(move |i| (i, j))).map(|(i, j)| self.block(cx + i, cz + j)).collect() }
     /// The nearest door within reach, and how far it is.
@@ -190,10 +207,29 @@ impl City {
     /// The owner's saved city: its seed and what was changed in it. The walker stays where it can stand.
     pub fn open_saved(&mut self, seed: &str, edits: Edits) {
         let other = self.world.seed != seed;
-        self.world = World::saved(seed, edits); self.places.clear(); self.inside = None; self.ride = None; self.near = None; self.rides = None; self.card = None;
+        let was = self.inside.take().filter(|_| !other);
+        self.world = World::saved(seed, edits); self.places.clear(); self.ride = None; self.near = None; self.rides = None; self.card = None;
         self.forget();
-        if other { self.put_street(SPAWN.0, SPAWN.1, SPAWN.2); } else { self.put_street(self.me.x, self.me.z, self.me.yaw); }
+        // Somebody indoors stays there, so a room can be furnished piece by piece: where they stood, unless something stands there now.
+        // The depths have no link: they come from the seed alone and are as they were.
+        let back = was.map(|i| {
+            let now = i.place.link().map_or(Some(i.place), |to| space_at(&self.world.seed, self.world.edits.as_ref(), &to));
+            if let Some(place) = now { self.inside = Some(Indoors { place, back: i.back, shown: Cell::new(false) }); }
+            i.back
+        });
+        if let Some(i) = &self.inside { if self.solid(self.me.x, self.me.z, walk::RADIUS) { let at = arrival(&i.place.space, None); self.put(at.x, at.z, at.yaw); } }
+        else if other { self.put_street(SPAWN.0, SPAWN.1, SPAWN.2); } else { let at = back.unwrap_or(Stand { x: self.me.x, z: self.me.z, yaw: self.me.yaw }); self.put_street(at.x, at.z, at.yaw); }
         self.air_soon();
+    }
+    /// Where the building tools put things. Indoors, underground or on a roof it is the street by that door.
+    pub fn here(&self) -> crate::panels::Here {
+        let (x, z, yaw) = (self.me.x, self.me.z, self.me.yaw);
+        let ahead = |far: f64| (x + yaw.sin() * far, z - yaw.cos() * far);
+        let half = |v: f64| liminal_base::js::round(v * 2.0) / 2.0;
+        match &self.inside {
+            Some(i) => crate::panels::Here { at: (i.back.x, i.back.z), ahead: (i.back.x, i.back.z), room: self.room_building().map(|b| { let a = ahead(1.5); (b.to_owned(), (half(a.0), half(a.1))) }) },
+            None => crate::panels::Here { at: (x, z), ahead: ahead(3.0), room: None },
+        }
     }
     pub fn on_roof(&self) -> bool { self.roof().is_some() }
     /// The building whose own room this is.
@@ -207,7 +243,7 @@ impl City {
     pub fn mode(&self) -> Mode { if self.flat { Mode::Top } else if self.room().is_some() || self.ride.is_some() { Mode::First } else { self.mode } }
     /// What stops the walker: the room's walls and furniture inside, a roof's edge, the city's buildings and props outside.
     pub fn solid(&self, x: f64, z: f64, r: f64) -> bool {
-        match (self.room(), self.roof()) { (Some(room), _) => room_solid(room, x, z, r), (_, Some(roof)) => roof_solid(roof, x, z, r), _ => self.world.solid(x, z, r) }
+        match (self.room(), self.roof()) { (Some(room), _) => room_solid(room, x, z, r), (_, Some(roof)) => roof_solid(roof, x, z, r), _ => self.world.solid(x, z, r) || self.world.model_at(x, z, r) }
     }
     /// Time passed with these controls held. True when somebody moved.
     pub fn step(&mut self, held: Input, dt: f64) -> bool {

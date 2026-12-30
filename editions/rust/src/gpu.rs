@@ -13,8 +13,8 @@ use liminal_city::cull::{out_of_view, Bounds};
 use liminal_colony::scene::Sky;
 use liminal_station::solid::{unit, Mesh, STRIDE};
 
-const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+pub(crate) const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+pub(crate) const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// The largest side of a picture. Every device wgpu runs on takes this much.
 const MOST: u32 = 8192;
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -52,7 +52,7 @@ type Lists = [Option<List>; 4];
 struct Chunk { id: (i64, i64), full: bool, bounds: Bounds, lists: Lists }
 /// What one view draws: scenery that stays, solids that change with every picture, and the city's blocks.
 #[derive(Default)]
-pub struct Set { fixed: Lists, live: Lists, chunks: Vec<Chunk>, picture: Option<Picture>, texture: Option<(TextureId, bool)>, pub stats: Stats }
+pub struct Set { fixed: Lists, live: Lists, chunks: Vec<Chunk>, picture: Option<Picture>, texture: Option<(TextureId, bool)>, pub models: crate::gpu_models::Models, pub stats: Stats }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stats { pub size: (u32, u32), pub instances: u32, pub draws: u32, pub blocks: usize, pub blocks_in_view: usize }
 impl Set {
@@ -88,7 +88,7 @@ fn instances(bytes: &[u8]) -> u32 { (bytes.len() / BYTES) as u32 }
 fn still(device: &wgpu::Device, bytes: &[u8]) -> Option<List> {
     (!bytes.is_empty()).then(|| List { buffer: device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("scenery"), contents: bytes, usage: wgpu::BufferUsages::VERTEX }), count: instances(bytes), room: bytes.len() })
 }
-pub struct Gpu { main: wgpu::RenderPipeline, sky: wgpu::RenderPipeline, frame: wgpu::Buffer, bind: wgpu::BindGroup, shapes: [(wgpu::Buffer, u32); 4] }
+pub struct Gpu { main: wgpu::RenderPipeline, sky: wgpu::RenderPipeline, frame: wgpu::Buffer, bind: wgpu::BindGroup, shapes: [(wgpu::Buffer, u32); 4], models: wgpu::RenderPipeline }
 
 fn attr(shader_location: u32, floats: u32, offset: u64) -> wgpu::VertexAttribute {
     wgpu::VertexAttribute { format: if floats == 3 { wgpu::VertexFormat::Float32x3 } else { wgpu::VertexFormat::Float32x4 }, offset: offset * 4, shader_location }
@@ -118,7 +118,7 @@ impl Gpu {
             multiview_mask: None, cache: None,
         });
         let shapes = [Mesh::Box, Mesh::Wedge, Mesh::Cyl, Mesh::Cone].map(|m| { let v = unit(m); (device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::cast_slice(&v), usage: wgpu::BufferUsages::VERTEX }), v.len() as u32) });
-        Self { main: pipeline("vs", "fs", true), sky: pipeline("sky_vs", "sky_fs", false), frame, bind, shapes }
+        Self { main: pipeline("vs", "fs", true), sky: pipeline("sky_vs", "sky_fs", false), frame, bind, shapes, models: crate::gpu_models::pipeline(device, &pipes) }
     }
     /// Draws one picture of a set and gives the image the window shows. `time` is in seconds.
     #[allow(clippy::too_many_arguments)]
@@ -159,6 +159,7 @@ impl Gpu {
                     stats.instances += l.count; stats.draws += 1;
                 }
             }
+            set.models.draw(&mut pass, &self.models, &mut stats);
         }
         state.queue.submit([encoder.finish()]);
         set.stats = stats;

@@ -7,6 +7,7 @@ mod city_view;
 mod cli;
 mod finder;
 mod gpu;
+mod gpu_models;
 mod home;
 mod health;
 mod keep;

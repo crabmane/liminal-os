@@ -165,6 +165,8 @@ impl App {
         if let Some(id) = self.panel.clone() {
             let world = self.desk.as_ref().map(|d| d.world().to_owned());
             let mut open = None;
+            // City Hall's tools place things where the walker stands.
+            if id == "city" { if let Some(v) = &self.city { self.panels.tell("city.here", v.here().json()); } }
             if !self.panels.show(ui, &id, self.desk.as_mut(), &self.why, &mut self.say, &mut open) { self.panel = None; }
             if open.as_deref().is_some_and(|w| self.to_room(w) || self.to_city(w)) { open = None; }
             if open.is_some() { self.panel = open; }

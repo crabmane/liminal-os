@@ -11,6 +11,7 @@ use liminal_city::atmosphere::{CLOCKS, WEATHERS};
 use liminal_city::live::pulse_key;
 use liminal_city::records::{record_of, Record, Sources};
 use liminal_city::scenes::OVERLAYS;
+use liminal_core::city_model::Mesh;
 use liminal_core::city_prefs;
 use liminal_core::city_store::CityStore;
 use crate::city_life::now_ms;
@@ -27,9 +28,19 @@ use std::time::{Duration, Instant};
 
 /// How long one frame may spend on building blocks. At least one is built, so the city always arrives.
 const BUILD: Duration = Duration::from_millis(6);
-pub struct CityView { city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, pub waiting: usize }
-impl Default for CityView { fn default() -> Self { Self { city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, about: None, waiting: 1 } } }
+pub struct CityView { city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, pub waiting: usize }
+impl Default for CityView { fn default() -> Self { Self { city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, waiting: 1 } } }
 
+impl CityView { pub fn here(&self) -> crate::panels::Here { self.city.here() } }
+/// The models that stand in the saved city. Each is read and checked again from the stored file; one that
+/// cannot be read, or that this world does not have, is not drawn.
+fn models_of(d: &Desk, c: &mut City) -> Option<Vec<(String, Mesh)>> {
+    let placed: std::collections::BTreeSet<String> = c.world.edits.iter().flat_map(|e| &e.models).map(|m| m.asset.clone()).collect();
+    let store = CityStore::of(d.stores().layout.db(), d.clock.clone()).ok()?;
+    let out: Vec<_> = placed.into_iter().filter_map(|id| { let m = store.model_mesh(&id.as_str().into()).ok()?; Some((id, m)) }).collect();
+    c.world.models = out.iter().map(|(id, m)| (id.clone(), m.size)).collect();
+    Some(out)
+}
 /// The world's own record as the city reads it: the harness state, with what the original adds to it.
 pub(crate) fn whole_record(d: &Desk) -> liminal_base::Res<Value> {
     let h = d.harness();
@@ -85,7 +96,7 @@ impl App {
             let prefs = city_prefs::load(&d.root);
             if v.city.prefs != prefs { let still = v.city.still; v.city.choose(prefs); v.city.still = still; v.set.drop_blocks(|_| false); }
             match CityStore::of(d.stores().layout.db(), d.clock.clone()).and_then(|c| c.read()) {
-                Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.set.drop_blocks(|_| false); } }
+                Ok(s) => { let key = (d.world().to_owned(), s.revision); if v.saved.as_ref() != Some(&key) { v.saved = Some(key); v.city.open_saved(&s.seed, s.edits); v.set.drop_blocks(|_| false); v.meshes = models_of(d, &mut v.city); } }
                 Err(e) => if v.saved.is_some() || v.city.world.edits.is_none() { v.city.say = Some(e.0); }
             }
         }
@@ -160,6 +171,10 @@ impl App {
             v.set.drop_blocks(|(x, z)| (x - middle.0).abs().max((z - middle.1).abs()) <= reach + 1);
             c.world.trim(middle, ((2 * reach + 3) * (2 * reach + 3)) as usize);
         } else { v.waiting = 0; }
+        if let Some(list) = v.meshes.take() {
+            for (id, m) in &list { v.set.models.add(&state.device, id, m); }
+            v.set.models.stand(&state.device, &c.world.models_stand());
+        }
         let set = if indoors { &mut v.room } else { &mut v.set };
         let half = if c.mode().from_above() { f64::from(c.zoom) } else { 150.0 };
         set.live(&state, &c.moving(focus, eye.at.map(f64::from), half, seconds));
