@@ -12,6 +12,7 @@ liminal-base = { path = "crates/base" }
 liminal-core = { path = "crates/core" }
 liminal-harness = { path = "crates/harness" }
 liminal-station = { path = "crates/station" }
+liminal-worlds = { path = "crates/worlds" }
 liminal-city = { path = "crates/city" }
 liminal-colony = { path = "crates/colony" }
 liminal-home = { path = "crates/home" }
@@ -43,6 +44,7 @@ liminal-city.workspace = true
 liminal-station.workspace = true
 liminal-colony.workspace = true
 liminal-home.workspace = true
+liminal-worlds.workspace = true
 liminal-harness.workspace = true
 serde_json.workspace = true
 eframe = "0.38.1"

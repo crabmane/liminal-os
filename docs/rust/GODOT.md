@@ -4,7 +4,7 @@ Every `.gd` file of `editions/godot` (2D) and `editions/godot-3d` (3D), one line
 
 - **a** the same thing as a desktop file that the native edition already has; the line names it and the difference.
 - **b** only in Godot. Its rules and saved data go into `editions/rust/crates/worlds`.
-- **c** a picture or a screen. Nothing of it is ported yet.
+- **c** a picture or a screen. Of these, only what the last column names is on this edition's screen.
 - **d** engine glue, or a check, that needs no counterpart.
 
 The last column says where it stands: **ported** means rules and saved data, held to the Godot tests by hand and to a recorder that the project's GitHub checks have still to run (`editions/rust/godot-cases`). A file that is not ported yet is described from its own header, its constants and `docs/GODOT-PORT.md`; the difference named for it is to be checked when it is ported.
@@ -128,16 +128,16 @@ The files under `editions/godot/tests` are all **d**. What they assert of the po
 
 | File | Kind | What it is | In Rust |
 |---|---|---|---|
-| `archive.gd` | c | The first room, its panels and the notebook; the rules of the note (8 KiB, an explicit save) are **b** | the note: **ported** `preview_note.rs`, which returns the text it would save; the words of the traveler card are in `traveler.rs`; the room, and asking a running desktop for its counts, are left out |
-| `atrium.gd` | c | The mall concourse | |
-| `city.gd` | c | The Infinite City as it is walked | |
+| `archive.gd` | c | The first room, its panels and the notebook; the rules of the note (8 KiB, an explicit save) are **b** | **on the screen** in `editions/rust/src/rooms3d` (the view “3D rooms”): the room, the notebook, the traveler card, the directory and the CORE report. The note and the card are kept in this edition's own profile, folder `rooms-3d`; a Godot 3D note or card is brought in from a typed path and only read. Left out: asking a running desktop for its counts, since this app has them in its own records |
+| `atrium.gd` | c | The mall concourse | **on the screen** in `editions/rust/src/rooms3d`, every box where the original has it |
+| `city.gd` | c | The Infinite City as it is walked | the app's own city (`editions/rust/src/city_view.rs`) is walked in its place, with working doors, platforms and rides. What only this file had is there too: a layout is walked for one visit without being kept, from the directory of the 3D rooms. Left out: an imported CORE report does not light the tower, since the city lights it from this app's own tasks |
 | `city_furniture.gd` | a | `city/furnish.rs`; checks one room when it is entered | **ported** in `city_gen.rs`: `crates/city` does it; an arrangement that does not work leaves the whole room as it was |
 | `city_gen.gd` | a | `city/generate.rs`; reads a `liminal-city/1` layout and never writes one | **ported** `city_gen.rs`: which layouts it takes and why not, and a room that stays as it was; blocks, rooms, stations and skies are `crates/city`'s |
 | `core_snapshot.gd` | b | Reads a task summary or trace that a runtime wrote, version 1, and refuses anything else | **ported** `core_snapshot.rs` |
-| `freight.gd` | b | Roofline Express: a cargo ride over the roofs; cargo and time last for the visit | **ported** `freight.rs`: how the shuttle moves and lands, and what is told; the drawing and the keys are left out |
-| `motor_court.gd` | c | A courtyard with its own camera | |
-| `road_weather.gd` | b | One weather request at a time, only when turned on for this visit | not yet; nearest is `core/weather.rs` |
-| `traveler.gd` | b | Signs in one traveler from a crew file: the ID and the name | **ported** `traveler.rs`; the kept card is read, and its text is made and not written |
+| `freight.gd` | b | Roofline Express: a cargo ride over the roofs; cargo and time last for the visit | **ported** `freight.rs`: how the shuttle moves and lands, and what is told; **on the screen** in `editions/rust/src/rooms3d`, with its keys, the lit pad and the small map |
+| `motor_court.gd` | c | A courtyard with its own camera | **on the screen** in `editions/rust/src/rooms3d`: the court, the walk, the tour, Still and the rain, which is scenery. The weeds and branches fall as this edition's random numbers have them. Left out: lamps that light what is near them, shadows, glow, the wet and worn surfaces, the list of picture qualities, and the weather request |
+| `road_weather.gd` | b | One weather request at a time, only when turned on for this visit | **ported** `road_weather.rs`: which sample may be shown; the request is left out, and the court says that its rain is simulated |
+| `traveler.gd` | b | Signs in one traveler from a crew file: the ID and the name | **ported** `traveler.rs`; the 3D rooms write the card in this edition's own profile and remove it when the traveler signs out |
 | `smoke.gd`, `smoke_atrium.gd`, `smoke_city.gd`, `smoke_core_live.gd`, `smoke_core_snapshot.gd`, `smoke_traveler.gd` | d | Checks | |
 
 What the checks assert of the ported rules is in `crates/worlds/tests/preview_by_hand.rs`. `record_preview.gd` loads three of these files from beside the 2D project, since they need nothing else of theirs.

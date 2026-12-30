@@ -179,6 +179,7 @@ impl Panels {
     pub fn clear(&mut self) { self.made.clear(); self.hand.clear(); self.on = None; }
 }
 pub use city_build::Here;
+pub use shared::whole as typed_file;
 pub use shared::save as save_new;
 pub use station::seal_reading;
 pub use settings::{hold, light};
