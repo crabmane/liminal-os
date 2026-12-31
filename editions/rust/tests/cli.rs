@@ -120,3 +120,19 @@ fn godot_previews_match_the_same_person_and_never_open_the_native_profile() {
     assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
     fs::remove_dir(dir).unwrap();
 }
+
+#[test]
+fn pathtrace_photo_is_a_real_binary_image_and_does_not_open_a_profile() {
+    let dir = std::env::temp_dir().join(format!("liminal-photo-{}", liminal_base::ids::uuid()));
+    let result = Command::new(env!("CARGO_BIN_EXE_liminal-os"))
+        .env("LIMINAL_NATIVE_PROFILE", &dir).arg("pathtrace-city").output().unwrap();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let header = b"P6\n160 90\n255\n";
+    assert!(result.stdout.starts_with(header));
+    assert_eq!(result.stdout.len(), header.len() + 160 * 90 * 3);
+    assert!(result.stdout[header.len()..].windows(2).any(|p| p[0] != p[1]));
+    assert!(!dir.exists());
+    let invalid = run(&["pathtrace-city", "unbounded"]);
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(invalid.stdout.is_empty());
+}
