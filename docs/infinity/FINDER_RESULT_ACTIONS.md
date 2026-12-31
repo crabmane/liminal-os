@@ -10,4 +10,6 @@ changed query, departed crew member or changed world cannot use a stale result.
 The separate boarding card and explicit fixed command confirmation remain intact.
 
 Evidence: source controller tests in test/finder-command-preview.test.mjs and
-test/calculator-command.test.mjs; mounted test/station-finder.test.mjs awaits CI.
+test/calculator-command.test.mjs; mounted test/station-finder.test.mjs passed the hosted checks on merged main
+`a6fabb5` (PR #286). This proves navigation actions only, not work actions or
+contextual ranking.

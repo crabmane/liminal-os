@@ -114,3 +114,41 @@ test('one-change planning refuses impossible legs, preserves direct routes and p
   assert.ok(slower.subway.minutes < slower.monorailTransfer.minutes);
   assert.notEqual(slower.best, 'monorail-transfer');
 });
+
+test('longer monorail journeys use only selectable monotonic rides, with a hard four-boarding bound', () => {
+  const edits = { ...city.emptyEdits(), districts: { outer_6_1: { name: 'Second Exchange' } } };
+  for (const [a, b, count] of [[0, 9, 3], [0, 12, 4], [5, 12, 3], [-5, -12, 3], [3990, 4000, 4], [-3990, -4000, 4]]) {
+    const from = stop(a, edits), to = stop(b, edits), route = city.routeTo(SEED, edits, at(from), building(to));
+    assert.equal(route.monorail, null);
+    assert.equal(route.monorailTransfer, null);
+    const plan = route.monorailMulti;
+    assert.equal(plan.legs.length, count);
+    assert.equal(plan.legs[0].from.grid, a);
+    assert.equal(plan.legs.at(-1).to.grid, b);
+    for (const [i, leg] of plan.legs.entries()) {
+      if (i) assert.equal(leg.from.id, plan.legs[i-1].to.id);
+      assert.equal(Math.sign(leg.to.grid - leg.from.grid), Math.sign(b - a));
+      assert.ok(city.monorailStops(SEED, edits, leg.from.grid).some(s => s.id === leg.to.id));
+    }
+    assert.equal(plan.rideMinutes, Math.round((count * 1.5 + Math.abs(to.x - from.x) / 13 / 60) * 10) / 10);
+    assert.deepEqual(city.routeTo(SEED, edits, at(from), building(to)), route);
+    if (a === 0) {
+      assert.equal(route.best, 'monorail-multi');
+      assert.match(route.words, new RegExp('^By monorail with ' + (count - 1) + ' changes:'));
+      assert.match(route.words, /Second Exchange/);
+      assert.equal(route.words.match(/Board again at its lift/g).length, count - 1);
+    }
+  }
+  for (const [a, b] of [[0,13], [5,18], [-5,-18]]) assert.equal(city.routeTo(SEED, null, at(stop(a)), building(stop(b))).monorailMulti, null);
+});
+
+test('longer monorail plans do not displace direct, one-change, or tied faster alternatives', () => {
+  for (const b of [1,3,6]) assert.equal(city.routeTo(SEED, null, at(stop(0)), building(stop(b))).monorailMulti, null);
+  const tied = city.routeTo(SEED, null, at(stop(0)), building(stop(10)));
+  assert.equal(tied.monorailMulti.minutes, tied.subway.minutes);
+  assert.equal(tied.best, 'subway');
+  const distant = city.routeTo(SEED, null, { x: stop(5).x, z: stop(5).door.z + 900 }, { door: [stop(12).x, stop(12).door.z + 900] });
+  assert.ok(distant.monorailMulti);
+  assert.ok(distant.subway.minutes < distant.monorailMulti.minutes);
+  assert.notEqual(distant.best, 'monorail-multi');
+});

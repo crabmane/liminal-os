@@ -41,3 +41,12 @@ Append-only. Newest entries at the bottom.
   owner's call.
 - The page was re-checked at `ee7cf9e`. Its three earlier sources are unchanged since
   `278cb11`.
+
+## [2026-12-31] grow | the city and a proposed founding mythology
+
+- Added [[infinite-city]], [[forgotten-depths]], [[eternal-transit]],
+  [[first-closing-shift]] [[sovereign-charter]] and [[midnight-bureau]]. Reference anchors reviewed at
+  `f04587d6`; original stories are unverified drafts, not canon or shipped scenes.
+- Indexed all ten pages for GitHub readers and introduced six explicit owner
+  canon decisions (LOR-01 through LOR-06). The old case and world graph are unchanged. Refreshed the four existing pages against current source; Godot reference Casebook and the Midnight Bureau now have accurate source notes.
+- No application code, saved profiles, permissions, or operational state changed.

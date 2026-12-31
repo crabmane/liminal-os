@@ -338,3 +338,31 @@ test('the building card plans a one-change monorail journey and both rides are o
   for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
   ui.view.close();
 });
+
+test('a longer route on the actual building card offers every one of four rides at the actual transfer lifts', async () => {
+  const ui = open3d();
+  ui.layer.ownerDocument.documentElement.dataset.motion = 'reduce';
+  const start = city.monorailStop(SEED, null, 0), end = city.monorailStop(SEED, null, 12);
+  const building = city.blockOf(SEED, ...end.block, null).buildings[0];
+  await ui.view.open(); ui.tick(2);
+  assert.equal(ui.view.stand(start.door.x, start.door.z + 1.5), true); ui.tick(2);
+  const route = city.routeTo(SEED, null, ui.view.where(), building);
+  assert.equal(route.best, 'monorail-multi');
+  assert.equal(route.monorailMulti.legs.length, 4);
+  ui.view.card.show(building);
+  assert.equal(ui.layer.querySelector('.city-card-route').textContent, route.words);
+  ui.view.card.close();
+  for (const leg of route.monorailMulti.legs) {
+    assert.equal(ui.layer.dataset.near, leg.from.id);
+    ui.key('e'); ui.tick(2);
+    assert.equal(ui.menu().hidden, false);
+    assert.ok(ui.stops().some(s => s.startsWith(leg.to.name + ' ·')));
+    ui.pick(leg.to.name + ' ·');
+    const where = ui.view.where();
+    assert.ok(Math.hypot(where.x - leg.to.door.x, where.z - leg.to.door.z) < 3.5);
+    assert.equal(ui.menu().hidden, true);
+    assert.equal(ui.layer.dataset.near, leg.to.id);
+  }
+  for (const [name] of ui.calls) assert.ok(['cityPrefsGet', 'cityState', 'harnessState', 'serverRoom', 'modelFit'].includes(name), name + ' was called');
+  ui.view.close();
+});

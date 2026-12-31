@@ -64,8 +64,8 @@ const minutesOnFoot = (metres) => Math.max(1, Math.round(metres / WALK_SPEED / 6
 // Streets run on a grid, so the way on foot is counted along the grid, not as the crow flies.
 const along = (ax, az, bx, bz) => Math.abs(ax - bx) + Math.abs(az - bz);
 // How to get from a place on the street to a building: compare estimated journeys on foot,
-// subway, a direct monorail or bus ride, or two selectable monorail rides. Walking is a grid-distance
-// estimate, not obstacle-aware navigation. Ties prefer walking, subway, direct monorail, bus, then a change.
+// subway, a direct monorail or bus ride, or up to four selectable monorail rides. Walking is a grid-distance
+// estimate, not obstacle-aware navigation. Ties prefer walking, subway, direct monorail, bus, then fewer changes.
 export function routeTo(seed, edits, from, building) {
   const tx = building.door[0], tz = building.door[1], metres = Math.round(along(from.x, from.z, tx, tz));
   const feet = { metres, minutes: minutesOnFoot(metres) };
@@ -81,8 +81,12 @@ export function routeTo(seed, edits, from, building) {
   const bus = busRoute(seed, edits, from, tx, tz);
   if (bus && bus.minutes < ({ feet, subway, monorail }[best].minutes)) best = 'bus';
   const monorailTransfer = monorail ? null : monorailRoute(seed, edits, from, tx, tz, true);
+  const monorailMulti = monorail || monorailTransfer ? null : multiMonorailRoute(seed, edits, from, tx, tz);
   if (monorailTransfer && monorailTransfer.minutes < ({ feet, subway, monorail, bus }[best].minutes)) best = 'monorail-transfer';
-  const words = best === 'monorail-transfer'
+  if (monorailMulti && monorailMulti.minutes < ({ feet, subway, monorail, bus, 'monorail-transfer': monorailTransfer }[best].minutes)) best = 'monorail-multi';
+  const words = best === 'monorail-multi'
+    ? `By monorail with ${monorailMulti.legs.length - 1} changes: about ${monorailMulti.minutes} min. Walk to ${monorailMulti.from.name} stop's lift (${monorailMulti.walkIn} min), ${monorailMulti.legs.map((leg, i) => (i ? 'Board again at its lift, ' : '') + monorailWords(leg.from, leg.to) + ' to ' + leg.to.name + '.').join(' ')} Then ${monorailMulti.walkOut} min on foot. On foot it is ${feet.minutes} min.`
+    : best === 'monorail-transfer'
     ? `By monorail with one change: about ${monorailTransfer.minutes} min. Walk to ${monorailTransfer.from.name} stop's lift (${monorailTransfer.walkIn} min), ${monorailWords(monorailTransfer.from, monorailTransfer.via)} to ${monorailTransfer.via.name}. Board again at its lift, ${monorailWords(monorailTransfer.via, monorailTransfer.to)} to ${monorailTransfer.to.name}, then ${monorailTransfer.walkOut} min on foot. On foot it is ${feet.minutes} min.`
     : best === 'bus'
     ? `By bus: about ${bus.minutes} min. Walk to ${bus.from.name} (${bus.walkIn} min), ${busLineName(bus.from.line)} ${bus.to.block[1] > bus.from.block[1] ? 'south' : 'north'} to ${bus.to.name}, then ${bus.walkOut} min on foot. On foot it is ${feet.minutes} min.`
@@ -90,7 +94,7 @@ export function routeTo(seed, edits, from, building) {
     ? `By monorail: about ${monorail.minutes} min. Walk to ${monorail.from.name} stop's lift (${monorail.walkIn} min), ${monorailWords(monorail.from, monorail.to)} to ${monorail.to.name}, then ${monorail.walkOut} min on foot. On foot it is ${feet.minutes} min.`
     : best === 'feet' ? `On foot: about ${feet.minutes} min (${feet.metres} m).`
     : `By subway: about ${subway.minutes} min. Walk to ${a.name} station (${subway.walkIn} min), ${tripWords(subway.trip)} to ${b.name}, then ${subway.walkOut} min on foot. On foot it is ${feet.minutes} min.`;
-  return { feet, subway, monorail, bus, monorailTransfer, best, words };
+  return { feet, subway, monorail, bus, monorailTransfer, monorailMulti, best, words };
 }
 
 // ---- the bus -------------------------------------------------------------------------------------------
@@ -204,6 +208,32 @@ function monorailRoute(seed, edits, from, tx, tz, transfer = false) {
   // A fictional travel estimate, not the compressed on-screen animation duration.
   const rideMinutes = Math.round((RIDE_WAIT * (via ? 2 : 1) + Math.abs(end.x - start.x) / MONO_SPEED / 60) * 10) / 10;
   return { from: start, to: end, ...(via ? { via } : {}), walkIn, walkOut, rideMinutes, minutes: Math.round(walkIn + rideMinutes + walkOut) };
+}
+
+// Longer trips use at most four actual boardings. A monotonic farthest offered
+// stop minimizes the number of boardings on this interval menu; no enumeration
+// of distant stops is needed. Direct and one-change journeys stay unchanged.
+function multiMonorailRoute(seed, edits, from, tx, tz) {
+  const origin = monorailStop(seed, edits, 0).x, spacing = DISTRICT_CHUNKS * CHUNK;
+  const nearest = (x) => monorailStop(seed, edits, Math.round((x - origin) / spacing));
+  const start = nearest(from.x), end = nearest(tx);
+  if (!start || !end || start.id === end.id) return null;
+  let current = start;
+  const legs = [];
+  for (let i = 0; i < 4 && current.grid !== end.grid; i++) {
+    const [lo, hi] = monorailRange(current.grid);
+    const nextGrid = end.grid > current.grid ? Math.min(hi, end.grid) : Math.max(lo, end.grid);
+    if (nextGrid === current.grid) return null;
+    const next = monorailStop(seed, edits, nextGrid);
+    if (!next) return null;
+    legs.push({ from: current, to: next });
+    current = next;
+  }
+  if (current.grid !== end.grid || legs.length < 3) return null;
+  const walkIn = minutesOnFoot(along(from.x, from.z, start.door.x, start.door.z));
+  const walkOut = minutesOnFoot(along(end.door.x, end.door.z, tx, tz));
+  const rideMinutes = Math.round((RIDE_WAIT * legs.length + Math.abs(end.x - start.x) / MONO_SPEED / 60) * 10) / 10;
+  return { from: start, to: end, legs, walkIn, walkOut, rideMinutes, minutes: Math.round(walkIn + rideMinutes + walkOut) };
 }
 export const monorailWords = (from, to) => { const n = to.grid - from.grid; return n ? `${Math.abs(n)} ${Math.abs(n) === 1 ? 'stop' : 'stops'} ${n > 0 ? 'east' : 'west'}` : 'You are already there'; };
 // The four stops of the first plan as fast-travel entries. Picking one leads to its lift on the street.

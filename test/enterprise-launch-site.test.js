@@ -61,7 +61,13 @@ test('the launch page: an approved wording, a page an agent writes under approva
 
   // 2. The website: a record, then a real task whose two writes each wait for the owner.
   const s = h.sites;
-  let site = s.create({ projectId: project.id, name: 'Launch page', brief: `One page. It must say: ${WORDS}` });
+  const source = { campaignId: campaign.id, pieceId: piece.id, revision: piece.revision };
+  let site = s.create({ projectId: project.id, name: 'Launch page', campaignSource: source });
+  assert.equal(site.state, 'draft');
+  assert.equal(site.approvalHolds, false);
+  assert.equal(site.brief, 'Campaign wording (snapshot; review website files separately):\nThe chart is out\n\n' + WORDS);
+  assert.deepEqual(fs.readdirSync(path.join(project.workspace, 'site')), []);
+  assert.equal(h.tasks({ limit: 10 }).length, 1, 'a handoff starts no task');
   const asked = s.askPage(site.id, { agentId: wim.id, ask: 'Use the approved announcement.' }, site.revision);
   assert.equal(asked.task.scripted, false, 'this task is recorded as made for a model, not a script');
   for (const file of ['index.html', 'style.css']) {
@@ -75,7 +81,7 @@ test('the launch page: an approved wording, a page an agent writes under approva
     h.decide(pending.id, 'approved');
   }
   await until(() => h.task(asked.taskId).status === 'done');
-  assert.ok(sent.find((g) => g.startsWith('Write the pages')).includes(`Brief:\nOne page. It must say: ${WORDS}`), 'the brief is handed over as quoted data');
+  assert.ok(sent.find((g) => g.startsWith('Write the pages')).includes(site.brief), 'the brief is handed over as quoted data');
   assert.ok(sent.find((g) => g.startsWith('Write the pages')).includes('- Voice: Plain words.'), 'with the brand notes');
 
   // 3. Checked, drawn (a stand-in here), sent for review and approved as exactly these files.
@@ -91,6 +97,14 @@ test('the launch page: an approved wording, a page an agent writes under approva
   const dest = path.join(dir, 'out', 'launch-page');
   fs.mkdirSync(path.dirname(dest));
   assert.deepEqual([s.exportTo(site.id, dest, site.revision).files, fs.readFileSync(path.join(dest, 'index.html'), 'utf8')], [2, PAGE]);
+
+  // A changed page cannot borrow the campaign or earlier site approval to export.
+  fs.appendFileSync(path.join(project.workspace, 'site', 'index.html'), '<!-- changed -->');
+  assert.equal(s.get(site.id).approvalHolds, false);
+  const second = path.join(dir, 'out', 'changed-page');
+  assert.throws(() => s.exportTo(site.id, second, site.revision));
+  assert.equal(fs.existsSync(second), false);
+  fs.writeFileSync(path.join(project.workspace, 'site', 'index.html'), PAGE);
 
   // 4. Every piece of this is in the one record: tasks, approvals, and the use the tasks made.
   assert.deepEqual(h.tasks({ limit: 10 }).map((x) => [x.title, x.status]).sort(), [['Campaign Desk: a draft of a post', 'done'], ['Site: Launch page', 'done']]);
@@ -109,4 +123,35 @@ test('the launch page: an approved wording, a page an agent writes under approva
   assert.deepEqual([costs.models[0].priced, costs.models[0].cost, costs.totals], [true, expected, [{ currency: 'EUR', cost: expected }]]);
   assert.match(costs.note, /An estimate/);
   void drafted;
+});
+
+test('campaign to website handoff refuses stale, unapproved, overlong and foreign wording before creating anything', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'enterprise-handoff-'));
+  removeLater(dir);
+  const h = new Harness(dir);
+  t.after(() => h.close());
+  const a = h.createProject({ name: 'Local product launch' }), b = h.createProject({ name: 'Other project' });
+  const ca = h.campaigns.create({ projectId: a.id, name: 'Launch' }), cb = h.campaigns.create({ projectId: b.id, name: 'Different campaign' });
+  let p = h.campaigns.addPiece(ca.id, { kind: 'post', title: 'New product', body: 'Actual approved wording.' });
+  const input = () => ({ projectId: a.id, name: 'Website', folder: 'website', campaignSource: { campaignId: ca.id, pieceId: p.id, revision: p.revision } });
+  const refused = (v, why) => {
+    assert.throws(() => h.sites.create(v), why);
+    assert.equal(h.sites.list().length, 0);
+    assert.equal(fs.existsSync(path.join(a.workspace, 'website')), false);
+    assert.equal(fs.existsSync(path.join(b.workspace, 'website')), false);
+    assert.equal(h.tasks({ limit: 10 }).length, 0);
+  };
+  refused(input(), /Approve/);
+  p = h.campaigns.submit(p.id, p.revision);
+  refused(input(), /Approve/);
+  p = h.campaigns.approve(p.id, p.revision);
+  refused({ ...input(), projectId: b.id }, /belong to this project/);
+  refused({ ...input(), campaignSource: { ...input().campaignSource, campaignId: cb.id } }, /belong to this project/);
+  refused({ ...input(), brief: 'Different text' }, /either/);
+  const stale = input();
+  p = h.campaigns.updatePiece(p.id, { body: 'x'.repeat(4000) }, p.revision);
+  refused(stale, /changed since/);
+  p = h.campaigns.submit(p.id, p.revision);
+  p = h.campaigns.approve(p.id, p.revision);
+  refused(input(), /too long/);
 });
