@@ -347,10 +347,13 @@ mod tests {
             assert!(Instant::now() < end, "waiting for accepted callers");
             std::thread::sleep(Duration::from_millis(5));
         }
+        // Configure read deadlines while connected: macOS may reject setsockopt after shutdown.
+        for caller in &callers {
+            caller.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        }
         server.close();
         assert!(shared.open().is_empty(), "all accepted sockets must be released by close");
         for mut caller in callers {
-            caller.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
             match caller.read(&mut [0; 16]) {
                 Ok(0) => {}
                 Err(e) if matches!(e.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted | ErrorKind::NotConnected) => {}

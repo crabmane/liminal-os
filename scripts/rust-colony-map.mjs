@@ -175,6 +175,31 @@ if (process.argv.includes('--check')) {
   // one part in 1e9 here; words, counts and digests are held exactly.
   const near = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))
     : a && b && typeof a === 'object' && typeof b === 'object' ? Array.isArray(a) === Array.isArray(b) && Object.keys(a).join() === Object.keys(b).join() && Object.keys(a).every((k) => near(a[k], b[k])) : a === b;
-  if (!near(JSON.parse(fs.readFileSync(FILE, 'utf8')), JSON.parse(body))) { console.error('editions/rust/cases/colony-map.json is out of date: run node scripts/rust-colony-map.mjs'); process.exit(1); }
+  const expected = JSON.parse(fs.readFileSync(FILE, 'utf8')), generated = JSON.parse(body);
+  if (!near(expected, generated)) {
+    console.error('editions/rust/cases/colony-map.json is out of date; inspect the difference before regenerating.');
+    // Diagnostic only: the tolerance check above remains the pass/fail gate. Print a bounded set of
+    // JSON paths that differ beyond that tolerance instead of dumping the entire fixture.
+    const differences = [];
+    const compare = (a, b, path = '$') => {
+      if (differences.length >= 12 || Object.is(a, b) || (typeof a === 'number' && typeof b === 'number' && near(a, b))) return;
+      if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)) {
+        for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+          if (differences.length >= 12) break;
+          const next = path + '[' + JSON.stringify(key) + ']';
+          if (!Object.hasOwn(a, key) || !Object.hasOwn(b, key)) differences.push(next + ': missing from ' + (Object.hasOwn(a, key) ? 'generated' : 'committed'));
+          else compare(a[key], b[key], next);
+        }
+      } else {
+        const show = (v) => JSON.stringify(v)?.slice(0, 180) ?? 'undefined';
+        differences.push(path + ': committed=' + show(a) + ' generated=' + show(b) +
+          (typeof a === 'number' && typeof b === 'number' ? ' delta=' + (b - a) : ''));
+      }
+    };
+    compare(expected, generated);
+    if (differences.length === 0) console.error('JSON values match within tolerance; check member ordering or serialization.');
+    else for (const difference of differences) console.error(difference);
+    process.exit(1);
+  }
   console.log('colony-map.json is current');
 } else { fs.writeFileSync(FILE, body); console.log(body.length + ' bytes'); }
