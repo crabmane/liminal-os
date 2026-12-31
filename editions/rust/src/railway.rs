@@ -480,6 +480,56 @@ mod tests {
     }
 
     #[test]
+    fn a_recorded_godot_recovery_copy_can_pass_through_two_native_worlds() {
+        // record_profile.gd writes this with the actual Godot Profile.save_recovery_copy.
+        // The separate Godot CI job regenerates the recording and compares every byte.
+        let recording: Value = serde_json::from_str(include_str!("../cases/godot-profile.json")).unwrap();
+        let case = recording["cases"].as_array().unwrap().iter()
+            .find(|c| c["name"] == "a new profile").unwrap();
+        let original = case["steps"].as_array().unwrap().iter()
+            .filter(|step| step["op"] == "recovery")
+            .filter_map(|step| step["want"].as_str()).nth(1).unwrap();
+        let expected = Profile::of(original);
+        assert_eq!(expected.section("notes").len(), 2);
+        assert_eq!(expected.section("notes")["First"], "One line.");
+        assert_eq!(expected.section("bays")["E:0"], "Freight");
+        assert_eq!(expected.section("a_new_section")["kept"], json!([1.0, 2.5, null, true]));
+        assert!(expected.section("worker_handoff").is_empty());
+        assert_eq!(expected.section("workbench")["paused"], true);
+        let canonical = expected.recovery_copy().unwrap();
+        let parent = std::env::temp_dir().join(format!("liminal-recorded-recovery-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&parent).unwrap();
+        let source = parent.join("profile.json");
+        std::fs::write(&source, original).unwrap();
+        let mut first = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let mut second = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let reviewed = look_in(&source.to_string_lossy()).unwrap();
+        assert_eq!(check_recovery(&source.to_string_lossy()).unwrap(),
+            json!({"version":1,"ok":true,"notes":2,"tasks":0,"queued":0,"interrupted_on_reopen":0}));
+        assert!(!used(&first));
+        take(&mut first, &reviewed, false).unwrap();
+        let native = std::fs::read(at(&first)).unwrap();
+        assert_eq!(native, canonical.as_bytes());
+        let destination = parent.join("export");
+        export_recovery(&first, &destination.to_string_lossy()).unwrap();
+        let exported = destination.join("profile.json");
+        let bytes = std::fs::read(&exported).unwrap();
+        // Reloading the Godot JSON can normalize numerical spelling; compare the entire
+        // canonical recovery state and all its fields, not just notes or a count.
+        let exported_profile = Profile::of(std::str::from_utf8(&bytes).unwrap());
+        assert_eq!(exported_profile.state, Profile::of(&canonical).state);
+        assert_eq!(bytes, canonical.as_bytes());
+        take(&mut second, &look_in(&exported.to_string_lossy()).unwrap(), false).unwrap();
+        assert_eq!(std::fs::read(at(&second)).unwrap(), native);
+        assert_eq!(std::fs::read(at(&first)).unwrap(), native);
+        assert_eq!(std::fs::read(&source).unwrap(), original.as_bytes());
+        assert_eq!(std::fs::read(&exported).unwrap(), bytes);
+        assert_eq!(check_recovery(&exported.to_string_lossy()).unwrap(),
+            json!({"version":1,"ok":true,"notes":2,"tasks":0,"queued":0,"interrupted_on_reopen":0}));
+        std::fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
     fn checking_a_renamed_recovery_file_reports_only_counts_and_never_adopts_it() {
         let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
         let parent = std::env::temp_dir().join(format!("liminal-rail-check-{}", liminal_base::ids::uuid()));

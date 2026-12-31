@@ -53,6 +53,17 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
+      # A small real legacy Git regression gate for native migration PRs; no Electron install.
+      - name: Verify real Git timeout cleanup
+        if: github.event_name == 'pull_request' && github.base_ref == 'claude/rust-unified-app' && (matrix.arch == 'windows-x64' || matrix.arch == 'macos-x64' || matrix.arch == 'linux-x64')
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --version
+          node -e "const d = require('./src/harness/devtools'); if (!d.resolveProgram('git', d.scrubbedEnv())) process.exit(1)"
+          for attempt in 1 2 3; do
+            node --test --test-name-pattern='a git that is stopped for its time leaves nothing half made' test/harness-devtools.test.js
+          done
       - name: Verify generated shared contract
         run: node scripts/rust-contract.mjs --check
       # The original's answers are recorded on Linux. Elsewhere it names other paths and gives other
@@ -99,6 +110,46 @@ jobs:
           "$bin" station 1 1
           "$bin" trip 1 1 3 0
           "$bin" directory Treasury
+      - name: Render original path-traced photo (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          target/release/liminal-os pathtrace-city photo > "$RUNNER_TEMP/pathtrace-night.ppm"
+          python3 - <<'PY'
+          import os, pathlib, struct, zlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          source = (root / "pathtrace-night.ppm").read_bytes()
+          header = b"P6\n320 180\n255\n"
+          assert source.startswith(header)
+          pixels = source[len(header):]
+          assert len(pixels) == 320 * 180 * 3 and len(set(pixels)) > 1
+          rows = b"".join(b"\0" + pixels[i:i+960] for i in range(0, len(pixels), 960))
+          def chunk(kind, data):
+              return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind+data))
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 320,180,8,2,0,0,0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+          (root / "pathtrace-night.png").write_bytes(png)
+          PY
+      # This one graphics PR's browser artifact download is unavailable to the reviewer.
+      # Print only the fixed built-in synthetic city PNG, never a profile or screenshot.
+      - name: Review bytes of the original city fixture
+        if: matrix.arch == 'linux-x64' && github.event_name == 'pull_request' && github.event.pull_request.number == 308
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(wc -c < "$RUNNER_TEMP/pathtrace-night.png")" -le 200000
+          sha256sum "$RUNNER_TEMP/pathtrace-night.png"
+          echo 'BEGIN CITY_FIXTURE_PNG'
+          base64 -w 900 "$RUNNER_TEMP/pathtrace-night.png"
+          echo 'END CITY_FIXTURE_PNG'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.arch == 'linux-x64'
+        with:
+          name: rust-cinematic-pathtrace-linux-x64
+          path: ${{ runner.temp }}/pathtrace-night.png
+          retention-days: 7
+          if-no-files-found: error
       - name: Open the window and draw both views (Linux, software graphics)
         if: runner.os == 'Linux'
         working-directory: editions/rust

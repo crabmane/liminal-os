@@ -239,7 +239,14 @@ fn level_of(c: vec3f) -> f32 { let l = lum(c); return l / (1.0 + l); }
 @fragment fn film_fs(v: Quad) -> @location(0) vec4f {
   let q = (v.uv - 0.5) * vec2f(1.0, 0.82); var c = shown(v.uv); let a = shown(v.uv + vec2f(u.pixel.x, 0.0)); let b = shown(v.uv - vec2f(u.pixel.x, 0.0)); let d = shown(v.uv + vec2f(0.0, u.pixel.y)); let e = shown(v.uv - vec2f(0.0, u.pixel.y));
   let lo = min(level_of(c), min(min(level_of(a), level_of(b)), min(level_of(d), level_of(e)))); let hi = max(level_of(c), max(max(level_of(a), level_of(b)), max(level_of(d), level_of(e)))); let w = -0.55 * sqrt(sat(min(lo, 1.0 - hi) / max(hi, 1e-3))) * 0.2; c = max((c + (a + b + d + e) * w) / (1.0 + 4.0 * w), vec3f(0.0));
-  c = mix(c, textureSampleLevel(bloom, clamped, v.uv, 0.0).rgb, mix(0.045, 0.085, u.film_night)) * textureLoad(meters, vec2i(0), 0).r * (1.0 - 0.62 * dot(q, q)) * u.grade;
-  let l = lum(c); c = mix(vec3f(l), c, 1.10); c = mix(c, vec3f(l), sat((l - 3.0) * 0.08)); c = curve(c * 0.72); c *= mix(vec3f(1.0), mix(vec3f(0.965, 0.99, 1.06), vec3f(1.03, 1.0, 0.955), ease(0.08, 0.75, lum(c))), 0.6);
+  c = mix(c, textureSampleLevel(bloom, clamped, v.uv, 0.0).rgb, mix(0.045, 0.10, sat(u.film_night))) * textureLoad(meters, vec2i(0), 0).r * (1.0 - 0.62 * dot(q, q)) * u.grade;
+  // Late-night urban nostalgia: restrained sodium warmth, cool slate shadows, softer
+  // highlight rolloff and subdued saturation. Work in the scene picture, never HUD text.
+  let night_grade = sat(u.film_night);
+  let l = lum(c); c = mix(vec3f(l), c, mix(1.10, 0.87, night_grade)); c = mix(c, vec3f(l), sat((l - 3.0) * 0.08));
+  c = curve(c * mix(0.72, 0.78, night_grade));
+  let ordinary = mix(vec3f(0.965, 0.99, 1.06), vec3f(1.03, 1.0, 0.955), ease(0.08, 0.75, lum(c)));
+  let late = mix(vec3f(0.91, 1.00, 1.08), vec3f(1.06, 1.00, 0.91), ease(0.06, 0.72, lum(c)));
+  c *= mix(vec3f(1.0), mix(ordinary, late, night_grade), 0.6);
   c = pow(sat3(c), vec3f(1.0 / 2.2)); let k = i32(u.frame_no * u.still); c += (h21(vec2i(v.at.xy) + vec2i(k * 37, k * 17)) - 0.5) * mix(0.020, 0.010, lum(c)); return vec4f(c, 1.0);
 }

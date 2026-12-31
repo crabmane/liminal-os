@@ -2,6 +2,8 @@
 //! which blocks are loaded and what is solid in them, where the walker is, what is within reach, going
 //! into rooms, onto roofs and down to the trains, and the hour and the weather. `maps.rs` draws it.
 use crate::view3d::{CityCamera, CITY_ZOOM};
+/// Native-only fallback: full-resolution atmospheric raster, never the old PS2 pixel scale.
+pub(crate) const NATIVE_RASTER_FALLBACK: &str = "modern";
 use liminal_base::clock::Clock;
 use liminal_city::atmosphere::{CLOCKS, WEATHERS, hours_of, season_of, sky_of, weathered, LiveWeather, Sky, When};
 use liminal_city::cull::Bounds;
@@ -167,7 +169,7 @@ impl City {
         let season = season_of("auto", when);
         let mut c = Self {
             world: World::new(seed), mode: Mode::First, flat: false, me: Walker { x: SPAWN.0, z: SPAWN.1, yaw: SPAWN.2 }, pitch: 0.0, free: Flyer { x: SPAWN.0, y: 70.0, z: SPAWN.1 + 90.0, yaw: 0.0 }, free_pitch: -0.55, zoom: 70.0, back: 6.0, pan: (0.0, 0.0), stride: 0.0,
-            inside: None, outside: None, near: None, rides: None, card: None, travel: None, preset: preset(liminal_city::scene::DEFAULT_PRESET).expect("the default look is one of the looks"), asked: String::new(), fine: false, no_fine: None, strange: vec![], clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true, minimap: true, reactions: true, life_factor: 1.0, fov: 70.0, look_speed: 1.0, invert: false, sprint_switch: false, sprinting: false, season_choice: "auto".into(), question: "none".into(),
+            inside: None, outside: None, near: None, rides: None, card: None, travel: None, preset: preset(NATIVE_RASTER_FALLBACK).expect("the default look is one of the looks"), asked: String::new(), fine: false, no_fine: None, strange: vec![], clock: "local", weather: "auto", still: false, held: false, traffic: true, passers: true, labels: true, minimap: true, reactions: true, life_factor: 1.0, fov: 70.0, look_speed: 1.0, invert: false, sprint_switch: false, sprinting: false, season_choice: "auto".into(), question: "none".into(),
             prefs: city_prefs::defaults(), record: Record::default(), life: Life::default(), ride: None, game: None, who: None, found: None,
             people: vec![], say: None, tool: None, floor: None, sky: sky_of(seed, when, "auto", season, None), hours: 12.0, season, env: env_at(12.0), sky_due: 0.0, places: vec![],
         };
@@ -192,13 +194,16 @@ impl City {
     pub fn wants_fine(&self, card: &str) -> bool { !self.flat && self.no_fine.is_none() && (self.asked == "cine" || self.asked == liminal_city::scene::AUTO && worth_trying(card)) }
     /// The look that is drawn. The Cinematic one only while its renderer is there; until then, and where
     /// the device refuses it, the city keeps the usual look.
-    pub fn settle_look(&mut self) { let id = if self.fine { "cine" } else { self.asked.as_str() }; self.preset = preset(id).filter(|p| self.fine || !p.fine).or_else(|| preset(liminal_city::scene::DEFAULT_PRESET)).unwrap_or(self.preset); }
+    pub fn settle_look(&mut self) { let id = if self.fine { "cine" } else { self.asked.as_str() }; self.preset = preset(id).filter(|p| self.fine || !p.fine).or_else(|| preset(NATIVE_RASTER_FALLBACK)).unwrap_or(self.preset); }
     /// Takes the choices saved on this computer.
     pub fn choose(&mut self, prefs: Value) {
         let (word, on) = (|k: &str| prefs[k].as_str().unwrap_or("").to_owned(), |k: &str| prefs[k] == true);
         let known = |list: &[&'static str], k: &str| list.iter().find(|w| prefs[k] == **w).copied();
         self.flat = prefs["preset"] == "flat";
-        self.asked = word("preset"); self.no_fine = None; // asked for: tried again
+        self.asked = word("preset");
+        // Retain the stored legacy value for recovery; the active native look is automatic.
+        self.asked = city_prefs::native_preset(&self.asked).into();
+        self.no_fine = None; // asked for: tried again
         self.fine &= matches!(self.asked.as_str(), "cine" | liminal_city::scene::AUTO);
         self.settle_look();
         if let Some(m) = Mode::ALL.into_iter().find(|m| prefs["mode"] == m.id()) { if m != self.mode { self.mode = m; self.pan = (0.0, 0.0); } }
@@ -705,12 +710,19 @@ mod tests {
         let look = |c: &mut City, id: &str| { let p = city_prefs::merge(&c.prefs, &liminal_base::json!({ "preset": id })).unwrap(); c.choose(p); };
         look(&mut c, "auto");
         assert!(c.wants_fine("NVIDIA GeForce RTX 3060") && !c.wants_fine("llvmpipe (LLVM 15)") && !c.wants_fine("") && !c.wants_fine("V3D 4.2"));
+        for retired in ["ps1", "ps2"] {
+            // The original decoder still reads old files; the native chooser never renders them.
+            c.choose(city_prefs::normalize_legacy(&liminal_base::json!({"preset": retired})));
+            assert_eq!(c.asked, "auto");
+            assert_eq!(c.preset.id, "modern");
+            assert_eq!(c.prefs["preset"], retired);
+        }
         look(&mut c, "cine");
-        assert!(c.wants_fine("llvmpipe (LLVM 15)") && c.preset.id == "ps2", "asked for by name it is tried anywhere, and the usual look stands in");
+        assert!(c.wants_fine("llvmpipe (LLVM 15)") && c.preset.id == "modern", "asked for by name it is tried anywhere, and the usual look stands in");
         c.fine = true; c.settle_look();
         assert_eq!(c.preset.id, "cine");
         c.fine = false; c.no_fine = Some("too many pictures".into()); c.settle_look();
-        assert!(!c.wants_fine("NVIDIA GeForce RTX 3060") && c.preset.id == "ps2");
+        assert!(!c.wants_fine("NVIDIA GeForce RTX 3060") && c.preset.id == "modern");
         look(&mut c, "cine");
         assert!(c.wants_fine("llvmpipe"), "asked for again, it is tried again");
         c.flat = true;
@@ -823,7 +835,7 @@ mod tests {
         assert!(c.record.overlay.is_none());
         let mut p = c.prefs.clone(); p["overlay"] = "projects".into(); p["fov"] = 90.into(); p["preset"] = "cine".into();
         c.choose(p);
-        assert_eq!((c.record.overlay.as_ref().map(|o| o.entries.len()), c.fov, c.preset.id), (Some(1), 90.0, "ps2"));
+        assert_eq!((c.record.overlay.as_ref().map(|o| o.entries.len()), c.fov, c.preset.id), (Some(1), 90.0, "modern"));
         let lab = directory(DEFAULT_SEED, None).into_iter().find(|b| b.kind == "research_lab").unwrap();
         assert!(c.scenes(&lab).iter().any(|s| s.on && s.line == "Open tasks: Atrium (1)."));
         c.read(record("idle", "done"), &Value::Null, 2000.0);

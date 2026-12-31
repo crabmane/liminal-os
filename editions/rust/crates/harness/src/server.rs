@@ -18,7 +18,7 @@ use liminal_base::net_log::Address;
 use liminal_base::{fail, ids, js, json, Res, Value};
 use std::collections::HashMap;
 use std::io::{ErrorKind, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -31,6 +31,7 @@ const MAX_OPEN: usize = 64;
 const HEAD_TIME: Duration = Duration::from_secs(10);
 const REQUEST_TIME: Duration = Duration::from_secs(60);
 const IDLE_TIME: Duration = Duration::from_secs(5); // between two requests of one connection
+const WRITE_POLL: Duration = Duration::from_millis(100); // notice an explicit stop even during a blocked write
 const LINGER: Duration = Duration::from_millis(500); // so that an answer is read before a connection is torn down
 const METHODS: &[&str] = &["DELETE", "GET", "HEAD", "POST", "PUT", "OPTIONS", "TRACE", "COPY", "LOCK", "MKCOL", "MOVE", "PROPFIND", "PROPPATCH", "SEARCH", "UNLOCK", "BIND", "REBIND", "UNBIND", "ACL", "REPORT", "MKACTIVITY", "CHECKOUT", "MERGE", "M-SEARCH",
     "NOTIFY", "SUBSCRIBE", "UNSUBSCRIBE", "PATCH", "PURGE", "MKCALENDAR", "LINK", "UNLINK", "SOURCE", "QUERY"];
@@ -48,9 +49,22 @@ impl Answer {
     fn closing(self) -> Self { Self { close: true, ..self } }
 }
 /// A server that is listening. Dropping it, or `close`, ends every connection.
-pub struct Server { port: u16, jobs: Option<Receiver<Job>>, shared: Arc<Shared>, listening: Option<JoinHandle<()>>, at: SocketAddr }
+pub struct Server { port: u16, jobs: Option<Receiver<Job>>, shared: Arc<Shared>, listening: Option<JoinHandle<()>> }
 struct Shared { token: String, routes: Routes, hooks: bool, port: u16, over: AtomicBool, open: Mutex<HashMap<u64, TcpStream>> }
 impl Shared { fn open(&self) -> std::sync::MutexGuard<'_, HashMap<u64, TcpStream>> { self.open.lock().unwrap_or_else(PoisonError::into_inner) } }
+
+/// Explicit service cancellation is not the normal HTTP response close. On Unix, a
+/// pending caller must not receive a server FIN before its final descriptor closes:
+/// a peer can acknowledge it and put the server port into TIME_WAIT despite joining
+/// every thread. Abort the socket on its last close and wake its read side only.
+fn cancel_socket(s: &TcpStream) {
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    if rustix::net::sockopt::set_socket_linger(s, Some(Duration::ZERO)).is_ok() {
+        let _ = s.shutdown(Shutdown::Read);
+        return;
+    }
+    let _ = s.shutdown(Shutdown::Both);
+}
 
 impl Server {
     pub fn open(what: &Serve<'_>) -> Res<Self> {
@@ -59,36 +73,50 @@ impl Server {
         // The name is looked up like any other, so what it means is checked as well.
         let Some(at) = (what.host, what.port).to_socket_addrs()?.find(|a| a.ip().is_loopback()) else { fail!("The harness API only listens on this computer (127.0.0.1, ::1 or localhost).") };
         let listener = TcpListener::bind(at)?;
+        // An idle accept loop is stopped by its flag, not by making a TCP connection to itself.
+        listener.set_nonblocking(true)?;
         let at = listener.local_addr()?;
         let shared = Arc::new(Shared { token: what.token.into(), routes: what.routes, hooks: what.hooks, port: at.port(), over: AtomicBool::new(false), open: Mutex::default() });
         let (send, jobs) = mpsc::channel();
         let own = shared.clone();
         let listening = std::thread::Builder::new().name("liminal-server".into()).spawn(move || {
             let mut calls: Vec<JoinHandle<()>> = Vec::new();
-            for (n, s) in listener.incoming().enumerate() {
+            let mut next_id = 0u64;
+            while !own.over.load(Ordering::Acquire) {
                 // Finished callers no longer need a join handle. Keep the live handles so
                 // closing the service can also prove that its accepted sockets are gone.
                 while let Some(i) = calls.iter().position(|call| call.is_finished()) {
                     let _ = calls.swap_remove(i).join();
                 }
-                if own.over.load(Ordering::Acquire) { break; }
-                let Ok(s) = s else { std::thread::sleep(Duration::from_millis(10)); continue };
-                while own.open().len() >= MAX_OPEN && !own.over.load(Ordering::Acquire) { std::thread::sleep(Duration::from_millis(10)); }
-                let (n, shared, send) = (n as u64, own.clone(), send.clone());
+                if own.open().len() >= MAX_OPEN { std::thread::sleep(Duration::from_millis(10)); continue; }
+                let s = match listener.accept() {
+                    Ok((s, _)) => s,
+                    Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                    Err(_) => { std::thread::sleep(Duration::from_millis(10)); continue; }
+                };
+                if own.over.load(Ordering::Acquire) { cancel_socket(&s); break; }
+                // Some platforms inherit the listener's nonblocking mode. Existing caller
+                // deadlines and bounded HTTP parsing require blocking streams.
+                if s.set_nonblocking(false).is_err() { continue; }
+                let n = next_id; next_id = next_id.wrapping_add(1);
+                let (shared, send) = (own.clone(), send.clone());
                 let Ok(kept) = s.try_clone() else { continue };
-                own.open().insert(n, kept);
-                if own.over.load(Ordering::Acquire) { break; }
+                {
+                    let mut open = own.open();
+                    if own.over.load(Ordering::Acquire) { cancel_socket(&s); break; }
+                    open.insert(n, kept);
+                }
                 let started = std::thread::Builder::new().name("liminal-call".into()).spawn(move || { let _ = Line { s, held: Vec::new(), shared: &shared, jobs: send }.serve(); shared.open().remove(&n); });
                 match started { Ok(call) => calls.push(call), Err(_) => { own.open().remove(&n); } }
             }
             // The owner drops the jobs receiver before joining us. That releases callers
             // waiting for a route result; shutdown releases callers still reading a request.
             drop(listener);
-            for s in own.open().values() { let _ = s.shutdown(Shutdown::Both); }
+            for s in own.open().values() { cancel_socket(s); }
             for call in calls { let _ = call.join(); }
             own.open().clear(); // also a socket accepted just as closing began
         })?;
-        Ok(Self { port: at.port(), jobs: Some(jobs), shared, listening: Some(listening), at })
+        Ok(Self { port: at.port(), jobs: Some(jobs), shared, listening: Some(listening) })
     }
     pub fn port(&self) -> u16 { self.port }
     /// Answers what has come in, on the thread that owns the world, and waits up to `wait` for the first
@@ -108,12 +136,16 @@ impl Server {
 }
 impl Drop for Server {
     fn drop(&mut self) {
-        self.shared.over.store(true, Ordering::Release);
+        {
+            // Keep the cloned descriptors alive while marking stop and configuring cancellation.
+            // Otherwise dropping the reply queue can release a pending caller before it is marked.
+            let open = self.shared.open();
+            self.shared.over.store(true, Ordering::Release);
+            for s in open.values() { cancel_socket(s); }
+        }
         // Pending requests were not dispatched. Dropping the receiver drops their reply
         // senders and prevents another request from being queued while we join callers.
         drop(self.jobs.take());
-        for s in self.shared.open().values() { let _ = s.shutdown(Shutdown::Both); }
-        let _ = TcpStream::connect_timeout(&self.at, Duration::from_secs(1)); // wakes the thread that waits for a caller
         if let Some(l) = self.listening.take() { let _ = l.join(); }
     }
 }
@@ -162,24 +194,44 @@ struct Line<'a> { s: TcpStream, held: Vec<u8>, shared: &'a Shared, jobs: mpsc::S
 impl Line<'_> {
     fn serve(&mut self) -> Result<(), End> {
         let _ = self.s.set_nodelay(true);
-        let _ = self.s.set_write_timeout(Some(REQUEST_TIME));
+        self.s.set_write_timeout(Some(WRITE_POLL))?;
         let mut first = true;
         loop {
             match self.one(first) {
                 Ok(true) => first = false,
                 Ok(false) | Err(End::Said) => { self.part_ways(); return Ok(()); }
-                Err(End::Bare(status)) => { self.s.write_all(format!("HTTP/1.1 {status}\r\nConnection: close\r\n\r\n").as_bytes())?; self.part_ways(); return Ok(()); }
+                Err(End::Bare(status)) => { self.write(format!("HTTP/1.1 {status}\r\nConnection: close\r\n\r\n").as_bytes())?; self.part_ways(); return Ok(()); }
                 Err(End::Gone) => return Ok(()),
             }
         }
     }
+    /// Preserve the bounded request deadline, but let an explicit service stop interrupt
+    /// a caller which has stopped reading. A partial write advances, never retransmits.
+    fn write(&mut self, mut bytes: &[u8]) -> Result<(), End> {
+        let end = Instant::now() + REQUEST_TIME;
+        while !bytes.is_empty() {
+            if self.shared.over.load(Ordering::Acquire) || Instant::now() >= end { return Err(End::Gone); }
+            match self.s.write(bytes) {
+                Ok(0) => return Err(End::Gone),
+                Ok(n) => bytes = &bytes[n..],
+                Err(e) if matches!(e.kind(), ErrorKind::Interrupted | ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Ok(())
+    }
     /// The other side gets to read the answer before the connection goes: what it still sends is dropped.
     fn part_ways(&mut self) {
-        let _ = self.s.shutdown(Shutdown::Write);
+        {
+            let _open = self.shared.open();
+            if self.shared.over.load(Ordering::Acquire) { return; }
+            let _ = self.s.shutdown(Shutdown::Write);
+        }
         let end = Instant::now() + LINGER;
         self.held.clear();
         while self.more(end).is_ok_and(|n| n > 0) { self.held.clear(); }
-        let _ = self.s.shutdown(Shutdown::Both);
+        let _open = self.shared.open();
+        if !self.shared.over.load(Ordering::Acquire) { let _ = self.s.shutdown(Shutdown::Both); }
     }
     fn more(&mut self, end: Instant) -> Result<usize, End> {
         let mut part = [0; 16 * 1024];
@@ -215,7 +267,7 @@ impl Line<'_> {
             _ => return Err(BAD),
         };
         if !head.old && head.get("host").is_none() { return Err(BAD); }
-        if head.get("expect").is_some_and(|e| e.eq_ignore_ascii_case("100-continue")) { self.s.write_all(b"HTTP/1.1 100 Continue\r\n\r\n")?; }
+        if head.get("expect").is_some_and(|e| e.eq_ignore_ascii_case("100-continue")) { self.write(b"HTTP/1.1 100 Continue\r\n\r\n")?; }
         let connection = head.get("connection").unwrap_or("").to_ascii_lowercase();
         let keep = if head.old { connection.contains("keep-alive") } else { !connection.split(',').any(|c| c.trim() == "close") };
         let end = began + REQUEST_TIME;
@@ -233,7 +285,7 @@ impl Line<'_> {
         out += if next { "connection: keep-alive\r\n" } else { "connection: close\r\n" };
         out += &format!("content-length: {}\r\n\r\n", text.len());
         if !bare { out += &text; }
-        Ok(self.s.write_all(out.as_bytes())?)
+        self.write(out.as_bytes())
     }
     fn ask(&self, ask: Ask) -> Result<Answer, End> {
         if self.shared.over.load(Ordering::Acquire) { return Err(End::Gone); }
@@ -333,6 +385,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn repeatedly_stopping_an_idle_listener_releases_the_exact_port() {
+        let token = "ab".repeat(32);
+        for _ in 0..12 {
+            let server = Server::open(&Serve::new(&token, Routes::Observer)).expect("opens");
+            let port = server.port();
+            server.close();
+            let _rebound = TcpListener::bind(("127.0.0.1", port)).expect("idle API released its exact port");
+        }
+    }
+
+    #[test]
     fn closing_joins_accepted_callers_and_drops_their_socket_copies() {
         let token = "ab".repeat(32);
         let server = Server::open(&Serve::new(&token, Routes::Observer)).expect("opens");
@@ -360,5 +423,7 @@ mod tests {
                 other => panic!("unanswered caller must be disconnected, not time out or receive data: {other:?}"),
             }
         }
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        let _rebound = TcpListener::bind(("127.0.0.1", port)).expect("all unanswered callers released the exact port immediately");
     }
 }
