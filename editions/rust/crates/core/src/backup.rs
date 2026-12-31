@@ -6,9 +6,10 @@
 //! The rules for the harness's own records belong to the harness, which this crate does not know, so
 //! whoever has one gives them as `Records`. A room whose rules this edition lacks is no reason to
 //! refuse a world that keeps nothing there; one that does is not restored at all.
-//! The free room of a disk is not in the standard library: the caller gives it (`Export::free`), and
-//! without it only the size limit is checked before writing.
+//! Linux and macOS read available bytes of the checked destination volume before writing; the
+//! caller may supply fixture counters (`Export::free`). On Windows only the size limit is checked.
 use crate::mall::Mall;
+use crate::telemetry::DiskSpace;
 use crate::vault::{self, fold, read_vault, valid_name, write_vault, Entry, How, Vault, DAMAGED};
 use liminal_base::pattern::Pattern;
 use liminal_base::{fail, files, ids, js, json, plain, Clock, Db, Fail, Map, Res, Value};
@@ -403,7 +404,7 @@ impl Backups<'_> {
         // database there: on the backup's own disk the larger of those two needs room as well.
         let shared = one_disk(&work.0, &parent)?;
         let staging = if shared { found.iter().map(|f| f.size).filter(|s| *s > BUFFERED).fold(extracted, u64::max) } else { 0 };
-        let room = Room { need, staging, limit: how.limit, free: how.free.map(|f| f.saturating_sub(SPARE)) };
+        let room = Room { need, staging, limit: how.limit, free: backup_free(&parent, how.free)?.map(|f| f.saturating_sub(SPARE)) };
         room.fits()?;
 
         let (total, mut done, mut last) = (Cell::new(content), 0, None::<Instant>);
@@ -685,6 +686,16 @@ impl Walk<'_> {
     }
 }
 
+/// At the existing, validated primary destination, after database staging and before writing.
+/// A test/caller-supplied observed counter takes precedence, including a real zero.
+fn backup_free(parent: &Path, supplied: Option<u64>) -> Res<Option<u64>> {
+    if supplied.is_some() { return Ok(supplied); }
+    let space = DiskSpace::measure(parent).map(|d| d.free);
+    if cfg!(any(target_os = "linux", target_os = "macos")) && space.is_none() {
+        fail!("The backup destination did not report available space. No backup was made.");
+    }
+    Ok(space)
+}
 struct Room { need: u64, staging: u64, limit: u64, free: Option<u64> }
 impl Room {
     fn fits(&self) -> Res<()> {
@@ -790,3 +801,25 @@ fn times(m: &fs::Metadata) -> Option<SystemTime> { m.modified().ok() }
 fn runnable(m: &fs::Metadata) -> bool { std::os::unix::fs::PermissionsExt::mode(&m.permissions()) & 0o100 != 0 }
 #[cfg(not(unix))]
 fn runnable(_: &fs::Metadata) -> bool { false }
+
+
+#[cfg(test)]
+mod space_tests {
+    use super::*;
+    #[test]
+    fn the_backup_preflight_asks_its_destination_and_keeps_a_zero() {
+        let work = Work::new("backup-space-test").expect("temporary directory");
+        assert_eq!(backup_free(&work.0, Some(0)).unwrap(), Some(0));
+        let missing = work.0.join("not-present");
+        if cfg!(any(target_os = "linux", target_os = "macos")) {
+            assert!(backup_free(&work.0, None).unwrap().is_some());
+            assert!(backup_free(&missing, None).unwrap_err().0.contains("did not report available space"));
+        } else {
+            assert_eq!(backup_free(&work.0, None).unwrap(), None);
+        }
+        assert!(!missing.exists());
+        assert!(Room { need: 1, staging: 0, limit: LIMIT, free: Some(0) }.fits().is_err());
+        assert!(Room { need: 12, staging: 3, limit: LIMIT, free: Some(14) }.fits().is_err());
+        assert!(Room { need: 12, staging: 3, limit: LIMIT, free: Some(15) }.fits().is_ok());
+    }
+}

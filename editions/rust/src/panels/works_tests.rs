@@ -326,6 +326,11 @@ fn worked(d: &mut Desk) -> Res<Value> {
 #[test]
 fn a_world_is_backed_up_checked_compared_and_brought_back_with_nothing_running() {
     let (mut d, room) = (new(), Room::new());
+    let mut glass = Glass::new();
+    let shown = words(&glass.draw("timemachine", Some(&mut d), vec![]));
+    if cfg!(any(target_os = "linux", target_os = "macos")) {
+        assert!(shown.contains("checks available space on its destination filesystem"), "{shown}");
+    } else { assert!(shown.contains("Free-space measurement is not available on this platform"), "{shown}"); }
     command::starter_crew(&mut d).unwrap();
     let p = command::create_project(&mut d, "Night log").unwrap();
     std::fs::write(p.workspace.join("log.txt"), "one\n").unwrap();
