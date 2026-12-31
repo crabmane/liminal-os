@@ -48,7 +48,7 @@ impl Answer {
     fn closing(self) -> Self { Self { close: true, ..self } }
 }
 /// A server that is listening. Dropping it, or `close`, ends every connection.
-pub struct Server { port: u16, jobs: Receiver<Job>, shared: Arc<Shared>, listening: Option<JoinHandle<()>>, at: SocketAddr }
+pub struct Server { port: u16, jobs: Option<Receiver<Job>>, shared: Arc<Shared>, listening: Option<JoinHandle<()>>, at: SocketAddr }
 struct Shared { token: String, routes: Routes, hooks: bool, port: u16, over: AtomicBool, open: Mutex<HashMap<u64, TcpStream>> }
 impl Shared { fn open(&self) -> std::sync::MutexGuard<'_, HashMap<u64, TcpStream>> { self.open.lock().unwrap_or_else(PoisonError::into_inner) } }
 
@@ -64,7 +64,13 @@ impl Server {
         let (send, jobs) = mpsc::channel();
         let own = shared.clone();
         let listening = std::thread::Builder::new().name("liminal-server".into()).spawn(move || {
+            let mut calls: Vec<JoinHandle<()>> = Vec::new();
             for (n, s) in listener.incoming().enumerate() {
+                // Finished callers no longer need a join handle. Keep the live handles so
+                // closing the service can also prove that its accepted sockets are gone.
+                while let Some(i) = calls.iter().position(|call| call.is_finished()) {
+                    let _ = calls.swap_remove(i).join();
+                }
                 if own.over.load(Ordering::Acquire) { break; }
                 let Ok(s) = s else { std::thread::sleep(Duration::from_millis(10)); continue };
                 while own.open().len() >= MAX_OPEN && !own.over.load(Ordering::Acquire) { std::thread::sleep(Duration::from_millis(10)); }
@@ -73,21 +79,28 @@ impl Server {
                 own.open().insert(n, kept);
                 if own.over.load(Ordering::Acquire) { break; }
                 let started = std::thread::Builder::new().name("liminal-call".into()).spawn(move || { let _ = Line { s, held: Vec::new(), shared: &shared, jobs: send }.serve(); shared.open().remove(&n); });
-                if started.is_err() { own.open().remove(&n); }
+                match started { Ok(call) => calls.push(call), Err(_) => { own.open().remove(&n); } }
             }
+            // The owner drops the jobs receiver before joining us. That releases callers
+            // waiting for a route result; shutdown releases callers still reading a request.
+            drop(listener);
+            for s in own.open().values() { let _ = s.shutdown(Shutdown::Both); }
+            for call in calls { let _ = call.join(); }
+            own.open().clear(); // also a socket accepted just as closing began
         })?;
-        Ok(Self { port: at.port(), jobs, shared, listening: Some(listening), at })
+        Ok(Self { port: at.port(), jobs: Some(jobs), shared, listening: Some(listening), at })
     }
     pub fn port(&self) -> u16 { self.port }
     /// Answers what has come in, on the thread that owns the world, and waits up to `wait` for the first
     /// of it. Returns how many were answered. A call waits for as long as this is not called.
     pub fn answer(&self, api: &Api<'_, '_>, wait: Duration) -> usize {
         let mut n = 0;
-        let mut next = match self.jobs.recv_timeout(wait) { Ok(j) => Some(j), Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => None };
+        let Some(jobs) = &self.jobs else { return 0 };
+        let mut next = match jobs.recv_timeout(wait) { Ok(j) => Some(j), Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => None };
         while let Some(Job { ask, reply }) = next {
             let _ = reply.send(answer(api, ask));
             n += 1;
-            next = self.jobs.try_recv().ok();
+            next = jobs.try_recv().ok();
         }
         n
     }
@@ -96,10 +109,12 @@ impl Server {
 impl Drop for Server {
     fn drop(&mut self) {
         self.shared.over.store(true, Ordering::Release);
+        // Pending requests were not dispatched. Dropping the receiver drops their reply
+        // senders and prevents another request from being queued while we join callers.
+        drop(self.jobs.take());
         for s in self.shared.open().values() { let _ = s.shutdown(Shutdown::Both); }
         let _ = TcpStream::connect_timeout(&self.at, Duration::from_secs(1)); // wakes the thread that waits for a caller
         if let Some(l) = self.listening.take() { let _ = l.join(); }
-        for s in self.shared.open().values() { let _ = s.shutdown(Shutdown::Both); }
     }
 }
 fn answer(api: &Api<'_, '_>, ask: Ask) -> Answer {
@@ -169,6 +184,7 @@ impl Line<'_> {
     fn more(&mut self, end: Instant) -> Result<usize, End> {
         let mut part = [0; 16 * 1024];
         loop {
+            if self.shared.over.load(Ordering::Acquire) { return Err(End::Gone); }
             let left = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero()).ok_or(LATE)?;
             self.s.set_read_timeout(Some(left))?;
             match self.s.read(&mut part) {
@@ -220,6 +236,7 @@ impl Line<'_> {
         Ok(self.s.write_all(out.as_bytes())?)
     }
     fn ask(&self, ask: Ask) -> Result<Answer, End> {
+        if self.shared.over.load(Ordering::Acquire) { return Err(End::Gone); }
         let (reply, said) = mpsc::sync_channel(1);
         self.jobs.send(Job { ask, reply }).map_err(|_| End::Gone)?;
         said.recv().map_err(|_| End::Gone)
@@ -309,4 +326,36 @@ fn located(target: &str) -> Option<(String, Query)> {
         match p.to_ascii_lowercase().replace("%2e", ".").as_str() { "." => if last { parts.push(""); }, ".." => { parts.pop(); if last { parts.push(""); } } _ => parts.push(p) }
     }
     Some((format!("/{}", parts.join("/")), Query::read(query)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn closing_joins_accepted_callers_and_drops_their_socket_copies() {
+        let token = "ab".repeat(32);
+        let server = Server::open(&Serve::new(&token, Routes::Observer)).expect("opens");
+        let port = server.port();
+        let shared = server.shared.clone();
+        let mut callers = (0..3).map(|_| TcpStream::connect(("127.0.0.1", port)).expect("listens")).collect::<Vec<_>>();
+        callers[0].write_all(format!("GET /v1/core-summary HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {token}\r\n\r\n").as_bytes()).unwrap();
+        callers[1].write_all(b"GET /v1/core-summary HTTP/1.1\r\n").unwrap();
+        // Third caller is idle; none of these is served by the owner's answer loop.
+        let end = Instant::now() + Duration::from_secs(3);
+        while shared.open().len() != callers.len() {
+            assert!(Instant::now() < end, "waiting for accepted callers");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        server.close();
+        assert!(shared.open().is_empty(), "all accepted sockets must be released by close");
+        for mut caller in callers {
+            caller.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+            match caller.read(&mut [0; 16]) {
+                Ok(0) => {}
+                Err(e) if matches!(e.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted | ErrorKind::NotConnected) => {}
+                other => panic!("unanswered caller must be disconnected, not time out or receive data: {other:?}"),
+            }
+        }
+    }
 }
