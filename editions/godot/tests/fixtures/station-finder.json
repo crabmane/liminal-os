@@ -1,0 +1,38 @@
+{
+  "about": "Rows and questions for the Station Finder of both editions. Every row's search text is as each edition must fold it.",
+  "rows": [
+    {"kind": "App", "key": "tasks", "label": "Command Mode", "code": "CMD", "words": "Tasks, jobs and approvals", "search": {"label": "command mode", "code": "cmd", "terms": "tasks, jobs and approvals"}},
+    {"kind": "App", "key": "check", "label": "Evidence archive", "code": "EVA", "words": "Claims about notes", "search": {"label": "evidence archive", "code": "eva", "terms": "claims about notes"}},
+    {"kind": "App", "key": "shelf", "label": "Archive shelf", "code": "SHF", "words": "Old papers", "search": {"label": "archive shelf", "code": "shf", "terms": "old papers"}},
+    {"kind": "App", "key": "notes", "label": "Archive", "code": "ARC", "words": "Saved notes", "search": {"label": "archive", "code": "arc", "terms": "saved notes"}},
+    {"kind": "District", "key": "d04", "label": "The Archive", "code": "04", "words": "A luminous book on 12 shelves", "search": {"label": "the archive", "code": "04", "terms": "a luminous book on 12 shelves"}},
+    {"kind": "District", "key": "d12", "label": "Hypernet Transit Hub", "code": "12", "words": "Trains to the archive", "search": {"label": "hypernet transit hub", "code": "12", "terms": "trains to the archive"}},
+    {"kind": "Crew", "key": "jose", "label": "José", "code": "STF", "words": "Réviewer of notes", "search": {"label": "jose", "code": "stf", "terms": "reviewer of notes"}},
+    {"kind": "Crew", "key": "asa", "label": "Åsa Öberg", "code": "AGT", "words": "Archive runner", "search": {"label": "asa oberg", "code": "agt", "terms": "archive runner"}}
+  ],
+  "questions": [
+    {"typed": "", "found": ["tasks", "check", "shelf", "notes", "d04", "d12", "jose", "asa"]},
+    {"typed": "   ", "found": ["tasks", "check", "shelf", "notes", "d04", "d12", "jose", "asa"]},
+    {"typed": "archive", "found": ["notes", "shelf", "check", "d04", "d12", "asa"]},
+    {"typed": "ARCHIVE ", "found": ["notes", "shelf", "check", "d04", "d12", "asa"]},
+    {"typed": "ar", "found": ["shelf", "notes", "check", "d04", "d12", "asa"]},
+    {"typed": "notes", "found": ["check", "notes", "jose"]},
+    {"typed": "archive evidence", "found": ["check"]},
+    {"typed": "archive  notes", "found": ["check", "notes"]},
+    {"typed": "the", "found": ["d04", "d12"]},
+    {"typed": "04", "found": ["d04"]},
+    {"typed": "cmd", "found": ["tasks"]},
+    {"typed": ">", "found": ["tasks", "check", "shelf", "notes"]},
+    {"typed": "> archive", "found": ["notes", "shelf", "check"]},
+    {"typed": "#archive", "found": ["d04", "d12"]},
+    {"typed": "# 12", "found": ["d12", "d04"]},
+    {"typed": "@", "found": ["jose", "asa"]},
+    {"typed": "@JOSÉ reviewer", "found": ["jose"]},
+    {"typed": "oberg asa", "found": ["asa"]},
+    {"typed": "@archive", "found": ["asa"]},
+    {"typed": "@command", "found": []},
+    {"typed": ">#", "found": []},
+    {"typed": "file:///tmp/hello", "found": []},
+    {"typed": "__proto__", "found": []}
+  ]
+}
