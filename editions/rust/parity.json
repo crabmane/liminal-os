@@ -1,5 +1,5 @@
 {
-  "matches": "df0991a",
+  "matches": "f04587d6",
   "ported": {
     "src/core/city/rng.mjs": "liminal-city, against the shared city contract",
     "src/ui/panels.mjs": "names, codes and search words of all 43 tools, against the panel registry",
@@ -26,7 +26,6 @@
     "src/core/city/spaces.mjs": "liminal-city, against recorded cases and the shared fixtures",
     "src/core/city/furnish.mjs": "liminal-city, against recorded cases and the shared fixtures",
     "src/core/city/atmosphere.mjs": "liminal-city, against recorded cases and the shared fixtures",
-    "src/core/city/transit.mjs": "liminal-city, against recorded cases and the shared fixtures",
     "src/core/city/schema.mjs": "liminal-city, against recorded cases and the shared fixtures",
     "src/core/city/templates.mjs": "liminal-city, against recorded cases and the shared fixtures",
     "src/core/city/people.mjs": "liminal-city, against recorded cases and the shared fixtures",
@@ -122,7 +121,6 @@
     "src/harness/proposals.js": "liminal-harness, answers as recorded",
     "src/harness/site-files.js": "liminal-harness, answers as recorded",
     "src/harness/site-rules.js": "liminal-harness, answers as recorded",
-    "src/harness/web-studio.js": "liminal-harness, answers as recorded",
     "src/harness/server.js": "liminal-harness, answers as recorded",
     "src/core/graphics.js": "liminal-harness, answers as recorded",
     "src/core/ollama.js": "liminal-harness, answers as recorded",
@@ -138,7 +136,6 @@
     "src/ui/lab-panel.mjs": "repositories, checks, runs and patches",
     "src/ui/sealed-receipt-panel.mjs": "sealed export and import with a code shown once",
     "src/ui/studio-panel.mjs": "productions, their files, review and approval",
-    "src/ui/campaigns-panel.mjs": "campaigns, their pieces and the files these carry",
     "src/ui/approvals-panel.mjs": "tool calls, workflow steps and what other programs propose",
     "src/ui/comms-panel.mjs": "accesses for other programs, their calls and proposals",
     "src/ui/research-panel.mjs": "the overview and its changes",
@@ -288,7 +285,7 @@
     "src/ui/workflow-panel.mjs": "receipts from checked runs and the workflow stockroom; missing: the system file dialog, a typed path is used",
     "src/ui/security-panel.mjs": "alerts, who may do what, plugins, workers, weather, the connection log and both checks; missing: Discord",
     "src/ui/time-machine-panel.mjs": "the archive, the schedule, comparing and bringing back; primary backup free-space preflight on Linux and macOS (native evidence pending); missing: Windows free space and a backup before an update",
-    "src/ui/maintenance-panel.mjs": "health, confirmed repairs and the saved report; profile-volume disk check verified on Linux and macOS, Windows and worker link not checked",
+    "src/ui/maintenance-panel.mjs": "health, confirmed repairs and the saved report; profile-volume disk check verified on Linux and macOS, Windows and worker link not checked; new diagnostic preview in main awaits Rust port and native verification",
     "src/ui/sites-panel.mjs": "sites, checks, approval and copying out; missing: pictures of pages, this edition has no web view",
     "src/ui/chat-panel.mjs": "the crew’s replies by a local model; missing: Claude Code",
     "src/desktop/scout-api.js": "what the page calls; missing: the rest of its calls, which no screen here uses",
@@ -323,7 +320,7 @@
     "src/desktop/departure.js": "counts and the four seconds; missing: a watch from outside for a window that hangs, and other worlds’ counts",
     "src/ui/departure-scene.mjs": "the scene; missing: the desk shrinking onto the directory board",
     "src/desktop/profile-api.js": "the performance profiles; missing: noticing a computer without a graphics card",
-    "src/desktop/health-api.js": "the checks and repairs; profile-volume disk check verified on Linux and macOS; missing: Windows disk, the check half a minute after the start, and recent errors by code",
+    "src/desktop/health-api.js": "the checks and repairs; profile-volume disk check verified on Linux and macOS; missing: Windows disk, the check half a minute after the start, and recent errors by code; new diagnostic preview in main awaits Rust port and native verification",
     "src/desktop/security-api.js": "the security room; missing: Discord",
     "src/desktop/time-machine-api.js": "the archive; safe mode holds its schedule; missing: a comparison line by line",
     "src/desktop/sealed-receipt-api.js": "sealing and checking; missing: a comparison line by line",
@@ -338,6 +335,9 @@
     "editions/godot/src/casebook_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it",
     "editions/godot/src/research_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it",
     "editions/godot/src/crew_life_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it",
-    "editions/godot/src/colony_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it"
+    "editions/godot/src/colony_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it",
+    "src/core/city/transit.mjs": "existing routes verified; longer three- and four-boarding journeys source port and refreshed reference cases await native checks",
+    "src/harness/web-studio.js": "existing recorded answers; new campaign-to-website handoff in main awaits Rust port and native verification",
+    "src/ui/campaigns-panel.mjs": "campaigns, pieces and files; new campaign-to-website handoff awaits Rust port and native verification"
   }
 }

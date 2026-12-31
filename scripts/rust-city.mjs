@@ -211,6 +211,14 @@ for (const seed of SEEDS) for (const d of [null, '@rich']) { add('stations', see
 for (const [from, to] of [[[1, 1], [3, 0]], [[0, 0], [0, 0]], [[0, 0], [0, -1]], [[3, 2], [-2, 5]], [[-4000, 4000], [4000, -4000]], [[27, -1], [30, -4]]]) add('trip', from, to);
 const goals = ['central.city-hall', 'enterprise.web-studio', 'forgotten.midnight-bureau', 'residential.home-office', 'transit.world-terminal', 'creative.media-studio'], fars = ['g_30_-2_0', 'g_-61_0_1', 'g_3_40_0', 'g_-8_-1_0', 'g_12_-1_1', 'g_2_7_0', 'g_-3_9_1', 'g_1_1_1', 'g_0_-3_0'];
 for (const seed of SEEDS.slice(0, 4)) for (const d of [null, '@rich']) for (const from of [[36, 52], [-250.5, -130.25], [700, -66], [-2000, -50], [140.4, 420], [70, 130]]) add('routes', seed, d, from, [...goals, ...fars].filter((id) => C.buildingById(seed, d ? docs.rich : null, id)));
+// Longer journeys against the actual building doors at the destination lift. Include the
+// directional cases, the four-boarding limit, and the next unreachable destination.
+for (const [a, b] of [[0, 9], [0, 12], [0, 13], [5, 12], [-5, -12], [3990, 4000], [-3990, -4000]]) {
+  const from = C.monorailStop(C.DEFAULT_SEED, null, a), to = C.monorailStop(C.DEFAULT_SEED, null, b);
+  const building = C.blockOf(C.DEFAULT_SEED, ...to.block, null).buildings[0];
+  if (!building) throw Error('Missing destination building at lift ' + b);
+  add('routes', C.DEFAULT_SEED, null, [from.door.x, from.door.z], [building.id]);
+}
 for (const seed of SEEDS) for (const [x, z] of [[0, 0], [-5, 3], [8, 1], [40, -41], [-2, 2]]) add('busLine', seed, '@rich', x, z);
 for (const x of [0, 3, -1, 4, 7, -40, 3999, 4000, 4001, -4000]) add('monorail', 'after-hours', '@rich', x);
 for (const seed of SEEDS) for (const [x, reach, t] of [[0, 400, 0], [-1234.5, 900, 77.7], [1e5, 300, 86400.123]]) add('cars', seed, x, reach, t);

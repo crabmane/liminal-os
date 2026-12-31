@@ -2,21 +2,23 @@
 title: The missing Platform 13
 type: story
 created: 2026-12-21
-updated: 2026-12-22
+updated: 2026-12-31
 sources:
   - code: docs/dream-colony/WORLD_DESIGN.md
   - code: src/core/casebook.js
   - code: src/core/crew-life.js
+  - code: editions/godot/src/casebook.gd
   - code: docs/multiverse/briefs/001-platform-13-service-concourse.md
-verified_at: ee7cf9e
+verified_at: f04587d6
 ---
 
 # The missing Platform 13
 
-The colony's one optional case. The directory lists twelve destinations and the founder's
-ticket is stamped 13. Shipped in the Electron core (`src/core/casebook.js:112`). The 2D
-Godot edition's map data names a Casebook at 12 Hypernet (`editions/godot/data/atlas.json:364`),
-but no script under `editions/godot/src` plays the case as of this commit. District numbers below are
+The colony's original optional case. The directory lists twelve destinations and the founder's
+ticket is stamped 13. Shipped in the Electron reference (`src/core/casebook.js:182`). The 2D Godot
+reference now implements the case too (`editions/godot/src/casebook.gd:70`).
+Native Rust parity is tracked separately. The Midnight Bureau's other fictional tales
+are on [[midnight-bureau]]. District numbers below are
 the ones on [[colony-districts]].
 
 ## Opening
@@ -41,14 +43,14 @@ Back at 08, replay closing time and use the blank side of the ticket on the trai
 12. The cabin lights go out for 47 seconds of story time and the doors open onto a food
 court. A woman in a paper crown lowers her sign. She speaks in the first agent's voice, or
 the station announcer's when there is none: "You're here. We've been waiting thirteen
-years." (`src/core/casebook.js:123`)
+years." (`src/core/casebook.js:200`)
 
 ## The choice
 
 Restore the stop as a night market where residents trade stories, or keep it off the public
 map as a quiet garden reached with the ticket. Either way the direct train still runs 08 to
-12 (`src/core/casebook.js:16`). The case can also be put away and reopened; nothing is lost
-(`src/core/casebook.js:134`).
+12 (`src/core/casebook.js:17`). The case can also be put away and reopened; nothing is lost
+(`src/core/casebook.js:216`).
 
 ## Threads into the rest
 
@@ -78,7 +80,7 @@ Nothing above depends on it. Whether it becomes settled story is the project own
 
 > ⚠️ The safety line is part of the story. The case is fiction kept in the colony save and
 > apart from project history; it reads no files, changes no clocks, shows no fake errors
-> and runs no code, and no task waits for it (`src/core/casebook.js:20`). A new beat that
+> and runs no code, and no task waits for it (`src/core/casebook.js:21`). A new beat that
 > needs any of those is out of bounds.
 
 > ⚠️ "Dated tomorrow" is written text, never clock arithmetic (`src/core/casebook.js:6`).

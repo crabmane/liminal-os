@@ -136,11 +136,10 @@ impl Visit {
         self.note.text = text;
         Ok("Brought in as a draft. Nothing is kept until you save it.".into())
     }
-    pub fn read_crew(&mut self, path: &str) -> Res<()> { self.offer(traveler::read_file(path.trim())) }
+    pub fn read_crew(&mut self, path: &str) -> Res<()> { self.offer(crate::godot::roster(Path::new(path.trim()))) }
     /// The card kept by the Godot 3D edition, offered like a line of a crew file.
     pub fn bring_card(&mut self, path: &str) -> Res<()> {
-        let bytes = read_chosen(&crate::panels::typed_file(path)?, 4096);
-        self.offer(match bytes.map(|b| traveler::kept(Some(&b))) { Some(Kept::Here { id, name }) => Ok(vec![Entry { id, name, profession: String::new() }]), _ => Err(Fail::new("That is not a traveler card of the Godot 3D edition.")) })
+        self.offer(crate::godot::card(Path::new(path.trim())).map(|entry| vec![entry]))
     }
     fn offer(&mut self, list: Res<Vec<Entry>>) -> Res<()> {
         if self.card == Kept::Unreadable { fail!("{}", self.card.words()); }

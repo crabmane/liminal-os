@@ -2,20 +2,20 @@
 title: The eight worlds
 type: world
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-31
 sources:
   - code: editions/godot/data/world_registry.json
   - code: editions/godot/src/world_registry.gd
   - code: docs/multiverse/WORLD_SDK.md
-verified_at: 278cb11
+verified_at: f04587d6
 ---
 
 # The eight worlds
 
 The mall is one world of eight. The others are reached through a midnight station called
 ETERNAL TRANSIT. Shipped in the Godot editions' world directory
-(`editions/godot/data/world_registry.json:3`). Each line below is the directory's own
-description; none of the seven other worlds has a lore page yet.
+(`editions/godot/data/world_registry.json:3`). Each line below is the directory's own description. For a dedicated station page
+and proposed lore, see [[eternal-transit]].
 
 | World | What the directory says |
 |---|---|
@@ -35,6 +35,11 @@ ETERNAL TRANSIT, and ETERNAL TRANSIT links to each of the other six. There is no
 path between two spoke worlds. In the mall, 12 Hypernet is the district for links to other
 worlds.
 
+The approved community tile-room catalog is not the registered transit graph.
+It can hold reviewed local room metadata, maps, furnishings, notices and linked
+rooms, without adding registered worlds or executing scripts
+(`docs/multiverse/WORLD_SDK.md`).
+
 ## Traps
 
 > ⚠️ The directory is a fixed list, not a place to add lore. The loader accepts exactly
@@ -48,8 +53,8 @@ worlds.
 > spoke worlds unless the code changes too.
 
 > ⚠️ The registry is a data-only graph for builds of LIMINAL OS, not a community installer
-> or executable SDK (`docs/multiverse/WORLD_SDK.md`). Do not write lore that has players
-> installing or publishing worlds.
+> or executable SDK (`docs/multiverse/WORLD_SDK.md`). A reviewed community room bundle is not an installed transit destination;
+> writing a story does not install or publish a world.
 
 > ⚠️ "Canon" in this repo's data means the creative universes a user keeps in CROSSROADS.
 > It does not mean this wiki. What counts as settled story for LIMINAL OS itself is the

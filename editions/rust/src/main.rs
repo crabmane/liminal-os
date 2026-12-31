@@ -8,6 +8,7 @@ mod city_life;
 mod city_view;
 mod cli;
 mod finder;
+mod godot;
 mod gpu;
 mod gpu_models;
 mod home;

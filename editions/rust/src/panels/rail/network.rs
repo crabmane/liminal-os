@@ -107,7 +107,7 @@ impl Tool for Network {
 
         heading(ui, "What these worlds keep");
         quiet(ui, "One file of this world, railway.json, in the form of a Godot 2D profile. It comes along when a copy of this profile is brought in. The Time Machine does not back it up yet. A Godot profile keeps a colony, a casebook, a Research Lab, wings and night checks of its own; this app has the first three of its own world, and those of a Godot profile stay in its file unseen.");
-        fold(ui, "rail import", "Take in a copy of a Godot 2D profile", self.found.is_some(), |ui| self.import(ui, c));
+        fold(ui, "rail import", "Import a Godot 2D profile or restore a railway backup", self.found.is_some(), |ui| self.import(ui, c));
     }
 }
 impl Network {
@@ -115,16 +115,29 @@ impl Network {
         let can = c.can();
         quiet(ui, "The file is read once and never written. Close the Godot edition first. Nothing is taken before you have seen what is in it.");
         let path = self.form.line(ui, can, "Whole path of colony-v1.json", 1000, "", "/home/you/…/colony-v1.json");
+        if self.found.as_ref().is_some_and(|f| !f.restoring() && f.from != path.trim()) { self.found = None; }
         if button(ui, can && !path.trim().is_empty(), "Read this file", "Read this Godot profile") { self.found = match railway::look_in(&path) { Ok(f) => { *c.say = "Read. Nothing was taken yet.".into(); Some(f) } Err(e) => { *c.say = e.0; None } }; }
+        if button(ui, can, "Review latest backup", "Review this world's latest railway backup") {
+            self.found = match railway::previous(c.desk) {
+                Ok(f) => { *c.say = "Review the backup before restoring it.".into(); Some(f) }
+                Err(e) => { *c.say = e.0; None }
+            };
+        }
         let Some(found) = self.found.take() else { return };
         ui.label(format!("In {}:", found.from));
         for l in &found.lines { ui.label(l); }
         let used = railway::used(c.desk);
-        if used { ui.label("This world already keeps worlds of the railway. They would be set aside in a file beside it, not deleted."); }
+        if used { ui.label("A verified backup of the current railway profile will be saved before replacement."); }
+        quiet(ui, "The imported task board stays paused. A worker approval cannot carry over.");
         let mut keep = true;
         ui.horizontal_wrapped(|ui| {
-            let label = if used { "Set aside what is here and take the copy" } else { "Take this copy" };
-            if main_button(ui, can, label, label) { keep = !c.act(|d| railway::take(d, &found, used)); }
+            let label = match (found.restoring(), used) {
+                (true, true) => "Back up current profile and restore",
+                (true, false) => "Restore this railway backup",
+                (false, true) => "Back up current profile and import",
+                (false, false) => "Take this copy",
+            };
+            if main_button(ui, can && !found.busy, label, label) { keep = !c.act(|d| railway::take(d, &found, used)); }
             if button(ui, true, "Leave it", "Leave this Godot profile") { keep = false; }
         });
         if keep { self.found = Some(found); }

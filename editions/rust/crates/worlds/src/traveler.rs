@@ -7,8 +7,8 @@ use liminal_base::{fail, json, Res, Value};
 
 pub const FILE: &str = "traveler-v1.json";
 pub const FORMAT: &str = "liminal-3d-traveler/1";
-const KEPT_LIMIT: usize = 1024;
-const FILE_LIMIT: usize = 8192;
+pub const KEPT_LIMIT: usize = 1024;
+pub const FILE_LIMIT: usize = 8192;
 const MAX_ROWS: usize = 16;
 const PROFESSION: usize = 40;
 pub const REFUSED: &str = "Not a crew file from the Electron or the 2D edition.";
