@@ -12,6 +12,7 @@ use liminal_core::ecosystem::Ecosystem;
 use liminal_core::home_store::HomeStore;
 use liminal_core::layout::LayoutStore;
 use liminal_core::mall::Mall;
+use liminal_core::petition_court::CourtStore;
 use liminal_core::profiles;
 use liminal_core::multiverse::{Multiverse, DEFAULT};
 use liminal_core::reading::{self, Reading};
@@ -227,7 +228,7 @@ struct Errand { key: String, hear: mpsc::Receiver<Res<Value>>, /** Set for one t
 impl Drop for Errand { fn drop(&mut self) { if let Some(s) = &self.stop { s.stop(); } } }
 
 /// The stores of the world that is open.
-pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: Rc<LayoutStore>, /** Your room, which is kept beside the housing. */ pub home: HomeStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, pub eco: Ecosystem, pub harness: Harness }
+pub struct Stores { pub id: String, pub folder: PathBuf, pub layout: Rc<LayoutStore>, /** Your room, which is kept beside the housing. */ pub home: HomeStore, pub staff: StaffDesk, pub colony: Rc<Colony>, /** The story of the crew, in the colony's save. */ pub life: CrewLife, /** The Petition Court, kept per project in the colony's save. */ pub court: CourtStore, pub eco: Ecosystem, pub harness: Harness }
 impl Stores {
     fn open(id: &str, folder: PathBuf, clock: &Clock, safe: bool) -> Res<Self> {
         own_files(&folder)?;
@@ -235,7 +236,7 @@ impl Stores {
         let harness = Harness::open(&folder.join("harness"), clock.clone(), How { expire: true, attach: true })?;
         if safe { harness.hold_plugins(); }
         plugin_buildings(&harness)?;
-        Ok(Self { id: id.into(), home: HomeStore::open(layout.clone(), clock.clone())?, layout, life: CrewLife::open(colony.clone(), clock.clone())?, colony, eco: Ecosystem::open(&folder, clock.clone())?, staff: StaffDesk::open(&folder, clock.clone())?,
+        Ok(Self { id: id.into(), home: HomeStore::open(layout.clone(), clock.clone())?, layout, life: CrewLife::open(colony.clone(), clock.clone())?, court: CourtStore::open(colony.clone(), clock.clone())?, colony, eco: Ecosystem::open(&folder, clock.clone())?, staff: StaffDesk::open(&folder, clock.clone())?,
             harness, folder })
     }
 }
