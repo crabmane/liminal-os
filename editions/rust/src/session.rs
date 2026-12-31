@@ -133,21 +133,30 @@ impl Lock {
 }
 /// Refuses a store that is a link or shared with another folder: writing it would write elsewhere.
 fn own_files(folder: &Path) -> Res<()> {
-    for dir in ["harness", ".multiverse"] { if fs::symlink_metadata(folder.join(dir)).is_ok_and(|m| !m.is_dir()) { fail!("{} is a link or not a folder, so this profile was not opened.", folder.join(dir).display()); } }
-    for (store, part) in STORES.iter().flat_map(|s| ["", "-wal", "-shm"].map(|p| (s, p))) {
+    for dir in ["harness", ".multiverse"] {
+        if reading::ordinary_folder_present(&folder.join(dir)).is_err() {
+            fail!("{} is a link or not a folder, so this profile was not opened.", folder.join(dir).display());
+        }
+    }
+    for (store, part) in STORES.iter().flat_map(|s| ["", "-wal", "-shm", "-journal"].map(|p| (s, p))) {
         let file = folder.join(format!("{store}{part}"));
-        if fs::symlink_metadata(&file).is_ok_and(|m| !m.is_file() || files::links(&m) != 1) { fail!("{} is a link to another file, so this profile was not opened.", file.display()); }
+        if reading::private_file_present(&file).is_err() { fail!("{} is a link to another file or cannot be checked, so this profile was not opened.", file.display()); }
     }
     Ok(())
 }
 /// Makes the folder on a first run. A folder that holds anything this edition did not make is left alone.
 fn prepare(root: &Path) -> Res<()> {
     let old = beside(root, ".before");
-    if !root.exists() && old.join(MARK).is_file() { fs::rename(&old, root)?; } // a move cut short: the earlier folder is whole
-    if root.exists() && !root.is_dir() { fail!("{} is a file, not a folder.", root.display()); }
-    if !root.exists() { if let Some(p) = root.parent() { fs::create_dir_all(p)?; } files::make_private_dir(root)?; }
+    if !reading::ordinary_folder_present(root)? && reading::ordinary_folder_present(&old)? {
+        // A move cut short: only an ordinary former native folder may be put back.
+        // In particular, never rename a symlink or junction into the owned profile path.
+        if !reading::private_file_present(&old.join(MARK))? { fail!("The earlier profile folder could not be verified. Recover it before opening a new profile."); }
+        own_files(&old)?;
+        fs::rename(&old, root)?;
+    }
+    if !reading::ordinary_folder_present(root)? { if let Some(p) = root.parent() { fs::create_dir_all(p)?; } files::make_private_dir(root)?; }
     let mark = root.join(MARK);
-    if fs::symlink_metadata(&mark).is_ok_and(|m| m.is_file()) { return Ok(()); }
+    if reading::private_file_present(&mark)? { return Ok(()); }
     if fs::read_dir(root)?.next().is_some() { fail!("{} already holds files that the native edition did not make, so it was left alone. Choose an empty folder, or open a copy of it to look at.", root.display()); }
     files::create_new(&mark, "{\"edition\":\"native\",\"version\":1}\n")
 }
@@ -502,9 +511,9 @@ pub fn bring_in(copy: &Path, place: &Place, clock: &Clock) -> Res<Desk> {
     own_files(&root)?;
     if !untouched(&root, clock)? { fail!("Your native profile already holds work of its own, so this copy was not brought in. Nothing was changed."); }
     let (next, old) = (beside(&root, ".incoming"), beside(&root, ".before"));
-    if fs::symlink_metadata(&old).is_ok() { fail!("An earlier native profile remains in the .before folder. Check or recover it before bringing in another copy."); }
-    if let Ok(m) = fs::symlink_metadata(&next) {
-        if !m.is_dir() || m.file_type().is_symlink() || !fs::symlink_metadata(next.join(MARK)).is_ok_and(|m| m.is_file()) { fail!("The incoming folder was not made by this edition. Move it, then try again."); }
+    if reading::ordinary_folder_present(&old)? { fail!("An earlier native profile remains in the .before folder. Check or recover it before bringing in another copy."); }
+    if reading::ordinary_folder_present(&next)? {
+        if !reading::private_file_present(&next.join(MARK))? { fail!("The incoming folder was not made by this edition. Move it, then try again."); }
         fs::remove_dir_all(&next)?;
     }
     files::make_private_dir(&next)?;
@@ -711,4 +720,72 @@ mod tests {
         fs::rename(&p.root, r.0.join("p.before")).unwrap();
         assert_eq!(Desk::open(&p, Clock::system()).unwrap().worlds().worlds().len(), 2);
     }
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_before_folder_cannot_be_promoted_as_a_native_profile() {
+        let r = Room::new();
+        let outside = r.0.join("outside");
+        let place = Place::at(r.0.join("native"));
+        drop(Desk::open(&Place::at(outside.clone()), Clock::system()).unwrap());
+        let sentinel = outside.join("sentinel");
+        fs::write(&sentinel, "outside").unwrap();
+        let old = beside(&place.root, ".before");
+        std::os::unix::fs::symlink(&outside, &old).unwrap();
+        assert!(Desk::open(&place, Clock::system()).is_err());
+        assert!(!place.root.exists());
+        assert!(fs::symlink_metadata(&old).unwrap().file_type().is_symlink());
+        assert_eq!(fs::read_to_string(sentinel).unwrap(), "outside");
+    }
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn a_linked_rollback_journal_is_refused_without_opening_the_native_stores() {
+        let r = Room::new();
+        let place = Place::at(r.0.join("native"));
+        drop(Desk::open(&place, Clock::system()).unwrap());
+        let outside = r.0.join("outside-journal");
+        fs::write(&outside, "outside").unwrap();
+        let linked = place.root.join("staff.db-journal");
+        fs::hard_link(&outside, &linked).unwrap();
+        assert!(refused(&place.root, &[]).contains("staff.db-journal"));
+        assert_eq!(fs::read_to_string(&outside).unwrap(), "outside");
+        assert_eq!(fs::read_to_string(&linked).unwrap(), "outside");
+        fs::remove_file(linked).unwrap();
+        assert!(Desk::open(&place, Clock::system()).is_ok());
+    }
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn a_linked_recovery_marker_is_refused_before_renaming_the_folder() {
+        let r = Room::new();
+        let place = Place::at(r.0.join("native"));
+        let outside = r.0.join("outside-marker");
+        fs::write(&outside, "{\"edition\":\"native\",\"version\":1}").unwrap();
+        let old = beside(&place.root, ".before");
+        fs::create_dir(&old).unwrap();
+        fs::hard_link(&outside, old.join(MARK)).unwrap();
+        assert!(Desk::open(&place, Clock::system()).is_err());
+        assert!(!place.root.exists());
+        assert!(old.join(MARK).is_file());
+        assert_eq!(fs::read_to_string(&outside).unwrap(), "{\"edition\":\"native\",\"version\":1}");
+    }
+
+    #[cfg(any(unix, windows))]
+    #[test]
+    fn a_linked_world_catalogue_is_refused_before_loading_the_profile() {
+        let r = Room::new();
+        let place = Place::at(r.0.join("native"));
+        let mut d = Desk::open(&place, Clock::system()).unwrap();
+        d.create_world("Kept").unwrap();
+        drop(d);
+        let catalogue = place.root.join(".multiverse/catalogue.json");
+        let outside = r.0.join("outside-catalogue");
+        let original = fs::read(&catalogue).unwrap();
+        fs::rename(&catalogue, &outside).unwrap();
+        fs::hard_link(&outside, &catalogue).unwrap();
+        assert!(Desk::open(&place, Clock::system()).is_err());
+        assert_eq!(fs::read(&outside).unwrap(), original);
+        fs::remove_file(&catalogue).unwrap();
+        fs::rename(&outside, &catalogue).unwrap();
+        assert_eq!(Desk::open(&place, Clock::system()).unwrap().worlds().worlds().len(), 2);
+    }
+
 }

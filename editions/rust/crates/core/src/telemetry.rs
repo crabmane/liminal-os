@@ -40,6 +40,36 @@ impl Readings {
         }
     }
 }
+/// The filesystem that holds the already selected profile, not the whole computer or a model's disk.
+/// Available bytes exclude filesystem-reserved blocks. Never return a fabricated zero on failure.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DiskSpace { pub free: u64, pub total: u64 }
+impl DiskSpace {
+    #[cfg(any(test, target_os = "linux", target_os = "macos"))]
+    fn blocks(unit: u64, available: u64, total: u64) -> Option<Self> {
+        if unit == 0 || total == 0 || available > total { return None; }
+        Some(Self { free: unit.checked_mul(available)?, total: unit.checked_mul(total)? })
+    }
+    pub fn measure(profile: &std::path::Path) -> Option<Self> {
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            use rustix::fs::{fstatvfs, open, Mode, OFlags};
+            // An existing directory only. No file contents, shell, mount enumeration, or write.
+            // Read the opened directory's volume; do not follow a replaced final symlink.
+            let fd = open(profile, OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::empty()).ok()?;
+            let v = fstatvfs(&fd).ok()?;
+            Self::blocks(v.f_frsize, v.f_bavail, v.f_blocks)
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        { let _ = profile; None }
+    }
+    /// Same rounded GB (binary units) as the original Local Models disk display.
+    pub fn model_fit(self) -> Value {
+        let gb = |b: u64| js::round(b as f64 / 1_073_741_824.0 * 10.0) / 10.0;
+        json!({ "freeGB": gb(self.free), "totalGB": gb(self.total) })
+    }
+}
+
 /// This app's own memory in megabytes, where the system tells it without a library.
 pub fn own_memory_mb() -> Option<f64> {
     if !cfg!(target_os = "linux") { return None; }
@@ -49,6 +79,38 @@ pub fn own_memory_mb() -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn disk_counts_use_allocation_units_and_never_invent_capacity() {
+        let d = DiskSpace::blocks(4096, 0, 100).unwrap();
+        assert_eq!(d, DiskSpace { free: 0, total: 409600 });
+        assert!(DiskSpace::blocks(0, 1, 2).is_none());
+        assert!(DiskSpace::blocks(4096, 3, 2).is_none());
+        assert!(DiskSpace::blocks(4096, 0, 0).is_none());
+        assert!(DiskSpace::blocks(u64::MAX, 1, 2).is_none());
+        assert_eq!(DiskSpace::blocks(1_073_741_824, 3, 10).unwrap().model_fit(), json!({"freeGB": 3.0, "totalGB": 10.0}));
+    }
+    #[test]
+    fn disk_read_is_bound_to_an_existing_directory() {
+        let root = std::env::temp_dir().join(format!("liminal-disk-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&root).unwrap();
+        let file = root.join("file");
+        std::fs::write(&file, b"kept").unwrap();
+        assert!(DiskSpace::measure(&file).is_none());
+        assert!(DiskSpace::measure(&root.join("missing")).is_none());
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            let d = DiskSpace::measure(&root).expect("the fixture volume reports its counters");
+            assert!(d.total > 0 && d.free <= d.total);
+            let link = root.join("alias");
+            std::os::unix::fs::symlink(&root, &link).unwrap();
+            assert!(DiskSpace::measure(&link).is_none());
+            std::fs::remove_file(link).unwrap();
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        assert!(DiskSpace::measure(&root).is_none());
+        assert_eq!(std::fs::read(&file).unwrap(), b"kept");
+        std::fs::remove_dir_all(root).unwrap();
+    }
     #[test]
     fn what_is_measured_is_real_and_the_rest_is_left_out() {
         let r = Readings::measure();

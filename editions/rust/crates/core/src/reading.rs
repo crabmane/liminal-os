@@ -64,6 +64,12 @@ fn plain(file: &Path) -> Res<Option<Stamp>> {
     #[cfg(not(windows))]
     { Ok(Some(Stamp { meta: m })) }
 }
+/// Checks an existing profile file without reading its contents. An absent file is allowed;
+/// aliases, unsupported file types and failed metadata checks are refused.
+pub fn private_file_present(file: &Path) -> Res<bool> { Ok(plain(file)?.is_some()) }
+/// Checks the last component of a profile directory without following a redirect.
+pub fn ordinary_folder_present(folder: &Path) -> Res<bool> { directory(folder) }
+
 #[derive(Default)]
 struct Plan { files: Vec<(PathBuf, Stamp)>, dirs: Vec<PathBuf> }
 fn add(plan: &mut Plan, file: PathBuf, most: Option<u64>) -> Res<()> {
