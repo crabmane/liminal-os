@@ -24,8 +24,34 @@ pub fn join(d: &mut Desk, staff: &str, faction: &str) -> Res<()> { change(d, |c,
 pub fn found(d: &mut Desk, name: &str, color: &str, motto: &str) -> Res<String> { change(d, |c, p, all| c.create_faction(p, all, &json!({ "name": name, "color": color, "motto": motto })))?; Ok(format!("{} founded (simulation).", name.trim())) }
 pub fn truce(d: &mut Desk, a: &str, b: &str) -> Res<String> { change(d, |c, p, all| c.truce(p, all, &json!({ "a": a, "b": b })))?; Ok("Truce feast held (simulation).".into()) }
 
-pub struct ColonyDesk { kept: Kept<Value>, read_at: i64, name: String, motto: String, color: [u8; 3], court: Court }
-impl Default for ColonyDesk { fn default() -> Self { Self { kept: Kept::default(), read_at: 0, name: String::new(), motto: String::new(), color: [0x88, 0xc0, 0xa8], court: Court::new() } } }
+pub struct ColonyDesk { kept: Kept<Value>, read_at: i64, name: String, motto: String, color: [u8; 3],
+    court: Court, /** The project the court above was read for; another project reads its own. */ court_project: Option<String>,
+    /** The revision the court was read at, named again when it is kept. */ court_revision: Option<i64>, court_error: Option<String> }
+impl Default for ColonyDesk { fn default() -> Self { Self { kept: Kept::default(), read_at: 0, name: String::new(), motto: String::new(), color: [0x88, 0xc0, 0xa8], court: Court::new(), court_project: None, court_revision: None, court_error: None } } }
+/// The court kept for this project, read when the project changes: one project's court is
+/// never carried into another. No kept court means a new one, and nothing is written until
+/// something is heard. Free functions over the desk's court fields, because the colony
+/// summary borrows another field for the whole draw.
+fn load_court(court: &mut Court, court_project: &mut Option<String>, court_revision: &mut Option<i64>, court_error: &mut Option<String>, c: &mut Ctx<'_>, project: &str) {
+    if court_project.as_deref() == Some(project) { return; }
+    *court_project = Some(project.to_owned());
+    *court_error = None;
+    match c.desk.stores().court.load(project) {
+        Ok(Some((kept, revision))) => { *court = kept; *court_revision = Some(revision); }
+        Ok(None) => { *court = Court::new(); *court_revision = None; }
+        Err(e) => { *court = Court::new(); *court_revision = None; *court_error = Some(e.0); }
+    }
+}
+/// Keeps the court after a change and says how it went. A refused save (the kept court
+/// moved since it was read) is said plainly and the stored court is read again on the next
+/// draw; the unsaved change is not carried. An empty court that was never kept stays unkept.
+fn save_court(court: &Court, court_project: &mut Option<String>, court_revision: &mut Option<i64>, court_error: &mut Option<String>, c: &mut Ctx<'_>, project: &str, says: String) {
+    if court.is_empty() && court_revision.is_none() { c.act(|_| Ok(says)); return; }
+    let (court, expected, project) = (court.clone(), *court_revision, project.to_owned());
+    let mut kept = None;
+    let done = c.act(|d| { let revision = d.stores().court.save(&project, &court, expected)?; kept = Some(revision); Ok(says) });
+    if done { *court_revision = kept; *court_error = None; } else { *court_project = None; }
+}
 
 /// The Petition Court snapshot: recorded colony state only. Household balances are not
 /// recorded per faction in this edition, so they are unknown (null), never zero; sites are
@@ -94,16 +120,20 @@ impl Tool for ColonyDesk {
             });
         }
         heading(ui, "Petition Court");
-        quiet(ui, "Simulation. Inhabitants petition from recorded colony state; you rule yes, no or not yet. Approved petitions become court projects sited by the settlement — nothing here starts real work, grants a permission or moves real money. Court state is in memory for this sitting; household balances are not recorded per faction, so the levy shows them unknown, never zero. Cadence is manual convene only.");
+        let project = c.desk.project.clone().unwrap_or_default();
+        load_court(&mut self.court, &mut self.court_project, &mut self.court_revision, &mut self.court_error, c, &project);
+        quiet(ui, "Simulation, kept per project. Inhabitants petition from recorded colony state; you rule yes, no or not yet. Approved petitions become court projects sited by the settlement — nothing here starts real work, grants a permission or moves real money. The court, its projects and its audit are kept in the colony save and restored when you return to this project; a project with no court yet has none until you convene. Household balances are not recorded per faction, so the levy shows them unknown, never zero. Cadence is manual convene only.");
+        if let Some(e) = self.court_error.clone() { quiet(ui, format!("The kept court could not be read, so nothing here will overwrite it: {e}")); }
         {
             let tick = n(v, "tick");
             let snapshot = court_snapshot(v);
             if button(ui, can, "Convene court (gather petitions)", "Convene court (gather petitions)") {
                 let made = self.court.generate(&snapshot);
-                c.act(|_| Ok(format!("Court convened: {made} new petition(s) from recorded state.")));
+                save_court(&self.court, &mut self.court_project, &mut self.court_revision, &mut self.court_error, c, &project, format!("Court convened: {made} new petition(s) from recorded state."));
             }
             let state = self.court.state();
-            ui.label(format!("Tier {} · standing {} · pressure {} (computed indicator)", s(&state["tier"], "tier"), n(&state, "standing"), n(&state["pressure"], "score")));
+            ui.label(format!("Tier {} · standing {} · pressure {} (computed indicator) · {}", s(&state["tier"], "tier"), n(&state, "standing"), n(&state["pressure"], "score"),
+                self.court_revision.map_or_else(|| "court not yet kept".to_owned(), |r| format!("kept at revision {r}"))));
             let queue = list(&state, "queue").to_vec();
             if queue.is_empty() { quiet(ui, "No petitions."); }
             for p in &queue {
@@ -119,7 +149,7 @@ impl Tool for ColonyDesk {
                             if button(ui, can, label, &format!("{label} {}", s(p, "title"))) {
                                 let actor = Actor::Human("operator".into());
                                 match self.court.rule(&actor, &pid, ruling, tick) {
-                                    Ok(_) => { c.act(|_| Ok(format!("Ruled {} on {pid}.", ruling.id()))); }
+                                    Ok(_) => { save_court(&self.court, &mut self.court_project, &mut self.court_revision, &mut self.court_error, c, &project, format!("Ruled {} on {pid}.", ruling.id())); }
                                     Err(e) => { c.act(|_| Err(e)); }
                                 }
                             }
@@ -136,7 +166,7 @@ impl Tool for ColonyDesk {
                     if s(p, "status") == "queued" && button(ui, can, "Record completion", &format!("Record completion of {}", s(p, "title"))) {
                         let actor = Actor::Human("operator".into());
                         match self.court.complete_project(&actor, &pid, "operator recorded completion in the Colony panel", tick) {
-                            Ok(_) => { c.act(|_| Ok(format!("{pid} complete on recorded evidence."))); }
+                            Ok(_) => { save_court(&self.court, &mut self.court_project, &mut self.court_revision, &mut self.court_error, c, &project, format!("{pid} complete on recorded evidence.")); }
                             Err(e) => { c.act(|_| Err(e)); }
                         }
                     }
@@ -147,7 +177,7 @@ impl Tool for ColonyDesk {
                     if button(ui, can, label, label) {
                         let actor = Actor::Human("operator".into());
                         match self.court.set_levy_rate(&actor, bps, tick) {
-                            Ok(_) => { c.act(|_| Ok(format!("Levy rate set to {bps} basis points (simulation)."))); }
+                            Ok(_) => { save_court(&self.court, &mut self.court_project, &mut self.court_revision, &mut self.court_error, c, &project, format!("Levy rate set to {bps} basis points (simulation).")); }
                             Err(e) => { c.act(|_| Err(e)); }
                         }
                     }
@@ -155,7 +185,7 @@ impl Tool for ColonyDesk {
                 if button(ui, can, "Run levy cycle", "Run levy cycle") {
                     let actor = Actor::Human("operator".into());
                     match self.court.run_levy(&actor, tick) {
-                        Ok(out) => { let msg = format!("Levy cycle {}: projected {} cents, collected {} cents, {} household(s) unknown.", n(&out, "cycle"), n(&out, "projectedCents"), n(&out, "collectedCents"), list(&out, "unknownHouseholds").len()); c.act(|_| Ok(msg)); }
+                        Ok(out) => { let msg = format!("Levy cycle {}: projected {} cents, collected {} cents, {} household(s) unknown.", n(&out, "cycle"), n(&out, "projectedCents"), n(&out, "collectedCents"), list(&out, "unknownHouseholds").len()); save_court(&self.court, &mut self.court_project, &mut self.court_revision, &mut self.court_error, c, &project, msg); }
                         Err(e) => { c.act(|_| Err(e)); }
                     }
                 }

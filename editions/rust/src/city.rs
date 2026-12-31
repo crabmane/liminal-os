@@ -202,7 +202,7 @@ impl City {
         self.flat = prefs["preset"] == "flat";
         self.asked = word("preset");
         // Retain the stored legacy value for recovery; the active native look is automatic.
-        if matches!(self.asked.as_str(), "ps1" | "ps2") { self.asked = liminal_city::scene::AUTO.into(); }
+        self.asked = city_prefs::native_preset(&self.asked).into();
         self.no_fine = None; // asked for: tried again
         self.fine &= matches!(self.asked.as_str(), "cine" | liminal_city::scene::AUTO);
         self.settle_look();
@@ -711,7 +711,8 @@ mod tests {
         look(&mut c, "auto");
         assert!(c.wants_fine("NVIDIA GeForce RTX 3060") && !c.wants_fine("llvmpipe (LLVM 15)") && !c.wants_fine("") && !c.wants_fine("V3D 4.2"));
         for retired in ["ps1", "ps2"] {
-            look(&mut c, retired);
+            // The original decoder still reads old files; the native chooser never renders them.
+            c.choose(city_prefs::normalize_legacy(&liminal_base::json!({"preset": retired})));
             assert_eq!(c.asked, "auto");
             assert_eq!(c.preset.id, "modern");
             assert_eq!(c.prefs["preset"], retired);

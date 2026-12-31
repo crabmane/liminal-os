@@ -204,6 +204,11 @@ fn a_performance_profile_changes_only_what_differs_and_is_taken_back() {
     let mut d = new();
     let read = |d: &Desk| (liminal_core::display::load(&d.root), liminal_core::city_prefs::load(&d.root), liminal_core::profiles::load_tasks(&d.root).tasks);
     let was = read(&d);
+    let (said, back) = performance::put(&mut d, "integrated").unwrap();
+    assert_eq!(read(&d).1["preset"], "lite");
+    assert!(said.contains("Ultra-lightweight") && !said.contains("PS1") && !said.contains("PS2"), "{said}");
+    performance::undo(&mut d, &back.unwrap()).unwrap();
+    assert_eq!(read(&d), was);
     let (said, back) = performance::put(&mut d, "raspberry-pi").unwrap();
     assert!(said.starts_with("Raspberry Pi is set. Effects: ") && said.contains("City graphics: Automatic to Ultra-lightweight") && said.contains("Passers-by: on to off") && said.ends_with("Agent tasks at once: 2 to 1."), "{said}");
     assert_eq!(performance::put(&mut d, "raspberry-pi").unwrap(), ("Raspberry Pi is set. Nothing had to change.".into(), None));

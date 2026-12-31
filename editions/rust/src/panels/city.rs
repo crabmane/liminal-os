@@ -61,6 +61,7 @@ fn preset_words(id: &str) -> String {
         id => liminal_city::scene::preset(id).map_or(id.into(), |p| p.label.to_owned()),
     }
 }
+fn graphics_options() -> Vec<(String, String)> { options(PRESETS.map(|p| (p, preset_words(p)))) }
 fn words(id: &str) -> String { match id { "local" => "Follow this computer's clock".into(), "auto" => "Automatic".into(), "auto-south" => "By the calendar (southern)".into(), id => { let mut s = id.to_owned(); s[..1].make_ascii_uppercase(); s } } }
 
 #[derive(Default)]
@@ -133,7 +134,7 @@ impl Hall {
         quiet(ui, "These choices are kept for this computer, not for a world. The 2D map needs no graphics card.");
         let mut change = None;
         let lists: [(&str, &str, Vec<(String, String)>); 7] = [
-            ("preset", "Graphics", options(PRESETS.map(|p| (p, preset_words(p))))), ("mode", "Camera", options(MODES.map(|m| (m, liminal_city::walk::MODES.iter().find(|w| w.0 == m).map_or(m, |w| w.1))))),
+            ("preset", "Graphics", graphics_options()), ("mode", "Camera", options(MODES.map(|m| (m, liminal_city::walk::MODES.iter().find(|w| w.0 == m).map_or(m, |w| w.1))))),
             ("streetLife", "Street life (all scenery)", options(STREET_LIFE.map(|s| (s.0, words(s.0))))), ("overlay", "Map overlay (from recorded state)", options(OVERLAYS)),
             ("clock", "Time of day", options(CLOCKS.map(|w| (w, words(w))))), ("weather", "Weather", options(WEATHERS.map(|w| (w, words(w))))), ("season", "Season", options(SEASON_CHOICES.map(|w| (w, words(w))))),
         ];
@@ -152,7 +153,7 @@ impl Hall {
         }
         quiet(ui, liminal_city::folk::NOTE);
         quiet(ui, STRANGE_NOTE);
-        quiet(ui, "Best for this device tries the Cinematic look on a graphics card that is up to it, and Enhanced PS2 everywhere else. Where Cinematic is chosen and cannot be drawn, the city says so and stays in Enhanced PS2.");
+        quiet(ui, "Best for this device tries the Cinematic look on a graphics card that is up to it, and Modern atmospheric everywhere else. Where Cinematic is chosen and cannot be drawn, the city says so and stays in Modern atmospheric.");
         quiet(ui, "The city's sound and a game controller are not in this edition yet, so their switches are left out here.");
         if let Some(w) = change { c.act(|d| choose(d, &w)); }
         heading(ui, "City controls");
@@ -173,6 +174,19 @@ mod tests {
     use super::*;
     use liminal_base::clock::Clock;
     fn desk() -> Desk { Desk::throwaway(Clock::fixed(1_797_000_000_000)).unwrap() }
+    #[test]
+    fn graphics_selector_offers_only_native_presets_and_refuses_retired_changes() {
+        let mut d = desk();
+        let offered = graphics_options();
+        assert_eq!(offered.iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>(), PRESETS);
+        assert!(offered.iter().all(|(_, label)| !label.contains("PS1") && !label.contains("PS2")));
+        for retired in ["ps1", "ps2"] {
+            std::fs::write(d.root.join(city_prefs::FILE), json!({"made":2,"preset":retired}).to_string()).unwrap();
+            assert_eq!(city_prefs::load(&d.root)["preset"], "auto");
+            assert!(choose(&mut d, &json!({"preset":retired})).is_err());
+            assert_eq!(city_prefs::load_legacy(&d.root)["preset"], retired);
+        }
+    }
     #[test]
     fn a_choice_is_kept_and_a_key_does_one_thing() {
         let mut d = desk();

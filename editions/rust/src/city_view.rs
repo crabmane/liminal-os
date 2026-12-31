@@ -424,7 +424,7 @@ fn bar(ui: &mut egui::Ui, c: &mut City) -> Option<Value> {
         egui::ComboBox::from_id_salt("look").selected_text(if c.flat { "2D map" } else { c.preset.label }).show_ui(ui, |ui| {
             // What was asked for is marked, not what stands in for it.
             if ui.selectable_label(!c.flat && c.asked == AUTO, "Best for this device").clicked() { change = Some(json!({ "preset": AUTO })); }
-            for p in presets().iter().filter(|p| !matches!(p.id, "ps1" | "ps2")) { if ui.selectable_label(!c.flat && c.asked == p.id, p.label).clicked() { change = Some(json!({ "preset": p.id })); } }
+            for p in presets().iter().filter(|p| city_prefs::PRESETS.contains(&p.id) && !matches!(p.id, "auto" | "flat")) { if ui.selectable_label(!c.flat && c.asked == p.id, p.label).clicked() { change = Some(json!({ "preset": p.id })); } }
             if ui.selectable_label(c.flat, "2D map (lightest)").clicked() { c.leave(); change = Some(json!({ "preset": "flat" })); }
         });
         let words = |w: &str| match w { "local" => "Local hour".to_owned(), "auto" => "Weather of the day".into(), "none" => "Map: no question".into(), w => { let mut s = w.to_owned(); s[..1].make_ascii_uppercase(); s } };
