@@ -8,7 +8,7 @@ LIMINAL OS is a free, open-source, local-first AI operating environment that tur
 
 *In-app legacy Electron development screenshot from the Cinematic City guide, not concept art or a Rust rendering claim. Rendering and performance vary by device.*
 
-[Native preview](editions/rust/README.md) · [Edition status](#choose-an-edition) · [Legacy installation](docs/INSTALL.md) · [City guide](docs/city/GUIDE.md) · [Enterprise District](docs/enterprise/ENTERPRISE_DISTRICT.md) · [Master roadmap](docs/master-roadmap/README.md) · [GitHub Actions](https://github.com/crabmane/liminal-os/actions)
+[Native preview](editions/rust/README.md) · [Edition status](#choose-an-edition) · [Legacy installation](docs/INSTALL.md) · [City guide](docs/city/GUIDE.md) · [Enterprise District](docs/enterprise/ENTERPRISE_DISTRICT.md) · [Lore wiki](docs/lore/index.md) · [Master roadmap](docs/master-roadmap/README.md) · [GitHub Actions](https://github.com/crabmane/liminal-os/actions)
 
 **Status:** Native Rust is the sole active development edition, with desktop, 2D and 3D modes in one application. It is still a migration preview, not a stable release. The Electron v0.50.0 candidate and both Godot 4.8 previews are legacy references. MIT license; Windows, macOS and Linux remain targets. There is **no published GitHub release yet**. See [edition retirement](docs/rust/EDITION-RETIREMENT.md), [build status](docs/BUILD_STATUS.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
 

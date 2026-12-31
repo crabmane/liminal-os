@@ -53,3 +53,70 @@ fn a_program_with_an_access_is_served_from_a_profile_of_this_edition_only() {
     drop(h);
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn godot_previews_match_the_same_person_and_never_open_the_native_profile() {
+    use serde_json::{json, Value};
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("liminal-inspect-{}", liminal_base::ids::uuid()));
+    fs::create_dir(&dir).unwrap();
+    let target = dir.join("native");
+    let file = dir.join("copy.json");
+    let run = |kind: &str| Command::new(env!("CARGO_BIN_EXE_liminal-os"))
+        .env("LIMINAL_NATIVE_PROFILE", &target)
+        .args(["inspect-godot", kind]).arg(&file).output().unwrap();
+    let id = "00000000-0000-4000-8000-000000000034";
+    let local = "crew-00000000000040008000000000000034";
+    let colony = json!({
+        "version":1, "notes":{"room":"private note"}, "worker_handoff":{"token":"private grant"},
+        "custom_crew":{"version":1, "members":[{"id":local, "name":"private name"}]},
+        "multiverse":{"schema":1, "visitors":{"you":{"world":"mall", "ride":{"to":"eternal-transit", "started":1, "arrives":13}}}}
+    });
+    let card = json!({"format":"liminal-3d-traveler/1","id":id,"name":"private name"});
+    let export = json!({"format":"liminal-identity/1","edition":"electron","exportedAt":"2026-12-30T12:00:00.000Z",
+        "identities":[{"id":id,"name":"private name","profession":"private role"}]});
+    for (kind, raw) in [("2d", &colony), ("3d", &card), ("crew", &export)] {
+        let original = raw.to_string();
+        fs::write(&file, &original).unwrap();
+        let result = run(kind);
+        assert!(result.status.success(), "{kind}: {}", String::from_utf8_lossy(&result.stderr));
+        let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(report["readOnly"], true);
+        let identity = if kind == "3d" { &report["traveler"] } else { &report["crew"][0] };
+        assert_eq!(identity["id"], id);
+        assert_eq!(identity["localId"], local);
+        if kind == "2d" {
+            assert_eq!(report["notes"], 1);
+            assert_eq!(report["travelers"], json!([{"localId":"you","world":"mall","travelingTo":"eternal-transit"}]));
+        }
+        assert!(!report.to_string().contains("private"));
+        assert!(result.stderr.is_empty());
+        assert_eq!(fs::read_to_string(&file).unwrap(), original);
+        assert!(!target.exists());
+    }
+    let refused = |kind| {
+        let result = run(kind);
+        assert_eq!(result.status.code(), Some(2), "{kind}: {result:?}");
+        assert!(result.stdout.is_empty());
+        assert!(!String::from_utf8_lossy(&result.stderr).contains("private"));
+    };
+    let mut duplicate = export.clone();
+    duplicate["identities"].as_array_mut().unwrap().push(export["identities"][0].clone());
+    fs::write(&file, duplicate.to_string()).unwrap();
+    refused("crew");
+    fs::write(&file, colony.to_string()).unwrap();
+    refused("3d");
+    let lease = dir.join("copy.json.writer");
+    fs::create_dir(&lease).unwrap();
+    refused("2d");
+    fs::remove_dir(&lease).unwrap();
+    for bad in [vec![0xff], b"{\"version\":1}\0garbage".to_vec(), vec![b'['; 1024], vec![b' '; 1_048_577]] {
+        fs::write(&file, &bad).unwrap();
+        refused("2d");
+        assert_eq!(fs::read(&file).unwrap(), bad);
+    }
+    fs::remove_file(&file).unwrap();
+    refused("2d");
+    assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+    fs::remove_dir(dir).unwrap();
+}
