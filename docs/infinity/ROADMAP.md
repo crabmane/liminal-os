@@ -56,7 +56,9 @@ Priority is value to a person, then safety, then effort. A phase is one pull req
 | **Checks in a sandbox** on Linux where bubblewrap works | A check cannot read the home folder or reach the network; without the sandbox the page says so |
 | **Profiles** from ultra low power to headless server, one choice for the whole app | Each profile changes named settings and is measured by `npm run bench:city` |
 
-**Left open by phase 2,** each small and none of them hiding a danger: a list of versions for one file, a backup of the app's own comfort choices, an upload to a server of the owner, a sandbox on Windows and macOS, the bill of materials inside each release package, a health warning outside the Maintenance page, a report that can be read before it is saved, and a cap on the city's frame rate.
+**Left open by phase 2,** each small and none of them hiding a danger: a list of versions for one file, a backup of the app's own comfort choices, an upload to a server of the owner, a sandbox on Windows and macOS, the bill of materials inside each release package, a health warning outside the Maintenance page, and a cap on the city's frame rate.
+
+**Diagnostic preview (2026-12-30).** Maintenance now shows the existing sanitized Markdown as inert, keyboard-focusable text before offering Save this report. It sends a world-bound digest, not user-editable content, to the existing native Save As path; the backend regenerates and compares exact bytes before opening a chooser. If the facts or world change, no chooser opens and a new preview is required. Closing discards the UI preview; no report is written or sent by preview alone. The old direct backend save remains for compatibility, and no native dialog was exercised locally. Actual backend tests cover same-byte saving, changed data, changed world, malformed digest and switch during collection; the production panel tests cover preview/close/save and inert content.
 
 ### Phase 3. One box for everything, and a memory that understands
 

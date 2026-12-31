@@ -74,15 +74,15 @@ fn along(a: Spot, b: Spot) -> f64 { (a.0 - b.0).abs() + (a.1 - b.1).abs() }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ride<S> { pub from: S, pub to: S, pub via: Option<S>, pub walk_in: f64, pub walk_out: f64, pub ride_minutes: f64, pub minutes: f64 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum By { Feet, Subway, Monorail, Bus, MonorailTransfer }
-impl By { pub fn id(self) -> &'static str { match self { Self::Feet => "feet", Self::Subway => "subway", Self::Monorail => "monorail", Self::Bus => "bus", Self::MonorailTransfer => "monorail-transfer" } } }
+pub enum By { Feet, Subway, Monorail, Bus, MonorailTransfer, MonorailMulti }
+impl By { pub fn id(self) -> &'static str { match self { Self::Feet => "feet", Self::Subway => "subway", Self::Monorail => "monorail", Self::Bus => "bus", Self::MonorailTransfer => "monorail-transfer", Self::MonorailMulti => "monorail-multi" } } }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Route {
-    pub metres: f64, pub minutes_on_foot: f64, /** The ride and the trip it is; its `ride_minutes` are the trip's. */ pub subway: Option<(Ride<Station>, Trip)>, pub monorail: Option<Ride<MonoStop>>, pub bus: Option<Ride<BusStop>>, pub transfer: Option<Ride<MonoStop>>, pub best: By, pub words: String,
+    pub metres: f64, pub minutes_on_foot: f64, /** The ride and the trip it is; its `ride_minutes` are the trip's. */ pub subway: Option<(Ride<Station>, Trip)>, pub monorail: Option<Ride<MonoStop>>, pub bus: Option<Ride<BusStop>>, pub transfer: Option<Ride<MonoStop>>, pub multi: Option<MultiRide>, pub best: By, pub words: String,
 }
 /// How to get from a place on the street to a building: estimated journeys on foot, by subway, by a
-/// direct monorail or bus ride, or by monorail with one change. Not obstacle-aware navigation. Ties
-/// prefer walking, subway, direct monorail, bus, then a change.
+/// direct monorail or bus ride, or by monorail with at most four boardings. Not obstacle-aware navigation. Ties
+/// prefer walking, subway, direct monorail, bus, then fewer changes.
 pub fn route_to(seed: &str, edits: Option<&Edits>, from: Spot, building: &Building) -> Route {
     let t = (building.door.0 as f64, building.door.1 as f64);
     let metres = round(along(from, t));
@@ -94,18 +94,23 @@ pub fn route_to(seed: &str, edits: Option<&Edits>, from: Spot, building: &Buildi
     });
     let (monorail, bus) = (monorail_route(seed, edits, from, t, false), bus_route(seed, edits, from, t));
     let transfer = if monorail.is_some() { None } else { monorail_route(seed, edits, from, t, true) };
-    let ways = [(By::Subway, subway.as_ref().map(|s| s.0.minutes)), (By::Monorail, monorail.as_ref().map(|m| m.minutes)), (By::Bus, bus.as_ref().map(|b| b.minutes)), (By::MonorailTransfer, transfer.as_ref().map(|m| m.minutes))];
+    let multi = if monorail.is_some() || transfer.is_some() { None } else { multi_monorail_route(seed, edits, from, t) };
+    let ways = [(By::Subway, subway.as_ref().map(|s| s.0.minutes)), (By::Monorail, monorail.as_ref().map(|m| m.minutes)), (By::Bus, bus.as_ref().map(|b| b.minutes)), (By::MonorailTransfer, transfer.as_ref().map(|m| m.minutes)), (By::MonorailMulti, multi.as_ref().map(|m| m.minutes))];
     let best = ways.into_iter().fold((By::Feet, feet), |best, (by, m)| match m { Some(m) if m < best.1 => (by, m), _ => best }).0;
     let n = num_text;
     let end = |out: f64| format!("then {} min on foot. On foot it is {} min.", n(out), n(feet));
-    let words = match (best, &subway, &monorail, &bus, &transfer) {
-        (By::MonorailTransfer, .., Some(Ride { from, to, via: Some(via), walk_in, walk_out, minutes, .. })) => format!("By monorail with one change: about {} min. Walk to {} stop's lift ({} min), {} to {}. Board again at its lift, {} to {}, {}", n(*minutes), from.name, n(*walk_in), monorail_words(from, via), via.name, monorail_words(via, to), to.name, end(*walk_out)),
-        (By::Bus, _, _, Some(r), _) => format!("By bus: about {} min. Walk to {} ({} min), {} {} to {}, {}", n(r.minutes), r.from.name, n(r.walk_in), bus_line_name(r.from.line), if r.to.block.1 > r.from.block.1 { "south" } else { "north" }, r.to.name, end(r.walk_out)),
+    let words = match (best, &subway, &monorail, &bus, &transfer, &multi) {
+        (By::MonorailMulti, .., Some(r)) => {
+            let legs = r.legs.iter().enumerate().map(|(i, leg)| format!("{}{} to {}.", if i == 0 { "" } else { "Board again at its lift, " }, monorail_words(&leg.from, &leg.to), leg.to.name)).collect::<Vec<_>>().join(" ");
+            format!("By monorail with {} changes: about {} min. Walk to {} stop's lift ({} min), {} Then {} min on foot. On foot it is {} min.", r.legs.len() - 1, n(r.minutes), r.from.name, n(r.walk_in), legs, n(r.walk_out), n(feet))
+        },
+        (By::MonorailTransfer, .., Some(Ride { from, to, via: Some(via), walk_in, walk_out, minutes, .. }), _) => format!("By monorail with one change: about {} min. Walk to {} stop's lift ({} min), {} to {}. Board again at its lift, {} to {}, {}", n(*minutes), from.name, n(*walk_in), monorail_words(from, via), via.name, monorail_words(via, to), to.name, end(*walk_out)),
+        (By::Bus, _, _, Some(r), _, _) => format!("By bus: about {} min. Walk to {} ({} min), {} {} to {}, {}", n(r.minutes), r.from.name, n(r.walk_in), bus_line_name(r.from.line), if r.to.block.1 > r.from.block.1 { "south" } else { "north" }, r.to.name, end(r.walk_out)),
         (By::Monorail, _, Some(r), ..) => format!("By monorail: about {} min. Walk to {} stop's lift ({} min), {} to {}, {}", n(r.minutes), r.from.name, n(r.walk_in), monorail_words(&r.from, &r.to), r.to.name, end(r.walk_out)),
         (By::Subway, Some((r, ride)), ..) => format!("By subway: about {} min. Walk to {} station ({} min), {} to {}, {}", n(r.minutes), r.from.name, n(r.walk_in), ride.words(), r.to.name, end(r.walk_out)),
         _ => format!("On foot: about {} min ({} m).", n(feet), n(metres)),
     };
-    Route { metres, minutes_on_foot: feet, subway, monorail, bus, transfer, best, words }
+    Route { metres, minutes_on_foot: feet, subway, monorail, bus, transfer, multi, best, words }
 }
 
 // ---- the bus -------------------------------------------------------------------------------------------
@@ -194,6 +199,33 @@ fn monorail_route(seed: &str, edits: Option<&Edits>, from: Spot, t: Spot, transf
     let ride_minutes = tenth(RIDE_WAIT * if via.is_some() { 2.0 } else { 1.0 } + (end.x - start.x).abs() / MONO_SPEED / 60.0);
     Some(Ride { from: start, to: end, via, walk_in, walk_out, ride_minutes, minutes: round(walk_in + ride_minutes + walk_out) })
 }
+/// A bounded plan of three or four actual, selectable boardings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MonoLeg { pub from: MonoStop, pub to: MonoStop }
+#[derive(Clone, Debug, PartialEq)]
+pub struct MultiRide { pub from: MonoStop, pub to: MonoStop, pub legs: Vec<MonoLeg>, pub walk_in: f64, pub walk_out: f64, pub ride_minutes: f64, pub minutes: f64 }
+fn multi_monorail_route(seed: &str, edits: Option<&Edits>, from: Spot, t: Spot) -> Option<MultiRide> {
+    let origin = monorail_stop(seed, edits, 0)?.x;
+    let spacing = (DISTRICT_CHUNKS * CHUNK) as f64;
+    let nearest = |x: f64| monorail_stop(seed, edits, round((x - origin) / spacing) as i64);
+    let (start, end) = (nearest(from.0)?, nearest(t.0)?);
+    if start.id == end.id { return None; }
+    let mut current = start.clone();
+    let mut legs = Vec::new();
+    for _ in 0..4 {
+        if current.grid == end.grid { break; }
+        let (lo, hi) = monorail_range(current.grid);
+        let next = if end.grid > current.grid { hi.min(end.grid) } else { lo.max(end.grid) };
+        if next == current.grid { return None; }
+        let next = monorail_stop(seed, edits, next)?;
+        legs.push(MonoLeg { from: current, to: next.clone() });
+        current = next;
+    }
+    if current.grid != end.grid || legs.len() < 3 { return None; }
+    let (walk_in, walk_out) = (on_foot(along(from, start.door())), on_foot(along(end.door(), t)));
+    let ride_minutes = tenth(RIDE_WAIT * legs.len() as f64 + (end.x - start.x).abs() / MONO_SPEED / 60.0);
+    Some(MultiRide { from: start, to: end, legs, walk_in, walk_out, ride_minutes, minutes: round(walk_in + ride_minutes + walk_out) })
+}
 pub fn monorail_words(from: &MonoStop, to: &MonoStop) -> String {
     match to.grid - from.grid { 0 => "You are already there".into(), n => format!("{} {}", stops_words(n.abs()), if n > 0 { "east" } else { "west" }) }
 }
@@ -251,4 +283,33 @@ pub fn traffic(seed: &str, x: f64, z: f64, reach: f64, t: f64, s: &Streets) -> V
     let road = ROAD as f64;
     for (north, v) in [(true, x), (false, z)] { for i in chunk_of(v - reach)..=chunk_of(v + reach) { if (i as f64 * side + road / 2.0 - v).abs() <= reach + road { lane(north, i, false); lane(north, i, true); } } }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_monorail_plans_are_bounded_and_every_leg_is_selectable() {
+        let seed = "liminal-city";
+        let stop = |grid| monorail_stop(seed, None, grid).unwrap();
+        for (a, b, count) in [(0, 9, 3), (0, 12, 4), (5, 12, 3), (-5, -12, 3), (3990, 4000, 4), (-3990, -4000, 4)] {
+            let plan = multi_monorail_route(seed, None, stop(a).door(), stop(b).door()).unwrap();
+            assert_eq!(plan.legs.len(), count);
+            assert_eq!(plan.from.grid, a);
+            assert_eq!(plan.to.grid, b);
+            let mut previous = a;
+            for leg in &plan.legs {
+                assert_eq!(leg.from.grid, previous);
+                assert_eq!((leg.to.grid - previous).signum(), (b - a).signum());
+                assert!(monorail_stops(seed, None, previous).contains(&leg.to));
+                previous = leg.to.grid;
+            }
+            assert_eq!(previous, b);
+            assert_eq!(plan.ride_minutes, tenth(RIDE_WAIT * count as f64 + (stop(b).x - stop(a).x).abs() / MONO_SPEED / 60.0));
+        }
+        for (a, b) in [(0, 13), (5, 18), (-5, -18)] {
+            assert!(multi_monorail_route(seed, None, stop(a).door(), stop(b).door()).is_none());
+        }
+    }
 }

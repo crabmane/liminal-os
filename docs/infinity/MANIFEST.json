@@ -1,6 +1,6 @@
 {
   "schema": "liminal-infinity/1",
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "baseline": {
     "commit": "a901ecf",
     "tests": {
@@ -176,9 +176,10 @@
     {"id":"2-voice-commands","area":2,"phase":3,"name":"Voice commands","state":"missing","percent":0,"optional":false,"value":3,"effort":"L","needs":"device","owner":"none","exists":"There is no voice input; the window denies every permission, including the microphone (src/desktop/main.js:651).","remaining":"Microphone consent, local speech recognition and mapping to actions.","evidence":[],"dependencies":[],"limits":"","pullRequests":[],"commits":[],"criteria":[
       {"text":"With voice switched on, a spoken phrase shows the matching action for confirmation","weight":5,"met":false,"proof":null},
       {"text":"Off by default, recognition stays on this computer, and a visible mark shows when listening","weight":5,"met":false,"proof":null}]},
-    {"id":"2-context-actions","area":2,"phase":3,"name":"Context-sensitive actions","state":"partial","percent":30,"optional":false,"value":4,"effort":"M","needs":"nothing","owner":"none","exists":"A selected district, crew member or city door offers its own buttons.","remaining":"The command center offers no actions on a result or on the current screen.","evidence":["src/ui/app.mjs:765","src/ui/app.mjs:193","src/ui/city/view.mjs:804","src/ui/station-finder.mjs:2"],"dependencies":[],"limits":"","pullRequests":[],"commits":[],"criteria":[
+    {"id":"2-context-actions","area":2,"phase":3,"name":"Context-sensitive actions","state":"partial","percent":50,"optional":false,"value":4,"effort":"M","needs":"nothing","owner":"none","exists":"A district has its tools; Finder results offer explicit Open, Inspect or Visit actions.","remaining":"Task actions such as Talk, Command or Run and ranking actions for the open panel remain.","evidence":["src/ui/app.mjs:765","src/ui/app.mjs:193","src/ui/city/view.mjs:804","src/ui/station-finder.mjs:2"],"dependencies":[],"limits":"","pullRequests":[286],"commits":["a6fabb5b91113a462a3ad7560466b2fb7ea19225"],"criteria":[
       {"text":"A selected district shows its tools and rooms","weight":3,"met":true,"proof":"source: test/colony-map.test.mjs"},
-      {"text":"A finder result offers actions fitting it, such as Talk, Command or Run","weight":5,"met":false,"proof":null},
+      {"text":"A finder result offers explicit navigation fitting its kind","weight":2,"met":true,"proof":"source: test/station-finder.test.mjs"},
+      {"text":"A finder result offers work actions such as Talk, Command or Run","weight":3,"met":false,"proof":null},
       {"text":"The finder ranks actions for the open panel first","weight":2,"met":false,"proof":null}]},
     {"id":"2-local-remote-controls","area":2,"phase":3,"name":"Local and remote computer controls","state":"missing","percent":0,"optional":false,"value":3,"effort":"L","needs":"decision","owner":"none","exists":"Nothing controls a computer; the Server Room only reads this one and enrolled workers only run model calls.","remaining":"Actions on this computer or a paired one, such as sleep, lock or opening a program.","evidence":[],"dependencies":[],"limits":"","pullRequests":[],"commits":[],"criteria":[
       {"text":"A short fixed list of actions runs on this computer with confirmation","weight":4,"met":false,"proof":null},
@@ -1105,10 +1106,10 @@
       {"text":"A launch flag or button starts with plugins, schedules, dispatch and worker link off","weight":5,"met":true,"proof":"source: test/health.test.js; test/safe-mode-main.test.js"},
       {"text":"The window says it is in safe mode and nothing saved is changed","weight":4,"met":true,"proof":"source: test/safe-mode-ui.test.mjs; window: scripts/accept-ui.js"},
       {"text":"Safe mode is offered after repeated failed starts","weight":3,"met":true,"proof":"source: test/health.test.js"}]},
-    {"id":"19-diagnostic-reports","area":19,"phase":2,"name":"Diagnostic reports","state":"partial","percent":83,"optional":false,"value":3,"effort":"S","needs":"nothing","owner":"none","exists":"A Markdown report with versions, counts, the last health result and error codes, without keys, names or paths.","remaining":"It cannot be read before it is saved.","evidence":["src/desktop/health-api.js"],"dependencies":[],"limits":"","pullRequests":[],"commits":[],"criteria":[
+    {"id":"19-diagnostic-reports","area":19,"phase":2,"name":"Diagnostic reports","state":"implemented","percent":100,"optional":false,"value":3,"effort":"S","needs":"nothing","owner":"none","exists":"A Markdown report with versions, counts, the last health result and error codes, without keys, names or paths. Maintenance previews the exact bytes before native save; changes require a new preview.","remaining":"","evidence":["src/desktop/health-api.js"],"dependencies":[],"limits":"Preview verified by source UI and backend tests; native Save As and screen reader not yet tested for this change.","pullRequests":[],"commits":[],"criteria":[
       {"text":"The owner saves a report to a chosen file with versions, platform, service health and recent errors","weight":5,"met":true,"proof":"source: test/health.test.js"},
       {"text":"The report contains no keys, paths with user names or document text","weight":5,"met":true,"proof":"source: test/health.test.js"},
-      {"text":"The report can be previewed before saving","weight":2,"met":false,"proof":null}]},
+      {"text":"The report can be previewed before saving","weight":2,"met":true,"proof":"source: test/diagnostic-preview-ui.test.mjs; test/health.test.js"}]},
     {"id":"19-update-rollback","area":19,"phase":2,"name":"Update rollback (the app)","state":"partial","percent":41,"optional":false,"value":3,"effort":"M","needs":"nothing","owner":"enterprise","exists":"A world an older app left is backed up and read back before its database changes; if that fails the owner is asked first.","remaining":"No test opens such a backup with the earlier version of the app.","evidence":["src/desktop/time-machine-api.js"],"dependencies":[],"limits":"","pullRequests":[],"commits":[],"criteria":[
       {"text":"World data is copied and verified before any schema migration","weight":5,"met":true,"proof":"source: test/time-machine-api.test.js"},
       {"text":"The owner can restore that copy and open it with the previous version","weight":4,"met":false,"proof":null},
