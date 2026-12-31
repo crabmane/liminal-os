@@ -50,7 +50,18 @@ pub(super) fn twins(t: &TreeUpdate) -> Option<String> {
 pub(crate) fn words(t: &TreeUpdate) -> String { t.nodes.iter().filter_map(|(_, n)| n.label().or(n.value())).collect::<Vec<_>>().join("\n") }
 pub(super) fn wait(d: &mut Desk, what: &str, done: impl Fn(&Desk) -> bool) {
     let end = Instant::now() + Duration::from_secs(20);
-    while !done(d) { assert!(Instant::now() < end, "waited too long for {what}"); std::thread::sleep(Duration::from_millis(30)); }
+    while !done(d) {
+        if Instant::now() >= end {
+            // Synthetic fixture diagnostics only: no task text, secrets or workspace contents.
+            let mut states = std::collections::BTreeMap::new();
+            for t in d.harness().tasks(500).unwrap_or_default() { *states.entry(t.status).or_insert(0usize) += 1; }
+            let pending = d.harness().approvals("pending").map(|a| a.len());
+            let approved = d.harness().approvals("approved").map(|a| a.len());
+            let runner = d.working().map(|w| (w.active, w.owner.is_some(), w.problem.is_some()));
+            panic!("waited too long for {what}; task states {states:?}, pending {pending:?}, approved {approved:?}, runner (active, owner, problem) {runner:?}");
+        }
+        std::thread::sleep(Duration::from_millis(30));
+    }
     d.pulse();
 }
 pub(super) fn waiting(d: &Desk) -> usize { d.harness().approvals("pending").unwrap().len() }
@@ -90,13 +101,14 @@ fn fill(mut d: Desk) -> Desk {
     super::store_tests::fill(&mut d);
     d.touched();
     let t = queue(&mut d, "Write the log");
-    wait(&mut d, "the first write to be asked for", |d| waiting(d) == 1);
-    let id = d.harness().approvals("pending").unwrap()[0].id.clone();
-    command::decide(&mut d, &id, true).unwrap();
+    wait(&mut d, "the first write to be asked for", |d| waiting(d) == 1 && d.harness().approvals("pending").unwrap().iter().any(|a| a.task_id == t));
+    let approval = d.harness().approvals("pending").unwrap().into_iter().find(|a| a.task_id == t).expect("approval belongs to the queued fixture task");
+    assert_eq!(approval.tool, "write_file");
+    command::decide(&mut d, &approval.id, true).unwrap();
     d.touched();
     wait(&mut d, "the task to end", |d| d.harness().task(&t).unwrap().ended());
-    queue(&mut d, "Write the log");
-    wait(&mut d, "the second write to be asked for", |d| waiting(d) == 1);
+    let second = queue(&mut d, "Write the log");
+    wait(&mut d, "the second write to be asked for", |d| waiting(d) == 1 && d.harness().approvals("pending").unwrap().iter().any(|a| a.task_id == second));
     d
 }
 
