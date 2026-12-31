@@ -34,8 +34,29 @@ export async function maintenancePanel(ctx) {
   section.append(row(
     button('Check again', () => act(async () => { await call('healthRun'); say('Checks finished.'); }), true),
     button('Check everything, also large databases', () => act(async () => { await call('healthRun', { deep: true }); say('Checks finished.'); })),
-    button('Save a diagnostic report…', () => act(async () => { say(await call('healthReport') ? 'Diagnostic report saved.' : 'No report was saved.'); })),
   ));
+  const reportArea = node('div');
+  const preview = button('Preview diagnostic report', async () => {
+    preview.disabled = true;
+    reportArea.replaceChildren();
+    try {
+      const report = await call('healthReportPreview');
+      if (!section.isConnected) return;
+      const body = node('pre', report.text, { tabindex: '0', 'aria-label': 'Diagnostic report preview' });
+      body.style.whiteSpace = 'pre-wrap';
+      body.style.overflowWrap = 'anywhere';
+      const save = button('Save this report…', () => act(async () => {
+        if (!body.isConnected) return;
+        reportArea.replaceChildren();
+        say(await call('healthReport', report.digest) ? 'Diagnostic report saved.' : 'No report was saved.');
+      }));
+      reportArea.append(text('Review the exact report before saving. A changed report needs a new preview.'), body,
+        row(save, button('Close report preview', () => { reportArea.replaceChildren(); preview.focus(); })));
+      body.focus();
+    } catch (error) { if (section.isConnected) say(error.message); }
+    finally { preview.disabled = false; }
+  });
+  section.append(row(preview), reportArea);
   section.append(node('h3', 'History'));
   if (view.historyDamaged) section.append(text('The saved history is damaged and is left as it is. Set it aside to start a new one.'));
   else if (!view.history.length) section.append(text('Nothing recorded yet.', true));

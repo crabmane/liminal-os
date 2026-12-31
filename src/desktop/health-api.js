@@ -3,6 +3,7 @@
 // and a short history is kept in the profile. No history line or report line carries a path, a key,
 // a name or anything a person wrote.
 const nodeFs = require('node:fs'), path = require('node:path');
+const { createHash } = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const { examine } = require('../core/health');
 const { leakWatch } = require('../core/leak-watch');
@@ -170,6 +171,18 @@ function healthApi(deps) {
     'clear-cache': async () => { await clearCache(); return 'The web and shader caches were cleared.'; },
   };
 
+  // The same sanitized bytes feed the preview and native save. The digest binds
+  // them to the current world without returning its path or trusting renderer text.
+  const reportSnapshot = async () => {
+    const bound = world(), result = last.get(bound.root) ?? null;
+    const reportFacts = await facts();
+    const current = world();
+    if (bound.id !== current.id || bound.root !== current.root) throw Error('The world changed. Preview the report again.');
+    const text = report(reportFacts, { last: result, history: history().entries.slice(-20), errors });
+    const digest = createHash('sha256').update(JSON.stringify([bound.id, bound.root, deps.profile, text])).digest('hex');
+    return { text, digest };
+  };
+
   const actions = {
     healthState: () => view(),
     // One run at a time for a world; a second request waits for the run already going.
@@ -188,10 +201,12 @@ function healthApi(deps) {
       note('repair', id, 'good', line);
       return { ...view(), done: line };
     },
-    healthReport: async () => {
-      const result = last.get(world().root) ?? null;
-      const text = report(await facts(), { last: result, history: history().entries.slice(-20), errors });
-      return saveReport(text);
+    healthReportPreview: reportSnapshot,
+    healthReport: async (digest) => {
+      if (digest !== undefined && (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))) throw Error('Preview the report again.');
+      const snapshot = await reportSnapshot();
+      if (digest !== undefined && digest !== snapshot.digest) throw Error('The report changed. Preview it again before saving.');
+      return saveReport(snapshot.text);
     },
   };
   return {

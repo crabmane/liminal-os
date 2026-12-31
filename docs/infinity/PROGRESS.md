@@ -2,7 +2,7 @@
 
 <!-- Made by scripts/infinity-manifest.js from MANIFEST.json. Do not edit by hand. -->
 
-Updated 2026-12-29. **57.1%** of the 289 features the directive asks for, and 55.1% with the 21 optional experiments counted.
+Updated 2026-12-30. **57.2%** of the 289 features the directive asks for, and 55.2% with the 21 optional experiments counted.
 
 A feature counts by its value, and inside it each acceptance criterion counts by its weight. A criterion is met only with a named proof. The number does not count pull requests or lines.
 
@@ -12,7 +12,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 
 | Area | Done | implemented | partial | missing | experimental | blocked | deprecated |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2. Universal Command Center | 48% | 4 | 6 | 5 |  |  |  |
+| 2. Universal Command Center | 49% | 4 | 6 | 5 |  |  |  |
 | 3. Adaptive local AI | 61% | 6 | 9 | 3 |  |  |  |
 | 4. Agent civilization | 70% | 7 | 8 |  |  |  |  |
 | 5. Memory palace and knowledge graph | 39% | 3 | 6 | 5 |  |  |  |
@@ -29,7 +29,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 | 16. Accessibility | 68% | 8 | 6 | 1 |  |  |  |
 | 17. Personal cloud | 30% | 1 | 5 | 6 |  |  |  |
 | 18. Plugin marketplace and SDK | 72% | 6 | 4 | 1 |  |  |  |
-| 19. Self-healing and reliability | 77% | 5 | 9 |  |  |  |  |
+| 19. Self-healing and reliability | 78% | 6 | 8 |  |  |  |  |
 | 20. Performance and hardware | 81% | 10 | 5 | 1 |  |  |  |
 | 21. Experimental integrations | 21% |  | 11 | 10 |  |  |  |
 
@@ -71,7 +71,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 | Browser tab search through supported integrations | missing | 0% | nothing yet | There is no browser integration. | A supported browser bridge and a tab search. |  |
 | Custom commands and keyboard shortcuts | partial | 20% | source tests | City walking keys can be remapped; app shortcuts are fixed and listed. | Remapping app shortcuts and defining custom commands. |  |
 | Voice commands | missing | 0% | nothing yet | There is no voice input; the window denies every permission, including the microphone (src/desktop/main.js:651). | Microphone consent, local speech recognition and mapping to actions. |  |
-| Context-sensitive actions | partial | 30% | source tests | A selected district, crew member or city door offers its own buttons. | The command center offers no actions on a result or on the current screen. |  |
+| Context-sensitive actions | partial | 50% | source tests | A district has its tools; Finder results offer explicit Open, Inspect or Visit actions. | Task actions such as Talk, Command or Run and ranking actions for the open panel remain. | #286 |
 | Local and remote computer controls | missing | 0% | nothing yet | Nothing controls a computer; the Server Room only reads this one and enrolled workers only run model calls. | Actions on this computer or a paired one, such as sleep, lock or opening a program. |  |
 | Every major function reachable without walking the virtual world | implemented | 100% | source tests | Every panel has a button under a district, and the Station Finder and the station desktop are made from the same list of all panels. | nothing |  |
 
@@ -410,7 +410,7 @@ How far a proof goes: **source tests** ran the code without a window; **real win
 | Configuration validation | implemented | 100% | source tests | A damaged settings file is named on the Maintenance page and set aside only after a yes. | nothing |  |
 | Resource leak detection | partial | 69% | source tests | The app samples its own memory and says when it keeps rising. | No long test opens and closes worlds and looks for leftovers. |  |
 | Safe mode | implemented | 100% | source tests | Safe mode holds agents, schedules, plugins, links and model runs for one run and says so across the top; it is offered after two starts that did not finish. | nothing |  |
-| Diagnostic reports | partial | 83% | source tests | A Markdown report with versions, counts, the last health result and error codes, without keys, names or paths. | It cannot be read before it is saved. |  |
+| Diagnostic reports | implemented | 100% | source tests | A Markdown report with versions, counts, the last health result and error codes, without keys, names or paths. Maintenance previews the exact bytes before native save; changes require a new preview. | nothing |  |
 | Update rollback (the app) | partial | 41% | source tests | A world an older app left is backed up and read back before its database changes; if that fails the owner is asked first. | No test opens such a backup with the earlier version of the app. |  |
 | Corrupted cache recovery | partial | 63% | source tests | Broken preference files fall back to defaults and a damaged city can be reset with the bad copy kept. | A damaged world catalogue or seal file has no in-app repair. |  |
 | Dependency checks | partial | 77% | source tests | Git and agent tools are looked up on PATH and a missing Ollama is stated where used. | A launch with too old a runtime does not say so. |  |

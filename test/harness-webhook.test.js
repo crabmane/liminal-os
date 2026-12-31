@@ -381,7 +381,7 @@ test('the window answers calls once the owner presses for it: only a workflow’
   const flow = h.automation.create({ name: 'Bell', projectId: project.id, trigger: { on: 'webhook' }, steps: [{ id: 'keep', kind: 'archive' }] });
   const { secret } = act.harnessWorkflowHookSecret(flow.id);
   const send = (port, p, key, body = { build: 7 }) => new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port, method: 'POST', path: p, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    const req = http.request({ host: '127.0.0.1', port, agent: false, method: 'POST', path: p, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key } }, (res) => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
     req.on('error', reject); req.end(JSON.stringify(body));
   });
   assert.deepEqual(act.harnessHooks(), { listening: false, port: null, workflows: 1 }, 'nothing listens by itself');
@@ -397,16 +397,19 @@ test('the window answers calls once the owner presses for it: only a workflow’
   const { token } = require('../src/harness/auth').ensureToken(h.folder);
   for (const p of ['/v1/state', '/v1/tasks', '/v1/approvals/x']) for (const key of [token, secret]) assert.equal(await send(port, p, key), 401, p);
   assert.doesNotMatch(JSON.stringify([act.harnessHooks(), h.events.latest?.(50) ?? []]), new RegExp(secret));
+  // Each probe uses a fresh connection: a stale pooled socket can fail while a listener still runs.
+  // Node's error message varies by OS (including 'socket hang up'); require the actual error code.
+  const closed = (error) => ['ECONNREFUSED', 'ECONNRESET'].includes(error?.code);
   // The port is free again after Stop, a second program's port is told in words, and closing the world ends it.
   await act.harnessHooksStop();
-  await assert.rejects(send(port, '/v1/hooks/' + flow.id, secret), /ECONNREFUSED|ECONNRESET/);
+  await assert.rejects(send(port, '/v1/hooks/' + flow.id, secret), closed);
   const other = net.createServer(); other.listen(0, '127.0.0.1'); await once(other, 'listening');
   t.after(() => other.close());
   await assert.rejects(act.harnessHooksListen(String(other.address().port)), /is taken by another program/);
   for (const bad of ['80', '70000', 'x', '1.5', '-1']) await assert.rejects(act.harnessHooksListen(bad), /from 1024 to 65535/, bad);
   const again = await act.harnessHooksListen(null);
   hub.close('w1');
-  await assert.rejects(send(again.port, '/v1/hooks/' + flow.id, secret), /ECONNREFUSED|ECONNRESET/);
+  await assert.rejects(send(again.port, '/v1/hooks/' + flow.id, secret), closed);
 });
 
 test('a page in a browser is refused by what only a browser sends, and cannot shut the addresses for others', async (t) => {
