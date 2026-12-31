@@ -8,7 +8,7 @@ LIMINAL OS is a free, open-source, local-first AI operating environment that tur
 
 *In-app development screenshot from the Cinematic City guide, not concept art. Rendering and performance vary by device.*
 
-[Get started](#choose-an-edition) · [Installation](docs/INSTALL.md) · [City guide](docs/city/GUIDE.md) · [Enterprise District](docs/enterprise/ENTERPRISE_DISTRICT.md) · [Master roadmap](docs/master-roadmap/README.md) · [GitHub Actions](https://github.com/crabmane/liminal-os/actions)
+[Get started](#choose-an-edition) · [Installation](docs/INSTALL.md) · [City guide](docs/city/GUIDE.md) · [Enterprise District](docs/enterprise/ENTERPRISE_DISTRICT.md) · [Lore wiki](docs/lore/index.md) · [Master roadmap](docs/master-roadmap/README.md) · [GitHub Actions](https://github.com/crabmane/liminal-os/actions)
 
 **Status:** Electron source candidate **v0.50.0** · MIT license · Windows, macOS and Linux targets · Godot 4.8 previews. There is **no published GitHub release yet** and the app is not production-ready 1.0. See [build status](docs/BUILD_STATUS.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
 

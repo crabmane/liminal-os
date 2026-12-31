@@ -2,13 +2,13 @@
 title: The colony's twelve districts
 type: place
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-31
 sources:
   - code: docs/dream-colony/WORLD_DESIGN.md
   - code: src/ui/colony-map.mjs
   - code: editions/godot/generate-atlas.mjs
   - code: editions/godot/data/atlas.json
-verified_at: 278cb11
+verified_at: f04587d6
 ---
 
 # The colony's twelve districts
@@ -40,6 +40,14 @@ Shipped. Landmarks and roles are the map data's own words
 | 12 | Hypernet Transit Hub | Southern station and violet train hall | Links to other machines and other worlds |
 
 The crew who live in 07 and the factions kept in 08 are on [[starter-crew-and-factions]].
+
+## Other views and expanded tools
+
+The district numbering remains unchanged. The existing colony map now also links
+Nexus to Executive Headquarters and City Hall, Archive to Knowledge Library,
+Residential to Training Academy, and Midnight to the optional Midnight Bureau
+(`src/ui/colony-map.mjs:29`). These are reference features, not Rust parity claims.
+See [[infinite-city]] for the different street-level numbering.
 
 ## Levels
 
