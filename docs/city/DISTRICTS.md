@@ -97,7 +97,7 @@ Data centers, the network operations center, inference, security and development
 | System Diagnostics Laboratory | `technology.diagnostics-lab` | Maintenance (`maintenance`) |
 | Local Inference Facility | `technology.inference-facility` | the Server Room (`server`) |
 | Cybersecurity Headquarters | `technology.cybersecurity-hq` | the Security Center (`security`) |
-| Network Operations Center | `technology.network-operations` | the Relay Tower (`relay`) |
+| Network Operations Center | `technology.network-operations` | the System Update Center (`updates`) |
 | Software Development Studio | `technology.dev-studio` | the Engineering Lab (`lab`) |
 | Communications Center | `technology.communications-center` | the Communications Center (`comms`) |
 

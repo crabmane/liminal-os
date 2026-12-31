@@ -89,6 +89,14 @@ function gather(commit, folder, { unrunOk = false, repo = process.env.GITHUB_REP
   const written = path.join(root, 'docs', 'releases', `v${version}.md`);
   if (!fs.existsSync(written)) throw new Error(`docs/releases/v${version}.md is missing: a release needs its notes.`);
 
+  // A stale version makes the manual checker offer its own release again.
+  // The published set includes the 2D preview. The 3D preview is separate.
+  const project = fs.readFileSync(path.join(root, 'editions', 'godot', 'project.godot'), 'utf8');
+  const sections = project.split(/^\[/m).filter(s => s.startsWith('application]'));
+  const settings = sections[0]?.split(/\r?\n/).filter(line => /^\s*config\/version\s*=/.test(line)) ?? [];
+  if (sections.length !== 1 || settings.length !== 1 || settings[0].trim() !== `config/version="${version}"`)
+    throw new Error(`Set the Godot 2D application version to ${version} before building the release.`);
+
   const runs = [], refused = [], unrun = [], byFile = new Map();
   for (const [file, label] of WORKFLOWS) {
     const run = get(`repos/${repo}/actions/workflows/${file}/runs?head_sha=${commit}&branch=main&per_page=100`).workflow_runs

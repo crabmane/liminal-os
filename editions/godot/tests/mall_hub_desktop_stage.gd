@@ -16,7 +16,7 @@ const SEEN := "Seen from the mall: ROOM_MARKER_29."
 const DESK := "Open ETERNAL TRANSIT carriage desk"
 const DESK_TITLE := "ETERNAL TRANSIT · "
 const KEPT := "Kept at the mall: DESK_MARKER_41."
-const TOOLS := {"Shared Command Mode":["Crew chat · optional local model","Command Mode · local recipes (not AI)"],
+const TOOLS := {"Shared Command Mode":["Crew chat · optional local model","Command Mode local scripted recipes"],
 	"Shared Crew Quarters":["Crew Permissions","Crew Quarters · optional model chat"],
 	"Shared Archive":["Crew Memory","Archive · stored in this Godot profile"]}
 const NOTE := "Hub note"

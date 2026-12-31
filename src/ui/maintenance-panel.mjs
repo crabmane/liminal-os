@@ -66,6 +66,7 @@ export async function maintenancePanel(ctx) {
     section.append(past);
   }
   section.append(node('h3', 'Backup'), text('Backups of this world are made, checked and brought back in Time Machine.'),
-    row(button('Open Time Machine', () => ctx.open('timemachine'))));
+    row(button('Open Time Machine', () => ctx.open('timemachine')),
+      button('System Update Center', () => ctx.open('updates'))));
   return section;
 }

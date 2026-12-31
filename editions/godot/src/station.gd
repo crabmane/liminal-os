@@ -41,6 +41,7 @@ const WorldWindow = preload("res://src/world_window.gd")
 const CommunityRoom = preload("res://src/community_room.gd")
 const DiscordStatus = preload("res://src/discord_status.gd")
 const ToldScroll = preload("res://src/told_scroll.gd")
+const UpdateChecker = preload("res://src/update_checker.gd")
 
 var atlas := Atlas.new()
 var world_registry := WorldRegistry.new()
@@ -64,6 +65,7 @@ var world_window: Control
 var world_button: Button
 var floor_button: Button
 var world_clock: Label
+var keyboard_hint: Label
 var showing_world := false
 var traveler := "you"
 var last_world_second := -1
@@ -105,6 +107,10 @@ var block := 0
 var smoke: bool
 var discord: Node
 var discord_note: Label
+var update_checker: Node
+var update_open := false
+var update_return_title := ""
+var update_return_info := ""
 
 func _ready() -> void:
 	smoke = "--smoke" in OS.get_cmdline_user_args()
@@ -133,6 +139,9 @@ func _ready() -> void:
 	discord = DiscordStatus.new(profile)
 	discord.changed.connect(_discord_changed)
 	add_child(discord)
+	update_checker = UpdateChecker.new()
+	update_checker.changed.connect(_update_changed)
+	add_child(update_checker)
 	crew_chat = core.crew_chat
 	crew_chat.changed.connect(_chat_changed)
 	# A desktop can be opened on a core that already has a chat under way.
@@ -283,6 +292,13 @@ func _layout() -> void:
 	info = _label("", 15)
 	info.self_modulate = Color("#c3c8e6")
 	side.add_child(info)
+	# A visible, non-interactive caption for key navigation in the world
+	# directory, staff tools and the shared task board/form. Fixed controls only, never
+	# draft titles, agent names or saved records.
+	keyboard_hint = _label("Keyboard focus: Other control",16)
+	keyboard_hint.focus_mode = Control.FOCUS_NONE
+	keyboard_hint.hide()
+	side.add_child(keyboard_hint)
 	var scroll := ToldScroll.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -365,6 +381,8 @@ func _world_panel() -> void:
 	var names := OptionButton.new()
 	names.accessibility_name = "Traveler"
 	features.add_child(names)
+	_show_keyboard_hint()
+	_name_keyboard_focus(names,"Traveler")
 	var riders: Array = multiverse.rider_ids()
 	if traveler not in riders: traveler = "you"
 	var rider_name := func(id: String) -> String: return multiverse.rider_label(id) + ("" if multiverse.may_board(id) else " · off staff")
@@ -407,8 +425,8 @@ func _world_panel() -> void:
 	_btn("CROSSROADS story depot", crossroads_panel.open.bind(self))
 	_btn("ABYSSAL evidence archive", abyssal_panel.open.bind(self))
 	_btn("POOLNET focus sanctuary", poolnet_panel.open.bind(self))
-	_btn("Shared Command Mode", _open_shared_tool.bind(_task_board))
-	_btn("Shared Crew Quarters", _open_shared_tool.bind(_crew_roster))
+	_name_keyboard_focus(_btn("Shared Command Mode", _open_shared_tool.bind(_task_board)),"Shared Command Mode")
+	_name_keyboard_focus(_btn("Shared Crew Quarters", _open_shared_tool.bind(_crew_roster)),"Shared Crew Quarters")
 	_btn("Manage local crew identities", _custom_crew_panel)
 	_btn("Community world manifests", world_packages_panel.open.bind(self))
 	_btn("Shared Archive", _open_shared_tool.bind(_archive))
@@ -1377,14 +1395,17 @@ func _select(id: String) -> void:
 	map.queue_redraw()
 	var d: Dictionary = atlas.districts[id]
 	directory.select(int(d.n) - 1)
-	title.text = d.n + "  " + d.name
+	title.text = "Nexus station" if id == "nexus" else d.n + "  " + d.name
 	info.text = d.landmark + "\n" + d.role
 	_clear_details()
 	match id:
 		"nexus":
 			_btn("Command Mode · task board", _task_board)
 			_btn("Comfort and display", _settings)
-			_btn("Offline sample check (not AI)", _open_shared_tool.bind(_sample))
+			var sample_button := _btn("Offline scripted sample check", _open_shared_tool.bind(_sample))
+			sample_button.tooltip_text = "Uses scripted samples, not AI."
+			sample_button.accessibility_description = "Uses scripted samples, not AI."
+			features.add_child(_label("Uses scripted samples, not AI."))
 		"archive": _btn("Open local Archive", _archive)
 		"hypernet":
 			_btn("World Directory · Eternal Transit", _world_panel)
@@ -1443,8 +1464,8 @@ func _ride(to: String) -> void:
 		status.text = ". ".join(PackedStringArray(["Arrived at " + str(atlas.districts[to].name)]) + arrivals)
 		arrivals.clear()
 
-func _settings() -> void:
-	_clear_details()
+func _settings(return_to_update_center: bool = false) -> void:
+	_clear_details(false, true)
 	features.add_child(_label("Lighting", 19))
 	for mode: String in ["Local", "Dawn", "Day", "Dusk", "Night"]:
 		_btn("Follow local time" if mode == "Local" else mode, func() -> void:
@@ -1488,9 +1509,61 @@ func _settings() -> void:
 			for label: Label in [title,info,status]: _resize_label(label)
 			_resize_panel_text(features)).disabled = profile.read_only or not profile.load_error.is_empty()
 	_btn("Discord status…", _discord_page)
+	var updates := _btn("System Update Center", _open_update_center)
+	if return_to_update_center: updates.grab_focus()
 	_btn("Make a local recovery copy…", _profile_recovery).disabled = profile.read_only
 	_btn("Check a recovery copy…", _pick_recovery_copy)
 	_btn("Back to district", _select.bind(selected))
+
+## Opening the page never contacts the network. A single explicit Check press
+## starts the one bounded metadata request, and leaving the page cancels it.
+func _open_update_center() -> void:
+	update_return_title = title.text
+	update_return_info = info.text
+	_update_page()
+
+func _update_changed() -> void:
+	if update_open: _update_page()
+
+func _update_page() -> void:
+	_clear_details(true, true)
+	update_open = true
+	title.text = "System Update Center"
+	info.text = "Godot 2D preview · Manual release check only"
+	var version := str(ProjectSettings.get_setting("application/config/version",""))
+	var platform := OS.get_name()
+	var arch := Engine.get_architecture_name()
+	features.add_child(_label("Build: %s · %s · %s" % [version,platform,arch]))
+	features.add_child(_label("Check contacts only api.github.com for the official crabmane/liminal-os public latest release. GitHub receives the usual network metadata and app user-agent, never your profile, notes, tasks, files or credentials. Off until you click."))
+	var check := _btn("Check official release",func() -> void:
+		update_checker.check(version,platform,arch))
+	check.disabled = update_checker.waiting
+	var cancel_check := _btn("Cancel check",update_checker.cancel)
+	cancel_check.disabled = not update_checker.waiting
+	var result: Dictionary = update_checker.outcome
+	status.text = str(result.message)
+	features.add_child(_label(str(result.message)))
+	if result.has("tag"):
+		features.add_child(_label("Latest published stable tag: " + str(result.tag) + " · " + str(result.published_at)))
+	if result.state == "available":
+		features.add_child(_label("Matching archive: %s · %d bytes" % [result.asset,result.bytes]))
+		features.add_child(_label("Release-reported digest (not verified): " + (str(result.digest) if not str(result.digest).is_empty() else "Not supplied")))
+	if not str(result.get("notes","")).is_empty():
+		features.add_child(_label("Publisher's release notes (untrusted text):"))
+		features.add_child(_quote(str(result.notes)))
+	# The link is always constructed by the checker from its fixed repository and
+	# strict tag. The response's download URL and note links are never opened.
+	_btn("Open official GitHub releases in browser",func() -> void:
+		var err := OS.shell_open(UpdateChecker.release_url(result.get("tag")))
+		if err != OK: status.text = "Could not open the official releases page.")
+	features.add_child(_label("Nothing is downloaded, installed, verified, executed or restarted by this tool. Short-lived Actions preview artifacts are not release assets. Before any manual update, make a private local recovery copy; keep the old app and backup, verify the official archive's checksum and source, and install in a new empty folder. Do not bypass OS signing or security protections."))
+	_btn("Back to comfort settings",func() -> void:
+		title.text = update_return_title
+		info.text = update_return_info
+		_settings(true))
+	# A refresh replaces the old controls; put keyboard focus on a usable action.
+	if update_checker.waiting: cancel_check.grab_focus()
+	else: check.grab_focus()
 
 ## What Discord would be told stands above the switches, word for word, from the file that sends it.
 func _discord_page() -> void:
@@ -1780,22 +1853,32 @@ func _hr_department() -> void:
 	_clear_details()
 	title.text = "07  HR Department"
 	info.text = "Personnel desk · Residential District"
+	_show_keyboard_hint()
 	features.add_child(_label("Hire a sub-agent",18))
 	features.add_child(_label("Choose a lead for the staff file. Enable local work in Crew Permissions, then assign a task in Command Mode. Hiring starts no jobs."))
 	var field := LineEdit.new()
 	field.placeholder_text = "Sub-agent name"
+	field.accessibility_name = "Sub-agent name"
 	field.max_length = 64
 	features.add_child(field)
+	_name_keyboard_focus(field,"Sub-agent name")
 	var lead := OptionButton.new()
 	lead.accessibility_name = "Lead agent"
+	# Keep the selected lead readable beside its portrait on small displays.
+	lead.add_theme_constant_override("h_separation", 10)
+	lead.add_theme_font_size_override("font_size", 18)
+	lead.custom_minimum_size.y = 36
 	for agent: String in CrewChat.ROLES:
 		lead.add_icon_item(portraits[agent],"Reports to " + agent)
 		lead.set_item_metadata(lead.item_count - 1,agent)
 	features.add_child(lead)
-	_btn("Hire sub-agent",func() -> void:
+	_name_keyboard_focus(lead,"Lead agent")
+	var hire := _btn("Hire sub-agent",func() -> void:
 		var result: Dictionary = multiverse.roster.hire(field.text,lead.get_item_metadata(lead.selected))
 		status.text = result.get("error","Hired. Local permissions are off.")
-		if result.get("ok",false): _hr_department()).disabled = profile.read_only
+		if result.get("ok",false): _hr_department())
+	hire.disabled = profile.read_only
+	_name_keyboard_focus(hire,"Hire sub-agent")
 	_btn("Crew Permissions", _crew_permissions)
 	_btn("Command Mode · task board", _task_board)
 	_btn("Teams and leads",_teams)
@@ -1964,9 +2047,10 @@ func _hr_review(id: String) -> void:
 func _crew_roster() -> void:
 	_clear_details()
 	open_chat = "*"
+	_show_keyboard_hint()
 	features.add_child(_label("Crew Quarters · optional model chat", 18))
-	_btn("Crew Permissions", _crew_permissions)
-	_btn("HR Department", _hr_department)
+	_name_keyboard_focus(_btn("Crew Permissions", _crew_permissions),"Crew Permissions")
+	_name_keyboard_focus(_btn("HR Department", _hr_department),"HR Department")
 	_btn("Crew Memory", _memory_roster)
 	features.add_child(_label("One request at a time. No files, tools, shell, or automatic dispatch. Their jobs on the task board are separate offline recipes."))
 	for name: String in CrewChat.ROLES:
@@ -2321,16 +2405,20 @@ func _usage_panel() -> void:
 
 func _task_board() -> void:
 	_clear_details()
-	features.add_child(_label("Command Mode · local recipes (not AI)", 18))
+	_show_keyboard_hint()
+	features.add_child(_label("Command Mode local scripted recipes", 18))
 	if workbench.unreadable:
 		features.add_child(_label("The saved task board uses a format this build cannot read. It is shown empty and nothing will be saved over it."))
 	_btn("Crew chat · optional local model", _crew_roster)
 	_btn("Usage and request limits", _usage_panel)
-	features.add_child(_label("Queue bounded offline work, choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
+	features.add_child(_label("Queue bounded offline work, not AI. Choose a crew label and optional prerequisite, then approve each exact input. Nothing runs automatically."))
 	var paused: bool = workbench.board.paused
 	_btn("Resume dispatch" if paused else "Pause dispatch and cancel reply", func() -> void:
 		_board_result(core.pause_dispatch(not paused), "Dispatch resumed." if paused else "Dispatch paused."))
-	_btn("Queue a new task", _new_task)
+	var queue := _btn("Queue a new task", _new_task)
+	queue.add_theme_font_size_override("font_size", 18)
+	queue.custom_minimum_size.y = 36
+	_name_keyboard_focus(queue,"Queue a new task")
 	for name: String in Workbench.CREW:
 		var queued := 0
 		var done := 0
@@ -2349,11 +2437,13 @@ func _task_board() -> void:
 
 func _new_task() -> void:
 	_clear_details()
+	_show_keyboard_hint()
 	features.add_child(_label("Queue a Workbench task", 18))
 	var title_input := LineEdit.new()
 	title_input.placeholder_text = "Task title"
 	title_input.max_length = 80
 	features.add_child(title_input)
+	_name_keyboard_focus(title_input,"Task title")
 	var recipe := OptionButton.new()
 	recipe.accessibility_name = "Kind of task"
 	recipe.add_item(Workbench.RECIPES.fixture)
@@ -2392,13 +2482,14 @@ func _new_task() -> void:
 			prior.add_item("After #%d · %s" % [int(item.id), item.title])
 			prerequisites.append(int(item.id))
 	features.add_child(prior)
-	_btn("Queue task", func() -> void:
+	var queue_button := _btn("Queue task", func() -> void:
 		if crew.selected < 0:
 			status.text = "No permitted crew member is available."
 			return
 		var kind: String = ["fixture","note","model","local_model"][recipe.selected]
 		var input: String = titles[note.selected - 1] if kind in ["note","model"] and note.selected > 0 else ""
 		_board_result(workbench.add(title_input.text, kind, names[crew.selected], input, prerequisites[prior.selected]), "Task queued; nothing ran."))
+	_name_keyboard_focus(queue_button,"Queue task")
 	_btn("Back to board", _task_board)
 
 func _task_details(id: int) -> void:
@@ -2623,7 +2714,28 @@ func _write(section: String, key: String, value: Variant, message: String) -> vo
 	var err: Error = profile.set_value(section, key, value)
 	status.text = message if err == OK else "Could not save: " + error_string(err)
 
-func _clear_details() -> void:
+func _show_keyboard_hint() -> void:
+	keyboard_hint.text = "Keyboard focus: Other control"
+	keyboard_hint.show()
+
+func _name_keyboard_focus(control: Control, caption: String) -> void:
+	var label := "Keyboard focus: " + caption
+	control.focus_entered.connect(func() -> void:
+		if keyboard_hint.visible and control.has_focus(): keyboard_hint.text = label)
+	control.focus_exited.connect(func() -> void:
+		if keyboard_hint.visible and keyboard_hint.text == label: keyboard_hint.text = "Keyboard focus: Other control")
+
+func _clear_details(keep_update: bool = false, reserve_scroll: bool = false) -> void:
+	if is_instance_valid(keyboard_hint): keyboard_hint.hide()
+	# Comfort and the Update Center are long, wrapped pages. Reserve the vertical
+	# gutter before building either so showing/hiding its scrollbar cannot change
+	# the labels' line breaks on the first layout or a theme refresh. Other tools
+	# keep their previous auto-scroll layout.
+	var scroll := features.get_parent() as ScrollContainer
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE if reserve_scroll else ScrollContainer.SCROLL_MODE_AUTO
+	if update_open and not keep_update:
+		update_open = false
+		update_checker.cancel()
 	_hide_room()
 	get_window().title = str(ProjectSettings.get_setting("application/config/name"))
 	if poolnet_panel != null: poolnet_panel.hide_view()
@@ -2718,7 +2830,7 @@ func _smoke() -> void:
 		if button is Button and button.text == "Command Mode · task board":
 			button.pressed.emit()
 			break
-	ok = ok and features.get_child(0).text == "Command Mode · local recipes (not AI)"
+	ok = ok and features.get_child(0).text == "Command Mode local scripted recipes"
 	var first: Dictionary = workbench.add("Count an Archive note", "note", "June", "Smoke note")
 	var second: Dictionary = workbench.add("Run a check after the note", "fixture", "Kit", "", 1)
 	ok = ok and first.get("ok",false) and second.get("ok",false) and workbench.preview(2).has("error")

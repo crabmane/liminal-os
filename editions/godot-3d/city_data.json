@@ -746,6 +746,7 @@
   "memory": "the Memory Archive",
   "lab": "the Engineering Lab",
   "maintenance": "Maintenance",
+  "updates": "the System Update Center",
   "timemachine": "the Time Machine",
   "security": "the Security Center",
   "chat": "Crew chat",
@@ -6615,7 +6616,9 @@
      "name": null,
      "style": null,
      "floors": null,
-     "opens": null
+     "opens": {
+      "panel": "updates"
+     }
     },
     {
      "slug": "gpu-room",

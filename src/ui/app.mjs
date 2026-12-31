@@ -31,6 +31,7 @@ import { memoryPanel } from './memory-panel.mjs';
 import { officePanel } from './office-panel.mjs';
 import { stationFinder } from './station-finder.mjs';
 import { desktopPanel } from './desktop-panel.mjs';
+import { updatePanel } from './update-panel.mjs';
 import { panelCaptions } from './panels.mjs';
 import { automationPanel } from './automation-panel.mjs';
 import { labPanel } from './lab-panel.mjs';
@@ -69,8 +70,11 @@ const rawCall = (name,...args) => window.mall.scopedCall && data.worldId &&
   ?window.mall.scopedCall(data.worldId,name,...args):window.mall.call(name,...args);
 // Only calls that do real work light the run lamp: a check, a model run, a guide choice, a worktree or worker check, a crew chat reply.
 const RUN_CALLS=new Set(['run','runModel','choose','worktree','mcpEvidence','workerCheck','crewChat']);
-let live=0, desktopPins=[];
+let live=0, desktopPins=[], scoutScopeEpoch=0;
 async function call(name,...args){
+  // Revoke the previous Scout controls before an accepted or refused
+  // lifecycle request can replace or clear their world-local state.
+  if(['pause','worldsSwitch','worldsArchive'].includes(name))scoutScopeEpoch++;
   if(name==='displayGet'||name==='displaySet'){
     const view=await rawCall(name,...args);
     desktopPins=Array.isArray(view?.prefs?.desktopPins)?view.prefs.desktopPins:[];
@@ -271,8 +275,9 @@ court?.addEventListener('close',()=>{if(currentDisplay().lowPower)resumeDesk();}
 // device) waits for a quiet moment instead of replacing what an action just said.
 function say(msg=''){ notes.textContent=msg; say.at=performance.now(); }
 async function refresh(){
-  const prior=data.worldId;
+  const prior=data.worldId, priorPaused=data.paused;
   data=await call('summary');
+  if(prior && (prior!==data.worldId||priorPaused!==data.paused))scoutScopeEpoch++;
   data.hold??=holdOf({safe:data.safe,stopped:data.safe?data.stopped:data.paused});
   // Safe mode is said across the top for as long as it lasts.
   const bar=$('safe-bar');
@@ -354,14 +359,37 @@ function pollColony(){
 }
 const colonyTimer=setInterval(pollColony,15000);colonyTimer?.unref?.();
 function focusTitle(){ panel.querySelector('h2')?.focus(); }
-// A page that keeps what was typed asks to be drawn again after a refusal too: what it shows is often why it was refused.
-async function act(fn,{redraw=false}={}){
-  if(busy) return;
+async function act(fn,scope=null){
+  const current=scope?.current??(()=>true);
+  if(busy||!current()) return;
   busy=true;
-  try { say(''); await fn(); await refresh(); render(); focusTitle(); }
-  catch(err){
-    if(redraw)try { await refresh(); render(); focusTitle(); } catch { /* the refusal is still said */ }
-    say(err.message);
+  let checking=false;
+  const verify=async()=>{
+    checking=true;
+    await refresh();
+    if(current())return true;
+    // A world/Stop change that arrived while busy has now been observed.
+    // Show that fresh summary, never an old action's notice or focus.
+    if(scope?.refreshChanged?.())render();
+    return false;
+  };
+  try {
+    say(''); await fn();
+    if(!current()||!await verify())return;
+    scope?.publish?.();
+    render(); focusTitle();
+  }catch(err){
+    if(!current())return;
+    // A scoped action error may also arrive after an unseen world change.
+    // Verify the fresh summary before publishing even a failure message.
+    if(scope?.current){
+      const failedCheck=()=>{if(current())say('Could not verify the Scout selection. Reopen Scout tools.');};
+      if(checking){failedCheck();return;}
+      try{if(!await verify())return;}catch{failedCheck();return;}
+    }
+    // The studio keeps typed drafts and redraws their current status after a refusal.
+    if(scope?.redraw)try { await refresh(); render(); focusTitle(); } catch { /* keep the original refusal */ }
+    if(current())say(err.message);
   }
   finally { busy=false; }
 }
@@ -978,7 +1006,34 @@ function openPanel(name){
 }
 function mountSection(holder,id){
   const ctx={displayApplied:()=>syncMap3d(),enterHome,city:cityDesk,hasPanel,openApp:openCityApp,finder:()=>finder.open(),goRoom:(id)=>{cityDesk?.close();enterPlace(id);},call,act,say,expansion,weather,retro,previewCourt:(black)=>screensaver?.preview(black),resumeOrientation:()=>arrival.tutorial(),endShift:()=>arrival.endShift(),replayDeparture:()=>arrival.replayDeparture(),open:openPanel,go:goDistrict,node,button,row,text,box,projectId:selected,room,receipts:data.receipts,crew:data.crew??[],paused:data.paused,hold:data.hold};
-  const modules={maintenance:maintenancePanel,timemachine:timeMachinePanel,security:securityPanel,home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,web:sitesPanel,studio:studioPanel,comms:commsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
+  if(id==='scout'){
+    // A passive refresh can install the next world's summary before the
+    // old panel is replaced. Never let the old controls acquire that scope.
+    const worldId=data.worldId, paused=data.paused, epoch=++scoutScopeEpoch;
+    let notice=null;
+    const current=()=>Boolean(worldId&&data.worldId===worldId&&epoch===scoutScopeEpoch&&overlay==='scout'&&holder.isConnected);
+    const canAct=()=>current()&&!holder.inert;
+    ctx.call=async(name,...args)=>{
+      if(!['scoutState','scoutBudgetSet','scoutPatrolReset'].includes(name)||!current()||(name!=='scoutState'&&!canAct()))
+        throw Error('The Scout selection changed. Reopen Scout tools.');
+      const value=await (window.mall.scopedCall?window.mall.scopedCall(worldId,name,...args):call(name,...args));
+      if(!current())throw Error('The Scout selection changed. Reopen Scout tools.');
+      return value;
+    };
+    // A successful reply belongs to this mounted scope until a fresh
+    // summary verifies it; onUpdate may have been suppressed while busy.
+    ctx.say=message=>{if(current())notice=message;};
+    ctx.act=fn=>{
+      if(!canAct()||busy)return;
+      notice=null;
+      return act(async()=>{if(canAct())await fn();},{
+        current,
+        refreshChanged:()=>overlay==='scout'&&holder.isConnected&&(data.worldId!==worldId||data.paused!==paused),
+        publish:()=>{if(notice!==null&&current())say(notice);}
+      });
+    };
+  }
+  const modules={maintenance:maintenancePanel,timemachine:timeMachinePanel,security:securityPanel,home:homePanel,city:cityPanel,research:researchPanel,expansion:expansionPanel,workflows:workflowPanel,graphs:graphPanel,staff:staffPanel,hr:hrPanel,hq:hqPanel,academy:academyPanel,library:libraryPanel,planning:planningPanel,approvals:approvalsPanel,models:modelsPanel,crm:crmPanel,ledger:ledgerPanel,campaigns:campaignsPanel,web:sitesPanel,studio:studioPanel,comms:commsPanel,treasury:treasuryPanel,layout:layoutPanel,ecosystem:ecosystemPanel,colony:colonyPanel,chat:chatPanel,command:commandPanel,crew:crewPanel,case:casePanel,server:serverPanel,memory:memoryPanel,office:officePanel,automation:automationPanel,lab:labPanel,market:marketPanel,relay:relayPanel,settings:settingsPanel,updates:updatePanel,desktop:desktopPanel,scout:scoutPanel,station:stationPanel};
   if(id==='worlds'){
     const catalogue=node('div');
     holder.append(catalogue);
@@ -1072,12 +1127,12 @@ function render(live=false){
     // Every action leaves the keyboard on the heading. A live event leaves the heading and the way
     // back as they are when neither has changed, so the keyboard stays there; anything else draws
     // them again.
-    // The launcher is static except for its own saved pins. Passive world updates
-    // need not reconstruct it, discard its filter or move keyboard focus.
-    if(!((live===true||overlay==='desktop')&&kept&&shown.caption===captions[overlay]&&shown.way===way))
+    // The launcher and manual checker manage their own state. Passive world updates
+    // need not reconstruct them, discard their result or move keyboard focus.
+    if(!((live===true||['desktop','updates'].includes(overlay))&&kept&&shown.caption===captions[overlay]&&shown.way===way))
       panel.replaceChildren(title(captions[overlay]),row(button(way,closeOverlay)),holder);
     shown={overlay,holder,caption:captions[overlay],way};
-    if(overlay!=='desktop'||!kept)mountSection(holder,overlay);
+    if(!['desktop','updates'].includes(overlay)||!kept)mountSection(holder,overlay);
     return;
   }
   // A closed panel is let go whole: a section that showed a secret once must not live on here.

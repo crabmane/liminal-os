@@ -35,7 +35,7 @@ export const PANELS = Object.freeze({
   command: 'Command Mode', desktop: 'the Station desktop', city: 'City Hall', settings: 'Comfort and display', hr: 'the HR Department',
   automation: 'the Automation Plant', workflows: 'the Workflow Stockroom', graphs: 'the Workflow Graph', staff: 'the Staff Tower',
   office: 'the Employee Office', crew: 'Crew Quarters', research: 'the Research Lab', scout: 'Scout tools', memory: 'the Memory Archive',
-  lab: 'the Engineering Lab', maintenance: 'Maintenance', timemachine: 'the Time Machine', security: 'the Security Center', chat: 'Crew chat', server: 'the Server Room', relay: 'the Relay Tower',
+  lab: 'the Engineering Lab', maintenance: 'Maintenance', updates: 'the System Update Center', timemachine: 'the Time Machine', security: 'the Security Center', chat: 'Crew chat', server: 'the Server Room', relay: 'the Relay Tower',
   layout: 'the Layout Studio', ecosystem: 'the Ecosystem Wing', market: 'the Plugin Store', colony: 'the colony simulation',
   case: 'the Casebook (fiction)', worlds: 'the World Directory', expansion: 'an expansion wing', station: 'the Station Board',
   hq: 'the Executive Headquarters', treasury: 'the Treasury', marketing: 'Marketing', crm: 'the Sales Floor', approvals: 'the Approval Office',

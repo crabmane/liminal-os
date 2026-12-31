@@ -45,7 +45,7 @@ class Fixture(unittest.TestCase):
         rows = steps()
         asked = [at for at, step in enumerate(rows) if "asks" in step]
         self.assertEqual([at + 1 for at in asked], [at for at, step in enumerate(rows) if step["key"] in ("choose", "cancel")])
-        self.assertEqual([rows[at + 1].get("file") for at in asked], [None, "long.txt", "harbor.py", "letter.md", "gone.txt"])
+        self.assertEqual([rows[at + 1].get("file") for at in asked], [None, "HUGEDATA.txt", "harbor.py", "letter.md", "gone.txt"])
         self.assertEqual([rows[at]["asks"] for at in asked], ["DEAD SIGNAL"] * 3 + ["ABYSSAL", "DEAD SIGNAL"])
 
     def test_nothing_is_read_before_a_second_yes_and_the_page_names_the_file(self):
@@ -59,7 +59,7 @@ class Fixture(unittest.TestCase):
         rows = steps()
         gone = [name for step in rows for name in step.get("removes", [])]
         self.assertEqual(sorted(gone), sorted(expect.FILES))
-        self.assertEqual(expect.FIXTURE["first"][-1]["removes"], ["harbor.py", "letter.md", "long.txt"])
+        self.assertEqual(expect.FIXTURE["first"][-1]["removes"], ["harbor.py", "letter.md", "HUGEDATA.txt"])
         at, = [at for at, step in enumerate(rows) if step.get("removes") == ["gone.txt"]]
         self.assertEqual((rows[at]["key"], rows[at + 2]["status"]), ("choose", "This file could not be opened."))
 
@@ -94,8 +94,8 @@ class Files(unittest.TestCase):
         code = (SOURCE / "scoped_text.gd").read_text(encoding="utf-8")
         self.assertRegex(code, r"func _read\(path: String, extensions: Array, limit := REVIEW_LIMIT,")
         limit = int(re.search(r"^const REVIEW_LIMIT := (\d+)$", code, re.M)[1])
-        self.assertEqual([name for name, text in expect.FILES.items() if len(text.encode()) > limit], ["long.txt"])
-        self.assertEqual(len(expect.FILES["long.txt"]), limit + 1)
+        self.assertEqual([name for name, text in expect.FILES.items() if len(text.encode()) > limit], ["HUGEDATA.txt"])
+        self.assertEqual(len(expect.FILES["HUGEDATA.txt"]), limit + 1)
 
     def test_the_letter_has_a_letter_beyond_ascii(self):
         self.assertFalse(expect.FILES["letter.md"].isascii())
@@ -133,7 +133,7 @@ class Rule(unittest.TestCase):
                 go(effect, profile=profile)
 
     def test_kept_words_or_a_path_are_not_the_told_end(self):
-        for part, value in (("source_label", "/tmp/files/harbor.py"), ("body", "lanterns = 4"), ("source_label", "long.txt")):
+        for part, value in (("source_label", "/tmp/files/harbor.py"), ("body", "lanterns = 4"), ("source_label", "HUGEDATA.txt")):
             end = go("count", "keep")
             end["dead_signal"][part] = value
             with self.assertRaises(AssertionError, msg=value):

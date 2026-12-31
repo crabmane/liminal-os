@@ -7,6 +7,7 @@ Tick each line for the exact commit being released. A line run on an earlier com
 ## 1. The version
 
 - [ ] `package.json`, both versions in `package-lock.json` and the top `## v…` heading of [BUILD_STATUS.md](BUILD_STATUS.md) say the same version: `node scripts/release-check.js versions`.
+- [ ] The `[application]` section of `editions/godot/project.godot` has the same unprefixed `config/version` before export. The release collector refuses a mismatch.
 - [ ] BUILD_STATUS.md says, for this version, what changed and what was and was not verified.
 - [ ] [DREAM_COLONY.md](DREAM_COLONY.md) names this version's milestones and their known issues.
 
@@ -17,7 +18,7 @@ Tick each line for the exact commit being released. A line run on an earlier com
 - [ ] GitHub Actions acceptance passed on Windows x64, Linux x64 and ARM64, macOS Intel and Apple Silicon, on the exact commit being shipped. A cancelled or timed-out job does not count.
 - [ ] `npm test` passes (only the skip by design), `npm run rehearse` says ok.
 - [ ] `npm run accept:ui` passes from source and against the packaged folder (`-- --package <folder>`).
-- [ ] `npm audit` reports 0 vulnerabilities.
+- [ ] `npm run release:audit` passes: explicit online full npm audit, including development dependencies, reports 0 vulnerabilities. The Linux x64 exact-head acceptance runs this gate; network errors, timeouts, malformed reports and any findings fail closed. Portable `release:check` stays offline.
 - [ ] `npm run release:check` passes: versions agree, the licence audit is clean, [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) is current, and the package built twice gives the same archive byte for byte. The hosted Linux and Windows jobs each run it for their own package.
 - [ ] `npm run drill` passes (recovery after kills) and `npm run bench` was run on this commit; [BENCHMARKS.md](BENCHMARKS.md) updated if the numbers moved.
 
@@ -61,6 +62,7 @@ Test on an otherwise clean OS account or disposable test machine, never on the o
 - [ ] `docs/releases/v<version>.md` is in that commit and says what this version is, what changed, and what was not verified.
 - [ ] The Linux, Windows, macOS and Godot runs of that commit on main are finished. If the merge changed no Godot file, start "Godot preview builds" by hand on main while that commit is still its newest.
 - [ ] On the Actions page run "Publish a release" on main, type the version, and approve it when it asks. It takes the archives those runs made and tested, checks them again, makes the tag `v<version>` and publishes them with `SHA256SUMS.txt`. Do not make the tag by hand: it refuses a tag that is already there.
+- [ ] Publish the exact archive names produced by the packagers (not outer CI artifact ZIPs), and check the public release API's asset SHA-256 digest and byte count match the archived bytes. If a digest is absent the Electron Update Center will say it cannot verify that asset. See [SYSTEM_UPDATE.md](SYSTEM_UPDATE.md); no automatic installation is provided.
 - [ ] Keep the previous release's packages for rollback.
 
 Anything unticked goes in the release notes as not verified, in plain words. Do not describe a failed or untested gate as passing. Archive checksums establish matching bytes, not a publisher signature.

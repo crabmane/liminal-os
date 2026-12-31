@@ -221,19 +221,31 @@ function healthApi(deps) {
 // The report as Markdown. facts is { app, electron, chrome, node, platform, arch, memoryGB, cores, gpu, settings, counts,
 // hide: { home, profile, user, computer } }. Only counts and choices go in; the hidden words are replaced as a last guard.
 function report(facts, { last, history, errors }) {
+  // Keep the fixed count labels separate from private values. A user named
+  // "agent" must not turn the "agents" field of a recovery report into "<user>s".
+  const clean = (value) => {
+    let text = redact(value);
+    const { home, profile, user, computer } = facts.hide || {};
+    for (const [secret, word] of [[profile, '<profile folder>'], [home, '<home folder>'], [computer, '<computer>'], [user, '<user>']]) {
+      if (typeof secret === 'string' && secret.length > 2) text = text.replace(new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), word);
+    }
+    return text;
+  };
+  const countLabels = new Set(['agents', 'tasks by state', 'projects', 'workflows', 'plugins']);
+  const counts = Object.entries(facts.counts || {}).map(([name, value]) => {
+    const raw = typeof value === 'object' ? JSON.stringify(value) : String(value);
+    // Keep arbitrary key/value pairs together for assignment-based secret filters.
+    return countLabels.has(name) ? `- ${name}: ${clean(raw)}` : clean(`- ${name}: ${raw}`);
+  });
   const list = (o) => Object.entries(o || {}).map(([k, v]) => `- ${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`);
   const codes = errors.reduce((m, c) => m.set(c, (m.get(c) || 0) + 1), new Map());
-  const lines = ['# LIMINAL OS diagnostic report', '',
+  const head = ['# LIMINAL OS diagnostic report', '',
     ...list({ App: facts.app, Electron: facts.electron, Chrome: facts.chrome, Node: facts.node, Platform: facts.platform, Architecture: facts.arch, 'Memory (GB)': facts.memoryGB, Cores: facts.cores, 'Graphics vendor IDs': (facts.gpu || []).join(', ') || 'not reported' }),
-    '', '## Settings', ...list(facts.settings), '', '## Counts in this world', ...list(facts.counts),
+    '', '## Settings', ...list(facts.settings), '', '## Counts in this world'];
+  const tail = [
     '', '## Last health result', ...(last ? [`Overall: ${last.overall}`, ...last.checks.map((c) => `- ${c.label}: ${c.state}. ${c.line}`)] : ['Not checked yet.']),
     '', '## History', ...(history.length ? history.map((e) => `- ${new Date(e.at).toISOString()} ${e.kind} ${e.id} ${e.state}: ${e.line}`) : ['Nothing recorded.']),
     '', '## Recent errors by code', ...(codes.size ? [...codes].map(([c, n]) => `- ${c}: ${n}`) : ['None since this start.']), ''];
-  let text = redact(lines.join('\n'));
-  const { home, profile, user, computer } = facts.hide || {};
-  for (const [secret, word] of [[profile, '<profile folder>'], [home, '<home folder>'], [computer, '<computer>'], [user, '<user>']]) {
-    if (typeof secret === 'string' && secret.length > 2) text = text.replace(new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), word);
-  }
-  return text;
+  return [clean(head.join('\n')), ...counts, clean(tail.join('\n'))].join('\n');
 }
 module.exports = { healthApi, report, REPAIRS, SETTINGS, HISTORY };

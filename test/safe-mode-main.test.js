@@ -33,6 +33,9 @@ test('safe mode holds the model speed check, keeps Stop All, refuses a graphics 
   const raw = (name, ...args) => held.call({ sender: held.win.webContents, senderFrame: held.win.webContents.mainFrame }, name, args, world);
   const call = async (name, ...args) => { const r = await raw(name, ...args); if (r.error) throw Error(r.error); return r.value; };
 
+  await assert.rejects(call('harnessHooksListen', ''), /Safe mode is on/);
+  assert.equal((await call('harnessHooks')).listening, false);
+  await assert.rejects(call('harnessWorkersListen', {}), /Safe mode is on/);
   await assert.rejects(call('modelSpeed', 'llama3:8b', true), /Safe mode is on/);
 
   await assert.rejects(call('cityPrefsSet', { preset: 'ultra' }), /Safe mode is on.*city graphics/);

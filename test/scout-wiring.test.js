@@ -75,3 +75,58 @@ test('panel line helpers label unknown honestly',async()=>{
   assert.match(panel.watchtowerLines({monitors:[]})[0],/nothing is shown as up/);
   assert.equal(panel.pct(null),'unknown');
 });
+
+test('real Scout factory resets all actual local state without entering providers or probes',()=>{
+  const api=scoutApi({now:()=>1700000000000}),a=api.actions;
+  const empty=a.scoutState();
+  a.scoutContextStart({windowTokens:100});
+  a.scoutContextAdd({kind:'user',label:'fixture',tokens:8,visibleToUser:true});
+  a.scoutBudgetSet({limitCents:100});
+  a.scoutBudgetRecord({label:'fixture only',actualCents:2});
+  a.scoutSkillPublish({name:'fixture',version:'1',text:'Sort local notes.'});
+  a.scoutTraceLeave({locationId:'fixture',phraseId:'try-logs'});
+  a.scoutPatrolRound({baseline:{x:1},snapshot:{x:2},call:'turn-back'});
+  a.scoutMonitorAdd({id:'fixture',label:'Fixture',kind:'http',target:'https://example.invalid',intervalMs:60000});
+  assert.equal(a.scoutState().context.usedTokens,8);
+  assert.equal(a.scoutState().budget.spentCents,2);
+  assert.equal(a.scoutState().skills.length,1);
+  assert.equal(a.scoutState().monitors[0].status.state,'unknown');
+  assert.equal(a.scoutState().patrol.rounds,1);
+  assert.equal(a.scoutTraceList('fixture').length,1);
+  api.clear();
+  assert.deepEqual(a.scoutState(),empty);
+  const cleared=a.scoutTraceList('fixture');
+  assert.equal(cleared.length,0);
+  assert.equal(cleared.expiredCount,0);
+  assert.equal(cleared.prunedCount,0);
+});
+
+test('actual merged registry keeps Scout, Update, sealed receipts, scoped IPC and four reset points',async()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+  const main=read('src/desktop/main.js'),app=read('src/ui/app.mjs');
+  assert.equal((main.match(/const scout=scoutApi\(\);/g)||[]).length,1);
+  assert.equal((main.match(/\.\.\.scout\.actions,/g)||[]).length,1);
+  assert.match(main,/\.\.\.sealedReceipts\.actions,/);
+  for(const name of ['updateInfo','updateCheck','updateVerify'])assert.match(main,new RegExp(name+':'));
+  assert.match(main,/if\(value\)\{[^\n]*sealedReceipts\.clear\(\);scout\.clear\(\);hub\.stopAll\(\)/);
+  assert.match(main,/worldsSwitch:\(id\)=>\{[^\n]*sealedReceipts\.clear\(\);scout\.clear\(\);/);
+  assert.match(main,/worldsArchive:\(id\)=>\{\s*[^\n]*sealedReceipts\.clear\(\);scout\.clear\(\);seal\.forget\(stationWorld\(id\)\);hub\.close\(id\);station\.forget\(id\)/);
+  assert.match(main,/app\.on\('will-quit'[\s\S]*?sealedReceipts\.clear\(\);scout\.clear\(\);\s*for\(const id of hub\.worlds\.keys\(\)\)seal\.forget\(stationWorld\(id\)\);\s*sitePreviewer\?\.close\(\);\s*mediaFiles\.stopBringIns\(\);\s*hub\.closeAll\(\)/);
+  assert.equal((main.match(/scout\.clear\(\)/g)||[]).length,4);
+  const roots=main.match(/const rootActions=\[([^\n]*)\]/)[1];
+  assert.doesNotMatch(roots,/scout/i);
+  assert.match(main,/event\.sender !== win\.webContents \|\| event\.senderFrame !== win\.webContents\.mainFrame/);
+  assert.match(main,/scope!==worlds\.activeId/);
+  const {panelCaptions, DESKTOP_APP_IDS}=await import('../src/ui/panels.mjs');
+  assert.match(app,/updates:updatePanel,/);
+  assert.match(app,/scout:scoutPanel,/);
+  assert.match(app,/const captions=panelCaptions;/);
+  assert.equal(panelCaptions.updates,'System Update Center · manual releases');
+  assert.match(panelCaptions.scout,/^Scout tools/);
+  for(const id of ['updates','scout']) assert.equal(DESKTOP_APP_IDS.filter(k=>k===id).length,1);
+  assert.match(app,/button\('Scout tools',\(\)=>openPanel\('scout'\)\)/);
+  const {DISTRICTS}=await import('../src/ui/colony-map.mjs');
+  const observatory=DISTRICTS.find(d=>d.id==='observatory');
+  assert.deepEqual(observatory.more,[['Treasury','treasury'],['Ledger','ledger'],['Model Lab','models'],['Research Lab','research'],['Scout tools','scout'],['Station Board','station']]);
+});

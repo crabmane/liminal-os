@@ -42,7 +42,7 @@ test('the log rotates at 1 MB, skips damaged lines, can be kept in memory only a
 
 // A new sender must record, or say here why not.
 test('every file in src that can open a connection is on this list', () => {
-  const records = ['core/ollama.js', 'core/presence.js', 'core/private-worker.js', 'core/weather.js', 'desktop/security-api.js', 'harness/models.js', 'harness/providers.js', 'harness/workers.js'];
+  const records = ['core/ollama.js', 'core/presence.js', 'core/private-worker.js', 'core/system-update.js', 'core/weather.js', 'desktop/security-api.js', 'harness/models.js', 'harness/providers.js', 'harness/workers.js'];
   const not = {
     'harness/server.js': 'serves this computer only and sends nothing out',
     'harness/worker.js': 'runs on the worker machine, in its own process',

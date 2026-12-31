@@ -35,6 +35,7 @@ const { Ecosystem } = require('../core/ecosystem');
 const { mcpEvidence } = require('../core/mcp-client');
 const { importSessionTranscript, transcriptProviderLabel } = require('../core/session-import');
 const display = require('../core/display');
+const { createUpdateCenter } = require('../core/system-update');
 const { Presence } = require('../core/presence');
 const { renderStudioReleaseCard } = require('../core/studio-artifact');
 const { previewShare,commitShare,listShares } = require('../core/world-share');
@@ -172,6 +173,25 @@ const station=stationApi({
 });
 const crewDesk=()=>crewActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().life);
 const caseDesk=()=>caseActions(hub.open(worlds.activeId,mall().root,{paused:mall().isPaused()}).harness,tools().casebook,tools().life);
+// Owner-initiated, application-wide check. The picker is the only way to
+// choose a file for checksum verification; no paths or hashes come from IPC.
+const updates=createUpdateCenter({
+  currentVersion:require('../../package.json').version,
+  confirmRelease:async()=>{
+    const owner=win;
+    if(!owner||owner.isDestroyed())return false;
+    const choice=await dialog.showMessageBox(owner,{type:'question',
+      title:'Check LIMINAL OS releases',message:'Contact GitHub for the latest public stable release?',
+      detail:'One public request to api.github.com/repos/crabmane/liminal-os/releases/latest. GitHub may see your network address. No profile, project data, credentials or archive contents will be sent.',
+      buttons:['Check official release','Cancel'],defaultId:1,cancelId:1,noLink:true});
+    return choice.response===0&&win===owner&&!owner.isDestroyed();
+  },
+  pickArchive:async(name)=>{
+    const selected=await dialog.showOpenDialog(win,{title:'Select the downloaded '+name,
+      properties:['openFile'],filters:[{name:'LIMINAL OS portable archive',extensions:name.endsWith('.zip')?['zip']:['gz']}]});
+    return selected.canceled?null:selected.filePaths?.[0]??null;
+  },
+});
 const health=healthApi({
   get profile(){return PROFILE;},
   // The folder is known without the harness, so a damaged harness.db leaves the file checks and repairs working.
@@ -234,6 +254,9 @@ const noted=async(run)=>{try{return await run();}catch(err){health.noteError(err
 const harnessActions=hub.actions(()=>({id:worlds.activeId,root:mall().root,paused:mall().isPaused()}));
 const api = {
   ...harnessActions,
+  updateInfo:()=>updates.info(),
+  updateCheck:(approved)=>updates.check(approved),
+  updateVerify:(checkId,approved)=>updates.verify(checkId,approved),
   // The harness would answer these with "Stop All is on", which in safe mode may not be so.
   harnessCheckRun:(id)=>{notWhenSafe();return harnessActions.harnessCheckRun(id);},
   harnessPluginTry:(...args)=>{notWhenSafe();return harnessActions.harnessPluginTry(...args);},
@@ -930,7 +953,7 @@ else app.whenReady().then(async () => {
   ipcMain.handle('liminal2d:call', async (event, name, args, scope) => {
     if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return { error: 'Invalid sender.' };
     if (!Object.hasOwn(api, name) || !Array.isArray(args) || args.length > 3) return { error: 'Unknown operation.' };
-    const rootActions=['profileGet','profileSet','profileUndo','tasksSet','cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
+    const rootActions=['updateInfo','updateCheck','updateVerify','profileGet','profileSet','profileUndo','tasksSet','cityPrefsGet','cityPrefsSet','weatherGet','weatherEnable','weatherDisable','displayGet','displaySet','cinematicGet','cinematicSet','departureStart','departureQuit','departureSummary','presenceGet','presenceSet','summary','worldsList','worldsCreate','worldsSwitch','worldsArchive','worldsRestore'];
     if (!rootActions.includes(name) && !(name==='pause'&&args[0]===true) && scope!==worlds.activeId){
       return {error:'The active world changed. Reopen this action in that world.'};
     }

@@ -39,6 +39,7 @@ export const PANELS = Object.freeze([
   ['relay', 'RLY', SYSTEM, 'Relay Tower', 'worker machines', 'Review worker machines and their connection scope.'],
   ['scout', 'SCT', SYSTEM, 'Scout tools', 'context, budget, skills, patrol, watchtower', 'Inspect context, budgets, skills and monitors. Nothing here is saved.'],
   ['settings', 'CFG', SYSTEM, 'Comfort and display', '', 'Dream Radio, display, accessibility and presence settings.', 'settings'],
+  ['updates', 'UPD', SYSTEM, 'System Update Center', 'manual releases', 'Manually check public stable releases and verify a selected archive.', 'version upgrade checksum'],
   ['maintenance', 'MNT', SYSTEM, 'Maintenance', '', 'See how this world and this computer are doing, and repair.', 'health repair diagnostics'],
   ['timemachine', 'BKP', SYSTEM, 'Time Machine', 'backups of this world', 'Make, check and bring back this app’s own copies of this world.', 'backup restore snapshot'],
   ['security', 'SEC', SYSTEM, 'Security Center', '', 'See who may do what, what was connected to, and look for secrets in a project.', 'secrets privacy network'],

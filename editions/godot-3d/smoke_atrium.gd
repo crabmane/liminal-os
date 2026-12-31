@@ -87,6 +87,8 @@ func _test() -> void:
 	var camera := root.get_camera_3d()
 	_key(KEY_ENTER)
 	for i in 5: _key(KEY_TAB)
+	_need(scene.update_entry.has_focus(),"System Update Center inaccessible before the flight shortcut.")
+	_key(KEY_TAB)
 	_need(root.gui_get_focus_owner().text.begins_with("Roofline Express"),"Flight inaccessible.")
 	_key(KEY_ENTER)
 	var flight = scene.freight
@@ -122,7 +124,8 @@ func _test() -> void:
 	_need(scene.directory_button.has_focus() and scene.walker.position == start,"Walker or focus lost on landing.")
 	_need(scene.note.text.ends_with("Unsaved draft.") and FileAccess.get_file_as_string(scene.NOTE) == "Atrium continuity fixture.","Flight changed the notebook.")
 	_key(KEY_ENTER)
-	for i in 6: _key(KEY_TAB)
+	for i in 7: _key(KEY_TAB)
+	_need(root.gui_get_focus_owner().text.begins_with("Motor Court"),"Motor Court inaccessible.")
 	_key(KEY_ENTER)
 	await process_frame
 	var walk = scene.street

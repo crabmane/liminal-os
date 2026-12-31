@@ -125,6 +125,130 @@ class PackagedPoolnetRest(unittest.TestCase):
         with self.assertRaises(AssertionError):
             x11_drawn.whole_windows([(10, 10, 0, 680)])
 
+    def test_initial_damage_register_is_isolated_without_weakening_exact_whole_rule(self):
+        # Deterministically model an interleaved painter. Without the grab
+        # the initial queue has two full rectangles; while grabbed that
+        # other client's queued paint is delivered only after ungrab.
+        class FakeX:
+            def __init__(self):
+                self.grabbed = False
+                self.events = []
+            def XOpenDisplay(self, _): return 1
+            def XGrabServer(self, _):
+                self.grabbed = True
+                self.events.append("grab")
+            def XSync(self, _d, _discard): self.events.append("sync")
+            def XUngrabServer(self, _):
+                self.events.append("ungrab")
+                self.grabbed = False
+            def XCloseDisplay(self, _):
+                self.events.append("close")
+        class FakeDamage:
+            def __init__(self, x): self.x = x
+            def XDamageQueryExtension(self, *_): return 1
+            def XDamageCreate(self, *_):
+                self.x.events.append("create")
+                return 1
+        x = FakeX()
+        def read(counter):
+            x.events.append("read")
+            return {"rectangles": 1, "windows": 1.0} if x.grabbed else {"rectangles": 2, "windows": 2.0}
+        self.assertNotEqual({"rectangles": 2, "windows": 2.0}, {"rectangles": 1, "windows": 1.0})
+        with mock.patch.object(x11_drawn, "libraries", return_value=(x, FakeDamage(x))), mock.patch.object(x11_drawn.Drawn, "geometry", return_value={"synthetic": True}), mock.patch.object(x11_drawn.Drawn, "read", read):
+            counter = x11_drawn.Drawn(9)
+            self.assertTrue(counter.whole)
+            self.assertEqual(x.events, ["grab","sync","create","read","ungrab","sync"])
+            self.assertFalse(x.grabbed)
+            self.assertEqual(counter.read(), {"rectangles": 2, "windows": 2.0})
+            counter.close()
+            self.assertEqual(x.events[-2:], ["read","close"])
+        for initial in ({"rectangles": 2, "windows": 2.0}, {"rectangles": 1, "windows": 0.5}):
+            x = FakeX()
+            with mock.patch.object(x11_drawn, "libraries", return_value=(x, FakeDamage(x))), mock.patch.object(x11_drawn.Drawn, "geometry", return_value={}), mock.patch.object(x11_drawn.Drawn, "read", return_value=initial):
+                counter = x11_drawn.Drawn(9)
+                self.assertFalse(counter.whole)
+                counter.close()
+                self.assertFalse(x.grabbed)
+        x = FakeX()
+        with mock.patch.object(x11_drawn, "libraries", return_value=(x, FakeDamage(x))), mock.patch.object(x11_drawn.Drawn, "geometry", return_value={}), mock.patch.object(x11_drawn.Drawn, "read", side_effect=RuntimeError("fixture error")):
+            with self.assertRaisesRegex(RuntimeError, "fixture error"):
+                x11_drawn.Drawn(9)
+        self.assertEqual(x.events, ["grab","sync","create","ungrab","sync","close"])
+        self.assertFalse(x.grabbed)
+
+    def test_readiness_requires_stable_whole_geometry_and_exact_pid_before_retaining_counter(self):
+        good = {"window": 9,"root": 1,"pid": 42,"x": 10,"y": 10,"width": 400,"height": 300,"border": 0,
+                "screen_width": 1280,"screen_height": 800}
+        class Clock:
+            now = 0.0
+            def clock(self): return self.now
+            def sleep(self, seconds): self.now += seconds
+        class Probe:
+            def __init__(self, geometry, whole=True):
+                self.initial_geometry = geometry
+                self.whole = whole
+                self.initial = {"rectangles": 1,"windows": 1.0 if whole else 0.5}
+                self.closed = False
+            def close(self): self.closed = True
+        bad = [Probe(dict(good,pid=41)),Probe(dict(good,x=-1)),Probe(good,whole=False),Probe(dict(good,x=11))]
+        stable = [Probe(good) for _ in range(5)]
+        sequence = iter(bad+stable)
+        clock, checked = Clock(), []
+        def alive(): checked.append(clock.now)
+        ready, history = x11_drawn.ready_drawn(9,42,alive,new=lambda _:next(sequence),clock=clock.clock,sleep=clock.sleep)
+        self.assertEqual(ready.initial_geometry,good)
+        self.assertTrue(all(p.closed for p in bad))
+        self.assertTrue(ready.whole)
+        self.assertFalse(ready.closed)
+        self.assertGreaterEqual(len(checked),2*7)
+        self.assertTrue(all(not x["eligible"] for x in history[:3]))
+        ready.close()
+        # Persistent clipping/foreign PID never produces a retained counter.
+        for geometry in (dict(good,x=-1),dict(good,pid=43)):
+            clock, probes = Clock(), []
+            def new(_):
+                probe = Probe(geometry)
+                probes.append(probe)
+                return probe
+            with self.assertRaisesRegex(AssertionError, "never became stably and wholly visible"):
+                x11_drawn.ready_drawn(9,42,lambda:None,new=new,clock=clock.clock,sleep=clock.sleep)
+            self.assertTrue(all(p.closed for p in probes))
+            self.assertLessEqual(len(probes),51)
+            self.assertLessEqual(clock.now,5.01)
+
+    def test_packaged_linux_gate_requires_real_readiness_fixture_after_dependencies_before_rest(self):
+        workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/godot.yml").read_text(encoding="utf-8")
+        step_name = "      - name: Drive the packaged Linux app with real X11 keys, then copy from it\n"
+        self.assertEqual(workflow.count(step_name), 1)
+        step = workflow.split(step_name, 1)[1].split("      - name:", 1)[0]
+        self.assertIn("        if: matrix.package == 'linux-x64' || matrix.package == 'linux-arm64'", step)
+        self.assertIn("          set -euo pipefail", step)
+        setup = '          bash editions/godot/tests/fetch_debs.sh "$deps" xdotool libxdo3 libxdamage1 libxfixes3 l3afpad $pictures'
+        libraries = '          export LD_LIBRARY_PATH="$deps/root/usr/lib/$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"'
+        actual = '          timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/x11_drawn.py --exercise-ready'
+        rest_route = '          timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" python3 editions/godot/tests/packaged_poolnet_rest.py "$launcher"'
+        lines = step.splitlines()
+        for required in (setup, libraries, actual, rest_route):
+            self.assertEqual(lines.count(required), 1)
+        self.assertEqual(sorted(lines.index(line) for line in (setup, libraries, actual, rest_route)),
+                         [lines.index(line) for line in (setup, libraries, actual, rest_route)])
+        self.assertEqual(lines.index(actual)+1, lines.index(rest_route))
+
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("xvfb-run") and ctypes.util.find_library("Xdamage"),
+                         "Needs Linux with xvfb-run and the X DAMAGE library.")
+    def test_actual_live_paints_and_partial_coverage_cannot_pollute_initial_whole_report(self):
+        env = {key: value for key, value in os.environ.items() if key != "DISPLAY"}
+        done = subprocess.run(["xvfb-run","-a","-s","-screen 0 1280x800x24",sys.executable,"-B",x11_drawn.__file__,"--exercise-ready"],
+                              capture_output=True,text=True,timeout=120,env=env)
+        self.assertEqual(done.returncode,0,done.stdout+done.stderr)
+        found = json.loads(done.stdout.strip().splitlines()[-1])
+        self.assertEqual(found["legacy"],{"rectangles":2,"windows":2.0})
+        self.assertNotEqual(found["covered"],{"rectangles":1,"windows":1.0})
+        self.assertNotEqual(found["clipped"],{"rectangles":1,"windows":1.0})
+        self.assertEqual(found["fixed_initial"],{"rectangles":1,"windows":1.0})
+        self.assertGreaterEqual(found["live_windows"],2.0)
+        self.assertTrue(any(not item["eligible"] for item in found["ready"]))
+
     @unittest.skipUnless(sys.platform == "linux" and shutil.which("xvfb-run") and ctypes.util.find_library("Xdamage"),
                          "Needs Linux with xvfb-run and the X DAMAGE library.")
     def test_on_a_real_display_server_the_counter_counts_a_drawing_it_knows(self):

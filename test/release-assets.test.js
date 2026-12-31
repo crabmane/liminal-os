@@ -44,6 +44,9 @@ function hosted(change = {}) {
   const root = tempDir('release-root-'), store = tempDir('release-store-');
   fs.mkdirSync(path.join(root, 'docs', 'releases'), { recursive: true });
   fs.writeFileSync(path.join(root, 'package.json'), '{"version":"9.9.9"}');
+  fs.mkdirSync(path.join(root, 'editions', 'godot'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'editions', 'godot', 'project.godot'),
+    change.project ?? '[application]\r\nconfig/version="9.9.9"\r\n[display]\r\n');
   if (change.written !== false) fs.writeFileSync(path.join(root, 'docs', 'releases', 'v9.9.9.md'), '# LIMINAL OS 9.9.9\n');
   const artifacts = [], jobs = change.jobs || {};
   for (const [i, want] of expected('9.9.9').entries()) {
@@ -82,6 +85,9 @@ test('a commit whose checks all passed gives nine files, their checksums and the
 test('anything that is not what the runs made refuses, and leaves no folder', { skip: !hasZip && 'needs zip and unzip' }, () => {
   const failed = [{ ...good, conclusion: 'failure' }], unrun = [{ name: 'arm64', conclusion: 'cancelled', runner_name: '', steps: [] }];
   for (const [change, says, unrunOk] of [
+    [{ project: '[application]\nconfig/version="9.9.8"\n' }, /Godot 2D application version/, true],
+    [{ project: '[display]\nconfig/version="9.9.9"\n' }, /Godot 2D application version/, false],
+    [{ project: '[application]\nconfig/version="9.9.9"\nconfig/version="9.9.8"\n' }, /Godot 2D application version/, false],
     [{ jobs: { 'linux.yml': failed } }, /ended as failure/, true], [{ noRun: 'godot.yml' }, /no run of main/, true],
     [{ jobs: { 'macos.yml': unrun } }, /cancelled before a machine was assigned/, false], [{ without: 'linux-x64' }, /kept no such download/, true],
     [{ runs: { 'godot.yml': [{ id: 4, run_number: 9, event: 'pull_request', status: 'completed' }] } }, /Godot previews: no run of main/, true],

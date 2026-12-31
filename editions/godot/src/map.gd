@@ -142,11 +142,16 @@ func _walkway(brush: RefCounted, a: Vector2, b: Vector2) -> void:
 	brush.draw_line(a, b, Color("#3a3d63"), 10)
 	brush.draw_dashed_line(a, b, Color("#8d88bd"), 1, 6)
 
+## The physical map sign has a distinct caption; the atlas identity,
+## accessible name, picker, routes and click target remain unchanged.
+func district_caption(d: Dictionary) -> String:
+	return d.n + " " + ("NEXUS" if d.id == "nexus" else d.short)
+
 func _name(d: Dictionary) -> void:
 	var at := point(d.at)
 	var s := half_width(d)
 	var color := Color(d.color)
-	var name: String = d.n + " " + d.short
+	var name: String = district_caption(d)
 	# A small map has less room between a name and the next building.
 	var small := scale_factor < .75
 	var letters := 11 if small else 12

@@ -8,7 +8,7 @@ const nodeFs = require('node:fs'), path = require('node:path');
 const FILE = 'network-log.jsonl', OLDER = 'network-log.1.jsonl', OFF = 'network-log.off';
 const MAX_FILE = 1024 * 1024, KEEP = 500, DAY = 86400000;
 const WHY = Object.freeze(['model', 'embeddings', 'weather', 'discord', 'worker-link', 'update-check', 'home-lab', 'reader', 'other']);
-const BY = Object.freeze(['crew', 'health', 'local-models', 'weather', 'presence', 'relay', 'private-check', 'security', 'other']);
+const BY = Object.freeze(['crew', 'health', 'local-models', 'weather', 'presence', 'relay', 'private-check', 'security', 'update-center', 'other']);
 const RESULT = Object.freeze(['ok', 'failed', 'refused', 'blocked']);
 const CODE = /^[A-Z0-9_]{1,40}$/;
 const HOST = /^[A-Za-z0-9._:\[\]%-]{1,260}$/;

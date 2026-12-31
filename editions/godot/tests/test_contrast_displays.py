@@ -1,4 +1,5 @@
 """Which display the contrast check runs on, what keeps its profiles apart, and the files it makes."""
+import configparser
 import os
 from pathlib import Path
 import re
@@ -138,7 +139,9 @@ class Displays(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\bfaults\.append\(", stage)), 3)
         self.assertIn("\tproblem = \"\\n\".join(faults)\n\tvar ok := problem.is_empty()", stage)
         # The clock moves when the application gets the keyboard, which can be in the middle of a screen.
-        self.assertIn("\tstation.time_label = spare\n\tawait _look_still(screen)\n\tstation.time_label = clock\n", stage)
+        self.assertIn("\tstation.time_label = spare\n\tawait _look_still(screen, clock)\n\tstation.time_label = clock\n", stage)
+        self.assertIn('"clock": visible_clock.text', stage)
+        self.assertIn("var before := _capture_state(visible_clock)", stage)
         self.assertEqual(stage.count("await _look_still("), 1)
         station = (HERE.parent / "src" / "station.gd").read_text(encoding="utf-8")
         self.assertIn("if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_instance_valid(time_label):\n\t\t_set_time()", station)
@@ -187,6 +190,15 @@ class Displays(unittest.TestCase):
         source = (HERE / "contrast_x11_smoke.py").read_text(encoding="utf-8")
         body = source[source.index("def chosen_files"):source.index("def luminance")]
         self.assertEqual(len(re.findall(r"\.write_text\(", body)), len(re.findall(r'encoding="utf-8", newline="\\n"\)', body)))
+
+    def test_only_the_new_diagnostic_fixture_is_excluded_from_runtime_packs(self):
+        presets = configparser.ConfigParser(interpolation=None)
+        presets.read(HERE.parent / "export_presets.cfg", encoding="utf-8")
+        actual = {presets[section]["name"]: presets[section]["exclude_filter"]
+                  for section in presets.sections() if re.fullmatch(r"preset\.\d+", section)}
+        self.assertEqual(actual, {f'"{name}"': '"tests/contrast_diagnostic_smoke.gd"'
+                                  for name in ("macOS", "Linux x64", "Windows x64", "Linux ARM64")})
+        self.assertTrue((HERE / "contrast_diagnostic_smoke.gd").is_file())
 
     def test_the_stage_is_told_which_display_it_must_be_on(self):
         stage = (HERE / "contrast_x11_stage.gd").read_text(encoding="utf-8")

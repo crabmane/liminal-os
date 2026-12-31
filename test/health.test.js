@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const { examine } = require('../src/core/health');
 const { leakWatch } = require('../src/core/leak-watch');
 const safeStart = require('../src/desktop/safe-start');
-const { healthApi } = require('../src/desktop/health-api');
+const { healthApi, report } = require('../src/desktop/health-api');
 const { HarnessHub } = require('../src/harness/desktop');
 const { tempDir } = require('./tempdir');
 const { DatabaseSync } = require('node:sqlite');
@@ -114,6 +114,21 @@ test('a damaged history is left alone', async (t) => {
   const view = await api.actions.healthRun();
   assert.equal(view.historyDamaged, true);
   assert.equal(fs.readFileSync(path.join(profile, 'health.json'), 'utf8'), 'nonsense');
+});
+
+test('known count labels stay readable even when a name matches, and values and unknown fields stay private', () => {
+  const text = report({
+    gpu: [], counts: { agents: 'not reported', projects: 2, 'tasks by state': { active: 3 },
+      'AGENT workstation': 'agent', note: 'agent-projects', custom: { name: 'Agent' }, password: 'Redwood-Lighthouse-378' },
+    hide: { user: 'agent', computer: 'projects' },
+  }, { history: [], errors: [] });
+  assert.doesNotMatch(text, /Redwood-Lighthouse/);
+  assert.match(text, /^- agents: not reported$/m);
+  assert.match(text, /^- projects: 2$/m);
+  assert.match(text, /^- tasks by state: \{"active":3\}$/m);
+  assert.match(text, /^- <user> workstation: <user>$/m);
+  assert.match(text, /^- note: <user>-<computer>$/m);
+  assert.doesNotMatch(text.replace(/^- (agents|projects):/gm, ''), /agent|projects/i);
 });
 
 test('the diagnostic report names no key, folder, person, computer, task or world', async (t) => {
