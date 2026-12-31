@@ -76,6 +76,11 @@ impl Tool for Machine {
         quiet(ui, FILES_NOTE);
 
         heading(ui, "Back up now");
+        quiet(ui, if cfg!(any(target_os = "linux", target_os = "macos")) {
+            "Before writing the primary backup, Time Machine checks available space on its destination filesystem and leaves 200 MB free in the estimate."
+        } else {
+            "Free-space measurement is not available on this platform. Backup size limits still apply."
+        });
         line(ui, can, "Label for the new backup (optional)", &mut self.ask.label, 60, "");
         ui.add_enabled(can, egui::Checkbox::new(&mut self.ask.sealed, "Seal with a passphrase"));
         if self.ask.sealed || !self.ask.pass.is_empty() {
