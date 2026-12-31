@@ -8,8 +8,10 @@ use std::path::Path;
 
 /// `set` is effects, map, city preset, scenery (passers-by and traffic), street life and tasks. The
 /// headless one has none: it is a way to run without a window.
+#[derive(Clone, Copy)]
 pub struct Profile { pub id: &'static str, pub name: &'static str, pub line: &'static str, pub set: Option<(&'static str, &'static str, &'static str, bool, &'static str, i64)> }
-pub const PROFILES: [Profile; 8] = [
+/// The original edition's recorded profile definitions, for compatibility replays only.
+pub const LEGACY_PROFILES: [Profile; 8] = [
     Profile { id: "ultra-low-power", name: "Ultra low power", line: "Low effects, flat colony map, the city as a 2D map with empty streets, 1 agent task at once.", set: Some(("low", "flat", "flat", false, "quiet", 1)) },
     Profile { id: "raspberry-pi", name: "Raspberry Pi", line: "Low effects, flat colony map, the ultra-lightweight city with empty streets, 1 agent task at once.", set: Some(("low", "flat", "lite", false, "quiet", 1)) },
     Profile { id: "integrated", name: "Integrated graphics", line: "Balanced effects, flat colony map, the Enhanced PS2 city with quiet streets, 2 agent tasks at once.", set: Some(("balanced", "flat", "ps2", true, "quiet", 2)) },
@@ -19,6 +21,12 @@ pub const PROFILES: [Profile; 8] = [
     Profile { id: "cinematic", name: "Cinematic", line: "Full effects, 3D colony map, the Cinematic city with busy streets, 2 agent tasks at once.", set: Some(("full", "3d", "cine", true, "busy", 2)) },
     Profile { id: "headless", name: "Headless", line: "No window: run agents with “npm run harness -- run --watch”. Nothing here is changed or copied.", set: None },
 ];
+/// Native profiles never select a retired renderer; integrated graphics stays explicitly lightweight.
+pub const PROFILES: [Profile; 8] = {
+    let mut profiles = LEGACY_PROFILES;
+    profiles[2] = Profile { line: "Balanced effects, flat colony map, the Ultra-lightweight city with quiet streets, 2 agent tasks at once.", set: Some(("balanced", "flat", "lite", true, "quiet", 2)), ..profiles[2] };
+    profiles
+};
 impl Profile {
     /// `{display, city}`: what applying it changes in each settings file.
     fn parts(&self) -> Option<(Value, Value, i64)> {
@@ -34,17 +42,31 @@ impl Profile {
 /// What a change is called on the page.
 pub const LABELS: [(&str, &str); 7] = [("effects", "Effects"), ("map", "Colony map"), ("preset", "City graphics"), ("passersBy", "Passers-by"), ("traffic", "Traffic"), ("streetLife", "Street life"), ("tasks", "Agent tasks at once")];
 /// The values by the names their controls show.
-pub const VALUE_LABELS: [(&str, &[(&str, &str)]); 4] = [
+pub const LEGACY_VALUE_LABELS: [(&str, &[(&str, &str)]); 4] = [
     ("effects", &[("full", "Full"), ("balanced", "Balanced"), ("low", "Low")]),
     ("map", &[("flat", "Flat"), ("3d", "3D")]),
     ("preset", &[("auto", "Automatic"), ("cine", "Cinematic"), ("ps1", "Retro PS1"), ("ps2", "Enhanced PS2"), ("modern", "Modern atmospheric"), ("lite", "Ultra-lightweight"), ("flat", "2D map (lightest)")]),
     ("streetLife", &[("quiet", "Quiet"), ("usual", "Usual"), ("busy", "Busy")]),
 ];
 
+/// Only names of native choices are displayed (including profile change/undo summaries).
+pub const VALUE_LABELS: [(&str, &[(&str, &str)]); 4] = {
+    let mut labels = LEGACY_VALUE_LABELS;
+    labels[2] = ("preset", &[("auto", "Automatic"), ("cine", "Cinematic"), ("modern", "Modern atmospheric"), ("lite", "Ultra-lightweight"), ("flat", "2D map (lightest)")]);
+    labels
+};
+
 /// The id of the profile these settings equal, or `custom`.
 pub fn profile_of(display: &Value, city: &Value, tasks: &Value) -> &'static str {
+    profile_of_in(&PROFILES, display, city, tasks)
+}
+/// Match original Electron settings in the original answer replay.
+pub fn profile_of_legacy(display: &Value, city: &Value, tasks: &Value) -> &'static str {
+    profile_of_in(&LEGACY_PROFILES, display, city, tasks)
+}
+fn profile_of_in(profiles: &[Profile], display: &Value, city: &Value, tasks: &Value) -> &'static str {
     let same = |want: &Value, have: &Value| want.as_object().is_some_and(|m| m.iter().all(|(k, v)| have[k] == *v));
-    PROFILES.iter().find(|p| p.parts().is_some_and(|(d, c, n)| tasks.as_f64() == Some(n as f64) && same(&d, display) && same(&c, city))).map_or("custom", |p| p.id)
+    profiles.iter().find(|p| p.parts().is_some_and(|(d, c, n)| tasks.as_f64() == Some(n as f64) && same(&d, display) && same(&c, city))).map_or("custom", |p| p.id)
 }
 
 /// A suggestion from this computer's own readings `{cards, cpus, totalMB, platform, arch, lowPower,

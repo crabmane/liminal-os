@@ -10,8 +10,15 @@ pub const FILE: &str = "city-view.json";
 /// A file without this number is from before the city could choose its look by the device. Enhanced PS2
 /// was what every such file said, so it is read as "auto".
 const MADE: i64 = 2;
-/// 'auto' is the Cinematic look on a device with a graphics card and Enhanced PS2 on one without.
-pub const PRESETS: [&str; 7] = ["auto", "cine", "modern", "ps2", "ps1", "lite", "flat"];
+/// Readable original settings, including the two retired render modes.
+pub const LEGACY_PRESETS: [&str; 7] = ["auto", "cine", "modern", "ps2", "ps1", "lite", "flat"];
+/// The native application's only selectable presets. Auto falls back to Modern.
+pub const PRESETS: [&str; 5] = ["auto", "cine", "modern", "lite", "flat"];
+pub fn native_preset(id: &str) -> &str { if matches!(id, "ps1" | "ps2") { "auto" } else { id } }
+fn native(mut value: Value) -> Value {
+    if matches!(value["preset"].as_str(), Some("ps1" | "ps2")) { value["preset"] = "auto".into(); }
+    value
+}
 pub const MODES: [&str; 5] = ["first", "third", "iso", "top", "free"];
 /// Every action, what it is called and the keys it has unless its owner chose others.
 pub const ACTIONS: [(&str, &str, &[&str]); 17] = [
@@ -73,16 +80,23 @@ fn with_new_actions(map: &Value) -> Value {
 /// A whole, valid set of choices from anything. A bad value keeps what `base` has.
 fn normalized(input: &Value, base: &Value) -> Value {
     let from = |list: &[&str], k: &str| if list.iter().any(|x| input[k] == *x) { input[k].clone() } else { base[k].clone() };
-    let mut out = json!({"preset": from(&PRESETS, "preset"), "mode": from(&MODES, "mode")});
+    let mut out = json!({"preset": from(&LEGACY_PRESETS, "preset"), "mode": from(&MODES, "mode")});
     for (k, lo, hi) in RANGES { out[k] = js::safe_int(&input[k]).filter(|n| (lo..=hi).contains(n)).map_or_else(|| base[k].clone(), Value::from); }
     for k in FLAGS { out[k] = if input[k].is_boolean() { input[k].clone() } else { base[k].clone() }; }
     for (k, list) in [("clock", &CLOCKS[..]), ("weather", &WEATHERS), ("season", &SEASON_CHOICES), ("streetLife", &STREET_LIFE.map(|s| s.0)), ("overlay", &OVERLAYS)] { out[k] = from(list, k); }
     out["keys"] = input.get("keys").and_then(|k| valid_keys(&with_new_actions(k)).ok()).map_or_else(|| base["keys"].clone(), Value::Object);
     out
 }
-pub fn normalize(input: &Value) -> Value { normalized(input, &defaults()) }
+pub fn normalize(input: &Value) -> Value { native(normalized(input, &defaults())) }
+/// Original reader/replay compatibility: never used for the native UI.
+pub fn normalize_legacy(input: &Value) -> Value { normalized(input, &defaults()) }
 /// A change the window asked for. Unlike in a saved file, a bad key map is an error the person sees.
 pub fn merge(current: &Value, change: &Value) -> Res<Value> {
+    if matches!(change["preset"].as_str(), Some("ps1" | "ps2")) { fail!("That graphics preset is retired. Choose a native preset."); }
+    merge_legacy(&native(current.clone()), change).map(native)
+}
+/// Original rule replay; native changes always use merge.
+pub fn merge_legacy(current: &Value, change: &Value) -> Res<Value> {
     if let Some(keys) = change.get("keys") { valid_keys(keys)?; }
     let mut all = current.clone();
     if let (Some(a), Some(c)) = (all.as_object_mut(), change.as_object()) { a.extend(c.clone()); }
@@ -93,14 +107,20 @@ pub fn action_for(keys: &Value, key: &str) -> Option<&'static str> {
     let k = key_of(key)?;
     ACTIONS.iter().find(|a| keys[a.0].as_array().is_some_and(|l| l.iter().any(|x| *x == k))).map(|a| a.0)
 }
-pub fn load(dir: &Path) -> Value {
+pub fn load(dir: &Path) -> Value { native(load_legacy(dir)) }
+/// Read the original saved choices as recorded, without rewriting the file.
+pub fn load_legacy(dir: &Path) -> Value {
     let Some(mut saved) = fs::read(dir.join(FILE)).ok().and_then(|b| js::parse(&String::from_utf8_lossy(&b))) else { return defaults() };
     if saved.is_object() && saved.get("made").is_none() && saved["preset"] == "ps2" { saved["preset"] = "auto".into(); }
-    normalize(&saved)
+    normalize_legacy(&saved)
 }
 /// Saves in one step, so a crash never leaves half a file. Answers what was saved.
 pub fn save(dir: &Path, prefs: &Value) -> Res<Value> {
-    let value = normalize(prefs);
+    write(dir, normalize(prefs))
+}
+/// Original saved-file replay only; never used by the native UI.
+pub fn save_legacy(dir: &Path, prefs: &Value) -> Res<Value> { write(dir, normalize_legacy(prefs)) }
+fn write(dir: &Path, value: Value) -> Res<Value> {
     fs::create_dir_all(dir)?;
     let mut file = json!({"made": MADE});
     if let (Some(f), Some(v)) = (file.as_object_mut(), value.as_object()) { f.extend(v.clone()); }

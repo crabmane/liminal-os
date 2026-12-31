@@ -2,7 +2,7 @@
 //! names, the button for what is within reach, the travel list and a building's card. What happens on
 //! a key or a press is decided in `city.rs` and `city_life.rs`; a building's tool is opened by `App::open_tool` alone.
 use crate::app::{ink, App, PAPER, QUIET};
-use crate::city::{chunk_of, closed_reason, flat_map, label_clear, missing, At, City, Goal, Mode};
+use crate::city::{chunk_of, closed_reason, flat_map, label_clear, missing, At, City, Goal, Mode, NATIVE_RASTER_FALLBACK};
 use crate::cine::{Cine, FineSet, Shot};
 use crate::gpu::{picture_size, Air, Gpu, Look, Set};
 use crate::maps::{edged, no_card};
@@ -21,7 +21,7 @@ use crate::city_life::now_ms;
 use crate::session::Desk;
 use liminal_city::districts::{district_bounds, districts, CHUNK};
 use liminal_city::cine::{build::{fine_room, Made}, detail::{beat_of, draws_in_software, worth_trying, Detail}};
-use liminal_city::scene::{build_room, preset, presets, AUTO, DEFAULT_PRESET};
+use liminal_city::scene::{build_room, preset, presets, AUTO};
 use liminal_city::spaces::Space;
 use liminal_city::transit::{monorail_stops, route_to, MONORAIL};
 use liminal_city::types::{opens_of, type_of};
@@ -111,7 +111,7 @@ impl CityView {
     /// This device cannot draw it. Whoever asked for the look by name is told, with the reason it gave.
     fn refuse(&mut self, why: String) {
         self.fine.cine = None; self.city.fine = false;
-        if self.city.asked != AUTO { self.city.say = Some(format!("The Cinematic look cannot be drawn on this device, so the city is drawn as {}. ({why})", preset(DEFAULT_PRESET).map_or("", |p| p.label))); }
+        if self.city.asked != AUTO { self.city.say = Some(format!("The Cinematic look cannot be drawn on this device, so the city is drawn as {}. ({why})", preset(NATIVE_RASTER_FALLBACK).map_or("", |p| p.label))); }
         self.city.no_fine = Some(why);
         self.changed();
     }
@@ -140,7 +140,7 @@ impl CityView {
             Err(e) => { self.refuse(e); None }
             Ok(image) => {
                 if self.city.asked == AUTO && f.detail.as_ref().is_some_and(Detail::too_much) {
-                    let label = preset(DEFAULT_PRESET).map_or("", |p| p.label);
+                    let label = preset(NATIVE_RASTER_FALLBACK).map_or("", |p| p.label);
                     self.city.no_fine = Some("it was too slow".into()); // the next frame goes back
                     self.city.say = Some(format!("Cinematic was too slow on this device, so the city is drawn as {label} again."));
                 }
@@ -424,7 +424,7 @@ fn bar(ui: &mut egui::Ui, c: &mut City) -> Option<Value> {
         egui::ComboBox::from_id_salt("look").selected_text(if c.flat { "2D map" } else { c.preset.label }).show_ui(ui, |ui| {
             // What was asked for is marked, not what stands in for it.
             if ui.selectable_label(!c.flat && c.asked == AUTO, "Best for this device").clicked() { change = Some(json!({ "preset": AUTO })); }
-            for p in presets() { if ui.selectable_label(!c.flat && c.asked == p.id, p.label).clicked() { change = Some(json!({ "preset": p.id })); } }
+            for p in presets().iter().filter(|p| city_prefs::PRESETS.contains(&p.id) && !matches!(p.id, "auto" | "flat")) { if ui.selectable_label(!c.flat && c.asked == p.id, p.label).clicked() { change = Some(json!({ "preset": p.id })); } }
             if ui.selectable_label(c.flat, "2D map (lightest)").clicked() { c.leave(); change = Some(json!({ "preset": "flat" })); }
         });
         let words = |w: &str| match w { "local" => "Local hour".to_owned(), "auto" => "Weather of the day".into(), "none" => "Map: no question".into(), w => { let mut s = w.to_owned(); s[..1].make_ascii_uppercase(); s } };

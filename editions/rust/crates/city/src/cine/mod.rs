@@ -7,5 +7,6 @@ pub mod detail;
 pub mod lamps;
 pub mod light;
 pub mod materials;
+pub mod pathtrace;
 pub mod shapes;
 pub(crate) fn unit(v: [f64; 3]) -> [f64; 3] { let l = crate::data::hypot(&v); let l = if l == 0.0 { 1.0 } else { l }; v.map(|x| x / l) }

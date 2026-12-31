@@ -64,3 +64,9 @@ Follow-on R2/R4 slice: primary version-3 backup preflight now reads the actual v
 Main advanced to `f04587d6` (including owner's merges #287 and #255). The combined Rust PR #289's five native matrix jobs failed before native compilation at the original city-answer check (e.g. Linux x64 job 163784141704: city.json out of date). Preserve the newer legacy reference changes; do not regenerate a fixture without porting the behavior. The Rust city planner now models three or four actual selectable monorail boardings with deterministic monotonic legs, refuses longer plans, retains direct and one-change plans and the existing tie order, and exposes the same descriptive itinerary through the existing building card. No new transport service or real-time claim.
 
 Added seven original-answer cases at actual destination building doors and a native unit test for east/west trips, the outer limits, each menu-selected leg, and the hard four-board cap. Local Node 24: all 22 original transit and DOM tests passed; 1,849 city fixture cases generated and checked, generated parity check passed, and diff check passed. Rust compile/native smoke tests remain pending. The newly changed campaign-to-website handoff and diagnostic preview are not credited as Rust ports. The source inventory is conservatively 232/376 ported, 104 partial, 40 unstarted on the newer reference, until native evidence supports reclassification. No additional release gate claimed.
+
+The longer journeys landed in PR #306; all six checks passed on `b79baa5b`. The combined integration matrix is being revalidated after the independent Petition Court simulation merge. No broad parity or release gate is claimed.
+
+### Current visual direction
+
+See [Cinematic Night](CINEMATIC-NIGHT.md): high-fidelity late-night urban nostalgia, modern raster fallback, and first bounded CPU path-traced still. Real-time GPU path tracing and visual quality validation remain open.
