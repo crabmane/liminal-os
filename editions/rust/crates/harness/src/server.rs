@@ -18,7 +18,7 @@ use liminal_base::net_log::Address;
 use liminal_base::{fail, ids, js, json, Res, Value};
 use std::collections::HashMap;
 use std::io::{ErrorKind, Read, Write};
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -48,7 +48,7 @@ impl Answer {
     fn closing(self) -> Self { Self { close: true, ..self } }
 }
 /// A server that is listening. Dropping it, or `close`, ends every connection.
-pub struct Server { port: u16, jobs: Option<Receiver<Job>>, shared: Arc<Shared>, listening: Option<JoinHandle<()>>, at: SocketAddr }
+pub struct Server { port: u16, jobs: Option<Receiver<Job>>, shared: Arc<Shared>, listening: Option<JoinHandle<()>> }
 struct Shared { token: String, routes: Routes, hooks: bool, port: u16, over: AtomicBool, open: Mutex<HashMap<u64, TcpStream>> }
 impl Shared { fn open(&self) -> std::sync::MutexGuard<'_, HashMap<u64, TcpStream>> { self.open.lock().unwrap_or_else(PoisonError::into_inner) } }
 
@@ -59,22 +59,33 @@ impl Server {
         // The name is looked up like any other, so what it means is checked as well.
         let Some(at) = (what.host, what.port).to_socket_addrs()?.find(|a| a.ip().is_loopback()) else { fail!("The harness API only listens on this computer (127.0.0.1, ::1 or localhost).") };
         let listener = TcpListener::bind(at)?;
+        // An idle accept loop is stopped by its flag, not by making a TCP connection to itself.
+        listener.set_nonblocking(true)?;
         let at = listener.local_addr()?;
         let shared = Arc::new(Shared { token: what.token.into(), routes: what.routes, hooks: what.hooks, port: at.port(), over: AtomicBool::new(false), open: Mutex::default() });
         let (send, jobs) = mpsc::channel();
         let own = shared.clone();
         let listening = std::thread::Builder::new().name("liminal-server".into()).spawn(move || {
             let mut calls: Vec<JoinHandle<()>> = Vec::new();
-            for (n, s) in listener.incoming().enumerate() {
+            let mut next_id = 0u64;
+            while !own.over.load(Ordering::Acquire) {
                 // Finished callers no longer need a join handle. Keep the live handles so
                 // closing the service can also prove that its accepted sockets are gone.
                 while let Some(i) = calls.iter().position(|call| call.is_finished()) {
                     let _ = calls.swap_remove(i).join();
                 }
+                if own.open().len() >= MAX_OPEN { std::thread::sleep(Duration::from_millis(10)); continue; }
+                let s = match listener.accept() {
+                    Ok((s, _)) => s,
+                    Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                    Err(_) => { std::thread::sleep(Duration::from_millis(10)); continue; }
+                };
                 if own.over.load(Ordering::Acquire) { break; }
-                let Ok(s) = s else { std::thread::sleep(Duration::from_millis(10)); continue };
-                while own.open().len() >= MAX_OPEN && !own.over.load(Ordering::Acquire) { std::thread::sleep(Duration::from_millis(10)); }
-                let (n, shared, send) = (n as u64, own.clone(), send.clone());
+                // Some platforms inherit the listener's nonblocking mode. Existing caller
+                // deadlines and bounded HTTP parsing require blocking streams.
+                if s.set_nonblocking(false).is_err() { continue; }
+                let n = next_id; next_id = next_id.wrapping_add(1);
+                let (shared, send) = (own.clone(), send.clone());
                 let Ok(kept) = s.try_clone() else { continue };
                 own.open().insert(n, kept);
                 if own.over.load(Ordering::Acquire) { break; }
@@ -88,7 +99,7 @@ impl Server {
             for call in calls { let _ = call.join(); }
             own.open().clear(); // also a socket accepted just as closing began
         })?;
-        Ok(Self { port: at.port(), jobs: Some(jobs), shared, listening: Some(listening), at })
+        Ok(Self { port: at.port(), jobs: Some(jobs), shared, listening: Some(listening) })
     }
     pub fn port(&self) -> u16 { self.port }
     /// Answers what has come in, on the thread that owns the world, and waits up to `wait` for the first
@@ -113,7 +124,6 @@ impl Drop for Server {
         // senders and prevents another request from being queued while we join callers.
         drop(self.jobs.take());
         for s in self.shared.open().values() { let _ = s.shutdown(Shutdown::Both); }
-        let _ = TcpStream::connect_timeout(&self.at, Duration::from_secs(1)); // wakes the thread that waits for a caller
         if let Some(l) = self.listening.take() { let _ = l.join(); }
     }
 }
@@ -331,6 +341,17 @@ fn located(target: &str) -> Option<(String, Query)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repeatedly_stopping_an_idle_listener_releases_the_exact_port() {
+        let token = "ab".repeat(32);
+        for _ in 0..12 {
+            let server = Server::open(&Serve::new(&token, Routes::Observer)).expect("opens");
+            let port = server.port();
+            server.close();
+            let _rebound = TcpListener::bind(("127.0.0.1", port)).expect("idle API released its exact port");
+        }
+    }
 
     #[test]
     fn closing_joins_accepted_callers_and_drops_their_socket_copies() {

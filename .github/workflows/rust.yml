@@ -99,6 +99,34 @@ jobs:
           "$bin" station 1 1
           "$bin" trip 1 1 3 0
           "$bin" directory Treasury
+      - name: Render original path-traced photo (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          target/release/liminal-os pathtrace-city photo > "$RUNNER_TEMP/pathtrace-night.ppm"
+          python3 - <<'PY'
+          import os, pathlib, struct, zlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          source = (root / "pathtrace-night.ppm").read_bytes()
+          header = b"P6\n320 180\n255\n"
+          assert source.startswith(header)
+          pixels = source[len(header):]
+          assert len(pixels) == 320 * 180 * 3 and len(set(pixels)) > 1
+          rows = b"".join(b"\0" + pixels[i:i+960] for i in range(0, len(pixels), 960))
+          def chunk(kind, data):
+              return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind+data))
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 320,180,8,2,0,0,0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+          (root / "pathtrace-night.png").write_bytes(png)
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.arch == 'linux-x64'
+        with:
+          name: rust-cinematic-pathtrace-linux-x64
+          path: ${{ runner.temp }}/pathtrace-night.png
+          retention-days: 7
+          if-no-files-found: error
       - name: Open the window and draw both views (Linux, software graphics)
         if: runner.os == 'Linux'
         working-directory: editions/rust
