@@ -441,7 +441,11 @@ fn health_says_what_was_read_and_what_was_not_and_mends_only_what_was_confirmed(
     assert_eq!(crate::health::state(&d)["last"], Value::Null);
     crate::health::run(&mut d, false).unwrap();
     settle(&mut d);
-    for (id, state) in [("databases", "good"), ("settings", "good"), ("disk", "not-checked"), ("worker-link", "not-checked"), ("backup", "attention"), ("record", "not-checked")] { assert_eq!(s(&of(&d, id), "state"), state, "{id}: {}", of(&d, id)); }
+    for (id, state) in [("databases", "good"), ("settings", "good"), ("worker-link", "not-checked"), ("backup", "attention"), ("record", "not-checked")] { assert_eq!(s(&of(&d, id), "state"), state, "{id}: {}", of(&d, id)); }
+    let disk = of(&d, "disk");
+    if cfg!(any(target_os = "linux", target_os = "macos")) {
+        assert!(["good", "attention", "bad"].contains(&s(&disk, "state")) && s(&disk, "line").contains("GB free on the disk that holds your worlds."), "{disk}");
+    } else { assert_eq!(s(&disk, "state"), "not-checked"); }
     // A damaged settings file is named, kept and set aside after a confirmation.
     std::fs::write(d.root.join("agent-tasks.json"), "{").unwrap();
     assert!(no(settings::set_tasks(&mut d, 3)).contains("is damaged and was left alone"));

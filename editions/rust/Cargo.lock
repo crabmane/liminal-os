@@ -2093,6 +2093,7 @@ dependencies = [
  "liminal-city",
  "liminal-harness",
  "rusqlite",
+ "rustix 1.1.7",
  "scrypt",
  "serde_json",
  "sha2",

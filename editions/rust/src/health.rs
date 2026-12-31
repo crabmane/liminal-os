@@ -5,6 +5,7 @@ use crate::panels::seal_reading;
 use crate::session::Desk;
 use liminal_base::{clock, fail, files, js, json, secrets, Db, Fail, Res, Value};
 use liminal_core::leak_watch::{LeakWatch, Sample};
+use liminal_core::telemetry::DiskSpace;
 use liminal_core::{display, health, profiles, time_machine};
 use liminal_harness::{automation, providers};
 use std::collections::HashMap;
@@ -112,11 +113,12 @@ pub fn run(d: &mut Desk, deep: bool) -> Res<String> {
         "runner": if d.safe { json!({ "safe": true, "active": false }) } else { d.working().map_or_else(|| json!({ "failed": "the agents have not reported yet" }), |w| json!({ "active": w.active, "paused": !dispatch, "owner": w.owner })) },
         "worker-link": { "failed": "the link to worker machines has not been moved into the native edition yet" }, "schedules": told(schedules(d, dispatch)),
         "failures": told(d.harness().db().int("SELECT COUNT(*) AS n FROM tasks WHERE status='failed' AND COALESCE(finished_at, updated_at)>?", &[(d.clock.now() - DAY).into()]).map(|n| json!({ "count": n }))),
-        "disk": { "failed": "the native edition cannot read how much space is free yet" }, "backup": backup(d), "record": seal_reading(d),
+        "backup": backup(d), "record": seal_reading(d),
         "memory-growth": if d.health.sampled == 0 { json!({ "failed": "this program’s memory can only be read on Linux so far" }) } else { d.health.watch.verdict() },
     });
-    let (root, world) = (d.stores().folder.clone(), d.world().to_owned());
+    let (root, profile, world) = (d.stores().folder.clone(), d.root.clone(), d.world().to_owned());
     d.errand(RUN, move || {
+        read["disk"] = DiskSpace::measure(&profile).map_or_else(|| json!({ "failed": "the profile filesystem did not report free space" }), |v| json!({ "freeBytes": v.free }));
         read["databases"] = told(databases(&root, deep));
         read["tools"] = json!([{ "name": "git", "found": on_path("git"), "needed": repos > 0 }, { "name": "Ollama on this computer", "found": providers::installed(None).is_ok(), "needed": kinds.iter().any(|k| k == "ollama") }]);
         Ok(json!({ "world": world, "read": read }))

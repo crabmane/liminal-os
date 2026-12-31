@@ -128,6 +128,9 @@ fn the_server_room_measures_this_computer_and_asks_ollama_only_when_told() {
     g.press("server", &mut d, "Check local models");
     let seen = until(&mut g, &mut d, "1B parameters · Q4_K_M · 1.0 GB on disk");
     assert!(seen.contains("for the weights alone; its layout is not reported.") && !seen.contains("In memory now"), "{seen}");
+    if cfg!(any(target_os = "linux", target_os = "macos")) {
+        assert!(seen.contains("Disk that holds this app’s data:") && seen.contains("GB free of "), "{seen}");
+    } else { assert!(seen.contains("Disk space: not reported."), "{seen}"); }
     // A speed check asks once, says what was measured, and looks again.
     at.give(&[tags(), raw(json!({ "model": "tide:1b", "done": true, "eval_count": 64, "eval_duration": 2_000_000_000_i64, "load_duration": 1_500_000_000_i64 })), ps(held.clone()), tags(), show(), ps(held)]);
     g.press("server", &mut d, "Measure the speed of tide:1b");
