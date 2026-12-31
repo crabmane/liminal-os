@@ -193,26 +193,33 @@ test('a tracked file that grew over the limit is left out, and is not read to fi
 });
 
 test('a git that is stopped for its time leaves nothing half made', { skip: noGit }, (t) => {
-  const { dir: root, h, project, ws } = world(t), d = h.dev;
-  // Random bytes under the limit. Half the time git needs for them here ends it while it writes them.
+  const { h, project, ws } = world(t), d = h.dev;
+  // A previous add can take much longer under load. Give only the real add a deadline
+  // too short to compress this file, independent of any earlier run.
   fs.writeFileSync(path.join(ws, 'noise.bin'), randomBytes(COMMIT_FILE_MAX - 1));
-  const trial = path.join(root, 'trial');
-  fs.mkdirSync(trial);
-  git(trial, root, 'init', '-q');
-  fs.copyFileSync(path.join(ws, 'noise.bin'), path.join(trial, 'noise.bin'));
-  const at = Date.now();
-  git(trial, root, 'add', '-A');
-  const half = Math.ceil((Date.now() - at) / 2), run = d.git, full = d.gitTimeout;
-  const slow = function (dir, args, o) { this.gitTimeout = args[0] === 'add' ? half : full; return run.call(this, dir, args, o); };
+  const objects = path.join(ws, '.git', 'objects');
+  const partial = path.join(objects, 'ab', 'tmp_obj_held');
+  const run = d.git;
+  function slow(dir, args, o) {
+    if (args[0] !== 'add') return run.call(this, dir, args, o);
+    // Git can be stopped before it creates its first temporary object. Always exercise
+    // the cleanup and busy-file retries, including on slow-starting runners.
+    fs.mkdirSync(path.dirname(partial), { recursive: true });
+    fs.writeFileSync(partial, 'unfinished');
+    const full = this.gitTimeout;
+    this.gitTimeout = 10;
+    try { return run.call(this, dir, args, o); }
+    finally { this.gitTimeout = full; }
+  }
   d.git = slow;
   assert.throws(() => d.init(project.id), /took too long and was stopped/);
   assert.equal(fs.existsSync(path.join(ws, '.git')), false, 'a start that failed is taken back');
-  d.git = run; d.gitTimeout = full;
+  d.git = run;
   fs.renameSync(path.join(ws, 'noise.bin'), path.join(h.folder, 'noise.bin'));
-  assert.equal(d.init(project.id).repo, true, 'and can be tried again');
+  const initial = d.init(project.id);
+  assert.equal(initial.repo, true, 'and can be tried again');
 
   fs.renameSync(path.join(h.folder, 'noise.bin'), path.join(ws, 'noise.bin'));
-  const objects = path.join(ws, '.git', 'objects');
   const left = () => fs.readdirSync(objects, { recursive: true }).map(String).filter(n => path.basename(n).startsWith('tmp_'));
   const other = path.join(objects, 'pack', 'tmp_pack_other');
   fs.writeFileSync(other, 'x');
@@ -220,11 +227,12 @@ test('a git that is stopped for its time leaves nothing half made', { skip: noGi
   d.git = slow;
   // As on Windows, where the file git was writing can stay held for a moment after git has ended.
   const rm = fs.rmSync; let held = 0;
-  const busy = t.mock.method(fs, 'rmSync', (f, ...rest) => { if (path.basename(String(f)).startsWith('tmp_obj_') && held++ < 2) throw Object.assign(Error('held'), { code: 'EBUSY' }); return rm(f, ...rest); });
+  const busy = t.mock.method(fs, 'rmSync', (f, ...rest) => { if (f === partial && held++ < 2) throw Object.assign(Error('held'), { code: 'EBUSY' }); return rm(f, ...rest); });
   assert.throws(() => d.commit(project.id, 'Too slow'), /took too long and was stopped/);
   busy.mock.restore();
   assert.deepEqual(left(), [path.join('pack', 'tmp_pack_other')], 'only what this call wrote is removed');
   assert.ok(held > 2, `${held} tries`);
+  assert.equal(d.head(project.id), initial.head, 'the timeout made no new commit');
 });
 
 test('the git that may be stopped for its time is the real one and not the starter Git for Windows puts on PATH', (t) => {
