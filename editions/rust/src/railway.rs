@@ -3,7 +3,8 @@
 //! temporary file, refused when it is a link, and never written over when it cannot be read. A copy of
 //! a Godot profile can be taken in from a typed path: the file is read once, shown, and never written.
 //! Not in a backup of the Time Machine yet, whose format names every file it holds; the screen says so.
-use crate::session::Desk;
+use crate::{godot, session::Desk};
+use liminal_core::reading;
 use liminal_base::{fail, files, Fail, Res, Value};
 use liminal_worlds::multiverse::{rider_label, Multiverse};
 use liminal_worlds::profile::{self, Profile};
@@ -31,10 +32,17 @@ fn at(d: &Desk) -> PathBuf { d.stores().folder.join(FILE) }
 fn on_disk(file: &Path) -> Result<Option<String>, String> {
     match std::fs::symlink_metadata(file) {
         Err(e) if files::missing(&e) => return Ok(None),
-        Ok(m) if m.is_file() && files::links(&m) == 1 => {}
+        Ok(m) if m.is_file() && files::links(&m) == 1 => {
+            if m.len() > profile::MAX_BYTES as u64 {
+                return Err("The file of the railway's worlds is larger than 1 MiB, so it was not read and nothing will be written over it.".into());
+            }
+        }
         _ => return Err(LINK.into()),
     }
-    match files::read_text(file, profile::MAX_BYTES as u64) { Ok(Some(t)) => Ok(Some(t)), Ok(None) => Err("The file of the railway's worlds is larger than 1 MiB, so it was not read and nothing will be written over it.".into()), Err(_) => Err("The file of the railway's worlds could not be read, so nothing will be written over it.".into()) }
+    let bytes = reading::snapshot(file, profile::MAX_BYTES as u64).map_err(|_| LINK.to_owned())?
+        .ok_or_else(|| LINK.to_owned())?;
+    let text = godot::checked_text(&bytes).map_err(|e| e.0)?;
+    Ok(Some(text.strip_prefix('\u{feff}').unwrap_or(text).to_owned()))
 }
 fn held(found: Result<Option<String>, String>) -> Held {
     let (text, mut why) = match found { Ok(t) => (t, None), Err(e) => (None, Some(e)) };
@@ -95,24 +103,41 @@ pub fn world_name(m: &Multiverse, id: &str) -> String { m.registry.world(id).and
 
 /// What was read from a typed path: nothing is taken yet.
 #[derive(Debug)]
-pub struct Found { pub from: String, text: String, pub lines: Vec<String> }
-/// Reads the file once. Only the file itself: no link, no folder, no more than a profile may hold.
+pub struct Found {
+    pub from: String, text: String, pub lines: Vec<String>, pub busy: bool,
+    // A backup may only be restored into the world where it was reviewed.
+    backup: Option<PathBuf>,
+}
+impl Found { pub fn restoring(&self) -> bool { self.backup.is_some() } }
+
+/// Reads the file once. What is shown, paused and stripped of worker approval, is
+/// exactly what the confirmation will install, even if the source changes later.
 pub fn look_in(typed: &str) -> Res<Found> {
     let path = Path::new(typed.trim());
     if !path.is_absolute() || path.file_name().is_none_or(|n| n != "colony-v1.json") { fail!("Type the whole path of a file named colony-v1.json, from the top folder down."); }
-    let meta = std::fs::symlink_metadata(path).map_err(|_| Fail::new("There is no such file."))?;
-    if !meta.is_file() { fail!("That is a link or a folder, not the profile file itself, so it was not read."); }
-    use std::io::Read;
-    let mut bytes = vec![];
-    std::fs::File::open(path)?.take(profile::MAX_BYTES as u64 + 1).read_to_end(&mut bytes)?;
-    if bytes.len() > profile::MAX_BYTES { fail!("Local profile is too large."); }
-    let p = Profile::of(&String::from_utf8_lossy(&bytes));
-    if !p.load_error.is_empty() { fail!("{}", p.load_error.replace(" The app will not write it.", " It was not taken.")); }
-    // The copy with its one-use approval taken out and its board paused, as that edition makes one.
+    preview(path, false)
+}
+fn preview(path: &Path, backup: bool) -> Res<Found> {
+    let (p, busy) = godot::colony(path)?;
     let text = p.recovery_copy()?;
     let mut lines = facts(&p);
-    if profile::occupied(path) { lines.push("A Godot window is using this profile now, or was cut off while it did. What it saves later is not in this copy.".into()); }
-    Ok(Found { from: path.display().to_string(), text, lines })
+    if busy { lines.push("A Godot window is using this profile now, or was cut off while it did. Close the writer and read a fresh copy before importing.".into()); }
+    Ok(Found { from: path.display().to_string(), text, lines, busy, backup: backup.then(|| path.to_owned()) })
+}
+
+/// Look only for backups created by this import, inside the active world. Never
+/// silently fall back to an older file when the most recent one cannot be read.
+pub fn previous(d: &Desk) -> Res<Found> {
+    let mut latest: Option<(i64, PathBuf)> = None;
+    for entry in std::fs::read_dir(&d.stores().folder)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let Some(n) = name.to_str().and_then(|n| n.strip_prefix("railway-until-")).and_then(|n| n.strip_suffix(".json")) else { continue };
+        let Ok(stamp) = n.parse::<i64>() else { continue };
+        if n == stamp.to_string() && latest.as_ref().is_none_or(|(t, _)| stamp > *t) { latest = Some((stamp, entry.path())); }
+    }
+    let (_, file) = latest.ok_or_else(|| Fail::new("This world has no previous railway profile to restore."))?;
+    preview(&file, true)
 }
 /// What a profile holds, counted.
 fn facts(p: &Profile) -> Vec<String> {
@@ -134,22 +159,50 @@ fn facts(p: &Profile) -> Vec<String> {
 }
 /// Whether this world keeps something of the railway already.
 pub fn used(d: &Desk) -> bool { std::fs::symlink_metadata(at(d)).is_ok() }
-/// Takes what was shown. What is here already is only set aside when the person said so.
+/// Save and check the old bytes *before* switching files. Moving the active file out
+/// of the way first would leave the world empty on a failed save or an interrupted import.
+fn install(file: &Path, text: &str, aside: bool, stamp: i64, replace: impl FnOnce(&Path, &str) -> Res<()>) -> Res<String> {
+    use std::io::Write;
+    let current = || reading::snapshot(file, profile::MAX_BYTES as u64);
+    let before = current()?;
+    let mut kept = String::new();
+    if let Some(bytes) = &before {
+        if !aside { fail!("This world already keeps worlds of the railway, so the copy was not taken. Nothing was changed."); }
+        let name = format!("railway-until-{stamp}.json");
+        let old = file.with_file_name(&name);
+        let mut how = std::fs::OpenOptions::new();
+        how.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut how, 0o600);
+        let mut output = how.open(&old).map_err(|_| Fail::new("Could not create a new railway backup. Nothing was replaced."))?;
+        let saved = output.write_all(bytes).and_then(|_| output.sync_all());
+        drop(output);
+        if let Err(error) = saved {
+            let _ = std::fs::remove_file(&old);
+            return Err(error.into());
+        }
+        if reading::snapshot(&old, profile::MAX_BYTES as u64)? != before {
+            fail!("Could not verify the railway backup. Nothing was replaced.");
+        }
+        kept = format!(" What was here is kept beside it as {name}.");
+    }
+    if current()? != before { fail!("The railway profile changed during the import. Read it again."); }
+    replace(file, text)?;
+    Ok(kept)
+}
+
+/// Takes only the reviewed in-memory payload. An approved replacement also makes
+/// a fresh backup when restoring, so the user can undo that operation too.
 pub fn take(d: &mut Desk, found: &Found, aside: bool) -> Res<String> {
     d.may()?;
     let file = at(d);
-    let mut kept = String::new();
-    if used(d) {
-        if !aside { fail!("This world already keeps worlds of the railway, so the copy was not taken. Nothing was changed."); }
-        let old = file.with_file_name(format!("railway-until-{}.json", d.clock.now()));
-        if std::fs::symlink_metadata(&old).is_ok() { fail!("Something was set aside this very moment. Try again."); }
-        std::fs::rename(&file, &old)?;
-        kept = format!(" What was here is kept beside it as {}.", old.file_name().unwrap_or_default().to_string_lossy());
-    }
-    files::replace(&file, &found.text)?;
-    d.rail.held = None;
+    if found.backup.as_ref().is_some_and(|p| p.parent() != file.parent()) { fail!("Review this world's own backup first."); }
+    if found.busy || godot::busy(Path::new(&found.from)) { fail!("Close the Godot writer and read a fresh copy."); }
+    let kept = install(&file, &found.text, aside, d.clock.now(), files::replace)?;
+    d.rail = Rail::default();
     d.touched();
-    Ok(format!("The copy was taken in. The Godot profile itself was only read. Its approval for a worker did not come with it, and its task board is paused.{kept}"))
+    let action = if found.restoring() { "The previous railway profile was restored." } else { "The copy was taken in. The Godot profile itself was only read." };
+    Ok(format!("{action} Its approval for a worker did not come with it, and its task board is paused.{kept}"))
 }
 /// What of a row the panels show.
 pub fn text<'a>(v: &'a Value, k: &str) -> &'a str { v[k].as_str().unwrap_or("") }
@@ -246,6 +299,85 @@ mod tests {
         assert_eq!(std::fs::read(&file).unwrap(), was);
         std::fs::remove_dir_all(from).unwrap();
     }
+    #[test]
+    fn a_failed_switch_and_an_existing_backup_leave_the_active_bytes_alone() {
+        let d = Desk::throwaway(Clock::system()).unwrap();
+        let file = at(&d);
+        let original = b"\xef\xbb\xbf{\"version\":1}\n";
+        std::fs::write(&file, original).unwrap();
+        let backup = file.with_file_name("railway-until-99.json");
+        let error = install(&file, "new", true, 99, |_, _| {
+            assert_eq!(std::fs::read(&backup).unwrap(), original);
+            assert_eq!(std::fs::read(&file).unwrap(), original);
+            fail!("Simulated failure before replacement.")
+        }).unwrap_err();
+        assert!(error.0.starts_with("Simulated"));
+        assert_eq!(std::fs::read(&file).unwrap(), original);
+        assert!(install(&file, "new", true, 99, files::replace).is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), original);
+        assert_eq!(std::fs::read(&backup).unwrap(), original);
+    }
+
+    #[test]
+    fn a_reviewed_backup_can_be_restored_and_the_restore_can_be_undone() {
+        let clock = Clock::fixed(1_800_000_000_000);
+        let mut d = Desk::throwaway(clock.clone()).unwrap();
+        let file = at(&d);
+        let old = file.with_file_name("railway-until-10.json");
+        assert!(previous(&d).is_err());
+        std::fs::write(file.with_file_name("railway-until-9.json"), "bad").unwrap();
+        std::fs::write(file.with_file_name("railway-until-new.json"), "bad").unwrap();
+        std::fs::write(&old, r#"{"version":1,"notes":{"where":"before"},"worker_handoff":{"task":4}}"#).unwrap();
+        std::fs::write(&file, r#"{"version":1,"notes":{"where":"now"}}"#).unwrap();
+        let found = previous(&d).unwrap();
+        assert!(found.restoring());
+        let mut other = Desk::throwaway(clock.clone()).unwrap();
+        assert!(take(&mut other, &found, true).is_err());
+        assert!(!used(&other));
+        assert!(take(&mut d, &found, false).is_err());
+        assert_eq!(read(&mut d, |p, _, _| p.section("notes")["where"].clone()), "now");
+        take(&mut d, &found, true).unwrap();
+        read(&mut d, |p, _, _| {
+            assert_eq!(p.section("notes")["where"], "before");
+            assert!(p.section("worker_handoff").is_empty());
+            assert_eq!(p.section("workbench")["paused"], true);
+        });
+        clock.set(1_800_000_000_001);
+        let undo = previous(&d).unwrap();
+        take(&mut d, &undo, true).unwrap();
+        assert_eq!(read(&mut d, |p, _, _| p.section("notes")["where"].clone()), "now");
+    }
+
+    #[test]
+    fn imports_reject_aliases_and_busy_profiles_without_touching_the_world() {
+        let mut d = Desk::throwaway(Clock::system()).unwrap();
+        let dir = d.stores().folder.clone();
+        let file = dir.join("colony-v1.json");
+        let source = dir.join("source.json");
+        let lease = profile::lease_of(&file);
+        let name = file.to_str().unwrap();
+        std::fs::write(&source, r#"{"version":1}"#).unwrap();
+        std::fs::hard_link(&source, &file).unwrap();
+        assert!(look_in(name).is_err());
+        std::fs::remove_file(&file).unwrap();
+        #[cfg(unix)] {
+            std::os::unix::fs::symlink(&source, &file).unwrap();
+            assert!(look_in(name).is_err());
+            std::fs::remove_file(&file).unwrap();
+        }
+        std::fs::copy(&source, &file).unwrap();
+        let idle = look_in(name).unwrap();
+        std::fs::create_dir(&lease).unwrap();
+        assert!(take(&mut d, &idle, false).is_err());
+        let busy = look_in(name).unwrap();
+        std::fs::remove_dir(&lease).unwrap();
+        assert!(take(&mut d, &busy, false).is_err());
+        assert!(!used(&d));
+        std::fs::hard_link(&source, at(&d)).unwrap();
+        assert!(take(&mut d, &idle, true).is_err());
+        assert_eq!(std::fs::read(&source).unwrap(), std::fs::read(&file).unwrap());
+    }
+
     #[test]
     fn the_worlds_come_with_a_copy_and_count_as_work_of_ones_own() {
         let mut theirs = Desk::throwaway(Clock::system()).unwrap();
