@@ -114,13 +114,16 @@ impl Found { pub fn restoring(&self) -> bool { self.backup.is_some() } }
 /// exactly what the confirmation will install, even if the source changes later.
 pub fn look_in(typed: &str) -> Res<Found> {
     let path = Path::new(typed.trim());
-    if !path.is_absolute() || path.file_name().is_none_or(|n| n != "colony-v1.json") { fail!("Type the whole path of a file named colony-v1.json, from the top folder down."); }
+    if !path.is_absolute() || path.file_name().is_none_or(|n| n != "colony-v1.json" && n != "profile.json") { fail!("Type the whole path of a file named colony-v1.json or profile.json, from the top folder down."); }
     preview(path, false)
 }
 fn preview(path: &Path, backup: bool) -> Res<Found> {
     let (p, busy) = godot::colony(path)?;
+    let recovery = !backup && path.file_name().is_some_and(|n| n == "profile.json");
+    if recovery { liminal_worlds::recovery_check::inspect_profile(&p)?; }
     let text = p.recovery_copy()?;
     let mut lines = facts(&p);
+    if recovery { lines.insert(0, "Paused Godot recovery copy — no saved worker approval.".into()); }
     if busy { lines.push("A Godot window is using this profile now, or was cut off while it did. Close the writer and read a fresh copy before importing.".into()); }
     Ok(Found { from: path.display().to_string(), text, lines, busy, backup: backup.then(|| path.to_owned()) })
 }
@@ -204,6 +207,46 @@ pub fn take(d: &mut Desk, found: &Found, aside: bool) -> Res<String> {
     let action = if found.restoring() { "The previous railway profile was restored." } else { "The copy was taken in. The Godot profile itself was only read." };
     Ok(format!("{action} Its approval for a worker did not come with it, and its task board is paused.{kept}"))
 }
+/// Check an explicitly chosen, bounded JSON copy with the same reader as the import.
+/// No record content or stable identity is returned, and a busy source is refused.
+pub fn check_recovery(typed: &str) -> Res<Value> {
+    let (p, busy) = godot::colony(Path::new(typed.trim()))?;
+    if busy { fail!("Close the Godot writer and check a fresh copy."); }
+    liminal_worlds::recovery_check::inspect_profile(&p)
+}
+
+/// Export only the saved railway record, with dispatch paused and worker authority stripped.
+/// The destination must be a new directory outside the active native profile.
+pub fn export_recovery(d: &Desk, folder: &str) -> Res<String> {
+    use std::io::Write;
+    d.may()?;
+    let text = on_disk(&at(d)).map_err(Fail::new)?.ok_or_else(|| Fail::new("This world has no saved railway file to export."))?;
+    let copy = Profile::of(&text).recovery_copy()?;
+    liminal_worlds::recovery_check::inspect_profile(&Profile::of(&copy))?;
+    let to = crate::session::new_outside(&d.root, folder)?;
+    match std::fs::symlink_metadata(&to) {
+        Ok(_) => fail!("Choose a new folder; nothing was overwritten."),
+        Err(e) if files::missing(&e) => {}
+        Err(e) => return Err(e.into()),
+    }
+    files::make_private_dir(&to)?;
+    let file = to.join("profile.json");
+    // Hold the exclusive new file until it is synced; do not reopen an attacker-controlled name
+    // for writing. Failure can leave an incomplete new file, never a successful receipt.
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    { use std::os::unix::fs::OpenOptionsExt; opts.mode(0o600); }
+    let mut out = opts.open(&file)?;
+    out.write_all(copy.as_bytes())?;
+    out.sync_all()?;
+    drop(out);
+    if reading::snapshot(&file, profile::MAX_BYTES as u64)?.as_deref() != Some(copy.as_bytes()) {
+        fail!("The new recovery file could not be verified. Leave it aside and choose another new folder.");
+    }
+    Ok("Saved profile.json as a paused Godot recovery copy. The railway file itself is unchanged; no worker approval, desktop databases or project files were exported.".into())
+}
+
 /// What of a row the panels show.
 pub fn text<'a>(v: &'a Value, k: &str) -> &'a str { v[k].as_str().unwrap_or("") }
 
@@ -279,7 +322,7 @@ mod tests {
         theirs.set_value("worker_handoff", "", json!({"task": 1})).unwrap();
         theirs.set_value("from_later", "", json!({"kept": true})).unwrap();
         std::fs::write(&file, theirs.saved().unwrap()).unwrap();
-        assert_eq!(look_in("colony-v1.json").unwrap_err().0, "Type the whole path of a file named colony-v1.json, from the top folder down.");
+        assert_eq!(look_in("colony-v1.json").unwrap_err().0, "Type the whole path of a file named colony-v1.json or profile.json, from the top folder down.");
         assert_eq!(look_in(&from.join("none/colony-v1.json").display().to_string()).unwrap_err().0, "There is no such file.");
         let found = look_in(&file.display().to_string()).unwrap();
         assert!(found.lines.contains(&"1 ended POOLNET session".to_owned()) && found.lines.contains(&"Kept as they are: from_later".to_owned()), "{:?}", found.lines);
@@ -396,4 +439,88 @@ mod tests {
         assert!(crate::session::bring_in(&copy, &place, &Clock::system()).err().unwrap().0.starts_with("Your native profile already holds work of its own"));
         std::fs::remove_dir_all(dir).unwrap();
     }
+
+    #[test]
+    fn a_railway_recovery_export_round_trips_into_another_world_without_overwriting() {
+        let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let mut other = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let parent = std::env::temp_dir().join(format!("liminal-rail-export-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&parent).unwrap();
+        let folder = parent.join("recovery");
+        let path = folder.to_string_lossy();
+        assert!(export_recovery(&d, &path).unwrap_err().0.contains("no saved railway file"));
+        assert!(!folder.exists());
+        change(&mut d, |p, _, _| {
+            p.set_value("notes", "arrival", json!("A saved note")).unwrap();
+            p.set_value("worker_handoff", "", json!({"task":1})).unwrap();
+            Ok(())
+        }).unwrap();
+        let original = std::fs::read(at(&d)).unwrap();
+        assert!(export_recovery(&d, &d.root.join("inside").to_string_lossy()).is_err());
+        assert!(!d.root.join("inside").exists());
+        assert!(export_recovery(&d, &path).unwrap().starts_with("Saved profile.json"));
+        let file = folder.join("profile.json");
+        let copied = std::fs::read(&file).unwrap();
+        assert!(export_recovery(&d, &path).unwrap_err().0.contains("new folder"));
+        assert_eq!(std::fs::read(&file).unwrap(), copied);
+        assert_eq!(std::fs::read(at(&d)).unwrap(), original);
+        let reviewed = look_in(&file.to_string_lossy()).unwrap();
+        assert!(reviewed.lines[0].contains("Paused Godot recovery copy"));
+        assert_eq!(check_recovery(&file.to_string_lossy()).unwrap()["notes"], 1);
+        take(&mut other, &reviewed, false).unwrap();
+        read(&mut other, |p, _, _| {
+            assert_eq!(p.section("notes")["arrival"], "A saved note");
+            assert_eq!(p.section("workbench")["paused"], true);
+            assert!(p.section("worker_handoff").is_empty());
+        });
+        d.look = true;
+        assert_eq!(export_recovery(&d, &parent.join("look-only").to_string_lossy()).unwrap_err().0, crate::session::LOOK_ONLY);
+        assert!(!parent.join("look-only").exists());
+        std::fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn checking_a_renamed_recovery_file_reports_only_counts_and_never_adopts_it() {
+        let mut d = Desk::throwaway(Clock::fixed(1_800_000_000_000)).unwrap();
+        let parent = std::env::temp_dir().join(format!("liminal-rail-check-{}", liminal_base::ids::uuid()));
+        std::fs::create_dir(&parent).unwrap();
+        let file = parent.join("renamed.JSON");
+        let path = file.to_string_lossy();
+        let mut p = Profile::new();
+        p.set_value("notes", "Private journal", json!("Never show my text")).unwrap();
+        let task = |id: f64, state: &str| json!({"id":id, "title":"Private title", "recipe":"fixture", "crew":"June", "note":"", "after":0.0, "state":state, "result":{}});
+        p.set_value("workbench", "", json!({"next":3.0, "paused":true, "tasks":[task(1.0,"queued"),task(2.0,"running")], "events":[]})).unwrap();
+        let text = p.recovery_copy().unwrap();
+        std::fs::write(&file, &text).unwrap();
+        assert_eq!(check_recovery(&path).unwrap(), json!({"version":1,"ok":true,"notes":1,"tasks":2,"queued":1,"interrupted_on_reopen":1}));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+        assert!(!used(&d));
+        read(&mut d, |p, _, _| assert!(p.section("notes").is_empty()));
+        assert!(!used(&d));
+        // A check is not an import: the explicit import retains its recognized names.
+        assert!(look_in(&path).is_err());
+        let lease = profile::lease_of(&file);
+        std::fs::create_dir(&lease).unwrap();
+        assert!(check_recovery(&path).unwrap_err().0.contains("Close the Godot writer"));
+        std::fs::remove_dir(&lease).unwrap();
+        let named = parent.join("profile.json");
+        let mut active = Profile::of(&text);
+        let mut board = Value::Object(active.section("workbench").clone());
+        board["paused"] = json!(false);
+        active.set_value("workbench", "", board).unwrap();
+        std::fs::write(&named, active.saved().unwrap()).unwrap();
+        assert!(look_in(&named.to_string_lossy()).unwrap_err().0.contains("paused recovery copy"));
+        assert!(check_recovery(&named.to_string_lossy()).is_err());
+        #[cfg(any(unix, windows))] {
+            let alias = parent.join("alias.json");
+            std::fs::hard_link(&file, &alias).unwrap();
+            assert!(check_recovery(&alias.to_string_lossy()).is_err());
+            std::fs::remove_file(alias).unwrap();
+        }
+        std::fs::write(&file, b"{\"version\":1,\"notes\":{\"bad\":\"\xff\"}}").unwrap();
+        assert!(check_recovery(&path).is_err());
+        assert!(!used(&d));
+        std::fs::remove_dir_all(parent).unwrap();
+    }
+
 }
