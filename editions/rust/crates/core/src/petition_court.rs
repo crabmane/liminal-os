@@ -274,7 +274,7 @@ impl Court {
             Some(c) => format!("Steward (rule-based): the estimate is {c} cents, within a modest levy cycle."),
             None => "Steward (rule-based): no cost estimate; this ruling spends standing, not money.".into(),
         };
-        let chaplain = match p.kind {
+        let chaplain: String = match p.kind {
             Kind::Dispute | Kind::Demolition => "Chaplain (rule-based): a recorded dispute left sitting hardens. Hear both sides soon.".into(),
             Kind::FestivalDay | Kind::QuietHours | Kind::ScheduleChange => "Chaplain (rule-based): the evidence is a recorded need, not a whim. Morale is cheaper kept than mended.".into(),
             _ if self.standing < 0 => "Chaplain (rule-based): standing is already negative; another denial will be remembered.".into(),
