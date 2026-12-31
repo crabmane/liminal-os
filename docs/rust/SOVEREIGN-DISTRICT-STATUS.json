@@ -1,0 +1,289 @@
+{
+  "schema": "liminal.sovereign.acceptance.v1",
+  "updated": "2026-12-31",
+  "source": "Owner directive 2026-12-30",
+  "baseline": "7f6a03fafb47599ce949c34454e5f2c3b103ff2a",
+  "sequencing": "Rust migration prerequisites first; use same authoritative runtime and preserve legacy reference/recovery",
+  "completion": {
+    "verified": 0,
+    "total": 32,
+    "percent": 0,
+    "rule": "Only a criterion with attributable implementation and passing relevant acceptance evidence counts."
+  },
+  "phases": [
+    {
+      "id": "S1",
+      "name": "Foundation",
+      "status": "planned",
+      "criteria": [
+        {
+          "id": "S1-01",
+          "description": "Persistent governance schema migration preserves existing data, rejects invalid schema, and backup restore cannot regrant approval",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S1-02",
+          "description": "Real citizen view links persisted agent, department, workplace, task, memory, workload, permissions and budget",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S1-03",
+          "description": "Structured agent petition with genuine evidence, bounded typed request and complete risk/cost/rollback fields persists",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S1-04",
+          "description": "Owner decision bound to exact petition revision/world; all eight decisions supported and stale review refused",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S1-05",
+          "description": "Approved bounded petition creates exactly one real task, duplicate/restart/reject cannot dispatch",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S1-06",
+          "description": "Trusted Rust policy gates enforce six presets without privilege escalation; filesystem/network/repository/tool/model restrictions tested",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S1-07",
+          "description": "Atomic budget reservation and hard admission, exhausted budget and denied permissions tested; no simulated usage",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "name": "Executive Council",
+      "status": "planned",
+      "criteria": [
+        {
+          "id": "S2-01",
+          "description": "Multiple existing agents actually participate in scoped council meeting with real evidence, recommendations and consolidated review",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S2-02",
+          "description": "Daily/weekly/monthly/event/emergency/on-demand sessions, quiet hours, offline petition queue and restart recovery work",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S2-03",
+          "description": "Morning briefing uses actual task/resource/decision records and distinguishes unknowns",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S2-04",
+          "description": "Advisory roles use configured existing providers; timeout, cancellation, no idle model calls and explicit consent tested",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "name": "Organizations and relationships",
+      "status": "planned",
+      "criteria": [
+        {
+          "id": "S3-01",
+          "description": "Organization/department and HR changes via scoped approved petitions preserve identity and historical work",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S3-02",
+          "description": "Budget and quotas by agent/project/department enforce actual resource limits",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S3-03",
+          "description": "Collaboration graph reflects verified shared work, dependency/blocker/duplicate/conflict evidence; disputes use actual recommendations",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S3-04",
+          "description": "Resource ledger distinguishes tokens, actual costs, estimates and unknowns and measures supported hardware/network/concurrency/time/rate limits; fictional currency isolated",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "name": "Organic City",
+      "status": "planned",
+      "criteria": [
+        {
+          "id": "S4-01",
+          "description": "Actual approved needs create reproducible persistent spatial expansions; visual work never provisions real infrastructure",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S4-02",
+          "description": "All 15 district types use stable identities, authorized app access and no forced navigation",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S4-03",
+          "description": "Territory-specific policies/budgets/permissions and collaboration preserve organization isolation and existing databases",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "name": "Living events and Chronicle",
+      "status": "planned",
+      "criteria": [
+        {
+          "id": "S5-01",
+          "description": "Real operational events including failure, exhaustion and completion flow to alerts and optional city projection with source/freshness",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S5-02",
+          "description": "Fictional events cannot dispatch tasks, disguise security incidents or modify operational records",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S5-03",
+          "description": "Chronicle stores linked actual decisions, events and resource history with search, timelines, export and retention/privacy controls",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S5-04",
+          "description": "Restart and recovery preserve records, reconcile real status and prevent duplicate effects",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "name": "Governance Chamber",
+      "status": "planned",
+      "criteria": [
+        {
+          "id": "S6-01",
+          "description": "Functional chamber has accessible desktop, first/third-person and isometric entry points with real council controls",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S6-02",
+          "description": "Headquarters progression is optional, based on verified outcomes and never gates essential tools",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S6-03",
+          "description": "Original architecture and shared maps/transport/lighting/weather/idle camera/OLED settings are functional and reversible",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S6-04",
+          "description": "Adaptive GPU settings and hardware-supported ray tracing or raster fallback measured on named hardware; lightweight/headless operation available",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "name": "Production",
+      "status": "planned",
+      "criteria": [
+        {
+          "id": "S7-01",
+          "description": "A complete genuine request-to-petition-to-council-to-owner-budget-to-authorized-task-to-usage-to-verification-to-city-to-Chronicle-to-restart workflow verified",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S7-02",
+          "description": "Rejected, stale/duplicate, denied, budget exhaustion, provider outage, cancellation, interrupted work and migration failure tested",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S7-03",
+          "description": "Secure local IPC, least privilege, sandbox, credentials, prompt injection, audit, suspension/emergency stop, no autonomous rights/spending expansion verified",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S7-04",
+          "description": "Running authorized service only continues work when client closes; offline recovery and powered-off semantics tested",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S7-05",
+          "description": "Verified backup/restore, deletion/retention, settings migration and rollback protect original user data",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        },
+        {
+          "id": "S7-06",
+          "description": "Native Windows x64, Linux x64/ARM64, Intel Mac and Apple Silicon runtime checks, named-device accessibility/performance and Raspberry Pi evidence or explicit unsupported status; signing/release readiness separately certified",
+          "status": "planned",
+          "evidence": [],
+          "blockers": []
+        }
+      ]
+    }
+  ],
+  "note": "Initial requirements inventory only. Existing modules are dependencies, not accepted Sovereign features. No live credential, billing, platform or release claim."
+}
