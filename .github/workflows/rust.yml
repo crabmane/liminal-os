@@ -53,6 +53,17 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
+      # A small real legacy Git regression gate for native migration PRs; no Electron install.
+      - name: Verify real Git timeout cleanup
+        if: github.event_name == 'pull_request' && github.base_ref == 'claude/rust-unified-app' && (matrix.arch == 'windows-x64' || matrix.arch == 'macos-x64' || matrix.arch == 'linux-x64')
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --version
+          node -e "const d = require('./src/harness/devtools'); if (!d.resolveProgram('git', d.scrubbedEnv())) process.exit(1)"
+          for attempt in 1 2 3; do
+            node --test --test-name-pattern='a git that is stopped for its time leaves nothing half made' test/harness-devtools.test.js
+          done
       - name: Verify generated shared contract
         run: node scripts/rust-contract.mjs --check
       # The original's answers are recorded on Linux. Elsewhere it names other paths and gives other
