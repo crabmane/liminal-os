@@ -130,3 +130,27 @@ fn a_passphrase_in_another_unicode_form_checks_a_copy() {
     assert_eq!(check("ｃａｆe\u{301}-passphrase"), true);
     fs::remove_dir_all(dir).expect("remove");
 }
+
+
+#[test]
+fn a_low_space_refusal_does_not_publish_a_backup_or_rotate_existing_copies() {
+    let dir = std::env::temp_dir().join(format!("liminal-machine-space-{}", liminal_base::ids::uuid()));
+    let clock = Clock::system();
+    let (own, mall) = (desk(&clock), Mall::open(&dir.join("source"), clock.clone()).expect("mall"));
+    let profile = fs::canonicalize(&dir).expect("folder").join("profile");
+    let machine = TimeMachine::new(&profile, clock.clone(), &own);
+    let make = |free, label| machine.make(Make { mall: &mall, world: W, world_name: "W", label, passphrase: None, free, stop: &|| false, on_progress: None, on_second: None, keep: &[] });
+    let prior = make(Some(1 << 30), "prior").expect("first backup");
+    let file = machine.path_of(W, text(&prior["file"])).expect("first copy");
+    let before = fs::read(&file).expect("first bytes");
+    let index = machine.index(W).unwrap();
+    let record = fs::read(profile.join(liminal_core::time_machine::RECORD)).unwrap();
+    let err = make(Some(0), "refused").unwrap_err();
+    assert!(err.0.contains("Free some room or choose another disk"), "{}", err.0);
+    assert_eq!(machine.list(W).unwrap().len(), 1);
+    assert_eq!(machine.index(W).unwrap(), index);
+    assert_eq!(fs::read(&file).unwrap(), before);
+    assert_eq!(fs::read(profile.join(liminal_core::time_machine::RECORD)).unwrap(), record);
+    assert!(!fs::read_dir(machine.folder(W).unwrap()).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().contains("refused")));
+    fs::remove_dir_all(dir).expect("remove");
+}

@@ -189,8 +189,8 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | --- | --- | --- |
 | `desktop/departure.js` | partial | counts and the four seconds; missing: a watch from outside for a window that hangs, and other worlds’ counts |
 | `desktop/error-words.js` | partial | missing: a code for every error, so words of the database may name a path |
-| `desktop/health-api.js` | partial | the checks and repairs; profile-volume disk check added on Linux and macOS (native evidence pending); missing: Windows disk, the check half a minute after the start, and recent errors by code |
-| `desktop/local-models.js` | partial | the models of this computer; profile-volume disk counters added on Linux and macOS (native evidence pending); Windows still unknown |
+| `desktop/health-api.js` | partial | the checks and repairs; profile-volume disk check verified on Linux and macOS; missing: Windows disk, the check half a minute after the start, and recent errors by code |
+| `desktop/local-models.js` | partial | the models of this computer; profile-volume disk counters verified on Linux and macOS; Windows still unknown |
 | `desktop/main.js` | not started |  |
 | `desktop/preload.js` | not started |  |
 | `desktop/profile-api.js` | partial | the performance profiles; missing: noticing a computer without a graphics card |
@@ -242,7 +242,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/layout-panel.mjs` | partial | the four alcoves, seed, undo, export and import; missing: three room text cards |
 | `ui/ledger-panel.mjs` | partial | missing: the system file dialog, a typed path is used |
 | `ui/library-panel.mjs` | ported | works in the native window |
-| `ui/maintenance-panel.mjs` | partial | health, confirmed repairs and the saved report; profile-volume disk check added on Linux and macOS, Windows and worker link not checked; native evidence pending |
+| `ui/maintenance-panel.mjs` | partial | health, confirmed repairs and the saved report; profile-volume disk check verified on Linux and macOS, Windows and worker link not checked |
 | `ui/map.mjs` | partial | the whole 2D picture, tile facts, selection, weather and hour; missing: crew walking between posts, custom room art |
 | `ui/market-panel.mjs` | ported | on screen; permissions are shown before an install, and the second step stays the owner’s |
 | `ui/memory-panel.mjs` | ported | works in the native window |
@@ -264,7 +264,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/scout-panel.mjs` | ported | every tool of the page |
 | `ui/sealed-receipt-panel.mjs` | ported | sealed export and import with a code shown once |
 | `ui/security-panel.mjs` | partial | alerts, who may do what, plugins, workers, weather, the connection log and both checks; missing: Discord |
-| `ui/server-panel.mjs` | partial | on screen; profile-volume disk space added on Linux and macOS (native evidence pending); missing: disk on Windows, and memory, load and uptime on Windows and macOS |
+| `ui/server-panel.mjs` | partial | on screen; profile-volume disk space verified on Linux and macOS; missing: disk on Windows, and memory, load and uptime on Windows and macOS |
 | `ui/settings-panel.mjs` | partial | size, motion, performance profiles, arrival and departure; missing: sound, effects, OLED mode, the screensaver and Discord |
 | `ui/sites-panel.mjs` | partial | sites, checks, approval and copying out; missing: pictures of pages, this edition has no web view |
 | `ui/sprites.mjs` | ported | liminal-station sprites, against recorded sprite hashes |
@@ -273,7 +273,7 @@ Compared with commit `df0991a`. **Ported** means its answers, refusals included,
 | `ui/station-panel.mjs` | partial | missing: notices on this computer, and sealing while the tool is closed |
 | `ui/studio-panel.mjs` | ported | productions, their files, review and approval |
 | `ui/territories.mjs` | ported | in Command Mode |
-| `ui/time-machine-panel.mjs` | partial | the archive, the schedule, comparing and bringing back; missing: a backup before an update, and the check of free space |
+| `ui/time-machine-panel.mjs` | partial | the archive, the schedule, comparing and bringing back; primary backup free-space preflight on Linux and macOS (native evidence pending); missing: Windows free space and a backup before an update |
 | `ui/treasury-panel.mjs` | ported | works in the native window |
 | `ui/weather.mjs` | ported | the maps, and the page where a place is chosen |
 | `ui/wing-console.mjs` | not started | The Passage Gate console. |
