@@ -110,11 +110,15 @@ fn a_server_that_is_closed_lets_go_of_its_callers_and_its_place() {
     let mut s = TcpStream::connect(("127.0.0.1", port)).expect("listens");
     s.write_all(format!("GET /v1/core-summary HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {token}\r\n\r\n").as_bytes()).expect("sent");
     s.set_read_timeout(Some(Duration::from_secs(5))).expect("a time limit");
-    let ended = std::thread::spawn(move || s.read(&mut [0; 16]).map_or(true, |n| n == 0));
+    let ended = std::thread::spawn(move || match s.read(&mut [0; 16]) {
+        Ok(0) => true,
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted | std::io::ErrorKind::NotConnected) => true,
+        other => panic!("unanswered caller must disconnect, not time out or receive data: {other:?}"),
+    });
     std::thread::sleep(Duration::from_millis(50));
     server.close();
     assert!(ended.join().expect("a caller"), "nobody answered it, so it got nothing");
-    assert!(std::net::TcpListener::bind(("127.0.0.1", port)).is_ok());
+    let _rebound = std::net::TcpListener::bind(("127.0.0.1", port)).expect("closed API must release its exact loopback port immediately");
     let e = Server::open(&Serve { host: "192.0.2.1", ..Serve::new(&token, Routes::None) }).map(|_| ()).expect_err("not this computer");
     assert_eq!(e, Fail::new("The harness API only listens on this computer (127.0.0.1, ::1 or localhost)."));
 }

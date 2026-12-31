@@ -1,12 +1,13 @@
 //! What the Server Room asks about local models. A look only reads: the cards, and Ollama on this
 //! computer's own address. A speed check runs one short fixed prompt on one installed model, after its
 //! button is pressed, and Stop All ends it. Counterpart of `src/desktop/local-models.js`.
-//! Not moved: how much of the disk is free, which this edition cannot read yet.
+//! Disk space is measured on the selected profile's filesystem where supported.
 use crate::panels::CHAT_REPLY;
 use crate::session::Desk;
 use liminal_base::{clock, fail, js, json, Clock, Res, Value};
 use liminal_core::model_fit::{fit_model, layout_of};
-use liminal_core::telemetry::Readings;
+use liminal_core::telemetry::{DiskSpace, Readings};
+use std::path::Path;
 use liminal_harness::graphics::graphics_cards;
 use liminal_harness::ollama::Ollama;
 use liminal_harness::providers::Stop;
@@ -20,10 +21,10 @@ fn mb(b: &Value) -> i64 { js::round(b.as_f64().unwrap_or(0.0) / MB) as i64 }
 fn share(m: &Value) -> Value { match (m["graphics"].as_f64(), m["size"].as_f64()) { (Some(g), Some(s)) if s > 0.0 => (js::round(g / s * 100.0) as i64).into(), _ => Value::Null } }
 
 /// The cards, and each installed model with whether it fits.
-fn measured(clock: &Clock, port: Option<u16>, stop: &Stop) -> Value {
+fn measured(clock: &Clock, profile: &Path, port: Option<u16>, stop: &Stop) -> Value {
     let (cards, os, o) = (graphics_cards(&[]), Readings::measure(), ollama(port));
     let machine = json!({ "totalMB": os.total.map(|b| js::round(b / MB) as i64), "freeMB": os.free.map(|b| js::round(b / MB) as i64) });
-    let mut out = json!({ "measuredAt": clock::iso(clock.now()), "models": [], "loaded": [], "problem": null });
+    let mut out = json!({ "measuredAt": clock::iso(clock.now()), "disk": DiskSpace::measure(profile).map(DiskSpace::model_fit), "models": [], "loaded": [], "problem": null });
     match o.catalog(layout_of, stop).and_then(|m| Ok((m, o.loaded(stop)?))) {
         Ok((models, loaded)) => {
             out["models"] = models.iter().map(|m| fit_model(m, &machine, &cards)).collect();
@@ -35,8 +36,8 @@ fn measured(clock: &Clock, port: Option<u16>, stop: &Stop) -> Value {
     out
 }
 pub fn look(d: &mut Desk, port: Option<u16>) -> Res<String> {
-    let clock = d.clock.clone();
-    d.errand_until_stopped(FIT, move |stop| Ok(measured(&clock, port, stop)))?;
+    let (clock, profile) = (d.clock.clone(), d.root.clone());
+    d.errand_until_stopped(FIT, move |stop| Ok(measured(&clock, &profile, port, stop)))?;
     Ok("Looking.".into())
 }
 pub fn speed(d: &mut Desk, model: &str, port: Option<u16>) -> Res<String> {
