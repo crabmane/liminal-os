@@ -6,6 +6,7 @@ use super::{Ctx, Tool};
 use crate::session::Desk;
 use eframe::egui::{self, Color32, Ui};
 use liminal_base::{json, Res, Value};
+use liminal_core::petition_court::{Actor, Court, Ruling};
 
 fn duty(d: &str) -> &str { match d { "work" => "on a real session", "job" => "at their job", "rest" => "resting", "socialize" => "socializing", "wander" => "wandering", d => d } }
 fn tone(v: i64) -> &'static str { if v >= 30 { "warm" } else if v <= -30 { "hostile" } else if v < 0 { "tense" } else { "neutral" } }
@@ -23,8 +24,20 @@ pub fn join(d: &mut Desk, staff: &str, faction: &str) -> Res<()> { change(d, |c,
 pub fn found(d: &mut Desk, name: &str, color: &str, motto: &str) -> Res<String> { change(d, |c, p, all| c.create_faction(p, all, &json!({ "name": name, "color": color, "motto": motto })))?; Ok(format!("{} founded (simulation).", name.trim())) }
 pub fn truce(d: &mut Desk, a: &str, b: &str) -> Res<String> { change(d, |c, p, all| c.truce(p, all, &json!({ "a": a, "b": b })))?; Ok("Truce feast held (simulation).".into()) }
 
-pub struct ColonyDesk { kept: Kept<Value>, read_at: i64, name: String, motto: String, color: [u8; 3] }
-impl Default for ColonyDesk { fn default() -> Self { Self { kept: Kept::default(), read_at: 0, name: String::new(), motto: String::new(), color: [0x88, 0xc0, 0xa8] } } }
+pub struct ColonyDesk { kept: Kept<Value>, read_at: i64, name: String, motto: String, color: [u8; 3], court: Court }
+impl Default for ColonyDesk { fn default() -> Self { Self { kept: Kept::default(), read_at: 0, name: String::new(), motto: String::new(), color: [0x88, 0xc0, 0xa8], court: Court::new() } } }
+
+/// The Petition Court snapshot: recorded colony state only. Household balances are not
+/// recorded per faction in this edition, so they are unknown (null), never zero; sites are
+/// the recorded city districts.
+fn court_snapshot(v: &Value) -> Value {
+    json!({
+        "tick": n(v, "tick"), "crew": v["crew"], "factions": v["factions"],
+        "relations": v["relations"], "resources": v["resources"],
+        "households": list(v, "factions").iter().map(|f| json!({ "id": s(f, "id"), "balanceCents": Value::Null })).collect::<Vec<_>>(),
+        "sites": liminal_city::DISTRICTS.iter().map(|d| d.1).collect::<Vec<_>>(),
+    })
+}
 impl Tool for ColonyDesk {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
@@ -79,6 +92,78 @@ impl Tool for ColonyDesk {
                 line(ui, can, "New faction motto", &mut self.motto, 80, "Motto (optional)");
                 if main_button(ui, can, "Found faction", "Found faction") { let (a, b, m) = (self.name.clone(), hex(self.color), self.motto.clone()); if c.act(|d| found(d, &a, &b, &m)) { self.name.clear(); self.motto.clear(); } }
             });
+        }
+        heading(ui, "Petition Court");
+        quiet(ui, "Simulation. Inhabitants petition from recorded colony state; you rule yes, no or not yet. Approved petitions become court projects sited by the settlement — nothing here starts real work, grants a permission or moves real money. Court state is in memory for this sitting; household balances are not recorded per faction, so the levy shows them unknown, never zero. Cadence is manual convene only.");
+        {
+            let tick = n(v, "tick");
+            let snapshot = court_snapshot(v);
+            if button(ui, can, "Convene court (gather petitions)", "Convene court (gather petitions)") {
+                let made = self.court.generate(&snapshot);
+                c.act(|_| Ok(format!("Court convened: {made} new petition(s) from recorded state.")));
+            }
+            let state = self.court.state();
+            ui.label(format!("Tier {} · standing {} · pressure {} (computed indicator)", s(&state["tier"], "tier"), n(&state, "standing"), n(&state["pressure"], "score")));
+            let queue = list(&state, "queue").to_vec();
+            if queue.is_empty() { quiet(ui, "No petitions."); }
+            for p in &queue {
+                let pid = s(p, "id").to_owned();
+                card(ui, |ui| {
+                    ui.strong(format!("{} · {}", s(p, "kind"), s(p, "title")));
+                    for e in list(p, "evidence") { quiet(ui, e.as_str().unwrap_or("")); }
+                    if p["costEstimateCents"].is_number() { quiet(ui, format!("Cost estimate: {} cents (estimate).", n(p, "costEstimateCents"))); }
+                    if !s(p, "revisit").is_empty() { quiet(ui, s(p, "revisit")); }
+                    if let Ok(a) = self.court.advisors(&pid) { quiet(ui, s(&a, "steward")); quiet(ui, s(&a, "chaplain")); }
+                    ui.horizontal_wrapped(|ui| {
+                        for (label, ruling) in [("Approve", Ruling::Approve), ("Deny", Ruling::Deny), ("Not yet", Ruling::Defer)] {
+                            if button(ui, can, label, &format!("{label} {}", s(p, "title"))) {
+                                let actor = Actor::Human("operator".into());
+                                match self.court.rule(&actor, &pid, ruling, tick) {
+                                    Ok(_) => { c.act(|_| Ok(format!("Ruled {} on {pid}.", ruling.id()))); }
+                                    Err(e) => { c.act(|_| Err(e)); }
+                                }
+                            }
+                        }
+                    });
+                });
+            }
+            for p in list(&state, "projects") {
+                let pid = s(p, "id").to_owned();
+                card(ui, |ui| {
+                    ui.label(format!("Project {} · {} · {}", pid, s(p, "status"), s(p, "title")));
+                    if !s(p, "site").is_empty() { quiet(ui, s(p, "siteReason")); }
+                    if !s(p, "blockedReason").is_empty() { quiet(ui, format!("Blocked: {}", s(p, "blockedReason"))); }
+                    if s(p, "status") == "queued" && button(ui, can, "Record completion", &format!("Record completion of {}", s(p, "title"))) {
+                        let actor = Actor::Human("operator".into());
+                        match self.court.complete_project(&actor, &pid, "operator recorded completion in the Colony panel", tick) {
+                            Ok(_) => { c.act(|_| Ok(format!("{pid} complete on recorded evidence."))); }
+                            Err(e) => { c.act(|_| Err(e)); }
+                        }
+                    }
+                });
+            }
+            ui.horizontal_wrapped(|ui| {
+                for (label, bps) in [("Levy 0%", 0), ("Levy 5%", 500), ("Levy 10%", 1000)] {
+                    if button(ui, can, label, label) {
+                        let actor = Actor::Human("operator".into());
+                        match self.court.set_levy_rate(&actor, bps, tick) {
+                            Ok(_) => { c.act(|_| Ok(format!("Levy rate set to {bps} basis points (simulation)."))); }
+                            Err(e) => { c.act(|_| Err(e)); }
+                        }
+                    }
+                }
+                if button(ui, can, "Run levy cycle", "Run levy cycle") {
+                    let actor = Actor::Human("operator".into());
+                    match self.court.run_levy(&actor, tick) {
+                        Ok(out) => { let msg = format!("Levy cycle {}: projected {} cents, collected {} cents, {} household(s) unknown.", n(&out, "cycle"), n(&out, "projectedCents"), n(&out, "collectedCents"), list(&out, "unknownHouseholds").len()); c.act(|_| Ok(msg)); }
+                        Err(e) => { c.act(|_| Err(e)); }
+                    }
+                }
+            });
+            if !list(&state, "audit").is_empty() {
+                heading(ui, "Court audit");
+                for a in list(&state, "audit") { quiet(ui, format!("#{} tick {} · {} ({}) {} {}", n(a, "seq"), n(a, "tick"), s(a, "actor"), s(a, "actorKind"), s(a, "action"), s(a, "petitionId"))); }
+            }
         }
         heading(ui, "Colony log");
         if list(v, "events").is_empty() { quiet(ui, "Quiet so far. Events arrive as ticks pass."); }
