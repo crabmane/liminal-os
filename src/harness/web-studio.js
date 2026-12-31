@@ -130,11 +130,26 @@ class WebStudio {
   rules() { return { version: siteRules.RULES_VERSION, says: siteRules.SAYS, list: siteRules.RULES.map((r) => ({ ...r })) }; }
 
   create(input) {
-    only(input, ['projectId', 'name', 'folder', 'brief'], 'A site');
+    only(input, ['projectId', 'name', 'folder', 'brief', 'campaignSource'], 'A site');
     const h = this.h;
     let id;
     h.events.transaction(() => {
-      const project = h.project(input.projectId), name = line(input.name, 'name', LIMITS.name, true), brief = block(input.brief, 'brief', LIMITS.brief);
+      const project = h.project(input.projectId), name = line(input.name, 'name', LIMITS.name, true);
+      let brief;
+      if (Object.hasOwn(input, 'campaignSource')) {
+        const source = input.campaignSource;
+        only(source, ['campaignId', 'pieceId', 'revision'], 'A campaign source');
+        if (Object.hasOwn(input, 'brief')) throw Error('Choose either a campaign source or your own brief.');
+        const campaign = h.campaigns.row(source.campaignId);
+        const piece = h.campaigns.pieceMap(h.campaigns.fresh(h.campaigns.piece(source.pieceId), source.revision));
+        if (campaign.project_id !== project.id || piece.campaignId !== campaign.id) throw Error('The campaign piece must belong to this project.');
+        if (piece.state !== 'approved' || !piece.approvalHolds) throw Error('Approve the current wording in Campaign Desk first.');
+        // A snapshot of wording only. Neither attachments nor the campaign approval transfer
+        // to the new site; its files still need a separate check and approval.
+        const words = 'Campaign wording (snapshot; review website files separately):\n' + piece.title + '\n\n' + piece.body;
+        if (words.length > LIMITS.brief) throw Error('The approved wording is too long for a website brief. Write a separate brief in Web Studio.');
+        brief = block(words, 'brief', LIMITS.brief);
+      } else brief = block(input.brief, 'brief', LIMITS.brief);
       const folder = siteFiles.folderName(input.folder === undefined || input.folder === null || input.folder === '' ? 'site' : input.folder);
       if (h.get('SELECT COUNT(*) AS n FROM sites').n >= LIMITS.sites) throw Error(`The Web Studio keeps up to ${LIMITS.sites} sites.`);
       // One record per folder: two records of one folder would each approve the other's files.

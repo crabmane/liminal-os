@@ -127,7 +127,9 @@ test('the diagnostic report names no key, folder, person, computer, task or worl
     hide: { home: os.homedir(), profile, user, computer: host } };
   api.noteError('EACCES'); api.noteError(`${profile}/x`);
   await api.actions.healthRun();
-  const report = await api.actions.healthReport();
+  const preview = await api.actions.healthReportPreview();
+  const report = await api.actions.healthReport(preview.digest);
+  assert.equal(preview.text, report);
   assert.match(report, /EACCES: 1/);
   for (const secret of [key, profile, user, host, 'Secret task title', 'Secret World Name']) {
     if (secret.length > 2) assert.ok(!report.toLowerCase().includes(secret.toLowerCase()), secret);
@@ -223,4 +225,40 @@ test('the page says of a schedule what every other screen says of agents, in all
 test('the Time Machine settings are among the files checked', () => {
   const { SETTINGS } = require('../src/desktop/health-api');
   assert.ok(SETTINGS.some((s) => s.name === require('../src/core/time-machine').SETTINGS && s.where === 'profile' && s.version === 1));
+});
+
+
+test('diagnostic preview and chosen save agree byte for byte; changes, invalid digests and switched worlds refuse before save', async t => {
+  let count = 1;
+  const saved = [];
+  const { on, api } = worldsDesk(t, {
+    facts: async () => ({ app: 'test', counts: { agents: count } }),
+    saveReport: async text => { saved.push(text); return { bytes: Buffer.byteLength(text) }; },
+  });
+  const p = await api.actions.healthReportPreview();
+  assert.match(p.text, /agents: 1/);
+  assert.match(p.digest, /^[a-f0-9]{64}$/);
+  assert.deepEqual(saved, []);
+  assert.deepEqual(await api.actions.healthReport(p.digest), { bytes: Buffer.byteLength(p.text) });
+  assert.deepEqual(saved, [p.text]);
+  count = 2;
+  await assert.rejects(api.actions.healthReport(p.digest), /report changed/);
+  await assert.rejects(api.actions.healthReport({ text: 'attacker' }), /Preview/);
+  const q = await api.actions.healthReportPreview();
+  on.id = 'y';
+  await assert.rejects(api.actions.healthReport(q.digest), /report changed/);
+  assert.deepEqual(saved, [p.text]);
+});
+
+test('a world switch while diagnostic facts are collected refuses preview and opens no save', async t => {
+  let release, saved = 0;
+  const { on, api } = worldsDesk(t, {
+    facts: () => new Promise(resolve => { release = resolve; }),
+    saveReport: async () => { saved++; },
+  });
+  const pending = api.actions.healthReportPreview();
+  on.id = 'y';
+  release({});
+  await assert.rejects(pending, /world changed/);
+  assert.equal(saved, 0);
 });
