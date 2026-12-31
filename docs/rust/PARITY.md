@@ -4,12 +4,12 @@
 
 Compared with commit `f04587d6`. **Ported** means its answers, refusals included, match the original on recorded cases or the original's own fixtures. **Partial** says what is still missing. Everything else has not been started. A file is the unit, so this counts work, not value.
 
-**232 ported, 104 partial, 40 not started, of 376 source files.**
+**233 ported, 103 partial, 40 not started, of 376 source files.**
 
 | Part | Ported | Partial | Not started |
 | --- | --- | --- | --- |
 | Desktop: stores and logic | 48 | 10 | 1 |
-| Desktop: the city | 27 | 1 | 0 |
+| Desktop: the city | 28 | 0 | 0 |
 | Desktop: the owner's room | 6 | 0 | 0 |
 | Desktop: agents, tasks and approvals | 37 | 11 | 2 |
 | Desktop: main process | 1 | 13 | 2 |
@@ -113,7 +113,7 @@ Compared with commit `f04587d6`. **Ported** means its answers, refusals included
 | `core/city/schema.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/spaces.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/templates.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
-| `core/city/transit.mjs` | partial | existing routes verified; longer three- and four-boarding journeys source port and refreshed reference cases await native checks |
+| `core/city/transit.mjs` | ported | liminal-city, against 1,849 original city cases and verified three- and four-boarding routes (PR #306) |
 | `core/city/types.mjs` | ported | liminal-city, against recorded cases and the shared fixtures |
 | `core/city/walks.mjs` | ported | liminal-city, against recorded answers |
 

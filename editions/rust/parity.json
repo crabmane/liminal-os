@@ -232,7 +232,8 @@
     "editions/godot/src/world_art.gd": "drawn on the Railway, in simpler form where the original is long",
     "editions/godot/src/colony_art.gd": "drawn on the Railway, in simpler form where the original is long",
     "editions/godot/src/brush.gd": "drawn on the Railway, in simpler form where the original is long",
-    "editions/godot/src/concourse_art.gd": "drawn on the Railway, in simpler form where the original is long"
+    "editions/godot/src/concourse_art.gd": "drawn on the Railway, in simpler form where the original is long",
+    "src/core/city/transit.mjs": "liminal-city, against 1,849 original city cases and verified three- and four-boarding routes (PR #306)"
   },
   "partial": {
     "src/core/shift.js": "copying, checks, receipts, choices, night jobs, workflow runs, graph checks, local model runs and the worktree proof answer as recorded; missing: starting a model run or the proof from the window",
@@ -336,7 +337,6 @@
     "editions/godot/src/research_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it",
     "editions/godot/src/crew_life_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it",
     "editions/godot/src/colony_panel.gd": "the desktop’s own page does the same; missing: showing what a Godot profile holds of it",
-    "src/core/city/transit.mjs": "existing routes verified; longer three- and four-boarding journeys source port and refreshed reference cases await native checks",
     "src/harness/web-studio.js": "existing recorded answers; new campaign-to-website handoff in main awaits Rust port and native verification",
     "src/ui/campaigns-panel.mjs": "campaigns, pieces and files; new campaign-to-website handoff awaits Rust port and native verification"
   }

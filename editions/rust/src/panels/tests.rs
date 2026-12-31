@@ -283,7 +283,7 @@ fn a_saved_desktop_profile_is_the_same_byte_for_byte_after_looking_bringing_in_a
         |d| workflow::note(d, "a"), |d| workflow::save(d, "a", "b", None).map(|_| String::new()), |d| graph::save(d, "{}", None).map(|_| String::new()), |d| graph::start(d, &Value::Null).map(|_| String::new()),
         |d| lab::start_repo(d, "x"), |d| lab::commit(d, "x", "a"), |d| lab::save_check(d, "x", &lab::Check::default(), true), |d| lab::run_check(d, "x").map(|x| x.1), |d| lab::copy_repo(d, "x", "/a"),
         |d| security::dismiss(d, &Value::Null), |d| security::suspend(d, &Value::Null), |d| security::scan(d, "x"), |d| security::set_sandbox(d, false, true),
-        |d| crate::health::run(d, false), |d| crate::health::repair(d, "rebuild-search"), |d| crate::health::save_report(d, "/x/y"), |d| settings::set_tasks(d, 3), |d| sealed::export(d, 1, "/x/y"),
+        |d| crate::health::run(d, false), |d| crate::health::repair(d, "rebuild-search"), |d| crate::health::save_report(d, "/x/y", None), |d| settings::set_tasks(d, 3), |d| sealed::export(d, 1, "/x/y"),
         |d| keep::make(d, &Default::default()).map(|()| String::new()), |d| keep::pin(d, "x", true), |d| keep::settings(d, &json!({ "every": "day" })), |d| keep::second(d, "/"), |d| keep::world(d, "x", "", "y").map(|()| String::new()), |d| keep::project(d, "x", "", "y", None, true).map(|()| String::new()), |d| keep::memories(d, "x", "").map(|()| String::new()),
     ];
     for (i, t) in offices.iter().enumerate() { assert_eq!(t(&mut d).unwrap_err().0, LOOK_ONLY, "office action {i}"); }
@@ -350,4 +350,19 @@ fn what_was_approved_waiting_or_running_is_not_carried_on() {
     assert_eq!(own.harness().approvals("pending").unwrap()[0].task_id, t);
     drop(own);
     std::fs::remove_dir_all(at).unwrap();
+}
+
+#[test]
+fn maintenance_report_preview_is_visible_and_discarded_on_close_or_leave() {
+    let mut d = Desk::throwaway(Clock::system()).unwrap();
+    let mut g = Glass::new();
+    assert!(!words(&g.draw("maintenance", Some(&mut d), vec![])).contains("Save this report…"));
+    g.press("maintenance", &mut d, "Preview diagnostic report");
+    let shown = words(&g.draw("maintenance", Some(&mut d), vec![]));
+    assert!(shown.contains("LIMINAL OS diagnostic report") && shown.contains("Close report preview"), "{shown}");
+    g.press("maintenance", &mut d, "Close report preview");
+    assert!(!words(&g.draw("maintenance", Some(&mut d), vec![])).contains("Save this report…"));
+    g.press("maintenance", &mut d, "Preview diagnostic report");
+    g.draw("desktop", Some(&mut d), vec![]);
+    assert!(!words(&g.draw("maintenance", Some(&mut d), vec![])).contains("Save this report…"));
 }
