@@ -1,6 +1,7 @@
-# LIMINAL OS 2D
-This is the main LIMINAL OS app: the offline isometric 2D mall.
-Run `npm test` and `node src/core/rehearse.js` after changes. Follow docs/BUILD_STATUS.md.
+# LIMINAL OS — unified Rust edition
+The owner chose Rust as the sole active edition on 2026-12-30. All new functionality belongs in `editions/rust`, with desktop, 2D and 3D modes sharing the same runtime and data. Follow [the edition retirement policy](docs/rust/EDITION-RETIREMENT.md), [the Rust roadmap](docs/rust/ROADMAP.md) and [parity inventory](docs/rust/PARITY.md).
+Electron and both Godot clients are legacy references, not parallel products. Preserve their source, fixtures, prior builds, data and migration/recovery paths; do not add standalone legacy features or retire their required checks until cutover gates pass. Legacy-specific directions below apply to migration evidence and necessary regression/security repairs only.
+Run the Rust workflow's exact-head checks, including the legacy reference comparisons; when changing legacy reference behavior run `npm test` and `node src/core/rehearse.js`. Follow docs/BUILD_STATUS.md.
 The renderer is unprivileged. Keep native actions allowlisted; no generic shell, network, or arbitrary file access from the renderer.
 Never portray a scripted run as an AI integration. Never edit a checkout or publish without authorization.
 
