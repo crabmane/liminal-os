@@ -2,14 +2,14 @@
 title: The starter crew and the seed factions
 type: people
 created: 2026-12-21
-updated: 2026-12-21
+updated: 2026-12-31
 sources:
   - code: docs/dream-colony/WORLD_DESIGN.md
   - code: src/harness/desktop.js
   - code: src/core/crew-life.js
   - code: src/core/colony.js
   - code: editions/godot/src/multiverse.gd
-verified_at: 278cb11
+verified_at: f04587d6
 ---
 
 # The starter crew and the seed factions
@@ -19,7 +19,7 @@ and the factions are kept in 08 Botanical; both are on [[colony-districts]].
 
 ## June, Kit and Moss
 
-Shipped. A new world can start a crew of three (`src/harness/desktop.js:42`); the 2D Godot
+Shipped. A new world can start a crew of three (`src/harness/desktop.js:74`); the 2D Godot
 edition names the same three (`editions/godot/src/multiverse.gd`).
 
 | Name | Profession in code | Life outside the queue (`docs/dream-colony/WORLD_DESIGN.md:62`) |
@@ -41,7 +41,7 @@ and a room decoration (`docs/dream-colony/WORLD_DESIGN.md:62`, built in
 ## Lantern Guild, Tidewater Circle, Static Choir
 
 Shipped in the Electron core (`src/core/colony.js:18`). No `.gd` file names these three as
-of this commit, so their place in the Godot edition is (unverified).
+of this commit, so their place in the Godot edition was unverified at the original review. Native faction parity is not asserted by this page.
 
 | Faction | Motto | Role that joins it by default |
 |---|---|---|
@@ -54,6 +54,9 @@ Static Choir and Lantern Guild -10, Static Choir and Tidewater Circle 0. The col
 at most six factions (`src/core/colony.js:14`), so the seeds leave room for three more.
 How a new one is founded is (unverified): not read for this page.
 
+The new proposed founding chapter uses the existing three professions and hobbies; see
+[[first-closing-shift]]. It does not change the starter roster or faction constants.
+
 ## Traps
 
 > ⚠️ The pair scenes match on the names June, Kit and Moss, trimmed and lowercased
@@ -61,7 +64,7 @@ How a new one is founded is (unverified): not read for this page.
 > scene; the miniature with the extra platform never appears.
 
 > ⚠️ Moss is "the reviewer" in the design and `Sentinel` in code. Both are right. A world
-> that already has agents keeps them and nothing is renamed (`src/harness/desktop.js:41`),
+> that already has agents keeps them and nothing is renamed (`src/harness/desktop.js:74`),
 > so do not "fix" one to match the other.
 
 > ⚠️ Hobbies are fiction; skills are not. A crew member's skills are evidenced by reviewed
