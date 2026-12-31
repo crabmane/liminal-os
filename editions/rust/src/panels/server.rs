@@ -1,7 +1,7 @@
 //! The Server Room: numbers measured on this computer. Nothing is estimated except the tokens that a
 //! provider did not report, which the record marks. Counterpart of `src/ui/server-panel.mjs`.
-//! Not moved: how much of the processor each process uses (this edition is one process), and how much
-//! of the disk is free. What this edition cannot read is said, never guessed.
+//! Not moved: how much of the processor each process uses (this edition is one process), and disk
+//! counters on Windows. What this edition cannot read is said, never guessed.
 use super::parts::*;
 use super::{Ctx, Tool};
 use crate::local_models as local;
@@ -69,13 +69,17 @@ impl Server {
     }
     fn models(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         heading(ui, "Local models");
-        quiet(ui, "Reads the graphics card and Ollama on this computer. It downloads nothing and changes no setting. How much of the disk is free cannot be read in this edition yet.");
+        quiet(ui, "Reads the graphics card, the profile filesystem and Ollama on this computer. It downloads nothing and changes no setting.");
         let (looking, timing) = (c.desk.out(local::FIT), c.desk.out(local::SPEED));
         let label = if self.fit.is_some() { "Check again" } else { "Check local models" };
         if button(ui, c.can() && !looking, label, "Check local models") { c.act(|d| local::look(d, self.port)); }
         if looking { ui.label("Looking."); }
         let Some(f) = &self.fit else { return };
         quiet(ui, format!("Checked {}.", at(c, &f["measuredAt"])));
+        match (f["disk"]["freeGB"].as_f64(), f["disk"]["totalGB"].as_f64()) {
+            (Some(free), Some(total)) => ui.label(format!("Disk that holds this app’s data: {free:.1} GB free of {total:.1} GB.")),
+            _ => ui.label("Disk space: not reported."),
+        };
         for card in list(f, "cards") { ui.label(card_line(card)); }
         if list(f, "cards").is_empty() { ui.label("No graphics card was reported."); }
         if let Some(p) = f["problem"].as_str() { ui.label(p); } else if list(f, "models").is_empty() { ui.label("Ollama is running and has no local model installed."); }

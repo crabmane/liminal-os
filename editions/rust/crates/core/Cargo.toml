@@ -17,6 +17,10 @@ hmac = { version = "0.13", default-features = false }
 aes-gcm.workspace = true
 scrypt.workspace = true
 
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+# Existing locked dependency; safe filesystem counters for the profile volume.
+rustix = { version = "=1.1.7", features = ["fs"] }
+
 [target.'cfg(windows)'.dependencies]
 # Already in the locked graph via same-file; safe handle metadata without new unsafe code.
 winapi-util = "=0.1.11"
