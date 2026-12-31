@@ -120,6 +120,18 @@ jobs:
           png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 320,180,8,2,0,0,0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
           (root / "pathtrace-night.png").write_bytes(png)
           PY
+      # This one graphics PR's browser artifact download is unavailable to the reviewer.
+      # Print only the fixed built-in synthetic city PNG, never a profile or screenshot.
+      - name: Review bytes of the original city fixture
+        if: matrix.arch == 'linux-x64' && github.event_name == 'pull_request' && github.event.pull_request.number == 308
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(wc -c < "$RUNNER_TEMP/pathtrace-night.png")" -le 200000
+          sha256sum "$RUNNER_TEMP/pathtrace-night.png"
+          echo 'BEGIN CITY_FIXTURE_PNG'
+          base64 -w 900 "$RUNNER_TEMP/pathtrace-night.png"
+          echo 'END CITY_FIXTURE_PNG'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.arch == 'linux-x64'
         with:
