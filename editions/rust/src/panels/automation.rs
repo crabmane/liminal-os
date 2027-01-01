@@ -185,7 +185,7 @@ pub fn secret(d: &mut Desk, id: &str) -> Res<String> { d.may()?; Ok(s(&d.harness
 
 // The page
 
-struct Open { w: Value, runs: Vec<Value>, live: bool, /** The run whose states the stations show. */ shown: Option<Value>, watch: Value }
+struct Open { w: Value, runs: Vec<Value>, live: bool, /** The run whose states the stations show. */ shown: Option<Value>, watch: Value, prior_review: Value, shown_review: Value }
 struct View { agents: Vec<Agent>, projects: Vec<(String, String)>, all: Vec<Value>, names: HashMap<String, String>, gates: Vec<Value>, open: Option<Open> }
 fn view(d: &Desk, open: Option<&str>, run: Option<&str>) -> Res<View> {
     let h = d.harness();
@@ -197,7 +197,11 @@ fn view(d: &Desk, open: Option<&str>, run: Option<&str>) -> Res<View> {
             let runs = h.workflow_runs(w["id"].as_str(), 50)?;
             let live = runs.iter().find(|r| matches!(s(r, "status"), "running" | "waiting"));
             let shown = runs.iter().find(|r| run.is_some_and(|x| r["id"] == x)).or(live).map(|r| h.production_report(s(r, "id"))).transpose()?;
-            Some(Open { live: live.is_some(), shown, watch: h.workflow_watch(s(w, "id"))?, runs, w: w.clone() })
+            // A retrospective must never stop the operator from using a working workflow.
+            let readable = |r: Res<Option<Value>>| match r { Ok(v) => v.unwrap_or_default(), Err(_) => json!({ "unavailable": true }) };
+            let prior_review = readable(h.latest_workflow_retrospective(s(w, "id")));
+            let shown_review = shown.as_ref().map_or(Value::Null, |v| readable(h.workflow_retrospective(s(v, "id"))));
+            Some(Open { live: live.is_some(), shown, watch: h.workflow_watch(s(w, "id"))?, runs, w: w.clone(), prior_review, shown_review })
         }
     };
     Ok(View { agents: h.agents()?, projects: h.projects()?.into_iter().map(|p| (p.id, p.name)).collect(), gates: h.waiting_steps()?, all, names, open })
@@ -271,8 +275,9 @@ impl Automation {
             if let Some(k) = pick(ui, can, "New station kind", &options(KIND), &self.add) { self.add = k; }
             if button(ui, can, "Add station", "Add station") { let kind = self.add.clone(); let mut new = None; if c.act(|d| { new = Some(add_station(d, id, &kind)?); Ok("Station added. Edit it above.".into()) }) { self.step = new; self.draft = None; } }
         });
-        if let Some(r) = o.shown.as_ref().filter(|r| self.run.as_deref() == r["id"].as_str()) { run_detail(ui, c, can, v, r); self.recovery(ui, c, can, v, w, r); }
+        if let Some(r) = o.shown.as_ref().filter(|r| self.run.as_deref() == r["id"].as_str()) { run_detail(ui, c, can, v, r); retrospective(ui, "Run retrospective", &o.shown_review); self.recovery(ui, c, can, v, w, r); }
         ui.strong("Run it");
+        retrospective(ui, "Previous run lessons", &o.prior_review);
         paragraph(ui, can, "Run input", &mut self.input, 4000, "What this run is about (optional)", 2);
         ui.horizontal_wrapped(|ui| {
             if main_button(ui, can && !o.live, "Run now", &format!("Run now: {}", s(w, "name"))) { let mut new = None; let input = self.input.clone(); if c.act(|d| { let (r, said) = run(d, id, &input)?; new = Some(r); Ok(said) }) { self.input.clear(); self.run = new; } }
@@ -553,6 +558,20 @@ fn belts(ui: &mut Ui, at: &Value, named: &HashMap<String, String>, chosen: &str)
 }
 fn count_of(n: i64) -> String { count(n) }
 fn who(v: &View, x: &Value) -> String { v.agents.iter().find(|a| x["agentId"] == a.id.as_str()).map_or("Agent unavailable".into(), |a| format!("{} · {}", a.name, a.provider_label)) }
+/// Fixed, evidence-derived lines only; nothing here changes the workflow, grants tools, or starts work.
+fn retrospective(ui: &mut Ui, title: &str, r: &Value) {
+    if r.is_null() { return; }
+    ui.strong(title);
+    if r["unavailable"] == true { quiet(ui, "Recorded retrospective is unavailable. Workflow controls remain available."); return; }
+    quiet(ui, format!("Recorded run {} · version {} · {}", js::head(s(r, "runId"), 8), n(r, "version"), status_word(s(r, "status"))));
+    ui.label(format!("{} done · {} failed · {} cancelled · {} skipped · {} retries", n(r, "done"), n(r, "failed"), n(r, "cancelled"), n(r, "skipped"), n(r, "retries")));
+    if let Some(ms) = r["elapsedMs"].as_i64() { quiet(ui, format!("Elapsed: {ms} ms (includes waiting)")); }
+    let u = &r["usage"];
+    if u.is_null() { quiet(ui, "Linked agent token usage not available or not applicable."); }
+    else { quiet(ui, format!("Linked attempts: {} · {} input / {} output tokens{}", n(r, "linkedAttempts"), n(u, "tokensIn"), n(u, "tokensOut"), if u["estimated"] == true { " (includes estimates)" } else { " (recorded)" })); }
+    for s in list(r, "suggestions") { if let Some(s) = s.as_str() { quiet(ui, s); } }
+    quiet(ui, "Review only. No instructions or permissions were changed.");
+}
 fn run_detail(ui: &mut Ui, c: &mut Ctx<'_>, can: bool, v: &View, r: &Value) {
     let (id, steps) = (s(r, "id"), list(r, "steps"));
     ui.strong(format!("Run of {} · {}", when(&c.desk.clock, n(r, "startedAt")), status_word(s(r, "status"))));

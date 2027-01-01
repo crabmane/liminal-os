@@ -474,6 +474,57 @@ impl Harness {
         }
         Ok(run)
     }
+    /// The terminal run and step rows are the durable closeout record. Derive only factual,
+    /// bounded metrics and fixed suggestions from them, never inputs, output, prompts or errors.
+    /// A running/waiting workflow has no retrospective. This is a workflow run, not a closed project.
+    pub fn workflow_retrospective(&self, id: &str) -> Res<Option<Value>> {
+        let r = self.run_row(id)?;
+        let status = text(&r, "status");
+        if !matches!(status.as_str(), "done" | "failed" | "cancelled") { return Ok(None); }
+        let rows = self.step_rows(id)?;
+        let def = definition(&r)?;
+        if rows.len() > MAX_STEPS { fail!("Too many workflow records for a retrospective."); }
+        let count = |state: &str| rows.iter().filter(|x| x["status"] == state).count();
+        let (mut retries, mut failed_checks, mut failed_approvals) = (0i64, 0usize, 0usize);
+        for x in &rows {
+            retries = retries.saturating_add(whole(x, "attempt").saturating_sub(1).max(0));
+            if x["status"] == "failed" {
+                match find(&def, &text(x, "step_id"))?["kind"].as_str() {
+                    Some("check") => failed_checks += 1,
+                    Some("approval") => failed_approvals += 1,
+                    _ => {}
+                }
+            }
+        }
+        let elapsed = r["finished_at"].as_i64().zip(r["started_at"].as_i64()).and_then(|(end, start)| end.checked_sub(start)).filter(|n| *n >= 0);
+        let mut suggestions = Vec::new();
+        if failed_checks > 0 { suggestions.push("Review the failed check and its evidence before another run."); }
+        if failed_approvals > 0 { suggestions.push("Review the previous failed approval and its requirements before another run; no approval carries over."); }
+        if retries > 0 { suggestions.push("Review the repeated attempts before increasing retry limits or spending."); }
+        if count("failed") > 0 && failed_checks == 0 && failed_approvals == 0 { suggestions.push("Inspect the failed station and its recorded evidence; the root cause is not inferred."); }
+        if status == "cancelled" { suggestions.push("Review the cancellation and unfinished stations before restarting."); }
+        if suggestions.is_empty() { suggestions.push("No recurring problem is established by this run alone. Keep existing controls."); }
+        // Usage is limited to linked agent attempts of this run, not all compute or provider bills.
+        let project = &def["projectId"];
+        let linked = self.rows("SELECT t.usage FROM workflow_tasks w LEFT JOIN tasks t ON t.id=w.task_id AND t.project_id=? WHERE w.run_id=? ORDER BY w.rowid LIMIT 101", &[project.clone(), id.into()])?;
+        let (mut input, mut output, mut estimated, mut unknown) = (0i64, 0i64, false, linked.len() > 100);
+        for row in linked.iter().take(100) {
+            let usage = read(&text(row, "usage")).ok();
+            let Some((a, b, e)) = usage.as_ref().and_then(|u| Some((u["tokensIn"].as_i64()?, u["tokensOut"].as_i64()?, u["estimated"].as_bool()?))).filter(|(a,b,_)| *a >= 0 && *b >= 0) else { unknown = true; continue };
+            match (input.checked_add(a), output.checked_add(b)) { (Some(i), Some(o)) => { input = i; output = o; estimated |= e; }, _ => unknown = true }
+        }
+        Ok(Some(json!({ "format": "liminal-workflow-retrospective/1", "runId": id, "version": r["version"], "status": status, "elapsedMs": elapsed,
+            "done": count("done"), "failed": count("failed"), "cancelled": count("cancelled"), "skipped": count("skipped"), "retries": retries,
+            "failedChecks": failed_checks, "failedApprovals": failed_approvals, "linkedAttempts": linked.len().min(100), "usage": if linked.is_empty() || unknown { Value::Null } else { json!({ "tokensIn": input, "tokensOut": output, "estimated": estimated }) },
+            "suggestions": suggestions })))
+    }
+    /// Before a new run, retrieve the latest closed run belonging to this exact workflow AND
+    /// current project. A workflow reassigned to a different project does not carry its old review.
+    pub fn latest_workflow_retrospective(&self, workflow: &str) -> Res<Option<Value>> {
+        let w = self.workflow_row(workflow)?;
+        let found = self.row("SELECT id FROM workflow_runs WHERE workflow_id=? AND status IN ('done','failed','cancelled') AND json_valid(definition) AND json_extract(definition,'$.projectId')=? ORDER BY finished_at DESC, rowid DESC LIMIT 1", &[workflow.into(), w["project_id"].clone()])?;
+        match found { Some(r) => self.workflow_retrospective(&text(&r, "id")), None => Ok(None) }
+    }
     pub fn workflow_runs(&self, workflow: Option<&str>, limit: i64) -> Res<Vec<Value>> {
         let ids = self.rows("SELECT id FROM workflow_runs WHERE ?1 IS NULL OR workflow_id=?1 ORDER BY started_at DESC, rowid DESC LIMIT ?2", &[workflow.filter(|w| !w.is_empty()).into(), limit.clamp(1, 200).into()])?;
         ids.iter().map(|r| {
