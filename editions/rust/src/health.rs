@@ -31,7 +31,7 @@ const SETTINGS: [(&str, bool, Option<i64>, bool, u64); 10] = [
 
 /// What this run knows: the last result of each world, and the app's own memory once a minute.
 #[derive(Default)]
-pub struct Health { last: HashMap<String, Value>, watch: LeakWatch, sampled: i64, finished: Option<Res<()>> }
+pub struct Health { last: HashMap<String, Value>, watch: LeakWatch, sampled: i64, finished: Option<Res<()>>, review: Option<String> }
 
 fn parsed(file: &Path, limit: u64) -> Result<Option<Value>, ()> {
     match std::fs::symlink_metadata(file) {
@@ -205,4 +205,72 @@ pub fn report(d: &mut Desk) -> Res<String> {
     for (secret, instead) in [(d.root.to_string_lossy().into_owned(), "<profile folder>"), (env("HOME"), "<home folder>"), (env("USERPROFILE"), "<home folder>"), (env("HOSTNAME"), "<computer>"), (env("COMPUTERNAME"), "<computer>")] { if secret.len() > 2 { text = text.replace(&secret, instead); } }
     Ok(text)
 }
-pub fn save_report(d: &mut Desk, path: &str) -> Res<String> { d.may()?; let text = report(d)?; crate::panels::save_new(path, &text, "write the report")?; Ok("Diagnostic report saved.".into()) }
+/// A reviewed report is an in-process capability bound to the current profile and world.
+/// It is not serialized, and the panel discards it when left or after a save attempt.
+pub struct ReportPreview { root: PathBuf, world: String, stamp: u64, nonce: String, text: String }
+impl ReportPreview {
+    pub fn text(&self) -> &str { &self.text }
+    pub fn current(&self, d: &Desk) -> bool {
+        self.root == d.root && self.world == d.world() && self.stamp == d.stamp && d.health.review.as_deref() == Some(self.nonce.as_str()) && !d.look
+    }
+}
+pub fn preview_report(d: &mut Desk) -> Res<ReportPreview> {
+    d.may()?;
+    d.health.review = None;
+    let text = report(d)?;
+    let nonce = liminal_base::ids::uuid();
+    d.health.review = Some(nonce.clone());
+    Ok(ReportPreview { root: d.root.clone(), world: d.world().into(), stamp: d.stamp, nonce, text })
+}
+pub fn save_report(d: &mut Desk, path: &str, reviewed: Option<ReportPreview>) -> Res<String> {
+    d.may()?;
+    let current = reviewed.as_ref().is_some_and(|p| p.current(d));
+    d.health.review = None;
+    let Some(reviewed) = reviewed else { fail!("Preview the report first."); };
+    if !current { fail!("The report changed. Preview it again before saving."); }
+    let fresh = report(d)?;
+    if fresh != reviewed.text { fail!("The report changed. Preview it again before saving."); }
+    crate::panels::save_new(path, &reviewed.text, "write the report")?;
+    Ok("Diagnostic report saved.".into())
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+    #[test]
+    fn report_requires_review_and_saves_only_exact_reviewed_bytes() {
+        let mut d = Desk::throwaway(liminal_base::Clock::system()).unwrap();
+        let path = d.root.join("diagnostic-review.md");
+        let name = path.to_str().unwrap().to_owned();
+        assert!(save_report(&mut d, &name, None).is_err());
+        assert!(!path.exists());
+        let p = preview_report(&mut d).unwrap();
+        let expected = p.text().to_owned();
+        assert!(!path.exists());
+        assert!(expected.starts_with("# LIMINAL OS diagnostic report"));
+        save_report(&mut d, &name, Some(p)).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), expected);
+        let p = preview_report(&mut d).unwrap();
+        assert!(save_report(&mut d, &name, Some(p)).is_err(), "never overwrite");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), expected);
+    }
+    #[test]
+    fn changed_scope_and_changed_report_are_refused_before_writing() {
+        let mut d = Desk::throwaway(liminal_base::Clock::system()).unwrap();
+        let path = d.root.join("diagnostic-stale.md");
+        let name = path.to_str().unwrap().to_owned();
+        let p = preview_report(&mut d).unwrap();
+        d.touched();
+        assert!(save_report(&mut d, &name, Some(p)).is_err());
+        let p = preview_report(&mut d).unwrap();
+        d.safe = !d.safe;
+        assert!(save_report(&mut d, &name, Some(p)).is_err(), "check fresh bytes even without a stamp change");
+        let old = preview_report(&mut d).unwrap();
+        let _new = preview_report(&mut d).unwrap();
+        assert!(save_report(&mut d, &name, Some(old)).is_err(), "a newer preview supersedes the earlier one");
+        let p = preview_report(&mut d).unwrap();
+        let mut other = Desk::throwaway(liminal_base::Clock::system()).unwrap();
+        assert!(save_report(&mut other, &name, Some(p)).is_err(), "another profile cannot reuse a preview");
+        assert!(!path.exists());
+    }
+}

@@ -469,8 +469,14 @@ fn health_says_what_was_read_and_what_was_not_and_mends_only_what_was_confirmed(
     assert_eq!(no(settings::set_tasks(&mut d, 9)), "Agent tasks at once must be a whole number from 1 to 8.");
     assert_eq!(no(crate::health::repair(&mut d, "clear-cache")), "Unknown repair.");
     let file = room.0.join("report.md");
-    crate::health::save_report(&mut d, &file.to_string_lossy()).unwrap();
+    let preview = crate::health::preview_report(&mut d).unwrap();
+    let reviewed = preview.text().to_owned();
+    assert!(!file.exists(), "review does not write the report");
+    crate::health::save_report(&mut d, &file.to_string_lossy(), Some(preview)).unwrap();
     let text = std::fs::read_to_string(&file).unwrap();
     assert!(text.starts_with("# LIMINAL OS diagnostic report\n") && text.contains("- agent tasks at once: 3") && !text.contains(&*d.root.to_string_lossy()), "{text}");
-    assert!(crate::health::save_report(&mut d, &file.to_string_lossy()).is_err(), "never overwritten");
+    assert_eq!(text, reviewed, "only reviewed bytes are saved");
+    let preview = crate::health::preview_report(&mut d).unwrap();
+    assert!(crate::health::save_report(&mut d, &file.to_string_lossy(), Some(preview)).is_err(), "never overwritten even after fresh review");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), reviewed);
 }

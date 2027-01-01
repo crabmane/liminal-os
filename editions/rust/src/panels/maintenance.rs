@@ -10,7 +10,7 @@ use liminal_base::Value;
 fn state(k: &str) -> &'static str { match k { "good" => "✔ Good", "attention" => "! Needs attention", "bad" => "✖ Bad", _ => "? Not checked" } }
 
 #[derive(Default)]
-pub struct Maintenance { kept: Kept<Value>, confirming: Option<&'static str>, path: String }
+pub struct Maintenance { kept: Kept<Value>, confirming: Option<&'static str>, path: String, preview: Option<health::ReportPreview> }
 impl Tool for Maintenance {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         if let Some(r) = health::finished(c.desk) { self.kept.forget(); if let Err(e) = r { *c.say = e.0; } else if c.say.is_empty() || *c.say == "Checking…" { *c.say = "Checks finished.".into(); } }
@@ -39,9 +39,28 @@ impl Tool for Maintenance {
             if button(ui, can, "Check everything, also large databases", "Check everything, also large databases") { c.act(|d| health::run(d, true)); }
         });
         quiet(ui, "A check reads only, and asks Ollama on this computer whether it is there. Checks start when you ask for them; this edition does not run one by itself.");
-        line(ui, can, "New diagnostic report file", &mut self.path, 1000, "/home/you/liminal-report.md");
-        if button(ui, can && !self.path.trim().is_empty(), "Save a diagnostic report", "Save a diagnostic report") { let p = self.path.clone(); if c.act(|d| health::save_report(d, &p)) { self.path.clear(); } }
-        quiet(ui, "The report holds counts, choices and check results. It holds no names, paths, keys or texts, and it is sent nowhere.");
+        if self.preview.as_ref().is_some_and(|p| !p.current(c.desk)) { self.preview = None; self.path.clear(); *c.say = "The report changed. Preview it again before saving.".into(); }
+        if button(ui, can, "Preview diagnostic report", "Preview diagnostic report") {
+            self.preview = None;
+            self.path.clear();
+            match health::preview_report(c.desk) {
+                Ok(p) => self.preview = Some(p),
+                Err(e) => *c.say = e.0,
+            }
+        }
+        if let Some(p) = &self.preview {
+            quiet(ui, "Review the exact report before saving. A changed report needs a new preview.");
+            exact(ui, p.text());
+            line(ui, can, "New diagnostic report file", &mut self.path, 1000, "/home/you/liminal-report.md");
+            let save = button(ui, can && !self.path.trim().is_empty(), "Save this report…", "Save this report…");
+            let close = ui.button("Close report preview").clicked();
+            if save {
+                let reviewed = self.preview.take();
+                let path = std::mem::take(&mut self.path);
+                c.act(|d| health::save_report(d, &path, reviewed));
+            } else if close { self.preview = None; self.path.clear(); }
+        }
+        quiet(ui, "The report is intended to contain counts, choices and check results, with sensitive values redacted. Review it before sharing. Saving sends it nowhere.");
         heading(ui, "History");
         if v["historyDamaged"] == true { ui.label("The saved history is damaged and is left as it is. Set it aside to start a new one."); }
         else if list(v, "history").is_empty() { quiet(ui, "Nothing recorded yet."); }
@@ -50,4 +69,5 @@ impl Tool for Maintenance {
         ui.label("Backups of this world are made, checked and brought back in Time Machine.");
         c.door(ui, "Open Time Machine", "timemachine");
     }
+    fn left(&mut self) { self.preview = None; self.path.clear(); self.confirming = None; }
 }
