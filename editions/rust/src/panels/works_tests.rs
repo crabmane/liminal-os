@@ -378,9 +378,22 @@ fn a_world_is_backed_up_checked_compared_and_brought_back_with_nothing_running()
     assert_eq!(worked(&mut d).unwrap()["added"], 0);
     keep::workflows(&mut d, &file, &sealed.pass).unwrap();
     assert_eq!(worked(&mut d).unwrap()["list"][0]["id"], w.as_str());
+    // A recovered manual workflow must start disabled in its first committed row, not be
+    // created enabled and switched off by a second transaction. Duplicate choices write nothing.
+    let saved = |d: &Desk| d.harness().db().int("SELECT COUNT(*) n FROM events WHERE type='workflow.saved'", &[]).unwrap();
+    let before = saved(&d);
+    let old_count = d.harness().workflows().unwrap().len();
+    assert_eq!(keep::bring_workflows(&mut d, &file, &sealed.pass, vec![w.clone(), w.clone()]).unwrap_err().0, "Choose each workflow only once.");
+    assert_eq!(saved(&d), before);
+    assert_eq!(d.harness().workflows().unwrap().len(), old_count);
     keep::bring_workflows(&mut d, &file, &sealed.pass, vec![w]).unwrap();
     assert_eq!(worked(&mut d).unwrap()["added"], json!(["Close up (2)"]));
-    assert!(d.harness().workflows().unwrap().iter().any(|w| w["name"] == "Close up (2)" && w["enabled"] == false));
+    let restored = d.harness().workflows().unwrap().into_iter().find(|w| w["name"] == "Close up (2)").unwrap();
+    assert_eq!(restored["enabled"], false);
+    assert_eq!(restored["version"], 1);
+    assert!(restored["nextRunAt"].is_null());
+    assert_eq!(saved(&d), before + 1, "only a disabled creation, no follow-up toggle");
+    assert_eq!(d.harness().db().int("SELECT COUNT(*) n FROM workflow_runs WHERE workflow_id=?", &[restored["id"].clone()]).unwrap(), 0);
     assert_eq!(keep::world(&mut d, &file, &sealed.pass, "closing shift").unwrap_err().0, "A world already has that name.");
     keep::world(&mut d, &file, &sealed.pass, "Friday again").unwrap();
     assert_eq!(worked(&mut d).unwrap()["label"], "Friday again");

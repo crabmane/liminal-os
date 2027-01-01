@@ -409,6 +409,13 @@ impl Harness {
     }
     /// Imported schedules and triggers stay off until the owner turns the workflow on.
     pub fn import_workflow(&self, data: &Value, project: Option<&str>) -> Res<Value> {
+        self.import_workflow_with_state(data, project, false)
+    }
+    /// Recovery imports must be switched off in their first committed row, even for a manual flow.
+    pub fn import_workflow_disabled(&self, data: &Value, project: Option<&str>) -> Res<Value> {
+        self.import_workflow_with_state(data, project, true)
+    }
+    fn import_workflow_with_state(&self, data: &Value, project: Option<&str>, force_disabled: bool) -> Res<Value> {
         let m = plain(data, "workflow file")?;
         if data["format"] != FORMAT { fail!("That file is not a LIMINAL OS workflow."); }
         let Some(raw) = data["steps"].as_array().filter(|s| s.len() <= MAX_STEPS) else { fail!("A workflow has 1 to {MAX_STEPS} steps.") };
@@ -426,7 +433,7 @@ impl Harness {
         let given_name = line(m.get("name"), "a workflow name", 60)?;
         let (mut name, mut n) = (given_name.clone(), 2);
         while self.has("SELECT 1 FROM workflows WHERE name=? COLLATE NOCASE", &[name.as_str().into()])? { name = format!("{} ({n})", clip(&given_name, 54)); n += 1; }
-        self.create_workflow(&json!({ "name": name, "projectId": project, "description": given(m, "description").cloned().unwrap_or_else(|| "".into()), "steps": steps, "schedule": data["schedule"], "trigger": data["trigger"], "enabled": !(js::truthy(&data["schedule"]) || js::truthy(&data["trigger"])) }))
+        self.create_workflow(&json!({ "name": name, "projectId": project, "description": given(m, "description").cloned().unwrap_or_else(|| "".into()), "steps": steps, "schedule": data["schedule"], "trigger": data["trigger"], "enabled": !force_disabled && !(js::truthy(&data["schedule"]) || js::truthy(&data["trigger"])) }))
     }
 
     // Runs

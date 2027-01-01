@@ -1,0 +1,7 @@
+# Time Machine: workflows recovered switched off
+
+R2/R3 hardening, source reviewed on 2027-01-01 at integration `9aa9082d`. The existing Time Machine already imports selected workflows without issuing a new permission. However, manual workflows normally import enabled; the former recovery sequence called that general importer and then switched the result off in a separate transaction. If interrupted between transactions, a manual workflow could remain enabled.
+
+Recovery now calls the same validated importer with an explicit disabled-at-creation policy, so the first committed workflow row is disabled, with no intermediate enablement or second update. The general workflow import behavior, name resolution, agent assignment, schedules/triggers and existing approval gates are unchanged. Repeated IDs in a single recovery request are rejected before any work starts. No new runtime, authority, network access or data migration.
+
+Extended the existing real sealed-backup journey: reject duplicate selections with unchanged workflow/event counts; recover a manual workflow, check disabled status, version one, no scheduled time or run, and exactly one workflow.saved event rather than creation followed by a toggle. All original backup, rollback, preservation and pause assertions remain. Native CI pending; no real profile touched. Review-bound source/target revision checks, interruption receipts for multi-selection and broader backup parity remain open.
