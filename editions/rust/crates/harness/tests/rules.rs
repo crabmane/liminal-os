@@ -289,6 +289,36 @@ fn a_world_that_closes_stops_a_check_child_that_ignores_term() {
     std::thread::sleep(Duration::from_millis(1300));
     assert!(!p.workspace.join("late.txt").exists(), "even the TERM-ignoring descendant was stopped with the world");
 }
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn a_check_whose_leader_exits_still_stops_its_descendant() {
+    use std::time::{Duration, Instant};
+    let f = Folder::new("closing-output-holder");
+    let h = f.open();
+    let p = h.create_project(&json!({ "name": "Tides" })).expect("project");
+    // The check's shell exits while its descendant keeps the inherited output pipes open.
+    // The shell's separate marker and the descendant's marker make both sides observable.
+    let c = h.save_check(None, &json!({ "projectId": p.id, "name": "output holder", "program": "sh", "args": ["-c", "(trap '' TERM; echo ready > ready.txt; i=0; while [ ! -f release.txt ] && [ \"$i\" -lt 100 ]; do i=$((i+1)); sleep 0.05; done; if [ -f release.txt ]; then echo late > late.txt; fi) & echo leaving > leaving.txt; exit 0"] })).expect("saved");
+    let run = h.run_check(c["id"].as_str().expect("id")).expect("begun");
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while !(p.workspace.join("ready.txt").exists() && p.workspace.join("leaving.txt").exists()) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(p.workspace.join("ready.txt").exists() && p.workspace.join("leaving.txt").exists(), "both shell markers reached");
+    // Poll several times while the descendant blocks on the release gate; no output is complete.
+    for _ in 0..5 {
+        assert!(!h.poll_checks().expect("poll"));
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(h.check_run(&run).expect("still running")["status"], "running");
+    drop(h);
+    let h = f.open();
+    let r = h.check_run(&run).expect("interrupted");
+    assert_eq!((r["status"].as_str(), r["output"].as_str()), (Some("interrupted"), Some("The app closed before this check finished, so its result is unknown.")));
+    std::fs::write(p.workspace.join("release.txt"), b"release").expect("release gate");
+    std::thread::sleep(Duration::from_millis(1300));
+    assert!(!p.workspace.join("late.txt").exists(), "an output-holding descendant cannot outlive closure");
+}
 #[test]
 fn the_state_shows_a_chosen_theme_only_while_its_plugin_is_on() {
     let f = Folder::new("theme");

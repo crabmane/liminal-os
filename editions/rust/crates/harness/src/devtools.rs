@@ -741,9 +741,11 @@ impl Harness {
                 if l.stop.as_ref().is_some_and(Stop::stopped) { l.kill("cancelled"); }
                 if Instant::now() >= l.end { l.kill("timeout"); }
                 if !l.hard && l.asked.is_some_and(|t| t.elapsed() >= Duration::from_secs(2)) { l.hard = true; signal(l.child.id(), true); }
-                let Some(status) = l.child.try_wait()? else { at += 1; continue };
                 // Whatever the check left running still holds its output: the check ends when that does.
+                // Do not reap its leader while waiting for inherited output pipes. Until reaped,
+                // that child's PID cannot be reused as an unrelated process-group ID during Stop.
                 if !l.readers.iter().all(|r| r.is_finished()) { at += 1; continue; }
+                let Some(status) = l.child.try_wait()? else { at += 1; continue };
                 let mut out = l.kept.lock().map(|k| String::from_utf8_lossy(&k).into_owned()).unwrap_or_default();
                 let (status, code) = match l.why { Some("timeout") => { out += &format!("\n[stopped after the {} s time limit]", l.timeout); ("timeout", status.code()) } Some(_) => { out += "\n[stopped]"; ("cancelled", status.code()) } None => (if status.success() { "passed" } else { "failed" }, status.code()) };
                 if let Some(g) = &l.guard {
