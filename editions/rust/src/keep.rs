@@ -254,6 +254,7 @@ pub fn workflows(d: &mut Desk, file: &str, pass: &str) -> Res<()> {
 pub fn bring_workflows(d: &mut Desk, file: &str, pass: &str, ids: Vec<String>) -> Res<()> {
     d.may()?;
     if ids.is_empty() || ids.len() > 100 { fail!("Choose the workflows to bring back."); }
+    if ids.iter().collect::<HashSet<_>>().len() != ids.len() { fail!("Choose each workflow only once."); }
     let x = source(d, file, pass);
     begin(d, "flows", move |a| a.with(|b, m| old(a, b, m, &x, |o| {
         let (h, mut added, mut failed) = (a.harness()?, Vec::new(), Vec::new());
@@ -264,8 +265,7 @@ pub fn bring_workflows(d: &mut Desk, file: &str, pass: &str, ids: Vec<String>) -
                 name = w["name"].as_str().unwrap_or("").into();
                 let (from, here) = (o.project(w["projectId"].as_str().unwrap_or(""))?, h.projects()?);
                 let Some(to) = here.iter().find(|p| p.folder == from.folder).or_else(|| here.iter().find(|p| p.name == from.name)) else { fail!("there is no project like “{}” here", from.name) };
-                let made = h.import_workflow(&o.export_workflow(id)?, Some(&to.id))?;
-                if made["enabled"] == true { h.update_workflow(made["id"].as_str().unwrap_or(""), &json!({ "enabled": false }))?; }
+                let made = h.import_workflow_disabled(&o.export_workflow(id)?, Some(&to.id))?;
                 Ok(made["name"].clone())
             };
             match one() { Ok(n) => added.push(n), Err(e) => failed.push(json!({ "name": name, "why": js::head(&e.0, 200) })) }
