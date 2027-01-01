@@ -19,7 +19,7 @@
 //! not need a backup room either: the first sovereign call after a restore
 //! (a `harness.restored` event newer than the last one sovereign saw) voids
 //! imported petitions and releases imported reservations before answering.
-use crate::events::About;
+use crate::events::{About, TERMINAL};
 use crate::index::{maybe, text, whole, Harness, Row};
 use liminal_base::{fail, ids, js, json, Db, Res, Value};
 
@@ -185,6 +185,169 @@ impl Harness {
         self.project(project)?;
         Ok(self.rows("SELECT * FROM sovereign_petitions WHERE project_id=? ORDER BY created_at, id", &[project.into()])?
             .iter().map(|r| self.petition_json(r)).collect())
+    }
+
+    /// Citizen projection (S1, read-only): one entry per agent still on staff,
+    /// derived only from recorded rows — the agent record, its tasks and
+    /// petitions in this project, its latest recorded `agent.state` event, its
+    /// agent-scoped memories, recorded tool use, parent/child collaboration
+    /// links and any treasury spend limit recorded for the agent. A field with
+    /// no recorded source (workplace, skills, tool permissions, objectives,
+    /// availability, resource requirements, and per-citizen budget when no
+    /// limit is recorded) is null and named in `unknownFields`; unknown is
+    /// never zero and never invented. A scripted agent is labelled scripted
+    /// (not AI). The projection writes nothing — it does not even create the
+    /// sovereign tables, so a world that never petitioned keeps its shape and
+    /// petition counts read as the recorded none — and it grants and
+    /// dispatches nothing. Restore disarm still happens on the first petition
+    /// entry point (`ensure_sovereign`), not here.
+    pub fn sovereign_citizens(&self, project: &str) -> Res<Vec<Value>> {
+        let project = self.project(project)?;
+        let petitioned = self.has(
+            "SELECT 1 AS x FROM sqlite_master WHERE type='table' AND name='sovereign_petitions'", &[])?;
+        let mut citizens = Vec::new();
+        for agent in self.agents()? {
+            let mut unknown: Vec<&str> = vec!["workplace", "skills", "toolPermissions",
+                "objectives", "availability", "resourceRequirements"];
+            let department = match &agent.department_id {
+                Some(id) => match self.row("SELECT name FROM departments WHERE id=?", &[id.as_str().into()])? {
+                    Some(r) => json!({ "id": id, "name": text(&r, "name") }),
+                    None => { unknown.push("department"); Value::Null }
+                },
+                None => { unknown.push("department"); Value::Null }
+            };
+            // Workload: this project's recorded tasks for the agent, by status.
+            let task_rows = self.rows(
+                "SELECT id, status FROM tasks WHERE project_id=? AND agent_id=? ORDER BY created_at, id",
+                &[project.id.as_str().into(), agent.id.as_str().into()])?;
+            let (mut by_status, mut open) = (json!({}), 0i64);
+            for t in &task_rows {
+                let status = text(t, "status");
+                by_status[&status] = json!(by_status[&status].as_i64().unwrap_or(0) + 1);
+                if !TERMINAL.contains(&status.as_str()) { open += 1; }
+            }
+            let count = |s: &str| by_status[s].as_i64().unwrap_or(0);
+            let (done, failed) = (count("done"), count("failed"));
+            let rate = if done + failed > 0 { json!(done as f64 / (done + failed) as f64) }
+                else { unknown.push("reliabilityRate"); Value::Null };
+            let latest_state = match self.row(
+                "SELECT json_extract(data,'$.state') AS state, at, task_id FROM events \
+                 WHERE agent_id=? AND type='agent.state' ORDER BY id DESC LIMIT 1",
+                &[agent.id.as_str().into()])? {
+                Some(r) => json!({ "state": maybe(&r, "state"), "at": whole(&r, "at"),
+                    "taskId": maybe(&r, "task_id") }),
+                None => { unknown.push("latestAgentState"); Value::Null }
+            };
+            // Petitions this agent requested in this project, by recorded status.
+            let (mut petitions_by_status, mut petition_total, mut linked_refs) = (json!({}), 0i64, Vec::new());
+            if petitioned {
+                for p in self.rows(
+                    "SELECT status, linked_task_id FROM sovereign_petitions \
+                     WHERE project_id=? AND requester_agent_id=? ORDER BY created_at, id",
+                    &[project.id.as_str().into(), agent.id.as_str().into()])? {
+                    let status = text(&p, "status");
+                    petitions_by_status[&status] = json!(petitions_by_status[&status].as_i64().unwrap_or(0) + 1);
+                    petition_total += 1;
+                    if let Some(linked) = maybe(&p, "linked_task_id") { linked_refs.push(linked); }
+                }
+            }
+            let memory_total = self.db().value(
+                "SELECT COUNT(*) FROM memories WHERE scope='agent' AND owner_id=?",
+                &[agent.id.as_str().into()])?.as_i64().unwrap_or(0);
+            let memory_refs: Vec<Value> = self.rows(
+                "SELECT id, title FROM memories WHERE scope='agent' AND owner_id=? \
+                 ORDER BY updated_at DESC, id LIMIT 50", &[agent.id.as_str().into()])?
+                .iter().map(|r| json!({ "id": text(r, "id"), "title": text(r, "title") })).collect();
+            // Recorded tool use in this project is history, not a permission.
+            let tool_history: Vec<Value> = self.rows(
+                "SELECT tc.tool AS tool, COUNT(*) AS n FROM tool_calls tc \
+                 JOIN tasks t ON t.id=tc.task_id WHERE t.project_id=? AND t.agent_id=? \
+                 GROUP BY tc.tool ORDER BY tc.tool",
+                &[project.id.as_str().into(), agent.id.as_str().into()])?
+                .iter().map(|r| json!({ "tool": text(r, "tool"), "calls": whole(r, "n") })).collect();
+            let collaborators: Vec<Value> = self.rows(
+                "SELECT DISTINCT p.agent_id AS id FROM tasks t JOIN tasks p ON p.id=t.parent_id \
+                 WHERE t.project_id=? AND t.agent_id=? AND p.agent_id<>? \
+                 UNION SELECT DISTINCT c.agent_id FROM tasks t JOIN tasks c ON c.parent_id=t.id \
+                 WHERE t.project_id=? AND c.project_id=? AND t.agent_id=? AND c.agent_id<>? ORDER BY 1",
+                &[project.id.as_str().into(), agent.id.as_str().into(), agent.id.as_str().into(),
+                  project.id.as_str().into(), project.id.as_str().into(),
+                  agent.id.as_str().into(), agent.id.as_str().into()])?
+                .iter().map(|r| json!(text(r, "id"))).collect();
+            let limits: Vec<Value> = self.rows(
+                "SELECT period, tokens, paused_at FROM spend_limits \
+                 WHERE scope='agent' AND owner_id=? ORDER BY period", &[agent.id.as_str().into()])?
+                .iter().map(|r| json!({ "period": text(r, "period"), "tokens": whole(r, "tokens"),
+                    "paused": r.get("paused_at").is_some_and(|v| !v.is_null()) })).collect();
+            let budget = if limits.is_empty() { unknown.push("budget"); Value::Null }
+                else { json!({ "spendLimits": limits }) };
+            let model = agent.provider["model"].as_str().filter(|m| !m.is_empty());
+            if model.is_none() { unknown.push("providerModel"); }
+            citizens.push(json!({
+                "id": agent.id, "name": agent.name, "profession": agent.profession,
+                "specialization": agent.profession,
+                "department": department, "workplace": Value::Null,
+                "skills": Value::Null, "toolPermissions": Value::Null,
+                "objectives": Value::Null, "availability": Value::Null,
+                "resourceRequirements": Value::Null,
+                "provider": { "kind": agent.provider["kind"].as_str().unwrap_or(""),
+                    "model": model, "label": agent.provider_label,
+                    "scripted": agent.scripted,
+                    "scriptedLabel": if agent.scripted { json!("scripted (not AI)") } else { Value::Null } },
+                "status": agent.state, "latestAgentState": latest_state,
+                "workload": { "projectId": project.id, "total": task_rows.len(),
+                    "open": open, "byStatus": by_status },
+                "taskRefs": task_rows.iter().take(50)
+                    .map(|t| json!({ "id": text(t, "id"), "status": text(t, "status") })).collect::<Vec<_>>(),
+                "taskRefsTruncated": task_rows.len() > 50,
+                "petitions": { "total": petition_total, "byStatus": petitions_by_status,
+                    "linkedTaskRefs": linked_refs },
+                "memoryRefs": memory_refs, "memoryTotal": memory_total,
+                "toolHistory": tool_history,
+                "reliability": { "done": done, "failed": failed,
+                    "cancelled": count("cancelled"), "rate": rate },
+                "collaborators": collaborators,
+                "budget": budget,
+                "unknownFields": unknown,
+                "projectionOnly": true,
+            }));
+        }
+        Ok(citizens)
+    }
+
+    /// The tasks a new petition may start from in this project, read-only:
+    /// exactly the recorded tasks `source_still_blocked` accepts right now —
+    /// failed, or queued/waiting/approval whose latest recorded agent state
+    /// is `blocked` — each with its recorded status and that latest state
+    /// (null when none is recorded, never invented). A task that finished,
+    /// was cancelled, resumed, or was never blocked is not offered, and
+    /// `create_sovereign_petition` still re-checks eligibility itself, so
+    /// this list grants nothing. Like the citizen projection it writes
+    /// nothing and does not create the sovereign tables.
+    pub fn sovereign_petition_sources(&self, project: &str) -> Res<Vec<Value>> {
+        let project = self.project(project)?;
+        let mut sources = Vec::new();
+        for t in self.rows(
+            "SELECT id, title, status, agent_id FROM tasks \
+             WHERE project_id=? AND status IN ('failed','queued','waiting','approval') \
+             ORDER BY created_at, id",
+            &[project.id.as_str().into()])? {
+            let id = text(&t, "id");
+            if !self.source_still_blocked(&id, &project.id)? { continue; }
+            let latest = match self.row(
+                "SELECT json_extract(data,'$.state') AS state, at FROM events \
+                 WHERE task_id=? AND type='agent.state' ORDER BY id DESC LIMIT 1",
+                &[id.as_str().into()])? {
+                Some(r) => json!({ "state": maybe(&r, "state"), "at": whole(&r, "at") }),
+                None => Value::Null,
+            };
+            sources.push(json!({
+                "id": id, "title": text(&t, "title"), "status": text(&t, "status"),
+                "agentId": text(&t, "agent_id"), "latestAgentState": latest,
+                "eligible": true,
+            }));
+        }
+        Ok(sources)
     }
 
     /// Record a structured petition from a genuine blocked/failed task. The
@@ -584,6 +747,120 @@ mod tests {
             "security": "s", "riskClass": "low", "alternatives": "a", "acceptance": "a",
             "rollback": "r", "costCents": 0, "idempotencyKey": "k11",
         })).is_err());
+        drop(h); std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn citizen_projection_derives_from_records_and_writes_nothing() {
+        let (dir, h, project, agent, task) = fixture();
+        // Before any petition the sovereign tables do not exist; projecting
+        // must not create them, nor any task or event.
+        let counts = |h: &Harness| (h.db().int("SELECT COUNT(*) FROM tasks", &[]).unwrap(),
+            h.db().int("SELECT COUNT(*) FROM events", &[]).unwrap());
+        let before = counts(&h);
+        let citizens = h.sovereign_citizens(&project).unwrap();
+        assert_eq!(counts(&h), before, "projection creates no task or event");
+        assert!(!h.has("SELECT 1 AS x FROM sqlite_master WHERE type='table' AND name='sovereign_petitions'", &[]).unwrap(),
+            "projection creates no sovereign tables");
+        assert_eq!(citizens.len(), 2);
+        let reviewer = citizens.iter().find(|c| c["id"] == agent).unwrap();
+        assert_eq!(reviewer["provider"]["scripted"], true);
+        assert_eq!(reviewer["provider"]["scriptedLabel"], "scripted (not AI)");
+        assert_eq!(reviewer["provider"]["model"], Value::Null, "unknown model stays null");
+        for field in ["workplace", "skills", "toolPermissions", "objectives", "availability", "resourceRequirements", "budget", "department"] {
+            assert_eq!(reviewer[field], Value::Null, "{field} has no recorded source");
+            assert!(reviewer["unknownFields"].as_array().unwrap().iter().any(|u| u == field),
+                "{field} is labelled unknown");
+        }
+        assert_eq!(reviewer["workload"]["total"], 0);
+        assert_eq!(reviewer["reliability"]["rate"], Value::Null, "no terminal task, no invented rate");
+        assert_eq!(reviewer["petitions"]["total"], 0);
+        assert_eq!(reviewer["projectionOnly"], true);
+        let stuck = citizens.iter().find(|c| c["id"] != agent).unwrap();
+        assert_eq!(stuck["provider"]["scripted"], false);
+        assert_eq!(stuck["provider"]["model"], "m");
+        assert_eq!(stuck["workload"]["byStatus"]["failed"], 1);
+        assert_eq!(stuck["workload"]["open"], 0);
+        assert_eq!(stuck["taskRefs"][0]["id"], task);
+        assert_eq!(stuck["reliability"]["rate"], 0.0, "a recorded failure is a real zero, not unknown");
+        assert_eq!(stuck["latestAgentState"]["state"], "failed");
+        // A recorded petition and its linked task appear on the next projection.
+        let p = petition(&h, &project, &agent, &task, json!(0), "kc1");
+        assert!(decide(&h, &p, "approve-trial").is_ok());
+        let before = counts(&h);
+        let citizens = h.sovereign_citizens(&project).unwrap();
+        assert_eq!(counts(&h), before);
+        let reviewer = citizens.iter().find(|c| c["id"] == agent).unwrap();
+        assert_eq!(reviewer["petitions"]["total"], 1);
+        assert_eq!(reviewer["petitions"]["byStatus"]["trial-approved"], 1);
+        assert_eq!(reviewer["petitions"]["linkedTaskRefs"].as_array().unwrap().len(), 1);
+        assert_eq!(reviewer["workload"]["total"], 1, "the linked review task is the reviewer's recorded work");
+        drop(h); std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn citizen_projection_is_scoped_to_the_project() {
+        let (dir, h, project, agent, _task) = fixture();
+        let other = h.create_project(&json!({ "name": "Other Project" })).unwrap();
+        let elsewhere = h.create_task(&json!({ "projectId": other.id, "agentId": agent,
+            "title": "Elsewhere", "goal": "Work in another project." })).unwrap();
+        let citizens = h.sovereign_citizens(&project).unwrap();
+        let reviewer = citizens.iter().find(|c| c["id"] == agent).unwrap();
+        assert_eq!(reviewer["workload"]["total"], 0, "another project's task is not this project's workload");
+        assert!(reviewer["taskRefs"].as_array().unwrap().iter().all(|t| t["id"] != elsewhere.id));
+        let citizens = h.sovereign_citizens(&other.id).unwrap();
+        let reviewer = citizens.iter().find(|c| c["id"] == agent).unwrap();
+        assert_eq!(reviewer["workload"]["byStatus"]["queued"], 1);
+        assert_eq!(reviewer["taskRefs"][0]["id"], elsewhere.id);
+        assert!(h.sovereign_citizens("no-such-project").is_err());
+        drop(h); std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn petition_sources_offer_only_still_blocked_or_failed_tasks_and_write_nothing() {
+        let (dir, h, project, agent, task) = fixture();
+        // Queued with no blocked state, done, and another project's failed
+        // task are all ineligible and must not be offered.
+        let queued = h.create_task(&json!({ "projectId": project, "agentId": agent,
+            "title": "Waiting work", "goal": "Not blocked." })).unwrap();
+        let done = h.create_task(&json!({ "projectId": project, "agentId": agent,
+            "title": "Fine work", "goal": "Nothing blocked." })).unwrap();
+        h.db().run("UPDATE tasks SET status='done' WHERE id=?", &[done.id.as_str().into()]).unwrap();
+        let other = h.create_project(&json!({ "name": "Other Project" })).unwrap();
+        let elsewhere = h.create_task(&json!({ "projectId": other.id, "agentId": agent,
+            "title": "Elsewhere", "goal": "Failed elsewhere." })).unwrap();
+        h.db().run("UPDATE tasks SET status='failed' WHERE id=?", &[elsewhere.id.as_str().into()]).unwrap();
+        // Queued whose latest recorded agent state is blocked is eligible;
+        // once a later state resumes it, it stops being offered.
+        let blocked = h.create_task(&json!({ "projectId": project, "agentId": agent,
+            "title": "Stuck work", "goal": "Blocked on an input." })).unwrap();
+        h.events.append("agent.state", json!({ "state": "blocked" }),
+            About::task(&agent, &blocked.id)).unwrap();
+
+        let counts = |h: &Harness| (h.db().int("SELECT COUNT(*) FROM tasks", &[]).unwrap(),
+            h.db().int("SELECT COUNT(*) FROM events", &[]).unwrap());
+        let before = counts(&h);
+        let sources = h.sovereign_petition_sources(&project).unwrap();
+        assert_eq!(counts(&h), before, "listing sources creates no task or event");
+        assert!(!h.has("SELECT 1 AS x FROM sqlite_master WHERE type='table' AND name='sovereign_petitions'", &[]).unwrap(),
+            "listing sources creates no sovereign tables");
+        let ids: Vec<&str> = sources.iter().map(|s| s["id"].as_str().unwrap()).collect();
+        assert_eq!(ids.len(), 2, "only the failed and the still-blocked task are offered");
+        assert!(ids.contains(&task.as_str()) && ids.contains(&blocked.id.as_str()));
+        let failed = sources.iter().find(|s| s["id"] == task).unwrap();
+        let stuck = sources.iter().find(|s| s["id"] == blocked.id).unwrap();
+        assert_eq!(failed["status"], "failed");
+        assert_eq!(stuck["status"], "queued");
+        assert_eq!(stuck["latestAgentState"]["state"], "blocked");
+        assert!(sources.iter().all(|s| s["eligible"] == true));
+        assert!(!ids.contains(&queued.id.as_str()) && !ids.contains(&done.id.as_str()));
+
+        h.events.append("agent.state", json!({ "state": "working" }),
+            About::task(&agent, &blocked.id)).unwrap();
+        let sources = h.sovereign_petition_sources(&project).unwrap();
+        assert_eq!(sources.len(), 1, "a resumed task is no longer offered");
+        assert_eq!(sources[0]["id"], task);
+        assert!(h.sovereign_petition_sources("no-such-project").is_err());
         drop(h); std::fs::remove_dir_all(dir).unwrap();
     }
 
