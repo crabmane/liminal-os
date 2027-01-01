@@ -39,13 +39,13 @@ fn sentence(v: &Value) -> String {
 }
 
 #[derive(Default)]
-pub struct Machine { kept: Kept<Value>, ask: Ask, show: bool, gb: Form, second: String, path: String, picked: Option<String>, pass: String, made: Option<Value>, said: String, look: Option<Value>, compared: Option<Value>, flows: Option<Vec<Value>>, chosen: BTreeSet<String>, file: std::collections::HashMap<String, String>, name: String }
+pub struct Machine { kept: Kept<Value>, ask: Ask, show: bool, gb: Form, second: String, path: String, picked: Option<String>, pass: String, made: Option<Value>, said: String, look: Option<Value>, compared: Option<Value>, flows: Option<Vec<Value>>, flow_review: Option<String>, chosen: BTreeSet<String>, file: std::collections::HashMap<String, String>, name: String }
 fn secret(ui: &mut Ui, can: bool, label: &str, text: &mut String, show: bool) {
     let name = ui.label(label);
     ui.scope(|ui| { ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::new(1.0, crate::theme::shade(0x6f678f)); ui.add_enabled(can, egui::TextEdit::singleline(text).password(!show).char_limit(500).desired_width(f32::INFINITY)).labelled_by(name.id); });
 }
 impl Machine {
-    fn pick(&mut self, file: Option<String>) { (self.picked, self.look, self.compared, self.flows) = (file, None, None, None); self.pass.clear(); self.said.clear(); self.chosen.clear(); }
+    fn pick(&mut self, file: Option<String>) { (self.picked, self.look, self.compared, self.flows) = (file, None, None, None); self.pass.clear(); self.said.clear(); self.chosen.clear(); self.flow_review = None; }
     /// Begins a piece of work; what it comes to is said when it is over.
     fn go(c: &mut Ctx<'_>, words: &str, work: impl FnOnce(&mut Desk) -> Res<()>) -> bool { c.act(|d| work(d).map(|()| words.into())) }
     fn hear(&mut self, c: &mut Ctx<'_>) {
@@ -59,13 +59,14 @@ impl Machine {
             "look" => { *c.say = "The backup was read.".into(); self.look = Some(v); self.compared = None; }
             "brought" => { self.look = Some(v["look"].clone()).filter(Value::is_object); self.compared = None; }
             "compared" => { *c.say = "Compared.".into(); self.compared = Some(v); }
-            "workflows" => { *c.say = "Its workflows are listed below.".into(); self.flows = Some(list(&v, "list").to_vec()); self.chosen.clear(); }
+            "workflows" if self.picked.as_deref() == Some(s(&v, "file")) => { *c.say = "Its workflows are listed below.".into(); self.flows = Some(list(&v, "list").to_vec()); self.flow_review = v["review"].as_str().map(str::to_owned); self.chosen.clear(); }
             "world" => self.name.clear(),
             _ => {}
         }
     }
 }
 impl Tool for Machine {
+    fn left(&mut self) { self.pick(None); }
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         self.hear(c);
         let run = keep::working(c.desk);
@@ -210,11 +211,20 @@ impl Machine {
         if unread.is_some() { return; }
         ui.horizontal_wrapped(|ui| {
             if button(ui, can, "Bring back the memories not here now", "Bring back the memories not here now") { Self::go(c, "Bringing memories back…", |d| keep::memories(d, &file, &pass)); }
-            if button(ui, can, "Show its workflows", "Show its workflows") { Self::go(c, "Reading the workflows…", |d| keep::workflows(d, &file, &pass)); }
+            if button(ui, can, "Show its workflows", "Show its workflows") { self.flows = None; self.flow_review = None; self.chosen.clear(); Self::go(c, "Reading the workflows…", |d| keep::workflows(d, &file, &pass)); }
         });
         let Some(flows) = self.flows.clone() else { return };
         if flows.is_empty() { quiet(ui, "This backup holds no workflow."); return; }
-        for w in &flows { let id = s(w, "id"); let mut on = self.chosen.contains(id); if ui.checkbox(&mut on, format!("{} ({})", s(w, "name"), s(w, "project"))).changed() { if on { self.chosen.insert(id.into()); } else { self.chosen.remove(id); } } }
-        if button(ui, can && !self.chosen.is_empty(), "Bring back the chosen workflows, switched off", "Bring back the chosen workflows, switched off") { let ids = self.chosen.iter().cloned().collect(); Self::go(c, "Bringing workflows back…", |d| keep::bring_workflows(d, &file, &pass, ids)); }
+        for w in &flows {
+            let id = s(w, "id"); let mut on = self.chosen.contains(id);
+            if ui.checkbox(&mut on, format!("{} ({}) · version {}", s(w, "name"), s(w, "project"), n(w, "version"))).changed() { if on { self.chosen.insert(id.into()); } else { self.chosen.remove(id); } }
+            quiet(ui, format!("Destination: {}", w["target"].as_str().unwrap_or("no matching project")));
+        }
+        if button(ui, can && self.flow_review.is_some() && !self.chosen.is_empty(), "Bring back the chosen workflows, switched off", "Bring back the chosen workflows, switched off") {
+            let ids = self.chosen.iter().cloned().collect();
+            let review = self.flow_review.take().unwrap_or_default();
+            self.flows = None; self.chosen.clear();
+            Self::go(c, "Bringing workflows back…", |d| keep::bring_workflows(d, &file, &pass, &review, ids));
+        }
     }
 }

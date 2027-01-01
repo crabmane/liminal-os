@@ -79,10 +79,30 @@ impl Source {
 }
 fn key<'a>(pass: &'a Option<String>, stop: &'a dyn Fn() -> bool) -> Key<'a> { Key { passphrase: pass.as_deref(), stop, ..Key::default() } }
 
+// Only the chosen backup's verified, temporary store is read. Keep this review in memory,
+/// never in a reply or a saved record. The exported definition's time is not part of its identity.
+#[derive(PartialEq)]
+struct FlowProject { id: String, name: String, folder: String, created: i64 }
+impl From<&harness::index::Project> for FlowProject {
+    fn from(p: &harness::index::Project) -> Self { Self { id: p.id.clone(), name: p.name.clone(), folder: p.folder.clone(), created: p.created_at } }
+}
+#[derive(PartialEq)]
+struct ReviewedFlow { id: String, from: FlowProject, to: Option<FlowProject>, version: Value, definition: Value }
+struct WorkflowReview { nonce: String, root: PathBuf, world: String, file: String, outside: Option<(PathBuf, bool)>, flows: Vec<ReviewedFlow> }
+const REVIEW_AGAIN: &str = "The workflow review is no longer current. Show its workflows again.";
+fn flow_snapshot(o: &Harness, h: &Harness, id: &str) -> Res<ReviewedFlow> {
+    let w = o.workflow(id)?;
+    let from = o.project(w["projectId"].as_str().unwrap_or(""))?;
+    let here = h.projects()?;
+    let to = here.iter().find(|p| p.folder == from.folder).or_else(|| here.iter().find(|p| p.name == from.name)).map(FlowProject::from);
+    let mut definition = o.export_workflow(id)?;
+    if let Some(m) = definition.as_object_mut() { m.shift_remove("exportedAt"); }
+    Ok(ReviewedFlow { id: id.into(), from: FlowProject::from(&from), to, version: w["version"].clone(), definition })
+}
 /// What this run of the app holds of the Time Machine.
-pub struct Keep { remembered: Option<String>, /** To be remembered once the backup it seals is made. */ next: Option<String>, stop: Stop, run: Arc<Mutex<Progress>>, outside: Option<(String, PathBuf, bool)>, skipped: HashSet<String>, scheduled: bool, /** Files of a project are being written. */ pub writing: bool, begun: Instant, looked: Option<Instant> }
-impl Default for Keep { fn default() -> Self { Self { remembered: None, next: None, stop: Stop::default(), run: Arc::default(), outside: None, skipped: HashSet::new(), scheduled: false, writing: false, begun: Instant::now(), looked: None } } }
-impl Keep { /** Another world is shown: what is under way ends by itself and is told to no one. */ pub fn left(&mut self) { (self.scheduled, self.next, self.outside) = (false, None, None); } }
+pub struct Keep { remembered: Option<String>, /** To be remembered once the backup it seals is made. */ next: Option<String>, stop: Stop, run: Arc<Mutex<Progress>>, outside: Option<(String, PathBuf, bool)>, review: Arc<Mutex<Option<WorkflowReview>>>, skipped: HashSet<String>, scheduled: bool, /** Files of a project are being written. */ pub writing: bool, begun: Instant, looked: Option<Instant> }
+impl Default for Keep { fn default() -> Self { Self { remembered: None, next: None, stop: Stop::default(), run: Arc::default(), outside: None, review: Arc::default(), skipped: HashSet::new(), scheduled: false, writing: false, begun: Instant::now(), looked: None } } }
+impl Keep { /** Another world is shown: what is under way ends by itself and is told to no one. */ pub fn left(&mut self) { (self.scheduled, self.next, self.outside) = (false, None, None); self.review = Arc::default(); } }
 impl Drop for Keep { fn drop(&mut self) { self.stop.stop(); } }
 
 fn at(d: &Desk) -> At {
@@ -163,6 +183,7 @@ pub fn open(d: &mut Desk, path: &str) -> Res<String> {
     if !p.is_absolute() { fail!("Type the whole path of the backup, from the top folder down to its name."); }
     let Ok(m) = std::fs::metadata(p) else { fail!("There is no such file or folder at that path.") };
     d.keep.outside = Some((d.world().into(), p.into(), m.is_dir()));
+    d.keep.review = Arc::default();
     Ok(format!("Opened {}.", p.file_name().map_or_else(|| path.into(), |n| n.to_string_lossy())))
 }
 fn source(d: &Desk, file: &str, typed: &str) -> Source { Source { file: file.into(), outside: d.keep.outside.as_ref().filter(|o| o.0 == d.world()).map(|o| (o.1.clone(), o.2)), typed: Some(typed.to_owned()).filter(|t| !t.is_empty()), remembered: d.keep.remembered.clone() } }
@@ -248,24 +269,51 @@ pub fn memories(d: &mut Desk, file: &str, pass: &str) -> Res<()> {
 }
 pub fn workflows(d: &mut Desk, file: &str, pass: &str) -> Res<()> {
     let x = source(d, file, pass);
-    begin(d, "workflows", move |a| a.with(|b, m| old(a, b, m, &x, |o| Ok(json!({ "list": o.workflows()?.iter().map(|w| json!({ "id": w["id"], "name": w["name"], "project": w["projectName"] })).collect::<Vec<_>>() })))))
+    let review = Arc::new(Mutex::new(None));
+    let slot = review.clone();
+    begin(d, "workflows", move |a| a.with(|b, m| old(a, b, m, &x, |o| {
+        let h = a.harness()?;
+        let found = o.workflows()?;
+        if found.len() > 100 { fail!("This backup holds too many workflows for one review."); }
+        let flows = found.iter().map(|w| flow_snapshot(o, &h, w["id"].as_str().unwrap_or(""))).collect::<Res<Vec<_>>>()?;
+        let list = flows.iter().map(|f| json!({ "id": f.id, "name": f.definition["name"], "project": f.from.name, "version": f.version, "target": f.to.as_ref().map(|p| &p.name) })).collect::<Vec<_>>();
+        if a.stop.stopped() { fail!("The workflow review was cancelled."); }
+        let nonce = liminal_base::ids::uuid();
+        *slot.lock().map_err(|_| Fail::new(REVIEW_AGAIN))? = Some(WorkflowReview { nonce: nonce.clone(), root: a.root.clone(), world: a.world.clone(), file: x.file.clone(), outside: x.outside.clone(), flows });
+        Ok(json!({ "list": list, "review": nonce, "file": x.file }))
+    })))?;
+    d.keep.review = review;
+    Ok(())
 }
-/// Chosen workflows come in by the usual import, and switched off.
-pub fn bring_workflows(d: &mut Desk, file: &str, pass: &str, ids: Vec<String>) -> Res<()> {
+/// Chosen workflows come in by the usual import, and switched off. A list is good for one attempt.
+/// Reopen once, compare every selected definition and destination before any write, and import
+/// from the same verified temporary backup store, never by reading the path again.
+pub fn bring_workflows(d: &mut Desk, file: &str, pass: &str, review: &str, ids: Vec<String>) -> Res<()> {
     d.may()?;
     if ids.is_empty() || ids.len() > 100 { fail!("Choose the workflows to bring back."); }
     if ids.iter().collect::<HashSet<_>>().len() != ids.len() { fail!("Choose each workflow only once."); }
+    if d.out(WORK) { fail!("Time Machine is at work already. Wait for it to finish."); }
     let x = source(d, file, pass);
+    let checked = d.keep.review.lock().map_err(|_| Fail::new(REVIEW_AGAIN))?.take().ok_or_else(|| Fail::new(REVIEW_AGAIN))?;
+    if checked.nonce != review || checked.root != d.root || checked.world != d.world() || checked.file != x.file || checked.outside != x.outside { fail!("{REVIEW_AGAIN}"); }
     begin(d, "flows", move |a| a.with(|b, m| old(a, b, m, &x, |o| {
         let (h, mut added, mut failed) = (a.harness()?, Vec::new(), Vec::new());
+        let mut fresh = Vec::new();
         for id in &ids {
-            let mut name = "A workflow".to_owned();
+            let expected = checked.flows.iter().find(|f| &f.id == id).ok_or_else(|| Fail::new(REVIEW_AGAIN))?;
+            let now = flow_snapshot(o, &h, id).map_err(|_| Fail::new(REVIEW_AGAIN))?;
+            if &now != expected { fail!("{REVIEW_AGAIN}"); }
+            fresh.push(now);
+        }
+        if a.stop.stopped() { fail!("The workflow recovery was cancelled before importing anything."); }
+        for f in fresh {
+            let name = f.definition["name"].as_str().unwrap_or("A workflow").to_owned();
             let mut one = || -> Res<Value> {
-                let w = o.workflow(id)?;
-                name = w["name"].as_str().unwrap_or("").into();
-                let (from, here) = (o.project(w["projectId"].as_str().unwrap_or(""))?, h.projects()?);
-                let Some(to) = here.iter().find(|p| p.folder == from.folder).or_else(|| here.iter().find(|p| p.name == from.name)) else { fail!("there is no project like “{}” here", from.name) };
-                let made = h.import_workflow_disabled(&o.export_workflow(id)?, Some(&to.id))?;
+                if a.stop.stopped() { fail!("Recovery was cancelled."); }
+                let now = flow_snapshot(o, &h, &f.id).map_err(|_| Fail::new(REVIEW_AGAIN))?;
+                if now != f { fail!("{REVIEW_AGAIN}"); }
+                let Some(to) = &f.to else { fail!("there is no project like “{}” here", f.from.name) };
+                let made = h.import_workflow_disabled(&f.definition, Some(&to.id))?;
                 Ok(made["name"].clone())
             };
             match one() { Ok(n) => added.push(n), Err(e) => failed.push(json!({ "name": name, "why": js::head(&e.0, 200) })) }
