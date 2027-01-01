@@ -234,7 +234,11 @@ impl Harness {
             }
             excluded += 1;
         }
-        Ok(Some(json!({ "format": "liminal-project-lesson-outcomes/1", "version": 1, "baseline": baseline.value(), "applied": applied.value(), "retainedTasks": tasks.len(), "excluded": excluded, "missingCreation": no_creation, "otherVersion": other_version, "notGivenAfter": not_given })))
+        // Restoring a whole world retires its procedures and cancels unfinished tasks.
+        // Do not mistake the retained statuses for fresh execution or proof of improvement.
+        // This marker is only a caution; its absence does not prove the world never was restored.
+        let restored_history = self.has("SELECT 1 FROM events WHERE type='harness.restored' LIMIT 1", &[])?;
+        Ok(Some(json!({ "format": "liminal-project-lesson-outcomes/1", "version": 1, "baseline": baseline.value(), "applied": applied.value(), "retainedTasks": tasks.len(), "excluded": excluded, "missingCreation": no_creation, "otherVersion": other_version, "notGivenAfter": not_given, "restoredHistory": restored_history })))
     }
 
     /// The instructions that cover this work, the nearest first, as far as they fit.

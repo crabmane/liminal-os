@@ -31,6 +31,7 @@ fn outcomes(ui: &mut Ui, h: &liminal_harness::Harness, x: &Value, stamp: u64, ke
             Ok(Some(report)) => {
                 ui.strong("Original procedure version 1 — retained task comparison");
                 quiet(ui, "Observational counts only. Different tasks, models and circumstances are not comparable experiments. Done is a recorded runtime state, not verified quality or proof of improvement.");
+                if report["restoredHistory"] == true { quiet(ui, "A whole-world restore is recorded. Restore retires instructions and cancels unfinished tasks; retained statuses may include that recovery, not fresh execution."); }
                 for (name, cohort) in [("Before promotion", &report["baseline"]), ("Given original version after promotion", &report["applied"])] {
                     ui.label(format!("{name}: {} done, {} failed, {} cancelled, {} open, {} unknown state.", n(cohort,"done"), n(cohort,"failed"), n(cohort,"cancelled"), n(cohort,"open"), n(cohort,"unknownStatus")));
                     quiet(ui, format!("Terminal non-estimated usage: {} task(s), {} input / {} output tokens. Estimated or mixed: {} task(s), {} input / {} output. Unknown/no recorded usage: {}. Scripted (not AI): {}.", n(cohort,"reportedTasks"), n(cohort,"reportedIn"), n(cohort,"reportedOut"), n(cohort,"estimatedTasks"), n(cohort,"estimatedIn"), n(cohort,"estimatedOut"), n(cohort,"unknownUsageTasks"), n(cohort,"scriptedTerminal")));
