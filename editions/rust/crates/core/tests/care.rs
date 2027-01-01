@@ -19,12 +19,12 @@ impl Subject for Profiles {
         Ok(match op {
             "words" => {
                 let named = |l: &[(&str, &str)]| Value::Object(l.iter().map(|(k, v)| ((*k).to_owned(), (*v).into())).collect());
-                let all: Vec<Value> = profiles::PROFILES.iter().map(profiles::Profile::json).collect();
-                json!([all, named(&profiles::LABELS), Value::Object(profiles::VALUE_LABELS.iter().map(|(k, l)| ((*k).to_owned(), named(l))).collect())])
+                let all: Vec<Value> = profiles::LEGACY_PROFILES.iter().map(profiles::Profile::json).collect();
+                json!([all, named(&profiles::LABELS), Value::Object(profiles::LEGACY_VALUE_LABELS.iter().map(|(k, l)| ((*k).to_owned(), named(l))).collect())])
             }
             "load" => { let t = profiles::load_tasks(&self.0); json!({"tasks": t.tasks, "damaged": t.damaged}) }
             "save" => { profiles::save_tasks(&self.0, &a[0])?; Value::Null }
-            "profileOf" => profiles::profile_of(&a[0]["display"], &a[0]["city"], &a[0]["tasks"]).into(),
+            "profileOf" => profiles::profile_of_legacy(&a[0]["display"], &a[0]["city"], &a[0]["tasks"]).into(),
             "recommend" => profiles::recommend(&a[0]),
             _ => panic!("no call {op}"),
         })
@@ -157,3 +157,22 @@ mod chosen {
 #[test] fn the_opening_is_kept_as_recorded() { assert_eq!(run::<Opening>(include_str!("../../../cases/cinematic.json")), 3); }
 #[test] fn patrols_answer_as_recorded() { assert_eq!(run::<Rounds>(include_str!("../../../cases/anomaly-patrol.json")), 4); }
 #[test] fn crew_quarters_answer_as_recorded() { assert_eq!(run::<Quarters>(include_str!("../../../cases/crew-actions.json")), 2); }
+
+#[test]
+fn native_profiles_never_offer_or_set_retired_presets() {
+    let mut seen = Vec::new();
+    for profile in &profiles::PROFILES {
+        let v = profile.json();
+        if profile.id == "headless" { assert!(v.get("city").is_none()); continue; }
+        let preset = v["city"]["preset"].as_str().unwrap();
+        assert!(liminal_core::city_prefs::PRESETS.contains(&preset));
+        assert!(!profile.line.contains("PS1") && !profile.line.contains("PS2"));
+        assert_eq!(profiles::profile_of(&v["display"], &v["city"], &v["tasks"]), profile.id);
+        if profile.id == "integrated" { assert_eq!(preset, "lite"); }
+        seen.push(profile.id);
+    }
+    assert_eq!(seen.len(), 7);
+    let labels = profiles::VALUE_LABELS.iter().find(|(k, _)| *k == "preset").unwrap().1;
+    assert_eq!(labels.len(), liminal_core::city_prefs::PRESETS.len());
+    assert!(labels.iter().all(|(k, label)| liminal_core::city_prefs::PRESETS.contains(k) && !label.contains("PS1") && !label.contains("PS2")));
+}

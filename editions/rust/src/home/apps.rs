@@ -133,7 +133,13 @@ pub fn station(ui: &mut Ui, c: &mut Ctx) {
 
 // ---- Night Floor: a light-switch puzzle. The shift is over when every window is dark.
 pub struct Floor { shift: usize, first: p::Board, board: p::Board, moves: usize, fewest: usize, seed: u32 }
-impl Default for Floor { fn default() -> Self { let mut f = Self { shift: 1, first: 0, board: 0, moves: 0, fewest: 0, seed: ids::uuid().bytes().fold(7, |n, b| n.wrapping_mul(31) + u32::from(b)) }; f.fresh(); f } }
+fn floor_seed_byte(n: u32, b: u8) -> u32 { n.wrapping_mul(31).wrapping_add(u32::from(b)) }
+impl Default for Floor { fn default() -> Self { let mut f = Self { shift: 1, first: 0, board: 0, moves: 0, fewest: 0, seed: ids::uuid().bytes().fold(7, floor_seed_byte) }; f.fresh(); f } }
+#[test]
+fn floor_seed_wraps_the_addition_as_well_as_the_product() {
+    assert_eq!(floor_seed_byte(u32::MAX, 255), 224);
+    assert_eq!(floor_seed_byte(7, b'A'), 282);
+}
 impl Floor {
     fn fresh(&mut self) { self.seed = self.seed.wrapping_add(0x9e37_79b9); self.first = p::make(self.shift, p::stream(self.seed)); self.fewest = p::solve(self.first).map_or(0, |w| w.len()); self.again(); }
     fn again(&mut self) { self.board = self.first; self.moves = 0; }

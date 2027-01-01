@@ -5,3 +5,6 @@ R4: port the newer Maintenance diagnostic preview from main (#287). Use the alre
 Added direct tests for no preview, exact-byte save, existing-file refusal, changed scope/content and supersession, plus mounted accessibility-tree UI preview/close/leave tests. Look-only refusal retained. Native validation pending; no local compiler or real user data tested.
 
 Separately, PR #306 exact head b79baa5b passed all six checks and merged; reclassify the longer transit source file from partial to ported, 233/376 original files (62.0%), not overall release progress. Other health/maintenance parity omissions remain partial; no new gate claimed.
+
+## Validation refresh
+The prior exact diagnostic candidate `0928e18c` passed all six checks ([run 52931405248](https://github.com/crabmane/liminal-os/actions/runs/52931405248)). Reconciled with integration `064cdf57` after the verified Godot recovery merge #311, with no changed-path overlaps. Fresh exact-head validation is required before merging. Tests use disposable profiles; no real report was exported or shared. The R4 gate remains partial.
