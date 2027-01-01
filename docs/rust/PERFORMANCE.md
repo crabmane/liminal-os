@@ -30,10 +30,29 @@ The deterministic regression also compares retained lists, bounds and lamps agai
 
 A read-only cloud VM (AMD EPYC 9V74, 9.7 GiB visible RAM) lacked Rust tooling and graphics hardware. On the preserved legacy source dc036cbf with Node 24.24.0, `npm run bench:city` was attempted but the Electron executable was absent (ENOENT). No legacy benchmark number or hardware native timing follows from this. CI provides deterministic tests and software-rendered smoke only. Before reporting hardware FPS, measure three paired alternating release-build runs on a named adapter/driver with same quality, resolution, VSync and power mode; warm up 15 seconds and record 60 seconds. Record p50/p95/p99 frame intervals and counts above 33.3/50 ms, startup, CPU/wakeups, RAM/VRAM, actual GPU timing if reported, and visual captures. Compare 20 transitions for retained resources. Keep inference off except explicit fixed local workload. Hardware/visual performance, startup, idle, energy and workload metrics remain unverified. Do not use a headless build as Raspberry Pi performance evidence.
 
-## Interactive setup/streaming baseline (hypothesis C, pending measurement)
+## Interactive setup/streaming baseline (hypothesis C)
 
 The previous city view gave independent 12 ms and 6 ms soft budgets to Cinematic preparation and block streaming, respectively, and always allowed at least one loaded block. A single program or surface or block operation can exceed the budget. This source finding does not establish how often both stages overlap or what the user experiences.
 
 Opt-in `LIMINAL_CITY_TIMINGS=1` with an explicitly named **disposable** `LIMINAL_NATIVE_PROFILE` records one bounded summary of the first 240 interactive city frames or 45 seconds, whichever is reached first. It prints actual adapter/driver, requested and shown presets, viewport points, preparing/overlap/finished-fine frame counts, block counts, CPU stage microseconds and count of overlapping stages whose measured sum exceeds 16.667 ms. It does not force repaint, change budgets, resolution, quality, data or permissions, or sample the deliberately separate `--shot` path. It does not measure GPU completion, total frame latency, power or VRAM. Timings are not recorded unless explicitly enabled.
 
-The Linux x64 CI diagnostic initializes a fresh profile using a separate 2D capture, sets only its saved Cinematic/night/rain/first-person and onboarding preferences, then runs the real interactive city under a virtual display for up to 90 seconds. The timeout is deliberate for this disposable process; one actual timing line is required. Hosted CPU/software graphics results are a starting point, not the target Radeon benchmark or a claim of frame rate. A stationary startup is not a walking-route benchmark. Do not change scheduling until actual overlap and independent stage overruns have been measured; if absent on the test device, retain only useful diagnostics. No measured result yet.
+The Linux x64 CI diagnostic initializes a fresh profile using a separate 2D capture, sets only its saved Cinematic/night/rain/first-person and onboarding preferences, then runs the real interactive city under a virtual display for up to 90 seconds. The timeout is deliberate for this disposable process; one actual timing line is required. Hosted CPU/software graphics results are a starting point, not the target Radeon benchmark or a claim of frame rate. A stationary startup is not a walking-route benchmark. The first measured run below does not justify changing the shared scheduler yet.
+
+### Measured software-rendered startup
+
+The diagnostic-only head `a9ac3a7b732079beb0f29db422b99ac3ba0a95da` passed all six native/reference checks in [run 53209664586](https://github.com/crabmane/liminal-os/actions/runs/53209664586), including the counter test on all five native platforms. The [actual interactive Linux x64 log](https://github.com/crabmane/liminal-os/actions/runs/53209664586/job/164775353042) reported Vulkan llvmpipe (LLVM 20.1.2, 256 bits), CPU device, Mesa 25.2.8-0ubuntu0.24.04.5, Cinematic requested and shown, viewport 880 × 687 UI points:
+
+| Actual first 240 city frames | Measurement |
+| --- | ---: |
+| Preparing frames | 33 |
+| Frames with both preparation and block building | 2 |
+| Overlapping stages totaling more than 16.667 ms | 2 |
+| Fine-ready frames | 208 |
+| Blocks built / remaining | 203 / 0 |
+| Maximum preparation CPU stage | 230.936 ms |
+| Maximum block-build CPU stage | 2.659 ms |
+| Maximum combined overlapping CPU stage | 80.823 ms |
+| Total preparation CPU stage | 2,445.681 ms |
+| Total block-build CPU stage | 4.090 ms |
+
+This is one stationary software-driver startup observation, not a before/after frame-rate benchmark. Only two frames had overlapping stages (0.83% of the sample), while independent preparation dominated the measured time. Combining the two soft budgets alone is unlikely to address the measured bottleneck; it could also delay initial geometry. No scheduling change is proposed on this evidence. Profile shader/module creation, individual pipeline creation and texture preparation separately before deciding whether a safe optimization is warranted. Retain the 6 ms and 12 ms budgets and all quality settings. Target GPU and reproducible moving-route captures remain necessary, as do actual RAM/VRAM, idle and energy measurements.
