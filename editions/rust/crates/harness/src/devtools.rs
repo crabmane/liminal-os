@@ -27,6 +27,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const GIT_TIMEOUT_MS: u64 = 30_000;
@@ -210,9 +211,44 @@ struct Told { id: String, check: String, name: String, project: String, by: Stri
 struct Live {
     id: String, project: String, told: Told, timeout: i64,
     child: Child, readers: Vec<std::thread::JoinHandle<()>>, kept: Arc<Mutex<Vec<u8>>>, guard: Option<Guard>, end: Instant, why: Option<&'static str>, asked: Option<Instant>, hard: bool, stop: Option<Stop>,
+    capture_stop: Arc<AtomicBool>, capture_incomplete: Arc<AtomicBool>,
     result: Option<Ended>,
 }
 struct Ended { status: &'static str, code: Option<i32>, text: String, at: i64 }
+
+/// Checks have two private pipe readers. On supported Unix targets make each reader interruptible:
+/// an escaped descendant may retain the write end even after the owned group is stopped.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn check_reader<R: Read + std::os::fd::AsFd + Send + 'static>(mut from: R, kept: Arc<Mutex<Vec<u8>>>, stop: Arc<AtomicBool>, incomplete: Arc<AtomicBool>) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        use rustix::fs::{fcntl_getfl, fcntl_setfl, OFlags};
+        if fcntl_getfl(&from).and_then(|flags| fcntl_setfl(&from, flags | OFlags::NONBLOCK)).is_err() {
+            incomplete.store(true, Ordering::Release);
+            return;
+        }
+        let mut buf = vec![0; 64 * 1024];
+        while !stop.load(Ordering::Acquire) {
+            match from.read(&mut buf) {
+                Ok(0) => return,
+                Ok(n) => keep_check_output(&kept, &buf[..n]),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(10)),
+                Err(_) => { incomplete.store(true, Ordering::Release); return; }
+            }
+        }
+        incomplete.store(true, Ordering::Release);
+    })
+}
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn check_reader<R: Read + Send + 'static>(mut from: R, kept: Arc<Mutex<Vec<u8>>>, _: Arc<AtomicBool>, _: Arc<AtomicBool>) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let mut buf = vec![0; 64 * 1024];
+        while let Ok(n @ 1..) = from.read(&mut buf) { keep_check_output(&kept, &buf[..n]); }
+    })
+}
+fn keep_check_output(kept: &Mutex<Vec<u8>>, bytes: &[u8]) {
+    if let Ok(mut k) = kept.lock() { k.extend(bytes); let over = k.len().saturating_sub(BUF_MAX); k.drain(..over); }
+}
 #[derive(Default)]
 pub(crate) struct DevTools { live: RefCell<Vec<Live>>, made: RefCell<HashMap<String, Made>>, git: RefCell<Option<PathBuf>>, version: RefCell<Option<(PathBuf, i64, Option<String>)>> }
 impl DevTools {
@@ -705,16 +741,13 @@ impl Harness {
             Ok(c) => c,
             Err(e) => { let e = ended(&guard, e.0)?; self.record_check(&told, &e)?; self.changed(); return Ok(run); }
         };
-        let streams: [Option<Box<dyn Read + Send>>; 2] = [child.stdout.take().map(|s| Box::new(s) as _), child.stderr.take().map(|s| Box::new(s) as _)];
-        let readers = streams.into_iter().flatten().map(|mut from| {
-            let kept = kept.clone();
-            std::thread::spawn(move || {
-                let mut buf = vec![0; 64 * 1024];
-                while let Ok(n @ 1..) = from.read(&mut buf) { if let Ok(mut k) = kept.lock() { k.extend(&buf[..n]); let over = k.len().saturating_sub(BUF_MAX); k.drain(..over); } }
-            })
-        }).collect();
+        let capture_stop = Arc::new(AtomicBool::new(false));
+        let capture_incomplete = Arc::new(AtomicBool::new(false));
+        let mut readers = Vec::new();
+        if let Some(from) = child.stdout.take() { readers.push(check_reader(from, kept.clone(), capture_stop.clone(), capture_incomplete.clone())); }
+        if let Some(from) = child.stderr.take() { readers.push(check_reader(from, kept.clone(), capture_stop.clone(), capture_incomplete.clone())); }
         let timeout = whole(&c, "timeout_sec");
-        self.dev.live.borrow_mut().push(Live { id: run.clone(), project: p.id, told, timeout, child, readers, kept, guard, end: Instant::now() + Duration::from_secs(timeout.max(0) as u64), why: None, asked: None, hard: false, stop: task.map(|t| t.1.clone()), result: None });
+        self.dev.live.borrow_mut().push(Live { id: run.clone(), project: p.id, told, timeout, child, readers, kept, guard, end: Instant::now() + Duration::from_secs(timeout.max(0) as u64), why: None, asked: None, hard: false, stop: task.map(|t| t.1.clone()), capture_stop, capture_incomplete, result: None });
         Ok(run)
     }
     fn record_check(&self, t: &Told, e: &Ended) -> Res<()> {
@@ -740,14 +773,27 @@ impl Harness {
             if l.result.is_none() {
                 if l.stop.as_ref().is_some_and(Stop::stopped) { l.kill("cancelled"); }
                 if Instant::now() >= l.end { l.kill("timeout"); }
-                if !l.hard && l.asked.is_some_and(|t| t.elapsed() >= Duration::from_secs(2)) { l.hard = true; signal(l.child.id(), true); }
+                if !l.hard && l.asked.is_some_and(|t| t.elapsed() >= Duration::from_secs(2)) {
+                    l.hard = true;
+                    signal(l.child.id(), true);
+                    #[cfg(any(target_os = "linux", target_os = "macos"))]
+                    let _ = l.child.kill();
+                }
+                // Only after Stop or timeout and the hard-stop grace period may we abandon
+                // incomplete output. Never report a successful check from only its leader.
+                #[cfg(any(target_os = "linux", target_os = "macos"))]
+                if l.hard && l.asked.is_some_and(|t| t.elapsed() >= Duration::from_secs(3)) && !l.readers.iter().all(|r| r.is_finished()) {
+                    l.capture_incomplete.store(true, Ordering::Release);
+                    l.capture_stop.store(true, Ordering::Release);
+                }
                 // Whatever the check left running still holds its output: the check ends when that does.
                 // Do not reap its leader while waiting for inherited output pipes. Until reaped,
                 // that child's PID cannot be reused as an unrelated process-group ID during Stop.
                 if !l.readers.iter().all(|r| r.is_finished()) { at += 1; continue; }
                 let Some(status) = l.child.try_wait()? else { at += 1; continue };
                 let mut out = l.kept.lock().map(|k| String::from_utf8_lossy(&k).into_owned()).unwrap_or_default();
-                let (status, code) = match l.why { Some("timeout") => { out += &format!("\n[stopped after the {} s time limit]", l.timeout); ("timeout", status.code()) } Some(_) => { out += "\n[stopped]"; ("cancelled", status.code()) } None => (if status.success() { "passed" } else { "failed" }, status.code()) };
+                let (status, code) = match l.why { Some("timeout") => { out += &format!("\n[stopped after the {} s time limit]", l.timeout); ("timeout", status.code()) } Some(_) => { out += "\n[stopped]"; ("cancelled", status.code()) } None => (if l.capture_incomplete.load(Ordering::Acquire) { "error" } else if status.success() { "passed" } else { "failed" }, status.code()) };
+                if l.capture_incomplete.load(Ordering::Acquire) { out += "\n[output capture incomplete; a process outside the owned group may still be running]"; }
                 if let Some(g) = &l.guard {
                     if status != "passed" && out.lines().any(|x| { let x = x.to_lowercase(); x.contains(".git") && (x.contains("erofs") || x.contains("read-only file system")) }) { out += "\n[In the sandbox the project's .git is read-only, so a check cannot change the repository.]"; }
                     out += &g.after(!self.has("SELECT 1 FROM check_runs WHERE project_id=? AND status='running' AND id<>?", &[l.project.as_str().into(), l.id.as_str().into()])?);
@@ -813,6 +859,7 @@ impl Harness {
             if l.result.is_none() {
                 signal(l.child.id(), true);
                 let _ = l.child.kill();
+                l.capture_stop.store(true, Ordering::Release);
             }
             let _ = l.child.try_wait();
             if l.guard.is_some() { let _ = l.child.wait(); let _ = self.free_git(&l.project, &ids); } // the box must be gone before .git is freed

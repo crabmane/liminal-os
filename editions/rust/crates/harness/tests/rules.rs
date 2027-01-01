@@ -319,6 +319,53 @@ fn a_check_whose_leader_exits_still_stops_its_descendant() {
     std::thread::sleep(Duration::from_millis(1300));
     assert!(!p.workspace.join("late.txt").exists(), "an output-holding descendant cannot outlive closure");
 }
+/// The normal test runner never starts this fixture. An explicitly launched copy in the
+/// disposable workspace starts a bounded child in a different process group, while
+/// retaining both inherited output pipes. No external program beyond the standard shell.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn escaped_check_fixture() {
+    use std::os::unix::process::CommandExt;
+    if std::env::var_os("LIMINAL_CHECK_ESCAPE_FIXTURE").as_deref() != Some(std::ffi::OsStr::new("1")) { return; }
+    let _child = std::process::Command::new("sh")
+        .args(["-c", "echo captured; : > ready.txt; i=0; while [ ! -f release.txt ] && [ \"$i\" -lt 300 ]; do i=$((i+1)); sleep 0.05; done; [ ! -f release.txt ] || : > done.txt"])
+        .process_group(0).spawn().expect("escaped fixture child");
+}
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn escaped_output_cannot_hold_cancelled_or_timed_out_checks_forever() {
+    use std::time::{Duration, Instant};
+    for (folder, cancel, expected) in [("escaped-cancel", true, "cancelled"), ("escaped-timeout", false, "timeout")] {
+        let f = Folder::new(folder);
+        let h = f.open();
+        let p = h.create_project(&json!({ "name": "Tides" })).expect("project");
+        std::os::unix::fs::symlink(std::env::current_exe().expect("test executable"), p.workspace.join("helper")).expect("fixture symlink");
+        let c = h.save_check(None, &json!({ "projectId": p.id, "name": "escaped-output", "program": "sh", "args": ["-c", "LIMINAL_CHECK_ESCAPE_FIXTURE=1 ./helper --exact escaped_check_fixture --nocapture"], "timeoutSeconds": 5 })).expect("saved");
+        let run = h.run_check(c["id"].as_str().expect("id")).expect("begun");
+        let ready = Instant::now() + Duration::from_secs(4);
+        while !p.workspace.join("ready.txt").exists() && Instant::now() < ready { std::thread::sleep(Duration::from_millis(10)); }
+        assert!(p.workspace.join("ready.txt").exists(), "the separate group is holding output");
+        assert_eq!(h.check_run(&run).expect("running")["status"], "running");
+        if cancel { h.cancel_check(&run).expect("stop"); }
+        let deadline = Instant::now() + Duration::from_secs(11);
+        while h.check_run(&run).expect("poll status")["status"] == "running" && Instant::now() < deadline {
+            h.poll_checks().expect("poll");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let r = h.check_run(&run).expect("result");
+        assert_eq!(r["status"], expected, "escaped output must not turn a stopped check into success or leave it running");
+        let out = r["output"].as_str().expect("output");
+        assert!(out.contains("captured") && out.contains("output capture incomplete"), "{out}");
+        assert_eq!(h.checks_running(), 0);
+        assert!(!p.workspace.join("done.txt").exists(), "the escaped child has not been claimed terminated");
+        std::fs::write(p.workspace.join("release.txt"), b"release").expect("release fixture");
+        let done = Instant::now() + Duration::from_secs(3);
+        while !p.workspace.join("done.txt").exists() && Instant::now() < done { std::thread::sleep(Duration::from_millis(10)); }
+        assert!(p.workspace.join("done.txt").exists(), "the test owns and releases its escaped fixture");
+        drop(h);
+        assert_eq!(f.open().check_run(&run).expect("record persisted")["status"], expected);
+    }
+}
 #[test]
 fn the_state_shows_a_chosen_theme_only_while_its_plugin_is_on() {
     let f = Folder::new("theme");
