@@ -269,9 +269,9 @@ fn historical(ui: &mut Ui, l: &Value) {
 }
 
 #[derive(Default)]
-pub struct Command { kept: Kept<View>, closeout_project: String, closeout_review: Option<(std::path::PathBuf, Value, Option<Value>)>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, intake: super::intake::Intake, jobs: Kept<Vec<(String, String)>>, installed: Vec<String> }
+pub struct Command { kept: Kept<View>, lesson_key: Option<(std::path::PathBuf, String)>, lessons: Kept<Option<Value>>, closeout_project: String, closeout_review: Option<(std::path::PathBuf, Value, Option<Value>)>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, intake: super::intake::Intake, jobs: Kept<Vec<(String, String)>>, installed: Vec<String> }
 impl Tool for Command {
-    fn left(&mut self) { self.closeout_review = None; }
+    fn left(&mut self) { self.closeout_review = None; self.lesson_key = None; self.lessons.forget(); }
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
         // Another tool may name an agent or hand over a draft. It only fills the form; Queue task stays the owner's.
@@ -407,6 +407,19 @@ impl Tool for Command {
             if !v.agents.iter().any(|a| a.id == t.agent) { t.agent = v.agents[0].id.clone(); }
             if t.priority.is_empty() { t.priority = "normal".into(); }
             if let Some(x) = pick(ui, can, "Task project", &options(v.projects.iter().map(|p| (&p.id, &p.name))), &t.project) { t.project = x; }
+            // Read the previous closeout's fixed, project-scoped suggestions before new work.
+            // This is advisory display only, not prompt injection, approval or automatic execution.
+            let key = (c.desk.harness().folder.clone(), t.project.clone());
+            if self.lesson_key.as_ref() != Some(&key) { self.lesson_key = Some(key); self.lessons.forget(); }
+            match self.lessons.get(stamp, || c.desk.harness().latest_project_retrospective(&t.project)) {
+                Ok(Some(r)) => card(ui, |ui| {
+                    ui.strong("Previous project lessons");
+                    quiet(ui, format!("Historical {} closeout #{}. Review suggestions before assigning work.", s(&r["data"],"outcome"), n(&r["data"],"closeoutId")));
+                    for lesson in liminal_harness::closeout::lesson_text(&r["data"]) { ui.label(lesson); }
+                }),
+                Ok(None) => {},
+                Err(_) => { quiet(ui, "Previous project lessons could not be read. No suggestions were applied."); },
+            }
             if let Some(x) = pick(ui, can, "Task agent", &options(v.agents.iter().map(|a| (&a.id, format!("{} · {}{}", a.name, a.profession, if a.scripted { " · scripted (not AI)" } else { "" })))), &t.agent) { t.agent = x; }
             line(ui, can, "Task title", &mut t.title, 80, "Short title");
             if let Some(x) = pick(ui, can, "Task priority", &options(PRIORITY), &t.priority) { t.priority = x; }
@@ -455,6 +468,7 @@ impl Tool for Command {
                             let project = self.closeout_project.clone();
                             c.act(|d| { d.may()?; d.harness().record_project_closeout(&project, &review, outcome)?; Ok("Project closeout recorded.".into()) });
                             self.closeout_review = None;
+                            self.lessons.forget();
                         }
                     }
                     if button(ui, true, "Discard closeout review", "Discard closeout review") { self.closeout_review = None; }

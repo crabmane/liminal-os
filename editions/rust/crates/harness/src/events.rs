@@ -124,6 +124,7 @@ pub const TYPES: &[(&str, Shape)] = &[
 /// not part of that list: the recorded answers replay the original's types,
 /// and a native addition must not rewrite them.
 pub const NATIVE_TYPES: &[(&str, Shape)] = &[
+    ("project.retrospective", &[("format", One(&["liminal-project-retrospective/1"])), ("projectId", S), ("closeoutId", I), ("evidence", S), ("outcome", One(&["completed", "failed", "abandoned"])), ("reviewFailures", B), ("reviewCancellations", B), ("reviewChecks", B), ("reviewPlans", B), ("reviewUsage", B)]),
     ("project.closeout", &[("format", One(&["liminal-project-closeout/1"])), ("projectId", S), ("evidence", S), ("outcome", One(&["completed", "failed", "abandoned"])), ("metrics", O)]),
     ("sovereign.petition", &[("petitionId", S), ("category", S), ("riskClass", One(&["low", "medium", "high", "critical"])), ("revision", I)]),
     ("sovereign.decision", &[("petitionId", S), ("decision", One(&["approve", "reject", "defer", "request-information", "approve-conditions", "delegate-review", "schedule-later", "approve-trial"])), ("revision", I)]),

@@ -626,6 +626,12 @@ fn project_closeout_preserves_exact_owner_review_and_never_changes_dispatch() {
     assert!(d.harness().latest_project_closeout(&p.id).unwrap().is_none());
     let fresh = d.harness().project_closeout_preview(&p.id).unwrap();
     assert_eq!(fresh["metrics"]["cancelled"], 2);
+    // A refused second event rolls back the closeout too, in the disposable test database.
+    d.harness().db().exec("CREATE TRIGGER refuse_retrospective BEFORE INSERT ON events WHEN NEW.type='project.retrospective' BEGIN SELECT RAISE(ABORT,'fixture refusal'); END;").unwrap();
+    assert!(d.harness().record_project_closeout(&p.id, &fresh, "abandoned").is_err());
+    assert!(d.harness().latest_project_closeout(&p.id).unwrap().is_none());
+    assert!(d.harness().latest_project_retrospective(&p.id).unwrap().is_none());
+    d.harness().db().exec("DROP TRIGGER refuse_retrospective").unwrap();
     // Exercise the actual screen-reader control, not a direct substitute for the UI.
     let mut g = Glass::new();
     g.press("command", &mut d, "Review project closeout");
@@ -636,15 +642,27 @@ fn project_closeout_preserves_exact_owner_review_and_never_changes_dispatch() {
     let receipt = d.harness().latest_project_closeout(&p.id).unwrap().unwrap();
     assert_eq!(receipt["data"]["outcome"], "abandoned");
     assert_eq!(receipt["data"]["metrics"]["cancelled"], 2);
+    let retrospective = d.harness().latest_project_retrospective(&p.id).unwrap().expect("recorded at closeout without another action");
+    assert_eq!(retrospective["data"]["closeoutId"], receipt["id"]);
+    assert_eq!(retrospective["data"]["evidence"], receipt["data"]["evidence"]);
+    assert_eq!(retrospective["data"]["reviewCancellations"], true);
+    assert_eq!(retrospective["data"]["reviewFailures"], false);
+    assert!(!retrospective.to_string().contains("fixture-private"));
+    let words = words(&g.draw("command", Some(&mut d), vec![]));
+    assert!(words.contains("Previous project lessons") && words.contains("No previous approval carries over"), "{words}");
     assert!(!receipt.to_string().contains("fixture-private"));
     assert_eq!(d.harness().record_project_closeout(&p.id, &fresh, "abandoned").unwrap(), receipt);
     assert_eq!(d.harness().db().int("SELECT COUNT(*) FROM events WHERE type='project.closeout'", &[]).unwrap(), 1);
+    assert_eq!(d.harness().db().int("SELECT COUNT(*) FROM events WHERE type='project.retrospective'", &[]).unwrap(), 1);
+    assert_eq!(d.harness().latest_project_retrospective(&p.id).unwrap(), Some(retrospective.clone()));
     let other = command::create_project(&mut d, "Different closeout").unwrap();
     assert!(d.harness().record_project_closeout(&other.id, &fresh, "abandoned").is_err());
     assert!(d.harness().latest_project_closeout(&other.id).unwrap().is_none());
     let again = liminal_harness::Harness::open(&d.harness().folder, d.clock.clone(), liminal_harness::How { expire: false, attach: true }).unwrap();
     assert_eq!(again.latest_project_closeout(&p.id).unwrap(), Some(receipt.clone()));
     assert!(again.latest_project_closeout(&other.id).unwrap().is_none());
+    assert!(again.latest_project_retrospective(&other.id).unwrap().is_none());
+    assert_eq!(again.latest_project_retrospective(&p.id).unwrap(), Some(retrospective));
     drop(again);
     let three = create(&d);
     assert_eq!(d.harness().task(&three.id).unwrap().status, "queued");
