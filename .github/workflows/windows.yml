@@ -17,10 +17,10 @@ jobs:
   windows-x64:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     runs-on: windows-2025
-    # The window runs took 18 of 20 minutes before the packaged city run below was added, and the
-    # Enterprise District's tests bring the test step alone to about 13 minutes on this machine:
-    # the job took 20 minutes with those tests and without the packaged city run.
-    timeout-minutes: 40
+    # Two attempts on Rust integration ec78bd92 hit the 40-minute job cap late in the
+    # packaged acceptance sequence, during city or reproducibility verification.
+    # Allow bounded runner variance without changing any individual test, check or assertion.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
