@@ -7,6 +7,8 @@ use liminal_base::{fail, js, json, Res, Value};
 
 const FORMAT: &str = "liminal-project-closeout/1";
 const EVENT: &str = "project.closeout";
+const LESSON_EVENT: &str = "project.retrospective";
+const LESSON_FORMAT: &str = "liminal-project-retrospective/1";
 const LIMIT: usize = 500;
 pub const OUTCOMES: &[&str] = &["completed", "failed", "abandoned"];
 
@@ -29,6 +31,48 @@ fn usage(rows: &[Row]) -> Value {
     }
     json!({ "tokensIn": input, "tokensOut": output, "estimated": estimated })
 }
+
+/// Fixed evidence-to-lesson rules. No generated text, private project content, model calls or
+/// permission changes. The rule version and exact closeout event id are persisted.
+fn retrospective_data(receipt: &Value) -> Res<Value> {
+    let old = &receipt["data"];
+    let m = &old["metrics"];
+    let count = |key: &str| -> Res<u64> {
+        match m[key].as_u64().filter(|n| *n <= LIMIT as u64) {
+            Some(n) => Ok(n), None => fail!("Closeout metrics are not readable."),
+        }
+    };
+    let failures = count("failed")? + count("runsFailed")?;
+    let cancellations = count("cancelled")? + count("runsCancelled")?;
+    let checks = count("checksNotPassed")?;
+    let unfinished = count("plansStopped")? + count("plansDraft")?;
+    let usage = &m["usage"];
+    let unknown_usage = if usage.is_null() { true } else {
+        if usage["tokensIn"].as_i64().filter(|n| *n >= 0).is_none() || usage["tokensOut"].as_i64().filter(|n| *n >= 0).is_none() {
+            fail!("Closeout token counts are not readable.");
+        }
+        usage["estimated"].as_bool().ok_or_else(|| liminal_base::Fail("Closeout usage provenance is not readable.".into()))?
+    };
+    Ok(json!({
+        "format": LESSON_FORMAT, "projectId": old["projectId"], "closeoutId": receipt["id"],
+        "evidence": old["evidence"], "outcome": old["outcome"],
+        "reviewFailures": failures > 0, "reviewCancellations": cancellations > 0,
+        "reviewChecks": checks > 0, "reviewPlans": unfinished > 0,
+        "reviewUsage": unknown_usage
+    }))
+}
+
+/// Human-readable suggestions from only the fixed rule set, never arbitrary stored prose.
+pub fn lesson_text(data: &Value) -> Vec<&'static str> {
+    let mut out = vec!["Confirm acceptance criteria against actual deliverables; a closeout is not proof of quality."];
+    if data["reviewFailures"] == true { out.push("Review failed tasks or workflow runs and reproduce the observed failure before changing the approach."); }
+    if data["reviewCancellations"] == true { out.push("Review cancelled work and scope before retrying it. No previous approval carries over."); }
+    if data["reviewChecks"] == true { out.push("Review non-passing checks and keep their assertions intact."); }
+    if data["reviewPlans"] == true { out.push("Review stopped or draft plans before assigning dependent work."); }
+    if data["reviewUsage"] == true { out.push("Check missing or estimated usage before forecasting costs."); }
+    out
+}
+
 impl Harness {
     /// Only retained rows of this exact project, with no task goals, answers, prompts, check
     /// commands/output, names, file contents or credentials read. 501 detects a truncated set.
@@ -74,9 +118,37 @@ impl Harness {
             if fresh["canRecord"] != true { fail!("Closeout requires retained work and no active task, plan, workflow run or check."); }
             let data = json!({ "format": FORMAT, "projectId": project, "evidence": fresh["evidence"], "outcome": outcome, "metrics": fresh["metrics"] });
             let latest = self.latest_project_closeout(project)?;
-            if let Some(prior) = latest.filter(|r| r["data"] == data) { return Ok(prior); }
-            Ok(self.events.append(EVENT, data, About::default())?.to_json())
+            let receipt = match latest.filter(|r| r["data"] == data) {
+                Some(prior) => prior,
+                None => self.events.append(EVENT, data, About::default())?.to_json(),
+            };
+            // Same transaction as the explicit terminal review: a crash cannot leave a newly
+            // recorded closeout without its lesson, and a replay cannot duplicate it. Older
+            // receipts receive a lesson only when the owner re-records the exact review.
+            let expected = retrospective_data(&receipt)?;
+            if self.retrospective_for(&receipt, &expected)?.is_none() {
+                self.events.append(LESSON_EVENT, expected, About::default())?;
+            }
+            Ok(receipt)
         })
+    }
+
+    fn retrospective_for(&self, receipt: &Value, expected: &Value) -> Res<Option<Value>> {
+        // Source identity matters even if two projects happen to have identical counts.
+        let Some(r) = self.row("SELECT id,at,data FROM events WHERE type=? AND CASE WHEN json_valid(data) THEN json_extract(data,'$.closeoutId') END=? ORDER BY id DESC LIMIT 1", &[LESSON_EVENT.into(), receipt["id"].clone()])? else { return Ok(None) };
+        let Some(raw) = r["data"].as_str() else { fail!("The recorded retrospective could not be read."); };
+        let data: Value = serde_json::from_str(raw)?;
+        events::check(LESSON_EVENT, &data)?;
+        if data != *expected { fail!("The recorded retrospective does not match its closeout evidence."); }
+        Ok(Some(json!({ "id": r["id"], "at": r["at"], "data": data })))
+    }
+
+    /// A lesson is available only for this project's latest closeout, paired to its original
+    /// immutable observation. Reading does not create anything or introduce instructions.
+    pub fn latest_project_retrospective(&self, project: &str) -> Res<Option<Value>> {
+        let Some(receipt) = self.latest_project_closeout(project)? else { return Ok(None) };
+        let expected = retrospective_data(&receipt)?;
+        self.retrospective_for(&receipt, &expected)
     }
 
     /// Only the selected project's newest persisted closeout event. No model, memory,
