@@ -598,3 +598,56 @@ fn health_says_what_was_read_and_what_was_not_and_mends_only_what_was_confirmed(
     assert!(crate::health::save_report(&mut d, &file.to_string_lossy(), Some(preview)).is_err(), "never overwritten even after fresh review");
     assert_eq!(std::fs::read_to_string(&file).unwrap(), reviewed);
 }
+
+#[test]
+fn project_closeout_preserves_exact_owner_review_and_never_changes_dispatch() {
+    let mut d = new();
+    command::starter_crew(&mut d).unwrap();
+    let p = command::create_project(&mut d, "Closeout work").unwrap();
+    let h = d.harness();
+    let empty = h.project_closeout_preview(&p.id).unwrap();
+    assert_eq!(empty["canRecord"], false);
+    assert!(h.record_project_closeout(&p.id, &empty, "completed").is_err());
+    let a = h.agents().unwrap()[0].id.clone();
+    let create = |d: &Desk| d.harness().create_task(&json!({ "projectId": p.id, "agentId": a, "title": "fixture-private-title", "goal": "fixture-private-goal" })).unwrap();
+    d.pause(true).unwrap();
+    let one = create(&d);
+    let active = d.harness().project_closeout_preview(&p.id).unwrap();
+    assert_eq!(active["canRecord"], false);
+    assert!(d.harness().record_project_closeout(&p.id, &active, "abandoned").is_err());
+    d.harness().cancel_task(&one.id).unwrap();
+    let seen = d.harness().project_closeout_preview(&p.id).unwrap();
+    assert_eq!(seen["metrics"]["cancelled"], 1);
+    assert_eq!(seen["canRecord"], true);
+    assert!(!seen.to_string().contains("fixture-private"));
+    let two = create(&d);
+    d.harness().cancel_task(&two.id).unwrap();
+    assert!(d.harness().record_project_closeout(&p.id, &seen, "abandoned").is_err());
+    assert!(d.harness().latest_project_closeout(&p.id).unwrap().is_none());
+    let fresh = d.harness().project_closeout_preview(&p.id).unwrap();
+    assert_eq!(fresh["metrics"]["cancelled"], 2);
+    // Exercise the actual screen-reader control, not a direct substitute for the UI.
+    let mut g = Glass::new();
+    g.press("command", &mut d, "Review project closeout");
+    let shown = words(&g.draw("command", Some(&mut d), vec![]));
+    assert!(shown.contains("2 cancelled") && shown.contains("future starts remain enabled"), "{shown}");
+    g.press("command", &mut d, "Record abandoned closeout");
+    assert_eq!(g.say, "Project closeout recorded.");
+    let receipt = d.harness().latest_project_closeout(&p.id).unwrap().unwrap();
+    assert_eq!(receipt["data"]["outcome"], "abandoned");
+    assert_eq!(receipt["data"]["metrics"]["cancelled"], 2);
+    assert!(!receipt.to_string().contains("fixture-private"));
+    assert_eq!(d.harness().record_project_closeout(&p.id, &fresh, "abandoned").unwrap(), receipt);
+    assert_eq!(d.harness().db().int("SELECT COUNT(*) FROM events WHERE type='project.closeout'", &[]).unwrap(), 1);
+    let other = command::create_project(&mut d, "Different closeout").unwrap();
+    assert!(d.harness().record_project_closeout(&other.id, &fresh, "abandoned").is_err());
+    assert!(d.harness().latest_project_closeout(&other.id).unwrap().is_none());
+    let again = liminal_harness::Harness::open(&d.harness().folder, d.clock.clone(), liminal_harness::How { expire: false, attach: true }).unwrap();
+    assert_eq!(again.latest_project_closeout(&p.id).unwrap(), Some(receipt.clone()));
+    assert!(again.latest_project_closeout(&other.id).unwrap().is_none());
+    drop(again);
+    let three = create(&d);
+    assert_eq!(d.harness().task(&three.id).unwrap().status, "queued");
+    assert!(d.paused().unwrap());
+    assert_eq!(d.harness().latest_project_closeout(&p.id).unwrap(), Some(receipt));
+}
