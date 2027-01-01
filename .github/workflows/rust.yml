@@ -164,6 +164,27 @@ jobs:
             timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view $view --shot "$RUNNER_TEMP/$view.png"
             test -s "$RUNNER_TEMP/$view.png"
           done
+      - name: Measure separate interactive city setup and block stages (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The initial screenshot only creates a fresh native profile. Timing is a separate
+          # interactive launch with the same saved quality; never use a real user profile.
+          profile="$(mktemp -d "$RUNNER_TEMP/city-timing.XXXXXX")"
+          LIMINAL_NATIVE_PROFILE="$profile" timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view 2d --shot "$RUNNER_TEMP/city-timing-init.png"
+          test -s "$RUNNER_TEMP/city-timing-init.png"
+          printf '%s\n' '{"made":2,"preset":"cine","clock":"night","weather":"rain","mode":"first"}' > "$profile/city-view.json"
+          printf '%s\n' '{"opening":false,"openingSeen":true,"closing":false}' > "$profile/cinematic.json"
+          # The bounded timing probe emits once; end only the disposable instance after 90s.
+          set +e
+          LIMINAL_NATIVE_PROFILE="$profile" LIMINAL_CITY_TIMINGS=1 timeout --kill-after=5s 90 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view city > "$RUNNER_TEMP/city-timing.txt" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/city-timing.txt"
+          test "$status" -eq 124
+          test "$(grep -c '^CITY_TIMINGS ' "$RUNNER_TEMP/city-timing.txt")" -eq 1
   godot:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     name: What the Godot edition answers

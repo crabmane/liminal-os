@@ -32,11 +32,50 @@ use std::time::{Duration, Instant};
 
 /// How long one frame may spend on building blocks. At least one is built, so the city always arrives.
 const BUILD: Duration = Duration::from_millis(6);
+/// Opt-in, bounded CPU stage timing for a disposable interactive city session.
+/// Does not time GPU completion, change budgets, force frames or write profile data.
+struct CityTiming {
+    start: Instant, frames: u32, preparing: u32, overlap: u32, overlap_over_16667: u32,
+    fine_frames: u32, built: usize, max_prep_us: u128, max_build_us: u128,
+    max_overlap_us: u128, sum_prep_us: u128, sum_build_us: u128,
+}
+impl CityTiming {
+    fn requested() -> Option<Self> {
+        if std::env::var_os("LIMINAL_CITY_TIMINGS").as_deref() != Some(std::ffi::OsStr::new("1")) || std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { return None; }
+        Some(Self::new())
+    }
+    fn new() -> Self {
+        Self { start: Instant::now(), frames: 0, preparing: 0, overlap: 0, overlap_over_16667: 0, fine_frames: 0, built: 0,
+            max_prep_us: 0, max_build_us: 0, max_overlap_us: 0, sum_prep_us: 0, sum_build_us: 0 }
+    }
+    fn sample(&mut self, preparing: bool, prep: Duration, built: usize, build: Duration, fine: bool) {
+        self.frames += 1;
+        self.preparing += preparing as u32;
+        self.fine_frames += fine as u32;
+        self.built += built;
+        let (prep, build) = (prep.as_micros(), build.as_micros());
+        self.sum_prep_us += prep; self.sum_build_us += build;
+        self.max_prep_us = self.max_prep_us.max(prep); self.max_build_us = self.max_build_us.max(build);
+        if preparing && built > 0 {
+            self.overlap += 1;
+            let sum = prep + build;
+            self.max_overlap_us = self.max_overlap_us.max(sum);
+            self.overlap_over_16667 += (sum > 16_667) as u32;
+        }
+    }
+    fn finished(&self) -> bool { self.frames >= 240 || self.start.elapsed() >= Duration::from_secs(45) }
+    fn report(&self, state: &RenderState, c: &City, rect: Rect, waiting: usize) {
+        let a = state.adapter.get_info();
+        println!("CITY_TIMINGS adapter={:?} backend={:?} device_type={:?} driver={:?} driver_info={:?} preset={} shown={} viewport_points={}x{} frames={} preparing={} overlap={} overlap_over_16667={} fine_frames={} blocks={} waiting={} max_prep_us={} max_build_us={} max_overlap_us={} sum_prep_us={} sum_build_us={}",
+            a.name, a.backend, a.device_type, a.driver, a.driver_info, c.asked, c.preset.id, rect.width(), rect.height(),
+            self.frames, self.preparing, self.overlap, self.overlap_over_16667, self.fine_frames, self.built, waiting, self.max_prep_us, self.max_build_us, self.max_overlap_us, self.sum_prep_us, self.sum_build_us);
+    }
+}
 /// The Cinematic look as it is made, drawn and judged here.
 #[derive(Default)]
 struct Fine { cine: Option<Cine>, set: FineSet, room: FineSet, detail: Option<Detail>, /** How long the last frames of a lighter look took. */ beats: Vec<f64>, waited: f64, told: bool, /** The frame before asked for this one at once, so the time between them says how fast this device is. */ ran: bool, /** Frames still to draw of a picture that stands still: it settles over a few. */ settle: u32, from: [f32; 16] }
-pub struct CityView { fine: Fine, city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, /** The words of a layout that is walked and not kept, in place of the saved city. */ visit: Option<String>, measured: crate::measured::Measured, /** The PCI number of the maker of the card this window draws with. */ maker: Option<u32>, pub waiting: usize }
-impl Default for CityView { fn default() -> Self { Self { fine: Fine::default(), city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, visit: None, measured: Default::default(), maker: None, waiting: 1 } } }
+pub struct CityView { fine: Fine, city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, /** The words of a layout that is walked and not kept, in place of the saved city. */ visit: Option<String>, measured: crate::measured::Measured, /** The PCI number of the maker of the card this window draws with. */ maker: Option<u32>, pub waiting: usize, timing: Option<CityTiming> }
+impl Default for CityView { fn default() -> Self { Self { fine: Fine::default(), city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, visit: None, measured: Default::default(), maker: None, waiting: 1, timing: CityTiming::requested() } } }
 
 impl CityView {
     /// The saved city is read again where there is one, else the city as it is generated.
@@ -265,7 +304,13 @@ impl App {
         let aspect = rect.width() / rect.height().max(1.0);
         let at = |p: Pos2| ((p.x - rect.center().x) / rect.width() * 2.0, (rect.center().y - p.y) / rect.height() * 2.0);
         let (dt, shot) = (ui.input(|i| f64::from(i.unstable_dt)), self.start.shot.is_some());
+        // A screenshot deliberately takes another setup path and is never sampled.
+        let measure = !shot && v.timing.is_some();
+        let preparing = measure && !v.city.fine && v.city.wants_fine(&state.adapter.get_info().name);
+        let prep_start = measure.then(Instant::now);
         v.ready_look(&state, dt, shot);
+        let prep_time = prep_start.map_or(Duration::ZERO, |t| t.elapsed());
+        let (mut measured_blocks, mut build_time) = (0, Duration::ZERO);
         let c = &mut v.city;
         let eye_of = |c: &City| { let (camera, focus, reach) = c.camera(aspect); let far = (reach as f32 + 1.5) * CHUNK as f32; (city_eye(camera, (focus.0 as f32, focus.1 as f32), aspect, if c.room().is_some() { 120.0 } else { far }, c.fov as f32), focus, reach) };
         if r.dragged() {
@@ -297,6 +342,7 @@ impl App {
                 else { let (bounds, lists) = c.build(*id, *full); v.set.block(&state.device, *id, *full, bounds, &lists); }
                 done += 1;
             }
+            if measure && done > 0 { measured_blocks = done; build_time = from.elapsed(); }
             v.waiting = list.len() - done;
             let near = |(x, z): At| (x - middle.0).abs().max((z - middle.1).abs()) <= reach + 1;
             v.set.drop_blocks(near);
@@ -339,6 +385,12 @@ impl App {
                     paint.galley(plate.min + vec2(5.0, 2.0), words, ink(if opens_of(b).is_some() { 0xffe7a8 } else { 0xc7cad3 }));
                     taken.push(plate);
                 }
+            }
+        }
+        if measure {
+            if let Some(t) = &mut v.timing {
+                t.sample(preparing, prep_time, measured_blocks, build_time, c.fine);
+                if t.finished() { t.report(&state, c, rect, v.waiting); v.timing = None; }
             }
         }
         v.fine.ran = !c.still;
@@ -558,6 +610,19 @@ fn hud(ui: &mut egui::Ui, v: &mut CityView, rect: Rect) {
 mod tests {
     use super::*;
     use liminal_city::live::pulse_key;
+    #[test]
+    fn city_timing_counts_overlap_without_claiming_gpu_time() {
+        let mut t = CityTiming::new();
+        let ms = Duration::from_millis;
+        t.sample(true, ms(12), 2, ms(6), false);
+        t.sample(true, ms(3), 0, Duration::ZERO, false);
+        t.sample(false, ms(1), 4, ms(6), true);
+        assert_eq!((t.frames, t.preparing, t.overlap, t.overlap_over_16667, t.fine_frames, t.built), (3, 2, 1, 1, 1, 6));
+        assert_eq!((t.max_prep_us, t.max_build_us, t.max_overlap_us, t.sum_prep_us, t.sum_build_us), (12_000, 6_000, 18_000, 16_000, 12_000));
+        assert_eq!(t.frames, 3);
+        for _ in 3..240 { t.sample(false, Duration::ZERO, 0, Duration::ZERO, true); }
+        assert!(t.finished());
+    }
     /// Fixed headless fixture: count geometry invalidation separately from GPU timing.
     /// Both render builders run against the same seeded city and exact state transitions.
     #[test]
