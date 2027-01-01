@@ -46,6 +46,7 @@ mod plugin_host;
 pub mod plugins;
 pub mod proposals;
 pub mod planning;
+pub mod closeout;
 pub mod providers;
 pub mod runner;
 pub mod sandbox;
