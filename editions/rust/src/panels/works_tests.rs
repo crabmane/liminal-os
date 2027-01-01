@@ -201,6 +201,8 @@ fn a_workflow_is_made_edited_scheduled_run_recovered_and_carried_by_file() {
 #[test]
 fn closed_workflows_supply_scoped_evidence_for_the_next_run_without_changing_approvals() {
     let mut d = new();
+    // The real Automation Plant requires a project AND an employee, even for a manual gate.
+    command::starter_crew(&mut d).unwrap();
     let p = command::create_project(&mut d, "Learning project").unwrap();
     let w = d.harness().create_workflow(&json!({ "name": "Review gate", "projectId": p.id, "steps": [{ "id": "gate", "kind": "approval", "title": "Review", "prompt": "fixture-private-prompt", "after": [] }] })).unwrap();
     let id = s(&w, "id").to_owned();
