@@ -116,6 +116,45 @@ impl Harness {
         self.changed();
         self.instruction(&new)
     }
+    /// An owner may review exactly one fixed recommendation from the current project's latest
+    /// verified retrospective. No instruction is created on reading this preview.
+    pub fn project_lesson_preview(&self, project: &str, code: &str) -> Res<Value> {
+        let Some(r) = self.latest_project_retrospective(project)? else { fail!("This project has no recorded retrospective."); };
+        let Some((_, title, body)) = crate::closeout::lesson_options(&r["data"]).find(|(key, _, _)| *key == code) else { fail!("That lesson is not evidenced by the latest closeout."); };
+        Ok(json!({ "format": "liminal-project-lesson-review/1", "projectId": project, "retrospectiveId": r["id"], "closeoutId": r["data"]["closeoutId"], "evidence": r["data"]["evidence"], "code": code, "scope": "project", "kind": "procedure", "title": title, "body": body }))
+    }
+
+    /// Saves one owner-approved fixed lesson using the existing Academy instructions and event
+    /// transaction. A provenance event binds the original version to the exact retrospective.
+    /// An already-promoted rule stays linked even after retirement or later owner edits: replay
+    /// or another closeout cannot silently create a second instruction or switch it on again.
+    pub fn promote_project_lesson(&self, project: &str, code: &str, reviewed: &Value) -> Res<Value> {
+        let (instruction, created) = self.events.transaction(|| {
+            let fresh = self.project_lesson_preview(project, code)?;
+            if fresh != *reviewed { fail!("The lesson evidence changed. Review it again."); }
+            let linked = self.row("SELECT data FROM events WHERE type='project.lesson_promoted' AND CASE WHEN json_valid(data) THEN json_extract(data,'$.projectId') END=? AND CASE WHEN json_valid(data) THEN json_extract(data,'$.code') END=? ORDER BY id DESC LIMIT 1", &[project.into(), code.into()])?;
+            if let Some(r) = linked {
+                let raw = r["data"].as_str().ok_or_else(|| liminal_base::Fail("The lesson provenance could not be read.".into()))?;
+                let link: Value = serde_json::from_str(raw)?;
+                crate::events::check("project.lesson_promoted", &link)?;
+                let i = self.instruction(&link["instructionId"])?;
+                if i["scope"] != "project" || i["ownerId"] != project || i["kind"] != "procedure" { fail!("The linked instruction has a different scope. Review it in the Academy."); }
+                return Ok((i["id"].clone(), false));
+            }
+            // Do not duplicate an owner-authored or restored procedure, including retired ones.
+            if self.has("SELECT 1 FROM instructions WHERE scope='project' AND owner_id=? AND (title=? OR body=?)", &[project.into(), fresh["title"].clone(), fresh["body"].clone()])? {
+                fail!("A matching project instruction already exists. Review it in the Academy.");
+            }
+            let input = json!({ "scope": "project", "ownerId": project, "kind": "procedure", "title": fresh["title"], "body": fresh["body"] });
+            let m = only(&input, &["scope", "ownerId", "kind", "title", "body"])?;
+            let new = self.insert_instruction(m, None)?;
+            self.events.append("project.lesson_promoted", json!({ "format": "liminal-project-lesson-promotion/1", "projectId": project, "code": code, "retrospectiveId": fresh["retrospectiveId"], "closeoutId": fresh["closeoutId"], "evidence": fresh["evidence"], "instructionId": new, "version": 1 }), About::default())?;
+            Ok((new, true))
+        })?;
+        if created { self.changed(); }
+        Ok(json!({ "instruction": self.instruction(&instruction)?, "created": created }))
+    }
+
     /// The instructions that cover this work, the nearest first, as far as they fit.
     pub fn instruction_briefing(&self, agent: &Agent, project: &Project) -> Res<Briefing> {
         let rows = self.rows("SELECT id, scope, title, body, version FROM instructions WHERE status='active' AND ((scope='agent' AND owner_id=?) OR (scope='department' AND owner_id=?) OR (scope='project' AND owner_id=?) OR scope='colony')

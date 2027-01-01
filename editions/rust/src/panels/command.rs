@@ -269,9 +269,9 @@ fn historical(ui: &mut Ui, l: &Value) {
 }
 
 #[derive(Default)]
-pub struct Command { kept: Kept<View>, lesson_key: Option<(std::path::PathBuf, String)>, lessons: Kept<Option<Value>>, closeout_project: String, closeout_review: Option<(std::path::PathBuf, Value, Option<Value>)>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, intake: super::intake::Intake, jobs: Kept<Vec<(String, String)>>, installed: Vec<String> }
+pub struct Command { kept: Kept<View>, promotion_review: Option<Value>, lesson_key: Option<(std::path::PathBuf, String)>, lessons: Kept<Option<Value>>, closeout_project: String, closeout_review: Option<(std::path::PathBuf, Value, Option<Value>)>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, intake: super::intake::Intake, jobs: Kept<Vec<(String, String)>>, installed: Vec<String> }
 impl Tool for Command {
-    fn left(&mut self) { self.closeout_review = None; self.lesson_key = None; self.lessons.forget(); }
+    fn left(&mut self) { self.closeout_review = None; self.promotion_review = None; self.lesson_key = None; self.lessons.forget(); }
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
         // Another tool may name an agent or hand over a draft. It only fills the form; Queue task stays the owner's.
@@ -410,15 +410,45 @@ impl Tool for Command {
             // Read the previous closeout's fixed, project-scoped suggestions before new work.
             // This is advisory display only, not prompt injection, approval or automatic execution.
             let key = (c.desk.harness().folder.clone(), t.project.clone());
-            if self.lesson_key.as_ref() != Some(&key) { self.lesson_key = Some(key); self.lessons.forget(); }
+            if self.lesson_key.as_ref() != Some(&key) { self.lesson_key = Some(key); self.lessons.forget(); self.promotion_review = None; }
             match self.lessons.get(stamp, || c.desk.harness().latest_project_retrospective(&t.project)) {
                 Ok(Some(r)) => card(ui, |ui| {
                     ui.strong("Previous project lessons");
                     quiet(ui, format!("Historical {} closeout #{}. Review suggestions before assigning work.", s(&r["data"],"outcome"), n(&r["data"],"closeoutId")));
-                    for lesson in liminal_harness::closeout::lesson_text(&r["data"]) { ui.label(lesson); }
+                    for (code, title, body) in liminal_harness::closeout::lesson_options(&r["data"]) {
+                        ui.label(body);
+                        let label = format!("Review lesson: {title}");
+                        if button(ui, can, &label, &label) {
+                            self.promotion_review = None;
+                            match c.desk.harness().project_lesson_preview(&t.project, code) {
+                                Ok(review) if review["retrospectiveId"] == r["id"] => self.promotion_review = Some(review),
+                                Ok(_) => *c.say = "The closeout changed. Review its latest lessons.".into(),
+                                Err(e) => *c.say = e.0,
+                            }
+                        }
+                    }
+                    if self.promotion_review.as_ref().is_some_and(|v| v["retrospectiveId"] != r["id"]) { self.promotion_review = None; }
+                    if let Some(review) = self.promotion_review.clone() {
+                        card(ui, |ui| {
+                            ui.strong("Review Academy procedure");
+                            quiet(ui, "Only future tasks in this project will read this standing procedure. It does not grant permissions or carry approvals forward.");
+                            ui.label(s(&review,"title"));
+                            exact(ui, s(&review,"body"));
+                            if main_button(ui, can, "Save reviewed lesson to Academy", "Save reviewed lesson to Academy") {
+                                c.act(|d| {
+                                    d.may()?;
+                                    let result = d.harness().promote_project_lesson(&t.project, s(&review,"code"), &review)?;
+                                    Ok(if result["created"] == true { "Saved project procedure in Training Academy.".into() } else { "Already recorded in Training Academy; its current wording and status were not changed.".into() })
+                                });
+                                self.promotion_review = None;
+                            }
+                            if button(ui, true, "Discard Academy review", "Discard Academy review") { self.promotion_review = None; }
+                        });
+                    }
+
                 }),
-                Ok(None) => {},
-                Err(_) => { quiet(ui, "Previous project lessons could not be read. No suggestions were applied."); },
+                Ok(None) => { self.promotion_review = None; },
+                Err(_) => { self.promotion_review = None; quiet(ui, "Previous project lessons could not be read. No suggestions were applied."); },
             }
             if let Some(x) = pick(ui, can, "Task agent", &options(v.agents.iter().map(|a| (&a.id, format!("{} · {}{}", a.name, a.profession, if a.scripted { " · scripted (not AI)" } else { "" })))), &t.agent) { t.agent = x; }
             line(ui, can, "Task title", &mut t.title, 80, "Short title");
@@ -468,6 +498,7 @@ impl Tool for Command {
                             let project = self.closeout_project.clone();
                             c.act(|d| { d.may()?; d.harness().record_project_closeout(&project, &review, outcome)?; Ok("Project closeout recorded.".into()) });
                             self.closeout_review = None;
+                            self.promotion_review = None;
                             self.lessons.forget();
                         }
                     }
