@@ -298,7 +298,7 @@ fn a_check_whose_leader_exits_still_stops_its_descendant() {
     let p = h.create_project(&json!({ "name": "Tides" })).expect("project");
     // The check's shell exits while its descendant keeps the inherited output pipes open.
     // The shell's separate marker and the descendant's marker make both sides observable.
-    let c = h.save_check(None, &json!({ "projectId": p.id, "name": "output holder", "program": "sh", "args": ["-c", "(trap '' TERM; echo ready > ready.txt; i=0; while [ ! -f release.txt ] && [ \"$i\" -lt 100 ]; do i=$((i+1)); sleep 0.05; done; if [ -f release.txt ]; then echo late > late.txt; fi) & echo leaving > leaving.txt; exit 0"] })).expect("saved");
+    let c = h.save_check(None, &json!({ "projectId": p.id, "name": "output-holder", "program": "sh", "args": ["-c", "(trap '' TERM; echo ready > ready.txt; i=0; while [ ! -f release.txt ] && [ \"$i\" -lt 100 ]; do i=$((i+1)); sleep 0.05; done; if [ -f release.txt ]; then echo late > late.txt; fi) & echo leaving > leaving.txt; exit 0"] })).expect("saved");
     let run = h.run_check(c["id"].as_str().expect("id")).expect("begun");
     let deadline = Instant::now() + Duration::from_secs(4);
     while !(p.workspace.join("ready.txt").exists() && p.workspace.join("leaving.txt").exists()) && Instant::now() < deadline {
