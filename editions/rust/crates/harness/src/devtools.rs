@@ -129,8 +129,18 @@ fn named(big: &Big, most: usize) -> String {
 pub(crate) fn left_out(big: &Big) -> String { format!("{} larger than {} {} left out of commits: {}.", count(big.len()), size(COMMIT_FILE_MAX), if big.len() == 1 { "is" } else { "are" }, named(big, 5)) }
 fn big_json(big: &Big) -> Value { big.iter().map(|(p, n)| json!({ "path": p, "bytes": n })).collect() }
 
-/// A signal to a check's whole process group. The standard library names no call for it, so the
-/// system's own `kill` does it, as the original's taskkill does on Windows.
+/// A signal to a check's whole process group. Use the native syscall on the supported Unix
+/// platforms, without a second process or platform-dependent command-line parsing.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn signal(pid: u32, hard: bool) {
+    use rustix::process::{kill_process_group, Pid, Signal};
+    // Never interpret zero, a negative ID, or init as a process group.
+    if let Some(group) = i32::try_from(pid).ok().filter(|p| *p > 1).and_then(Pid::from_raw) {
+        let _ = kill_process_group(group, if hard { Signal::KILL } else { Signal::TERM });
+    }
+}
+/// Windows uses taskkill as the desktop edition did; other Unix targets retain their system tool.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn signal(pid: u32, hard: bool) {
     let mut c = if cfg!(windows) { let mut c = Command::new(Path::new(&std::env::var("SYSTEMROOT").unwrap_or_else(|_| "C:\\Windows".into())).join("System32").join("taskkill.exe")); c.args(["/pid", &pid.to_string(), "/T", "/F"]); c }
         else { let mut c = Command::new(if Path::new("/bin/kill").exists() { "/bin/kill" } else { "/usr/bin/kill" }); c.args([if hard { "-KILL" } else { "-TERM" }, "--", &format!("-{pid}")]); c };
@@ -791,12 +801,19 @@ impl Harness {
     }
     /// Stops every check when the world closes. Their runs are marked interrupted when it opens again.
     pub(crate) fn close_checks(&self) {
-        self.dev.stop_checks();
         let live = self.dev.live.take();
         let ids: Vec<String> = live.iter().map(|l| l.id.clone()).collect();
         for mut l in live {
+            // There is no later poll to escalate TERM on shutdown. Stop a still-live group
+            // immediately, before reaping its leader. A completed result awaiting a database
+            // write has no process to stop. The direct child kill is a fallback, not a
+            // substitute for stopping its descendants.
+            if l.result.is_none() {
+                signal(l.child.id(), true);
+                let _ = l.child.kill();
+            }
             let _ = l.child.try_wait();
-            if l.guard.is_some() { signal(l.child.id(), true); let _ = l.child.wait(); let _ = self.free_git(&l.project, &ids); } // the box must be gone before .git is freed
+            if l.guard.is_some() { let _ = l.child.wait(); let _ = self.free_git(&l.project, &ids); } // the box must be gone before .git is freed
         }
     }
 

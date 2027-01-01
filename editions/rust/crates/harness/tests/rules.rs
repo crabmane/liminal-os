@@ -264,6 +264,31 @@ fn a_world_that_closes_stops_its_checks_and_says_so_when_it_opens_again() {
     std::thread::sleep(std::time::Duration::from_millis(1300));
     assert!(!p.workspace.join("late.txt").exists(), "what the check started was stopped with it");
 }
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[test]
+fn a_world_that_closes_stops_a_check_child_that_ignores_term() {
+    use std::time::{Duration, Instant};
+    let f = Folder::new("closing-stubborn");
+    let h = f.open();
+    let p = h.create_project(&json!({ "name": "Tides" })).expect("project");
+    // The marker proves the descendant started and installed its TERM disposition.
+    // It cannot make late.txt unless the test releases it, and will exit even on failure.
+    let c = h.save_check(None, &json!({ "projectId": p.id, "name": "stubborn", "program": "sh", "args": ["-c", "(trap '' TERM; echo ready > ready.txt; i=0; while [ ! -f release.txt ] && [ \"$i\" -lt 100 ]; do i=$((i+1)); sleep 0.05; done; if [ -f release.txt ]; then echo late > late.txt; fi) & wait"] })).expect("saved");
+    let run = h.run_check(c["id"].as_str().expect("id")).expect("begun");
+    let deadline = Instant::now() + Duration::from_secs(4);
+    while !p.workspace.join("ready.txt").exists() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(p.workspace.join("ready.txt").exists(), "the descendant reached its gate");
+    assert!(!p.workspace.join("late.txt").exists(), "the gate is closed");
+    drop(h);
+    let h = f.open();
+    let r = h.check_run(&run).expect("run");
+    assert_eq!((r["status"].as_str(), r["output"].as_str()), (Some("interrupted"), Some("The app closed before this check finished, so its result is unknown.")));
+    std::fs::write(p.workspace.join("release.txt"), b"release").expect("release gate");
+    std::thread::sleep(Duration::from_millis(1300));
+    assert!(!p.workspace.join("late.txt").exists(), "even the TERM-ignoring descendant was stopped with the world");
+}
 #[test]
 fn the_state_shows_a_chosen_theme_only_while_its_plugin_is_on() {
     let f = Folder::new("theme");
