@@ -269,8 +269,9 @@ fn historical(ui: &mut Ui, l: &Value) {
 }
 
 #[derive(Default)]
-pub struct Command { kept: Kept<View>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, intake: super::intake::Intake, jobs: Kept<Vec<(String, String)>>, installed: Vec<String> }
+pub struct Command { kept: Kept<View>, lesson_key: Option<(std::path::PathBuf, String)>, lessons: Kept<Option<Value>>, closeout_project: String, closeout_review: Option<(std::path::PathBuf, Value, Option<Value>)>, pub agent: Option<String>, look: Option<Value>, pub task: Option<String>, name: String, profession: String, department: String, project: String, draft: Draft, board: (String, String), starter: Choice, add: Choice, change: Choice, intake: super::intake::Intake, jobs: Kept<Vec<(String, String)>>, installed: Vec<String> }
 impl Tool for Command {
+    fn left(&mut self) { self.closeout_review = None; self.lesson_key = None; self.lessons.forget(); }
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
         // Another tool may name an agent or hand over a draft. It only fills the form; Queue task stays the owner's.
@@ -406,6 +407,19 @@ impl Tool for Command {
             if !v.agents.iter().any(|a| a.id == t.agent) { t.agent = v.agents[0].id.clone(); }
             if t.priority.is_empty() { t.priority = "normal".into(); }
             if let Some(x) = pick(ui, can, "Task project", &options(v.projects.iter().map(|p| (&p.id, &p.name))), &t.project) { t.project = x; }
+            // Read the previous closeout's fixed, project-scoped suggestions before new work.
+            // This is advisory display only, not prompt injection, approval or automatic execution.
+            let key = (c.desk.harness().folder.clone(), t.project.clone());
+            if self.lesson_key.as_ref() != Some(&key) { self.lesson_key = Some(key); self.lessons.forget(); }
+            match self.lessons.get(stamp, || c.desk.harness().latest_project_retrospective(&t.project)) {
+                Ok(Some(r)) => card(ui, |ui| {
+                    ui.strong("Previous project lessons");
+                    quiet(ui, format!("Historical {} closeout #{}. Review suggestions before assigning work.", s(&r["data"],"outcome"), n(&r["data"],"closeoutId")));
+                    for lesson in liminal_harness::closeout::lesson_text(&r["data"]) { ui.label(lesson); }
+                }),
+                Ok(None) => {},
+                Err(_) => { quiet(ui, "Previous project lessons could not be read. No suggestions were applied."); },
+            }
             if let Some(x) = pick(ui, can, "Task agent", &options(v.agents.iter().map(|a| (&a.id, format!("{} · {}{}", a.name, a.profession, if a.scripted { " · scripted (not AI)" } else { "" })))), &t.agent) { t.agent = x; }
             line(ui, can, "Task title", &mut t.title, 80, "Short title");
             if let Some(x) = pick(ui, can, "Task priority", &options(PRIORITY), &t.priority) { t.priority = x; }
@@ -417,6 +431,48 @@ impl Tool for Command {
                 let mut made = None;
                 let who = name(&t.agent).to_owned();
                 if c.act(|d| { let x = queue_task(d, t)?; made = Some(x.id); Ok(format!("Task queued for {who}{}.", if t.priority == "normal" { String::new() } else { format!(" at {} priority", t.priority) })) }) { self.task = made; (t.title, t.goal, t.priority) = (String::new(), String::new(), "normal".into()); }
+            }
+        }
+
+        // Project closeout is a reviewed historical receipt, never a stop/dispatch control.
+        if !v.projects.is_empty() {
+            heading(ui, "Project closeout");
+            quiet(ui, "Record a completed, failed or abandoned review of retained work. It does not verify deliverables, stop future schedules or grant permissions.");
+            if !v.projects.iter().any(|p| p.id == self.closeout_project) { self.closeout_project = v.projects[0].id.clone(); self.closeout_review = None; }
+            if let Some(x) = pick(ui, true, "Closeout project", &options(v.projects.iter().map(|p| (&p.id, &p.name))), &self.closeout_project) { self.closeout_project = x; self.closeout_review = None; }
+            if self.closeout_review.as_ref().is_some_and(|(folder, r, _)| *folder != c.desk.harness().folder || r["projectId"] != self.closeout_project.as_str()) { self.closeout_review = None; }
+            if button(ui, true, "Review project closeout", "Review project closeout") {
+                self.closeout_review = None;
+                let h = c.desk.harness();
+                match h.project_closeout_preview(&self.closeout_project).and_then(|r| Ok((h.folder.clone(), r, h.latest_project_closeout(&self.closeout_project)?))) {
+                    Ok(review) => self.closeout_review = Some(review),
+                    Err(e) => *c.say = e.0,
+                }
+            }
+            if let Some((_, review, prior)) = self.closeout_review.clone() {
+                card(ui, |ui| {
+                    let m = &review["metrics"];
+                    ui.label(format!("Retained tasks: {} done, {} failed, {} cancelled. Open work: {}.", n(m,"done"), n(m,"failed"), n(m,"cancelled"), n(m,"open")));
+                    ui.label(format!("Plans: {} done, {} stopped, {} draft. Workflow runs: {} done, {} failed, {} cancelled.", n(m,"plansDone"), n(m,"plansStopped"), n(m,"plansDraft"), n(m,"runsDone"), n(m,"runsFailed"), n(m,"runsCancelled")));
+                    ui.label(format!("Checks: {} passed, {} not passed. Enabled workflows: {} (future starts remain enabled).", n(m,"checksPassed"), n(m,"checksNotPassed"), n(m,"enabledWorkflows")));
+                    if m["usage"].is_null() { quiet(ui, "Retained task usage is unknown or not applicable."); } else { quiet(ui, format!("Recorded task tokens: {} in / {} out{}; not a provider bill.", n(&m["usage"],"tokensIn"), n(&m["usage"],"tokensOut"), if m["usage"]["estimated"] == true { " (includes estimates)" } else { "" })); }
+                    if let Some(prior) = prior {
+                        let old = &prior["data"];
+                        ui.label(format!("Last recorded closeout: {} ({} done, {} failed, {} cancelled; historical).", s(old,"outcome"), n(&old["metrics"],"done"), n(&old["metrics"],"failed"), n(&old["metrics"],"cancelled")));
+                        quiet(ui, if old["evidence"] == review["evidence"] { "Same retained evidence." } else { "Retained evidence has changed since that closeout." });
+                    }
+                    if review["canRecord"] != true { quiet(ui, "Closeout requires retained work and no active task, plan, workflow run or check."); }
+                    for outcome in liminal_harness::closeout::OUTCOMES {
+                        let label = format!("Record {outcome} closeout");
+                        if button(ui, can && review["canRecord"] == true, &label, &label) {
+                            let project = self.closeout_project.clone();
+                            c.act(|d| { d.may()?; d.harness().record_project_closeout(&project, &review, outcome)?; Ok("Project closeout recorded.".into()) });
+                            self.closeout_review = None;
+                            self.lessons.forget();
+                        }
+                    }
+                    if button(ui, true, "Discard closeout review", "Discard closeout review") { self.closeout_review = None; }
+                });
             }
         }
 

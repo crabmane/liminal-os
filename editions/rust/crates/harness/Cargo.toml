@@ -20,8 +20,8 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 rustls-platform-verifier = { version = "0.6", default-features = false }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
-# Already locked with the core: interrupt an unanswered socket without creating a FIN/TIME_WAIT.
-rustix = { version = "=1.1.7", features = ["net"] }
+# Already locked with the core: interrupt unanswered sockets and signal owned check process groups.
+rustix = { version = "=1.1.7", features = ["net", "process", "fs"] }
 
 [dev-dependencies]
 liminal-base = { workspace = true, features = ["replay"] }
