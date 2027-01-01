@@ -90,11 +90,17 @@ impl App {
             })
         };
         match own {
-            Ok(d) => { panels::apply_display(ctx, &display::load(&d.root)); self.why.clear(); self.desk = Some(d); }
+            Ok(d) => { self.why.clear(); self.use_desk(ctx, d); }
             Err(e) => self.why = format!("Your native profile is not open, so no tool can work. {e}"),
         }
         self.shown = 0;
         theme::set(None);
+    }
+    fn use_desk(&mut self, ctx: &egui::Context, d: Desk) {
+        panels::apply_display(ctx, &display::load(&d.root));
+        let window = ctx.clone();
+        d.on_change(move || window.request_repaint());
+        self.desk = Some(d);
     }
     fn open(&mut self, from: PathBuf, world: Option<&str>) {
         match Copy::take(&from).and_then(|c| Ok((c.read(world, None)?, c))) {
@@ -121,8 +127,7 @@ impl App {
         match place.and_then(|p| { let mut d = session::bring_in(&c.folder(), &p, &Clock::system())?; d.log = session::log_connections(&p).ok(); Ok(d) }) {
             Ok(d) => {
                 self.copy = None; self.panels.clear(); self.shown = 0; self.why.clear();
-                panels::apply_display(ctx, &display::load(&d.root));
-                self.desk = Some(d);
+                self.use_desk(ctx, d);
                 self.say = "The copy is now your native profile. Its worlds are paused. What was waiting for approval or running was ended, not carried on, and the files of samples and agents did not come with it.".into();
             }
             Err(e) => { self.say = e.0; if let Ok(r) = c.read(self.reading.as_ref().map(|r| r.world.clone()).as_deref(), None) { self.look_at(r); } }
@@ -316,9 +321,11 @@ impl eframe::App for App {
     fn on_exit(&mut self) { liminal_harness::media_files::stop_bring_ins(); }
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         if let Some(p) = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned())) { self.path = p.display().to_string(); self.open(p, None); }
+        if ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true)))) {
+            if let Some(d) = &mut self.desk { d.refocused(); }
+        }
         self.refresh();
-        // Agents record from a thread of their own, so the window looks again while they work.
-        if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { ui.ctx().request_repaint_after(std::time::Duration::from_millis(if d.busy() { 200 } else { 1500 })); }
+        if let Some(d) = self.desk.as_ref().filter(|d| !d.look) { ui.ctx().request_repaint_after(d.repaint_after(Instant::now())); }
         panels::sun(ui.ctx(), self.desk.as_ref().and_then(|d| d.sky.light));
         if self.arrive(ui) { return; }
         self.keys(ui);

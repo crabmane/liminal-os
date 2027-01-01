@@ -26,8 +26,9 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 pub const LOOK_ONLY: &str = "This is a copy to look at, so nothing in it can be changed. Bring this copy in, or go back to your own profile, to work.";
 const DESKTOP: &str = "liminal-os-closing-shift-2d";
@@ -164,19 +165,39 @@ fn prepare(root: &Path) -> Res<()> {
 
 // The agents' thread
 
+/// The two harnesses share a wake-up, never a connection. Bursts of committed events
+/// need only one repaint. Other processes are covered by the desk's timed read.
+#[derive(Default)]
+struct Changes {
+    dirty: AtomicBool,
+    repaint: OnceLock<Box<dyn Fn() + Send + Sync>>,
+}
+impl Changes {
+    fn listen(self: &Arc<Self>, h: &Harness) {
+        let changes = self.clone();
+        h.events.on(move |_| changes.wake());
+    }
+    fn wake(&self) {
+        if !self.dirty.swap(true, Ordering::AcqRel) {
+            if let Some(repaint) = self.repaint.get() { repaint(); }
+        }
+    }
+}
+
 enum Word { Wake, Stop, Resume, /** How many tasks may run at once. */ Tasks(i64), End }
 /// What the thread that runs the agents last said about itself.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Working { pub active: bool, pub owner: Option<i64>, pub problem: Option<String> }
 struct Engine { tell: Sender<Word>, stop: Stop, seen: Arc<Mutex<Working>>, thread: Option<std::thread::JoinHandle<()>> }
 impl Engine {
-    fn start(folder: PathBuf, clock: Clock, paused: bool, tasks: i64) -> Res<Self> {
+    fn start(folder: PathBuf, clock: Clock, paused: bool, tasks: i64, changes: Arc<Changes>) -> Res<Self> {
         let (tell, hear) = mpsc::channel();
         let (up, ready) = mpsc::channel();
         let seen = Arc::new(Mutex::new(Working::default()));
         let told = seen.clone();
         let thread = std::thread::Builder::new().name("agents".into()).spawn(move || {
             let h = match Harness::open(&folder, clock, How { expire: true, attach: true }) { Ok(h) => h, Err(e) => { let _ = up.send(Err(e)); return; } };
+            changes.listen(&h);
             let runner = Runner::new(&h);
             let _ = up.send(Ok(runner.stopper()));
             // The runner knows of the stop itself, so even while paused it is driven: what was already
@@ -250,10 +271,21 @@ pub fn log_connections(place: &Place) -> Res<Arc<NetLog>> {
     net_log::to(Some(Arc::new(move |e| { kept.record(e); })));
     Ok(log)
 }
+
+const ACTIVE: Duration = Duration::from_millis(200);
+const IDLE: Duration = Duration::from_millis(1500);
+const STATUS_SQL: &str = "SELECT COALESCE(MAX(id),0),
+    EXISTS(SELECT 1 FROM tasks WHERE status IN ('queued','running')) FROM events";
+
+/// Only for refreshing the display. A failed read keeps the event cursor and retries at the active rate.
+#[derive(Default)]
+struct DeskStatus { last: Option<Instant>, events: i64, queued: Option<bool> }
+
 pub struct Desk {
     // The order matters: the agents stop first, then the stores close, and only then is the lock given back.
     engine: Option<Engine>, stores: Stores, worlds: Multiverse, pub root: PathBuf, pub clock: Clock, /** A copy that is only looked at. */ pub look: bool, /** Nothing runs until the app is started again. */ pub safe: bool, marks: Option<Marks>, /** The profile's connection log, where one is kept. */ pub log: Option<Arc<NetLog>>, /** The Time Machine's own state of this run. */ pub keep: Keep, /** What the health checks of this run found. */ pub health: Health, /** The weather outside, where a place was chosen. */ pub sky: crate::sky::Sky, /** The worlds of the railway, as they were last read or written. */ pub rail: Rail,
-    /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64, events: i64,
+    /** The storefront the tools work on. */ pub project: Option<String>, /** Grows whenever something recorded may have changed. */ pub stamp: u64,
+    changes: Arc<Changes>, status: DeskStatus,
     errands: Vec<Errand>, lock: Option<Arc<Lock>>, throwaway: Option<Gone>,
 }
 impl Desk {
@@ -294,14 +326,15 @@ impl Desk {
         let worlds = Multiverse::open(&root, clock.clone()).map_err(|e| if look { e.error } else { Fail(safe_start::failure(&e, &root)) })?;
         let id = worlds.active_id().to_owned();
         let stores = Stores::open(&id, worlds.folder(&id), &clock, safe)?;
-        let mut d = Self { engine: None, stores, worlds, root, clock, look, safe, marks: None, log: None, keep: Keep::default(), health: Health::default(), sky: Default::default(), rail: Rail::default(), project: None, stamp: 1, events: 0, errands: vec![], lock, throwaway: None };
+        let mut d = Self { engine: None, stores, worlds, root, clock, look, safe, marks: None, log: None, keep: Keep::default(), health: Health::default(), sky: Default::default(), rail: Rail::default(), project: None, stamp: 1, changes: Arc::default(), status: DeskStatus::default(), errands: vec![], lock, throwaway: None };
         d.settle_in()?;
         Ok(d)
     }
     fn settle_in(&mut self) -> Res<()> {
+        self.status = DeskStatus::default();
+        self.changes.listen(self.harness());
         self.project = self.mall()?.projects()?.first().and_then(|p| p["id"].as_str()).map(str::to_owned);
-        self.events = 0;
-        if !self.look && !self.safe { let paused = self.paused()?; self.engine = Some(Engine::start(self.stores.folder.join("harness"), self.clock.clone(), paused, profiles::load_tasks(&self.root).tasks)?); }
+        if !self.look && !self.safe { let paused = self.paused()?; self.engine = Some(Engine::start(self.stores.folder.join("harness"), self.clock.clone(), paused, profiles::load_tasks(&self.root).tasks, self.changes.clone())?); }
         self.touched();
         Ok(())
     }
@@ -322,16 +355,34 @@ impl Desk {
     pub fn working(&self) -> Option<Working> { self.engine.as_ref().and_then(|e| e.seen.lock().ok().map(|s| s.clone())) }
     /// Every change goes through here first: a copy that is looked at refuses all of them.
     pub fn may(&self) -> Res<()> { if self.look { fail!("{LOOK_ONLY}") } Ok(()) }
-    pub fn touched(&mut self) { self.stamp += 1; if let Some(e) = &self.engine { let _ = e.tell.send(Word::Wake); } }
-    /// Whether an agent has something to do now, or an answer or a check is waited for.
-    pub fn busy(&self) -> bool { !self.errands.is_empty() || self.stores.harness.checks_running() > 0 || self.stores.harness.db().int("SELECT EXISTS(SELECT 1 FROM tasks WHERE status IN ('queued','running')) n", &[]).unwrap_or(0) == 1 }
-    /// Looks whether the agents recorded anything since the last look.
-    pub fn pulse(&mut self) -> bool {
-        // A check started from this window is this handle's own to follow.
-        if self.stores.harness.checks_running() > 0 && self.stores.harness.poll_checks().unwrap_or(false) { self.stamp += 1; }
-        let Ok(now) = self.stores.harness.db().int("SELECT COALESCE(MAX(id),0) n FROM events", &[]) else { return false };
-        let new = now != self.events;
-        if new { self.events = now; self.stamp += 1; }
+    pub fn touched(&mut self) {
+        self.stamp += 1;
+        self.changes.wake();
+        if let Some(e) = &self.engine { let _ = e.tell.send(Word::Wake); }
+    }
+    /// Installed once when the window takes ownership of this desk.
+    pub fn on_change(&self, repaint: impl Fn() + Send + Sync + 'static) { let _ = self.changes.repaint.set(Box::new(repaint)); }
+    pub fn refocused(&mut self) { self.status.last = None; }
+    fn busy(&self) -> bool { !self.errands.is_empty() || self.harness().checks_running() > 0 || self.status.queued != Some(false) }
+    /// Intermediate animation frames must not push the next check further into the future.
+    pub fn repaint_after(&self, now: Instant) -> Duration {
+        let delay = if self.busy() { ACTIVE } else { IDLE };
+        self.status.last.map_or(Duration::ZERO, |t| delay.saturating_sub(now.saturating_duration_since(t)))
+    }
+    pub fn pulse(&mut self) -> bool { self.pulse_at(Instant::now()) }
+    fn pulse_at(&mut self, now: Instant) -> bool {
+        // A check started from this window is this handle's own to follow, even between reads.
+        if self.harness().checks_running() > 0 && self.harness().poll_checks().unwrap_or(false) { self.stamp += 1; }
+        // Clear before reading so a commit during the query still wakes the next frame.
+        let changed = self.changes.dirty.swap(false, Ordering::AcqRel);
+        if !changed && self.status.last.is_some_and(|t| now.saturating_duration_since(t) < ACTIVE) { return false; }
+        self.status.last = Some(now);
+        let read = self.harness().db().raw().prepare_cached(STATUS_SQL)
+            .and_then(|mut q| q.query_row([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, bool>(1)?))));
+        let Ok((events, queued)) = read else { self.status.queued = None; return false };
+        self.status.queued = Some(queued);
+        let new = events != self.status.events;
+        if new { self.status.events = events; self.stamp += 1; }
         new
     }
     /// Asks something that takes a while: `work` runs on a thread of its own and must open its own stores.
@@ -580,6 +631,113 @@ mod tests {
     impl Drop for Room { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
     fn refused(root: &Path, desktop: &[&Path]) -> String { Desk::open(&Place { root: root.into(), desktop: desktop.iter().map(|p| p.to_path_buf()).collect() }, Clock::system()).err().expect("refused").0 }
 
+
+    fn status_runs(d: &Desk) -> i32 {
+        d.harness().db().raw().prepare_cached(STATUS_SQL).unwrap().get_status(rusqlite::StatementStatus::Run)
+    }
+
+    #[test]
+    fn animation_and_chat_share_one_status_read_per_interval() {
+        let r = Room::new();
+        for hz in [30, 60, 120] {
+            let mut d = Desk::open_again(&Place::at(r.0.join(hz.to_string())), Clock::system(), true).unwrap();
+            let start = Instant::now();
+            for frame in 0..hz * 60u64 {
+                let now = start + Duration::from_nanos(frame * 1_000_000_000 / hz);
+                d.pulse_at(now);
+                assert!(!d.busy());
+                d.pulse_at(now); // Switchboard asks again during the same frame.
+            }
+            assert_eq!(status_runs(&d), 300, "{hz} redraws per second");
+            // Once animation stops the window can sleep for the full idle interval.
+            let mut now = start + Duration::from_secs(60);
+            for _ in 0..40 {
+                d.pulse_at(now);
+                assert_eq!(d.repaint_after(now), IDLE);
+                now += IDLE;
+            }
+            assert_eq!(status_runs(&d), 340);
+        }
+    }
+
+    #[test]
+    fn committed_work_wakes_once_and_the_queue_belongs_to_one_world() {
+        let r = Room::new();
+        let mut d = Desk::open_again(&Place::at(r.0.join("native")), Clock::system(), true).unwrap();
+        let t = Instant::now();
+        d.pulse_at(t);
+        let (send, recv) = mpsc::channel();
+        d.on_change(move || { let _ = send.send(()); });
+        let h = d.harness();
+        let rejected: Res<()> = h.events.transaction(|| {
+            h.events.append("project.created", json!({"name":"Rolled back"}), About::default())?;
+            fail!("Roll back.")
+        });
+        assert!(rejected.is_err() && recv.try_recv().is_err());
+        let agent = h.create_agent(&json!({"name":"Test", "provider":{"kind":"scripted", "script":[{"say":"Done."}]}})).unwrap();
+        let project = h.create_project(&json!({"name":"Desk"})).unwrap();
+        let task = h.create_task(&json!({"projectId":project.id, "agentId":agent.id, "title":"Test", "goal":"Wait."})).unwrap();
+        assert_eq!(recv.try_iter().count(), 1);
+        assert!(d.pulse_at(t) && d.busy());
+        assert_eq!(d.repaint_after(t + Duration::from_millis(125)), Duration::from_millis(75));
+        d.create_world("Annex").unwrap();
+        let annex = d.worlds().worlds()[1].id.clone();
+        d.enter(&annex).unwrap();
+        d.pulse_at(t);
+        assert_eq!(d.repaint_after(t), IDLE);
+        d.enter(DEFAULT).unwrap();
+        assert!(d.pulse_at(t) && d.busy());
+        d.harness().cancel_task(&task.id).unwrap();
+        assert!(d.pulse_at(t) && !d.busy());
+    }
+
+    #[test]
+    fn other_connections_are_seen_on_schedule_on_focus_and_after_a_read_error() {
+        let r = Room::new();
+        let mut d = Desk::open_again(&Place::at(r.0.join("native")), Clock::system(), true).unwrap();
+        let other = Harness::open(&d.stores.folder.join("harness"), Clock::system(), How { expire: false, attach: false }).unwrap();
+        let write = || other.events.append("project.created", json!({"name":"External"}), About::default()).unwrap().id;
+        let t = Instant::now();
+        d.pulse_at(t);
+        write();
+        assert!(!d.pulse_at(t + ACTIVE / 2));
+        assert_eq!(d.repaint_after(t + ACTIVE / 2), IDLE - ACTIVE / 2);
+        assert!(d.pulse_at(t + ACTIVE));
+        let seen = write();
+        d.refocused();
+        assert!(d.pulse_at(t + ACTIVE));
+        let latest = write();
+        d.harness().db().exec("CREATE TEMP VIEW events AS SELECT * FROM missing_table").unwrap();
+        let due = t + ACTIVE + IDLE;
+        assert!(!d.pulse_at(due));
+        assert_eq!((d.status.events, d.repaint_after(due)), (seen, ACTIVE));
+        d.harness().db().exec("DROP VIEW temp.events").unwrap();
+        assert!(!d.pulse_at(due));
+        assert!(d.pulse_at(due + ACTIVE));
+        assert_eq!(d.status.events, latest);
+    }
+
+    #[test]
+    fn stop_and_resume_wake_the_window_without_waiting_for_the_timer() {
+        let mut d = Desk::throwaway(Clock::system()).unwrap();
+        let t = Instant::now();
+        d.pulse_at(t);
+        let (send, recv) = mpsc::channel();
+        d.on_change(move || { let _ = send.send(()); });
+        for pause in [true, false] {
+            let before = d.status.events;
+            d.pause(pause).unwrap();
+            assert_eq!(d.paused().unwrap(), pause);
+            // Only process redraws requested by the desk or runner. The poll clock never advances.
+            let end = Instant::now() + Duration::from_secs(10);
+            loop {
+                recv.recv_timeout(end.saturating_duration_since(Instant::now())).expect("missing wake after Stop All or Resume");
+                d.pulse_at(t);
+                if d.harness().events.list(before, 100, None).unwrap().iter().any(|e|
+                    e.id <= d.status.events && e.kind == "harness.stop" && e.data["stopped"] == pause) { break; }
+            }
+        }
+    }
 
     #[test]
     fn staged_store_integrity_refuses_invalid_db_and_orphan_wal() {
