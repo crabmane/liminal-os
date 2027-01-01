@@ -22,12 +22,12 @@ pub fn reword(d: &mut Desk, id: &str, title: &str, body: &str, version: &Value) 
 pub fn retire(d: &mut Desk, id: &str, version: &Value, on: bool) -> Res<String> { d.may()?; d.harness().retire_instruction(&id.into(), version, on)?; Ok(if on { "Retired. No further task is given it." } else { "Switched on. Tasks started from now on are given it." }.into()) }
 pub fn from_review(d: &mut Desk, review: &str, agent: &str) -> Res<String> { d.may()?; Ok(format!("Saved \"{}\" for {agent}.", s(&d.harness().instruction_from_review(review)?, "title"))) }
 
-fn outcomes(ui: &mut Ui, h: &liminal_harness::Harness, x: &Value) {
+fn outcomes(ui: &mut Ui, h: &liminal_harness::Harness, x: &Value, stamp: u64, kept: &mut Kept<Option<Value>>) {
     if x["scope"] != "project" || x["kind"] != "procedure" { return; }
     let id = s(x, "id");
     // Only expanded details read the bounded comparison. Other Academy controls remain usable.
     fold(ui, format!("lesson-outcomes-{id}"), format!("Review recorded outcomes: {}", s(x, "title")), false, |ui| {
-        match h.project_lesson_outcomes(&x["id"]) {
+        match kept.get(stamp, || h.project_lesson_outcomes(&x["id"])) {
             Ok(Some(report)) => {
                 ui.strong("Original procedure version 1 — retained task comparison");
                 quiet(ui, "Observational counts only. Different tasks, models and circumstances are not comparable experiments. Done is a recorded runtime state, not verified quality or proof of improvement.");
@@ -54,10 +54,14 @@ fn view(d: &Desk) -> Res<View> {
     Ok(View { on, retired, asks, names, heard, owners: Owners::read(d)? })
 }
 #[derive(Default)]
-pub struct Academy { kept: Kept<View>, forms: HashMap<String, Form>, new: Form }
+pub struct Academy { kept: Kept<View>, forms: HashMap<String, Form>, new: Form, outcome_world: Option<std::path::PathBuf>, outcome_reports: HashMap<String, Kept<Option<Value>>> }
 impl Tool for Academy {
     fn draw(&mut self, ui: &mut Ui, c: &mut Ctx<'_>) {
         let can = c.can();
+        if self.outcome_world.as_ref() != Some(&c.desk.harness().folder) {
+            self.outcome_world = Some(c.desk.harness().folder.clone());
+            self.outcome_reports.clear();
+        }
         let v = match self.kept.get(c.desk.stamp, || view(c.desk)) { Ok(v) => v, Err(e) => { ui.label(format!("The academy could not be read. {e}")); return; } };
         ui.label("Agents read these at the start of each task. That is how a correction sticks: by reading, every time.");
         quiet(ui, "No model is trained or tuned here, and an instruction cannot change a tool, an approval or an autonomy level.");
@@ -68,7 +72,7 @@ impl Tool for Academy {
             ui.strong(s(x, "title"));
             quiet(ui, format!("{} · for {} · version {} · given to {} task(s)", kind(s(x, "kind")), whom(x), n(x, "version"), n(x, "uses")));
             ui.label(s(x, "body"));
-            outcomes(ui, c.desk.harness(), x);
+            outcomes(ui, c.desk.harness(), x, c.desk.stamp, self.outcome_reports.entry(s(x, "id").into()).or_default());
             fold(ui, id, format!("Reword {name}"), false, |ui| {
                 let f = self.forms.entry(id.into()).or_default();
                 let since = f.began(&x["version"]);
@@ -100,7 +104,7 @@ impl Tool for Academy {
             ui.strong(s(x, "title"));
             quiet(ui, format!("{} · for {} · given to {} task(s)", kind(s(x, "kind")), whom(x), n(x, "uses")));
             ui.label(s(x, "body"));
-            outcomes(ui, c.desk.harness(), x);
+            outcomes(ui, c.desk.harness(), x, c.desk.stamp, self.outcome_reports.entry(s(x, "id").into()).or_default());
             let label = format!("Switch on {}", v.names[s(x, "id")]);
             if button(ui, can, &label, &label) { c.act(|d| retire(d, s(x, "id"), &x["version"], false)); }
         }); }); }

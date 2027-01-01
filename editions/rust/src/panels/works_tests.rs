@@ -805,4 +805,16 @@ fn reviewed_lesson_outcomes_count_actual_retained_uses_without_claiming_improvem
     assert!(d.paused().unwrap());
     let again = liminal_harness::Harness::open(&d.harness().folder, d.clock.clone(), liminal_harness::How { expire: false, attach: true }).unwrap();
     assert_eq!(again.project_lesson_outcomes(id).unwrap().unwrap(), last);
+    // Disposable corruption fixtures: unknown usage is not accounted as measured zero;
+    // an altered source must not be accepted as a valid comparison.
+    let db = again.db();
+    let usage = db.value("SELECT usage FROM tasks WHERE id=?", &[following.as_str().into()]).unwrap();
+    db.run("UPDATE tasks SET usage='{}' WHERE id=?", &[following.as_str().into()]).unwrap();
+    let unknown = again.project_lesson_outcomes(id).unwrap().unwrap();
+    assert_eq!(unknown["applied"]["reportedTasks"], 0);
+    assert_eq!(unknown["applied"]["unknownUsageTasks"], 2);
+    db.run("UPDATE tasks SET usage=? WHERE id=?", &[usage, following.as_str().into()]).unwrap();
+    assert_eq!(again.project_lesson_outcomes(id).unwrap().unwrap(), last);
+    db.run("UPDATE events SET data=json_set(data,'$.evidence','invalid-fixture') WHERE type='project.lesson_promoted' AND CASE WHEN json_valid(data) THEN json_extract(data,'$.instructionId') END=?", std::slice::from_ref(id)).unwrap();
+    assert!(again.project_lesson_outcomes(id).is_err());
 }
