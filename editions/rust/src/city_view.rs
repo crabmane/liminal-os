@@ -11,7 +11,7 @@ use crate::view3d::{city_eye, Eye};
 use eframe::egui_wgpu::RenderState;
 use eframe::egui::{self, TextureId, pos2, vec2, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense};
 use liminal_city::atmosphere::{CLOCKS, WEATHERS};
-use liminal_city::live::pulse_key;
+use liminal_city::live::Pulse;
 use liminal_city::records::{record_of, Record, Sources};
 use liminal_city::scenes::OVERLAYS;
 use liminal_core::city_model::Mesh;
@@ -80,6 +80,16 @@ fn record(r: &Reading) -> Value {
 impl CityView {
     /// Every block is built again: its light, its look or the city itself changed.
     fn rebuild(&mut self) { self.set.drop_blocks(|_| false); self.fine.set.drop_blocks(|_| false); }
+    /// A record changed, not the city. Only blocks whose effective facade light has changed
+    /// are discarded. Geometry, rooms, models, quality and full invalidation are otherwise unchanged.
+    fn relight(&mut self, before: Option<&Pulse>) {
+        if before == self.city.record.pulse.as_ref() { return; }
+        let shares = std::cell::RefCell::new(std::collections::HashMap::new());
+        let city = &self.city;
+        let keep = |at| city.block_lights_match(at, before, &mut shares.borrow_mut());
+        self.set.drop_blocks(&keep);
+        self.fine.set.drop_blocks(keep);
+    }
     /// The Cinematic look gives back its largest pictures while something else is shown.
     pub(crate) fn rest(&mut self) { if let Some(c) = &mut self.fine.cine { c.rest(); } self.fine.ran = false; }
     /// Takes up the Cinematic look once it is made, and lets it go when another is chosen. A device may be
@@ -214,10 +224,10 @@ impl App {
             } }
         }
         let state = match &self.desk { Some(d) => whole_record(d).unwrap_or(Value::Null), None => self.reading.as_ref().map_or(Value::Null, record) };
-        let was = pulse_key(v.city.record.pulse.as_ref());
+        let was = v.city.record.pulse.clone();
         let machine = v.measured.take(self.desk.as_ref(), now_ms() as i64, v.maker);
         v.city.read(state, &machine, now_ms());
-        if pulse_key(v.city.record.pulse.as_ref()) != was { v.rebuild(); } // windows are lit by what was recorded
+        v.relight(was.as_ref()); // windows are lit by what was recorded
         v.about = None;
     }
     /// A choice made in the view: checked, shown at once and kept for this computer where there is a profile.
@@ -547,6 +557,7 @@ fn hud(ui: &mut egui::Ui, v: &mut CityView, rect: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use liminal_city::live::pulse_key;
     /// Fixed headless fixture: count geometry invalidation separately from GPU timing.
     /// Both render builders run against the same seeded city and exact state transitions.
     #[test]
@@ -567,32 +578,99 @@ mod tests {
         let geometry = |c: &City| blocks.iter().map(|(at, full)| (c.build(*at, *full), c.build_fine(*at, *full))).collect::<Vec<Frame>>();
         let raster_bytes = |g: &[Frame]| -> usize { g.iter().map(|((_, lists), _)| lists.iter().map(|l: &Vec<f32>| l.len() * 4).sum::<usize>()).sum() };
         let fine_bytes = |g: &[Frame]| -> usize { g.iter().map(|(_, (_, made))| made.lists.iter().map(|l| l.len() * 4).sum::<usize>()).sum() };
+        let invalidated = |c: &City, before: Option<&Pulse>| {
+            let mut shares = std::collections::HashMap::new();
+            blocks.iter().map(|(at, _)| !c.block_lights_match(*at, before, &mut shares)).collect::<Vec<_>>()
+        };
+        let same = |a: &Frame, b: &Frame| a.0 == b.0 && a.1.0 == b.1.0 && a.1.1.lists == b.1.1.lists && a.1.1.lamps == b.1.1.lamps;
+        let verify = |a: &[Frame], b: &[Frame], dirty: &[bool]| {
+            assert_eq!(a.len(), dirty.len());
+            assert_eq!(a.len(), b.len());
+            for ((old, new), changed) in a.iter().zip(b).zip(dirty) {
+                assert!(*changed || same(old, new), "a retained block differs from a full rebuild");
+            }
+        };
         read(&mut c, "cancelled", 0);
         let start = geometry(&c);
-        let first_key = pulse_key(c.record.pulse.as_ref());
+        let first = c.record.pulse.clone();
+        let first_key = pulse_key(first.as_ref());
         read(&mut c, "cancelled", 0);
         assert_eq!(first_key, pulse_key(c.record.pulse.as_ref()));
+        assert!(invalidated(&c, first.as_ref()).iter().all(|dirty| !dirty));
         read(&mut c, "done", 0);
         let done_key = pulse_key(c.record.pulse.as_ref());
         assert_ne!(first_key, done_key, "the previous renderer invalidates every loaded block");
         let done = geometry(&c);
-        let changed = |a: &[Frame], b: &[Frame]| {
-            let mut counts = (0usize, 0usize);
-            for ((ar, (ab, af)), (br, (bb, bf))) in a.iter().zip(b) {
-                if ar != br { counts.0 += 1; }
-                if ab != bb || af.lists != bf.lists || af.lamps != bf.lamps { counts.1 += 1; }
-            }
-            counts
-        };
-        assert_eq!(changed(&start, &done), (0, 0), "the recorded terminal-count change does not change a single static block");
+        let done_dirty = invalidated(&c, first.as_ref());
+        verify(&start, &done, &done_dirty);
+        assert!(done_dirty.iter().all(|dirty| !dirty));
+        assert!(start.iter().zip(&done).all(|(a, b)| same(a, b)), "terminal-count-only update cannot change geometry");
+        let before_approval = c.record.pulse.clone();
         read(&mut c, "done", 1);
         let active = geometry(&c);
         assert_ne!(done_key, pulse_key(c.record.pulse.as_ref()));
-        let (r, f) = changed(&done, &active);
-        assert!(r > 0 && f > 0 && r < blocks.len() && f < blocks.len(), "approval windows must change some but not every block: {r}/{f}");
+        let active_dirty = invalidated(&c, before_approval.as_ref());
+        verify(&done, &active, &active_dirty);
+        let n = active_dirty.iter().filter(|d| **d).count();
+        assert_eq!(n, 1, "the measured fixture has only one block needing new geometry");
+        assert_eq!(done.iter().zip(&active).filter(|(a, b)| a.0 != b.0).count(), 1);
+        assert_eq!(done.iter().zip(&active).filter(|(a, b)| a.1.0 != b.1.0 || a.1.1.lists != b.1.1.lists || a.1.1.lamps != b.1.1.lamps).count(), 1);
+        let selected = active.iter().zip(&active_dirty).filter_map(|(g, d)| d.then_some((*g).clone())).collect::<Vec<_>>();
+        // Only the instance payload of the rebuilt blocks, not a GPU traffic measurement.
+        let (active_raster, active_fine) = (raster_bytes(&selected), fine_bytes(&selected));
+        let old_active = c.record.pulse.clone();
         read(&mut c, "done", 0);
-        assert_eq!(changed(&done, &geometry(&c)), (0, 0), "clearing approval restores the previous geometry");
-        println!("CITY_BASELINE loaded={} unchanged=0 terminal_change_discarded={} terminal_change_geometry=0/0 approval_discarded={} approval_changed_modern={} approval_changed_cinematic={} modern_instance_bytes={} cinematic_instance_bytes={}", blocks.len(), blocks.len(), blocks.len(), r, f, raster_bytes(&done), fine_bytes(&done));
+        let cleared = geometry(&c);
+        let cleared_dirty = invalidated(&c, old_active.as_ref());
+        verify(&active, &cleared, &cleared_dirty);
+        assert_eq!(cleared_dirty, active_dirty);
+        assert!(done.iter().zip(&cleared).all(|(a, b)| same(a, b)), "clearing approval restores the previous geometry");
+        // Run the same nearest-first streaming policy after selective retention: new blocks and
+        // changes to near/far detail must still be requested, including when walking back.
+        let mut have: std::collections::HashMap<At, bool> = blocks.iter().copied().collect();
+        have.retain(|at, _| c.block_lights_match(*at, old_active.as_ref(), &mut std::collections::HashMap::new()));
+        assert_eq!(missing(|at| have.get(&at).copied(), middle, 3).len(), 1);
+        let next = (middle.0 + 1, middle.1);
+        let arriving = missing(|at| have.get(&at).copied(), next, 3);
+        assert!(arriving.iter().any(|(at, _)| !have.contains_key(at)));
+        have.extend(arriving);
+        have.retain(|at, _| (at.0 - next.0).abs().max((at.1 - next.1).abs()) <= 4);
+        assert!(missing(|at| have.get(&at).copied(), middle, 3).iter().all(|(at, full)| have.get(at) != Some(full)));
+        println!("CITY_CANDIDATE loaded={} unchanged=0 terminal_change_discarded=0 approval_discarded={} approval_clear_discarded={} full_modern_instance_bytes={} full_cinematic_instance_bytes={} approval_modern_instance_bytes={} approval_cinematic_instance_bytes={}", blocks.len(), n, cleared_dirty.iter().filter(|d| **d).count(), raster_bytes(&done), fine_bytes(&done), active_raster, active_fine);
+    }
+    #[test]
+    fn city_activity_relights_even_within_old_key_bucket_and_on_missing_reading() {
+        use liminal_city::atmosphere::When;
+        let mut c = City::at(liminal_city::DEFAULT_SEED, When { year: 2026, month: 5, day: 14, hour: 23, minute: 0 });
+        c.preset = preset("modern").unwrap();
+        let machine = liminal_city::generate::directory(&c.world.seed, None).into_iter()
+            .find(|b| type_of(&b.kind).is_some_and(|k| k.live.as_deref() == Some("machine"))).expect("server room");
+        let at = (chunk_of(machine.x as f64), chunk_of(machine.z as f64));
+        let read = |c: &mut City, load: f64| c.read(json!({}), &json!({"system":{"cpus":4,"load":[load]}}), 0.0);
+        read(&mut c, 1.04);
+        let before = c.record.pulse.clone();
+        let old = c.build(at, true);
+        let old_fine = c.build_fine(at, true);
+        read(&mut c, 1.16);
+        assert_eq!(pulse_key(before.as_ref()), pulse_key(c.record.pulse.as_ref()), "legacy tenth bucket hid this change");
+        assert!(!c.block_lights_match(at, before.as_ref(), &mut std::collections::HashMap::new()));
+        assert_ne!(old, c.build(at, true));
+        assert_ne!(old_fine.1.lists, c.build_fine(at, true).1.lists);
+        let measured = c.record.pulse.clone();
+        c.read(Value::Null, &Value::Null, 0.0);
+        let missing = c.build(at, true);
+        let missing_fine = c.build_fine(at, true);
+        read(&mut c, 1.16);
+        let reappeared = c.build(at, true);
+        let reappeared_fine = c.build_fine(at, true);
+        let mut shares = std::collections::HashMap::new();
+        if missing != reappeared || missing_fine.1.lists != reappeared_fine.1.lists || missing_fine.1.lamps != reappeared_fine.1.lamps {
+            assert!(!c.block_lights_match(at, None, &mut shares));
+            c.read(Value::Null, &Value::Null, 0.0);
+            assert!(!c.block_lights_match(at, measured.as_ref(), &mut std::collections::HashMap::new()));
+            read(&mut c, 1.16);
+        }
+        assert!(c.block_lights_match(at, measured.as_ref(), &mut std::collections::HashMap::new()), "same lighting after a fresh read");
     }
     #[test]
     fn agents_stand_where_their_record_puts_them() {

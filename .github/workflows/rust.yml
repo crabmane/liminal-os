@@ -97,7 +97,7 @@ jobs:
       - name: Compile and test every crate (offline from here)
         working-directory: editions/rust
         run: cargo test --offline --locked --workspace --all-targets --no-fail-fast
-      - name: Record fixed city invalidation baseline (Linux x64)
+      - name: Record fixed city invalidation counts (Linux x64)
         if: matrix.arch == 'linux-x64'
         working-directory: editions/rust
         run: cargo test --offline --locked -p liminal-os city_activity_rebuild_baseline_counts -- --nocapture

@@ -17,8 +17,8 @@ use liminal_city::schema::Edits;
 use crate::city_life::{solid, Dress, Life, Moving, Record, Riding, SEE_TRAFFIC, WALKER};
 use liminal_city::game::Game;
 use liminal_city::scenes::Overlay;
-use liminal_city::live::live_of;
-use liminal_city::looks::theme;
+use liminal_city::live::{live_of, Pulse};
+use liminal_city::looks::{look_of, theme};
 use liminal_core::city_prefs;
 use liminal_base::Value;
 use liminal_city::registry::access_of;
@@ -288,13 +288,30 @@ impl City {
         let wide = |k: f32| ((self.zoom * aspect.max(1.0) * k / CHUNK as f32).ceil() as i64 + 1).min(7);
         (camera, at, match camera { CityCamera::Top { .. } => wide(1.0), CityCamera::Iso { .. } => wide(1.5), _ => self.preset.radius })
     }
+    /// The only live input of the static block builders. Keep the fallback in the builders;
+    /// the retention check below compares that very same effective share for each style.
+    fn live_window_share(kind: &str, pulse: Option<&Pulse>) -> Option<f64> {
+        live_of(kind, pulse).and_then(|l| l.share)
+    }
+    /// On a record-only change, keep geometry when every building still takes the same
+    /// light input. A short-lived per-kind cache serves both renderer caches, not the UI.
+    pub(crate) fn block_lights_match(&self, at: At, before: Option<&Pulse>, shares: &mut HashMap<String, (Option<f64>, Option<f64>)>) -> bool {
+        self.world.block(at.0, at.1).buildings.iter().all(|b| {
+            let (old, new) = *shares.entry(b.kind.clone()).or_insert_with(|| (
+                Self::live_window_share(&b.kind, before),
+                Self::live_window_share(&b.kind, self.record.pulse.as_ref()),
+            ));
+            let fallback = look_of(&b.style).lit;
+            old.unwrap_or(fallback) == new.unwrap_or(fallback)
+        })
+    }
     /// The solids of one block as it is drawn now.
     pub fn build(&self, (cx, cz): At, full: bool) -> (Bounds, Lists) {
-        let lists = build_block(&self.world.block(cx, cz), &Draw { season: self.season, theme: self.theme(), ..Draw::new(self.preset, full, &|b| live_of(&b.kind, self.record.pulse.as_ref()).and_then(|l| l.share)) });
+        let lists = build_block(&self.world.block(cx, cz), &Draw { season: self.season, theme: self.theme(), ..Draw::new(self.preset, full, &|b| Self::live_window_share(&b.kind, self.record.pulse.as_ref())) });
         (bounds_of(&lists, (cx, cz)), lists)
     }
     pub fn build_fine(&self, (cx, cz): At, full: bool) -> (Bounds, Made) {
-        let made = fine_block(&self.world.block(cx, cz), &Fineness { lit: &|b| live_of(&b.kind, self.record.pulse.as_ref()).and_then(|l| l.share), full, theme: self.theme(), season: self.season, turf: 1.0 });
+        let made = fine_block(&self.world.block(cx, cz), &Fineness { lit: &|b| Self::live_window_share(&b.kind, self.record.pulse.as_ref()), full, theme: self.theme(), season: self.season, turf: 1.0 });
         (bounds_of(&made.lists, (cx, cz)), made)
     }
     pub fn place_name(&self) -> String {
