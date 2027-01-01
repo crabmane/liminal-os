@@ -377,16 +377,19 @@ fn a_world_is_backed_up_checked_compared_and_brought_back_with_nothing_running()
     keep::memories(&mut d, &file, &sealed.pass).unwrap();
     assert_eq!(worked(&mut d).unwrap()["added"], 0);
     keep::workflows(&mut d, &file, &sealed.pass).unwrap();
-    assert_eq!(worked(&mut d).unwrap()["list"][0]["id"], w.as_str());
+    let listed = worked(&mut d).unwrap();
+    assert_eq!(listed["list"][0]["id"], w.as_str());
+    let review = s(&listed, "review").to_owned();
+    assert!(!review.is_empty());
     // A recovered manual workflow must start disabled in its first committed row, not be
     // created enabled and switched off by a second transaction. Duplicate choices write nothing.
     let saved = |d: &Desk| d.harness().db().int("SELECT COUNT(*) n FROM events WHERE type='workflow.saved'", &[]).unwrap();
     let before = saved(&d);
     let old_count = d.harness().workflows().unwrap().len();
-    assert_eq!(keep::bring_workflows(&mut d, &file, &sealed.pass, vec![w.clone(), w.clone()]).unwrap_err().0, "Choose each workflow only once.");
+    assert_eq!(keep::bring_workflows(&mut d, &file, &sealed.pass, &review, vec![w.clone(), w.clone()]).unwrap_err().0, "Choose each workflow only once.");
     assert_eq!(saved(&d), before);
     assert_eq!(d.harness().workflows().unwrap().len(), old_count);
-    keep::bring_workflows(&mut d, &file, &sealed.pass, vec![w]).unwrap();
+    keep::bring_workflows(&mut d, &file, &sealed.pass, &review, vec![w]).unwrap();
     assert_eq!(worked(&mut d).unwrap()["added"], json!(["Close up (2)"]));
     let restored = d.harness().workflows().unwrap().into_iter().find(|w| w["name"] == "Close up (2)").unwrap();
     assert_eq!(restored["enabled"], false);
@@ -423,6 +426,58 @@ fn a_world_is_backed_up_checked_compared_and_brought_back_with_nothing_running()
     keep::open(&mut d, &copy.to_string_lossy()).unwrap();
     keep::look(&mut d, keep::OUTSIDE, "").unwrap();
     assert_eq!(worked(&mut d).unwrap()["counts"]["projects"], 1);
+}
+
+#[test]
+fn a_workflow_recovery_review_refuses_replaced_source_and_changed_destination() {
+    let (mut d, room) = (new(), Room::new());
+    let p = command::create_project(&mut d, "Review destination").unwrap();
+    let w = d.harness().create_workflow(&json!({ "name": "Review flow", "projectId": p.id, "description": "Original instructions", "steps": [{ "id": "go", "kind": "approval", "title": "Go?", "prompt": "Go?", "after": [] }] })).unwrap();
+    let id = s(&w, "id").to_owned();
+    let backup = |d: &mut Desk, label: &str| {
+        keep::make(d, &keep::Ask { label: label.into(), ..Default::default() }).unwrap();
+        assert_eq!(worked(d).unwrap()["kind"], "made");
+        let v = keep::state(d).unwrap();
+        let file = list(&v, "list").iter().find(|b| b["label"] == label).unwrap();
+        d.root.join("snapshots").join(d.world()).join(s(file, "file"))
+    };
+    let first = backup(&mut d, "First review");
+    d.harness().update_workflow(&id, &json!({ "description": "Changed instructions" })).unwrap();
+    let second = backup(&mut d, "Second review");
+    let chosen = room.0.join("chosen.liminal-backup");
+    std::fs::copy(&first, &chosen).unwrap();
+    keep::open(&mut d, &chosen.to_string_lossy()).unwrap();
+    let list_review = |d: &mut Desk| {
+        keep::workflows(d, keep::OUTSIDE, "").unwrap();
+        let v = worked(d).unwrap();
+        assert!(v["list"][0]["name"] == "Review flow");
+        assert!(v["list"][0].get("definition").is_none(), "private definitions are not in the listing");
+        (s(&v, "review").to_owned(), v["list"][0].clone())
+    };
+    let refuse = "The workflow review is no longer current. Show its workflows again.";
+    assert_eq!(keep::bring_workflows(&mut d, keep::OUTSIDE, "", "", vec![id.clone()]).unwrap_err().0, refuse);
+    let (review, shown) = list_review(&mut d);
+    assert_eq!(shown["version"], 1);
+    assert_eq!(shown["target"], "Review destination");
+    std::fs::copy(&second, &chosen).unwrap();
+    keep::bring_workflows(&mut d, keep::OUTSIDE, "", &review, vec![id.clone()]).unwrap();
+    assert_eq!(worked(&mut d).unwrap_err().0, refuse);
+    assert_eq!(d.harness().workflows().unwrap().len(), 1);
+    let (review, shown) = list_review(&mut d);
+    assert_eq!(shown["version"], 2);
+    // Change the destination record in this disposable fixture, while its stable folder still matches.
+    d.harness().db().run("UPDATE projects SET name=? WHERE id=?", &["Renamed destination".into(), p.id.clone().into()]).unwrap();
+    keep::bring_workflows(&mut d, keep::OUTSIDE, "", &review, vec![id.clone()]).unwrap();
+    assert_eq!(worked(&mut d).unwrap_err().0, refuse);
+    assert_eq!(d.harness().workflows().unwrap().len(), 1);
+    let (review, shown) = list_review(&mut d);
+    assert_eq!(shown["target"], "Renamed destination");
+    keep::bring_workflows(&mut d, keep::OUTSIDE, "", &review, vec![id.clone()]).unwrap();
+    assert_eq!(worked(&mut d).unwrap()["added"], json!(["Review flow (2)"]));
+    assert_eq!(d.harness().workflows().unwrap().len(), 2);
+    assert!(d.harness().workflows().unwrap().iter().any(|w| w["name"] == "Review flow (2)" && w["enabled"] == false && w["description"] == "Changed instructions"));
+    assert_eq!(keep::bring_workflows(&mut d, keep::OUTSIDE, "", &review, vec![id]).unwrap_err().0, refuse);
+    assert_eq!(d.harness().workflows().unwrap().len(), 2);
 }
 
 #[test]
