@@ -140,6 +140,22 @@ impl Harness {
         })).collect::<Vec<_>>())
     }
 
+    /// The evidence a petition rests on, re-read from current records: the
+    /// source task is still failed, or still queued/waiting with `blocked`
+    /// as its latest recorded agent state. A task that has since finished,
+    /// been cancelled or resumed makes the petition's evidence stale, even
+    /// though an old blocked event remains in its history.
+    fn source_still_blocked(&self, task_id: &str, project_id: &str) -> Res<bool> {
+        let Ok(source) = self.task(task_id) else { return Ok(false) };
+        if source.project_id != project_id { return Ok(false); }
+        if source.status == "failed" { return Ok(true); }
+        if !matches!(source.status.as_str(), "queued" | "waiting" | "approval") { return Ok(false); }
+        let latest = self.db().value(
+            "SELECT json_extract(data,'$.state') FROM events WHERE task_id=? AND type='agent.state' ORDER BY id DESC LIMIT 1",
+            &[task_id.into()])?;
+        Ok(latest.as_str() == Some("blocked"))
+    }
+
     fn petition_row(&self, id: &str) -> Res<Row> {
         let Some(r) = self.row("SELECT * FROM sovereign_petitions WHERE id=?", &[id.into()])? else { fail!("No such petition.") };
         Ok(r)
@@ -182,8 +198,7 @@ impl Harness {
         let requester = self.active_agent(&req_text(m, "requesterAgentId", 80)?)?;
         let source = self.task(&req_text(m, "sourceTaskId", 80)?)?;
         if source.project_id != project.id { fail!("The source task belongs to another project."); }
-        let blocked = self.has("SELECT 1 FROM events WHERE task_id=? AND type='agent.state' AND json_extract(data,'$.state')='blocked'", &[source.id.as_str().into()])?;
-        if source.status != "failed" && !blocked {
+        if !self.source_still_blocked(&source.id, &project.id)? {
             fail!("A sovereign petition starts from a recorded blocked or failed task; this task is {}.", source.status);
         }
         let category = one_of(m, "category", CATEGORIES)?;
@@ -340,6 +355,13 @@ impl Harness {
         let mut linked: Option<String> = None;
         self.events.transaction(|| {
             if dispatch {
+                // Stale-evidence guard, inside the dispatch transaction: the
+                // blocker the owner reviewed must still be the recorded state.
+                // If the source task has since finished, been cancelled or
+                // resumed, approval queues nothing and holds no budget.
+                if !self.source_still_blocked(&text(&r, "source_task_id"), &text(&r, "project_id"))? {
+                    fail!("The source task is no longer blocked or failed, so this petition's evidence is stale; nothing was queued. Create a new petition from current records.");
+                }
                 if decision == "approve-conditions" && conditions.is_empty() { fail!("Name the conditions of this approval."); }
                 if text(&r, "risk_class") != "low" { fail!("Only a low-risk petition may queue work in this slice."); }
                 let preset = text(&r, "policy_preset");
@@ -537,6 +559,31 @@ mod tests {
         // A fresh petition created after the restore is unaffected.
         let fresh = petition(&h, &project, &agent, &task, json!(0), "k9");
         assert!(decide(&h, &fresh, "approve-trial").is_ok());
+        drop(h); std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn stale_evidence_refuses_dispatch_after_source_recovers() {
+        let (dir, h, project, agent, task) = fixture();
+        h.set_sovereign_budget(&project, 500).unwrap();
+        let p = petition(&h, &project, &agent, &task, json!(400), "k10");
+        // The blocker clears before the owner decides: the source task is
+        // recorded done. Approval must queue nothing and hold no budget,
+        // while a non-dispatch decision is still recordable.
+        h.db().run("UPDATE tasks SET status='done' WHERE id=?", &[task.as_str().into()]).unwrap();
+        let before = h.tasks(50).unwrap().len();
+        assert!(decide(&h, &p, "approve").is_err(), "stale evidence cannot dispatch");
+        assert_eq!(h.tasks(50).unwrap().len(), before);
+        assert_eq!(h.sovereign_budget(&project).unwrap()["reservedCents"], 0);
+        assert_eq!(h.sovereign_petition(p["id"].as_str().unwrap()).unwrap()["status"], "pending");
+        assert!(decide(&h, &p, "defer").is_ok());
+        // Nor can a fresh petition be opened on the recovered task.
+        assert!(h.create_sovereign_petition(&json!({
+            "projectId": project, "requesterAgentId": agent, "sourceTaskId": task,
+            "category": "research", "title": "x", "evidence": ["e"], "benefit": "b",
+            "security": "s", "riskClass": "low", "alternatives": "a", "acceptance": "a",
+            "rollback": "r", "costCents": 0, "idempotencyKey": "k11",
+        })).is_err());
         drop(h); std::fs::remove_dir_all(dir).unwrap();
     }
 
