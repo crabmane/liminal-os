@@ -70,3 +70,7 @@ The longer journeys landed in PR #306; all six checks passed on `b79baa5b`. The 
 ### Current visual direction
 
 See [Cinematic Night](CINEMATIC-NIGHT.md): high-fidelity late-night urban nostalgia, modern raster fallback, and first bounded CPU path-traced still. Real-time GPU path tracing and visual quality validation remain open.
+
+## Post-release expansion — The Night Desk (optional VR)
+
+**Deferred until after the first verified, published stable unified Rust desktop release.** The owner approved adding [The Night Desk VR brief](POST-RELEASE-VR.md) on 2026-12-31 (local time). This is a separate post-R7 expansion, not a condition of the first stable release. Do not add XR code, dependencies, CI gates or headset polling to the current migration. Desktop, 2D, 3D and lightweight operation remain the priority. The first future evaluation compares native Rust OpenXR (preferred Windows x64 PC VR, subject to renderer/device proof) with the existing Project Infinity WebXR/Godot OpenXR criterion; do not revise or credit `21-vr-ar` without review and evidence. Start with a seated, reversible desk workflow using the existing project, Memory Archive, permissions and draft; expand to city traversal only after the desk passes. Headset-specific performance and real-device validation remain required. No VR implementation, platform support, merge of the implementation or release is authorized by this planning entry.
