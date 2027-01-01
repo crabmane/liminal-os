@@ -199,6 +199,56 @@ fn a_workflow_is_made_edited_scheduled_run_recovered_and_carried_by_file() {
     assert_eq!((g.say.as_str(), d.harness().workflows().unwrap().len()), ("Workflow deleted.", 2));
 }
 #[test]
+fn closed_workflows_supply_scoped_evidence_for_the_next_run_without_changing_approvals() {
+    let mut d = new();
+    // The real Automation Plant requires a project AND an employee, even for a manual gate.
+    command::starter_crew(&mut d).unwrap();
+    let p = command::create_project(&mut d, "Learning project").unwrap();
+    let w = d.harness().create_workflow(&json!({ "name": "Review gate", "projectId": p.id, "steps": [{ "id": "gate", "kind": "approval", "title": "Review", "prompt": "fixture-private-prompt", "after": [] }] })).unwrap();
+    let id = s(&w, "id").to_owned();
+    assert!(d.harness().latest_workflow_retrospective(&id).unwrap().is_none());
+    let first = d.harness().start_workflow(&id, &"fixture-private-input".into()).unwrap();
+    let first_id = s(&first, "id").to_owned();
+    assert!(d.harness().workflow_retrospective(&first_id).unwrap().is_none());
+    assert_eq!(d.harness().decide_step(&first_id, "gate", "denied").unwrap()["status"], "failed");
+    let prior = d.harness().latest_workflow_retrospective(&id).unwrap().unwrap();
+    assert_eq!(prior["runId"], first_id.as_str());
+    assert_eq!(prior["failedApprovals"], 1);
+    assert_eq!(prior["failed"], 1);
+    assert_eq!(prior["done"], 0);
+    assert!(prior["usage"].is_null());
+    let text = serde_json::to_string(&prior).unwrap();
+    assert!(!text.contains("fixture-private") && text.contains("no approval carries over"));
+    let again = liminal_harness::Harness::open(&d.harness().folder, d.clock.clone(), liminal_harness::How { expire: false, attach: true }).unwrap();
+    assert_eq!(again.latest_workflow_retrospective(&id).unwrap(), Some(prior.clone()));
+    drop(again);
+    // The next run's actual UI exposes the prior finding before starting. It does not
+    // approve anything on the user's behalf or amend the workflow's instruction.
+    let mut g = Glass::new();
+    g.press("automation", &mut d, "Open Review gate");
+    let seen = words(&g.draw("automation", Some(&mut d), vec![]));
+    assert!(seen.contains("Previous run lessons") && seen.contains("no approval carries over"), "{seen}");
+    g.press("automation", &mut d, "Run now: Review gate");
+    let current = d.harness().workflow(&id).unwrap();
+    let run = s(&current["lastRun"], "id").to_owned();
+    assert_eq!(d.harness().workflow_run(&run).unwrap()["status"], "waiting");
+    assert_eq!(d.harness().latest_workflow_retrospective(&id).unwrap(), Some(prior));
+    assert_eq!(d.harness().decide_step(&run, "gate", "approved").unwrap()["status"], "done");
+    let passed = d.harness().latest_workflow_retrospective(&id).unwrap().unwrap();
+    assert_eq!(passed["done"], 1);
+    assert_eq!(passed["failed"], 0);
+    let third = d.harness().start_workflow(&id, &"".into()).unwrap();
+    let third_id = s(&third, "id").to_owned();
+    d.harness().cancel_run(&third_id).unwrap();
+    let cancelled = d.harness().latest_workflow_retrospective(&id).unwrap().unwrap();
+    assert_eq!(cancelled["status"], "cancelled");
+    assert_eq!(cancelled["cancelled"], 1);
+    assert_eq!(d.harness().workflow(&id).unwrap()["version"], 1);
+    let other = command::create_project(&mut d, "Different project").unwrap();
+    d.harness().update_workflow(&id, &json!({ "projectId": other.id })).unwrap();
+    assert!(d.harness().latest_workflow_retrospective(&id).unwrap().is_none(), "do not transfer a review across projects");
+}
+#[test]
 fn a_recipe_and_a_graph_run_offline_and_wait_for_their_owner() {
     let (mut d, room) = (new(), Room::new());
     assert_eq!(workflow::note(&mut d, "a").unwrap_err().0, "Claim a storefront to use these tools.");
