@@ -114,6 +114,8 @@ pub const TYPES: &[(&str, Shape)] = &[
     ("mcp.grant", &[("grantId", S), ("state", One(&["created", "revoked"]))]),
     ("mcp.call", &[("grantId", S), ("tool", S), ("outcome", One(&["ok", "refused", "error"]))]),
     ("mcp.request", &[("requestId", S), ("grantId", S), ("tool", S), ("state", One(&["pending", "approved", "denied", "done", "failed", "void"]))]),
+    ("sovereign.petition", &[("petitionId", S), ("category", S), ("riskClass", One(&["low", "medium", "high", "critical"])), ("revision", I)]),
+    ("sovereign.decision", &[("petitionId", S), ("decision", One(&["approve", "reject", "defer", "request-information", "approve-conditions", "delegate-review", "schedule-later", "approve-trial"])), ("revision", I)]),
     ("harness.recovered", &[("tasks", I)]),
     ("harness.restored", &[("tasks", I), ("approvals", I), ("checks", I), ("workflows", I), ("plugins", I), ("workers", I), ("agents", I)]),
     ("harness.stop", &[("stopped", B)]),

@@ -31,7 +31,7 @@ impl Records for Own {
             "organization" => harness::org::restore_organization(db).map(|_| ()), "personnel" => harness::personnel::restore_personnel(db).map(|_| ()), "academy" => harness::academy::restore_academy(db).map(|_| ()),
             "treasury" => harness::treasury::restore_treasury(db), "library" => harness::library::restore_library(db), "memory bank" => harness::memory::restore_memory_bank(db), "planning" => harness::planning::restore_planning(db),
             "models" => harness::models::restore_models(db), "ledger" => harness::ledger::restore_ledger(db), "campaigns" => harness::campaigns::restore_campaigns(db), "sites" => harness::web_studio::restore_sites(db),
-            "media" => harness::media::restore_media(db), "watches" => harness::watch::restore_watches(db), "comms" => harness::comms::restore_comms(db, now),
+            "media" => harness::media::restore_media(db), "sovereign" => harness::sovereign::restore_sovereign(db, now), "watches" => harness::watch::restore_watches(db), "comms" => harness::comms::restore_comms(db, now),
             _ => fail!("This edition has no rules for the {room} records of another world."),
         }
     }
