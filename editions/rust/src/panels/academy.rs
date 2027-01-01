@@ -22,6 +22,27 @@ pub fn reword(d: &mut Desk, id: &str, title: &str, body: &str, version: &Value) 
 pub fn retire(d: &mut Desk, id: &str, version: &Value, on: bool) -> Res<String> { d.may()?; d.harness().retire_instruction(&id.into(), version, on)?; Ok(if on { "Retired. No further task is given it." } else { "Switched on. Tasks started from now on are given it." }.into()) }
 pub fn from_review(d: &mut Desk, review: &str, agent: &str) -> Res<String> { d.may()?; Ok(format!("Saved \"{}\" for {agent}.", s(&d.harness().instruction_from_review(review)?, "title"))) }
 
+fn outcomes(ui: &mut Ui, h: &liminal_harness::Harness, x: &Value) {
+    if x["scope"] != "project" || x["kind"] != "procedure" { return; }
+    let id = s(x, "id");
+    // Only expanded details read the bounded comparison. Other Academy controls remain usable.
+    fold(ui, format!("lesson-outcomes-{id}"), format!("Review recorded outcomes: {}", s(x, "title")), false, |ui| {
+        match h.project_lesson_outcomes(&x["id"]) {
+            Ok(Some(report)) => {
+                ui.strong("Original procedure version 1 — retained task comparison");
+                quiet(ui, "Observational counts only. Different tasks, models and circumstances are not comparable experiments. Done is a recorded runtime state, not verified quality or proof of improvement.");
+                for (name, cohort) in [("Before promotion", &report["baseline"]), ("Given original version after promotion", &report["applied"])] {
+                    ui.label(format!("{name}: {} done, {} failed, {} cancelled, {} open, {} unknown state.", n(cohort,"done"), n(cohort,"failed"), n(cohort,"cancelled"), n(cohort,"open"), n(cohort,"unknownStatus")));
+                    quiet(ui, format!("Terminal non-estimated usage: {} task(s), {} input / {} output tokens. Estimated or mixed: {} task(s), {} input / {} output. Unknown/no recorded usage: {}. Scripted (not AI): {}.", n(cohort,"reportedTasks"), n(cohort,"reportedIn"), n(cohort,"reportedOut"), n(cohort,"estimatedTasks"), n(cohort,"estimatedIn"), n(cohort,"estimatedOut"), n(cohort,"unknownUsageTasks"), n(cohort,"scriptedTerminal")));
+                }
+                quiet(ui, format!("{} retained; {} excluded ({} missing or ambiguous creation, {} different versions, {} not given after promotion; other inconsistent records also excluded). No provider cost or all-time completeness claim.", n(&report,"retainedTasks"), n(&report,"excluded"), n(&report,"missingCreation"), n(&report,"otherVersion"), n(&report,"notGivenAfter")));
+            }
+            Ok(None) => quiet(ui, "No reviewed retrospective promotion is linked to this procedure."),
+            Err(_) => quiet(ui, "The retained comparison is unavailable. No outcome was inferred."),
+        }
+    });
+}
+
 struct View { on: Vec<Value>, retired: Vec<Value>, asks: Vec<Value>, names: HashMap<String, String>, heard: HashMap<String, String>, owners: Owners }
 fn view(d: &Desk) -> Res<View> {
     let h = d.harness();
@@ -47,6 +68,7 @@ impl Tool for Academy {
             ui.strong(s(x, "title"));
             quiet(ui, format!("{} · for {} · version {} · given to {} task(s)", kind(s(x, "kind")), whom(x), n(x, "version"), n(x, "uses")));
             ui.label(s(x, "body"));
+            outcomes(ui, c.desk.harness(), x);
             fold(ui, id, format!("Reword {name}"), false, |ui| {
                 let f = self.forms.entry(id.into()).or_default();
                 let since = f.began(&x["version"]);
@@ -78,6 +100,7 @@ impl Tool for Academy {
             ui.strong(s(x, "title"));
             quiet(ui, format!("{} · for {} · given to {} task(s)", kind(s(x, "kind")), whom(x), n(x, "uses")));
             ui.label(s(x, "body"));
+            outcomes(ui, c.desk.harness(), x);
             let label = format!("Switch on {}", v.names[s(x, "id")]);
             if button(ui, can, &label, &label) { c.act(|d| retire(d, s(x, "id"), &x["version"], false)); }
         }); }); }

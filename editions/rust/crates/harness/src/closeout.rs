@@ -157,6 +157,22 @@ impl Harness {
         self.retrospective_for(&receipt, &expected)
     }
 
+    /// Resolve the exact historical source of a promoted procedure, not the newest closeout.
+    pub(crate) fn verified_lesson_source(&self, project: &str, link: &Value) -> Res<(&'static str, &'static str)> {
+        self.project(project)?;
+        let Some(r) = self.row("SELECT id,at,data FROM events WHERE type=? AND id=?", &[EVENT.into(), link["closeoutId"].clone()])? else { fail!("The lesson's original closeout is no longer retained."); };
+        let Some(raw) = r["data"].as_str() else { fail!("The original closeout is unreadable."); };
+        let data: Value = serde_json::from_str(raw)?;
+        events::check(EVENT, &data)?;
+        if data["projectId"] != project || data["evidence"] != link["evidence"] || data["format"] != FORMAT { fail!("The original closeout does not match the promotion."); }
+        let receipt = json!({ "id": r["id"], "at": r["at"], "data": data });
+        let expected = retrospective_data(&receipt)?;
+        let Some(retro) = self.retrospective_for(&receipt, &expected)? else { fail!("The original retrospective is no longer retained."); };
+        if retro["id"] != link["retrospectiveId"] { fail!("The original retrospective does not match the promotion."); }
+        let Some((_, title, body)) = lesson_options(&retro["data"]).find(|(code, _, _)| link["code"].as_str() == Some(*code)) else { fail!("That procedure is not evidenced by the original retrospective."); };
+        Ok((title, body))
+    }
+
     /// Only the selected project's newest persisted closeout event. No model, memory,
     /// permission or new task is involved. Its historical counts never stand for live state.
     pub fn latest_project_closeout(&self, project: &str) -> Res<Option<Value>> {

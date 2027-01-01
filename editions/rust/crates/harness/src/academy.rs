@@ -28,6 +28,41 @@ fn only<'a>(x: &'a Value, keys: &[&str]) -> Res<&'a Row> {
 /// What a task made now would be given, and how many instructions did not fit.
 pub struct Briefing { pub text: String, pub items: Vec<(String, i64)>, pub left: usize }
 
+/// Historical status is an observation, not proof of deliverable quality. Only terminal
+/// non-scripted tasks with at least one recorded provider step contribute usage.
+#[derive(Default)]
+struct OutcomeCohort {
+    done: usize, failed: usize, cancelled: usize, open: usize, unknown_status: usize,
+    scripted: usize, reported: usize, estimated: usize, unknown_usage: usize,
+    reported_in: i64, reported_out: i64, estimated_in: i64, estimated_out: i64,
+}
+impl OutcomeCohort {
+    fn add(&mut self, row: &Row) -> Res<()> {
+        match row["status"].as_str() {
+            Some("done") => self.done += 1,
+            Some("failed") => self.failed += 1,
+            Some("cancelled") => self.cancelled += 1,
+            Some("queued" | "running" | "approval" | "waiting") => { self.open += 1; return Ok(()); },
+            _ => { self.unknown_status += 1; return Ok(()); },
+        }
+        if row["scripted"].as_i64() == Some(1) { self.scripted += 1; return Ok(()); }
+        let Some(usage) = row["usage"].as_str().and_then(|raw| serde_json::from_str::<Value>(raw).ok()) else { self.unknown_usage += 1; return Ok(()); };
+        if js::safe_int(&usage["steps"]).is_none_or(|n| n <= 0) { self.unknown_usage += 1; return Ok(()); }
+        let (Some(input), Some(output), Some(estimated)) = (js::safe_int(&usage["tokensIn"]).filter(|n| *n >= 0), js::safe_int(&usage["tokensOut"]).filter(|n| *n >= 0), usage["estimated"].as_bool()) else { self.unknown_usage += 1; return Ok(()); };
+        let (count, total_in, total_out) = if estimated { (&mut self.estimated, &mut self.estimated_in, &mut self.estimated_out) } else { (&mut self.reported, &mut self.reported_in, &mut self.reported_out) };
+        let sum = |a: i64, b: i64| -> Res<i64> { a.checked_add(b).filter(|n| *n <= 9_007_199_254_740_991).ok_or_else(|| liminal_base::Fail("The retained usage total exceeds the supported range.".into())) };
+        *total_in = sum(*total_in, input)?;
+        *total_out = sum(*total_out, output)?;
+        *count += 1;
+        Ok(())
+    }
+    fn value(&self) -> Value {
+        json!({ "done": self.done, "failed": self.failed, "cancelled": self.cancelled, "open": self.open, "unknownStatus": self.unknown_status,
+            "scriptedTerminal": self.scripted, "reportedTasks": self.reported, "estimatedTasks": self.estimated, "unknownUsageTasks": self.unknown_usage,
+            "reportedIn": self.reported_in, "reportedOut": self.reported_out, "estimatedIn": self.estimated_in, "estimatedOut": self.estimated_out })
+    }
+}
+
 impl Harness {
     fn instruction_shape(&self, r: &Row) -> Res<Value> {
         let name = if r["scope"] == "colony" { Some("Everyone".into()) } else { self.owner_name(&text(r, "scope"), maybe(r, "owner_id"))? };
@@ -153,6 +188,53 @@ impl Harness {
         })?;
         if created { self.changed(); }
         Ok(json!({ "instruction": self.instruction(&instruction)?, "created": created }))
+    }
+
+    /// Derived observation of retained task records for the exact approved version.
+    /// Event order separates cohorts even if system time is equal or moves backwards.
+    pub fn project_lesson_outcomes(&self, instruction: &Value) -> Res<Option<Value>> {
+        let row = self.instruction_row(instruction)?;
+        let links = self.rows("SELECT id,data FROM events WHERE type='project.lesson_promoted' AND CASE WHEN json_valid(data) THEN json_extract(data,'$.instructionId') END=? ORDER BY id LIMIT 2", std::slice::from_ref(instruction))?;
+        if links.is_empty() { return Ok(None); }
+        if links.len() != 1 { fail!("More than one promotion claims this procedure."); }
+        let raw = links[0]["data"].as_str().ok_or_else(|| liminal_base::Fail("The lesson provenance is unreadable.".into()))?;
+        let link: Value = serde_json::from_str(raw)?;
+        crate::events::check("project.lesson_promoted", &link)?;
+        let Some(project) = link["projectId"].as_str() else { fail!("The lesson has no project."); };
+        if row["scope"] != "project" || row["owner_id"] != project || row["kind"] != "procedure" || link["instructionId"] != *instruction || link["version"] != 1 { fail!("The promotion no longer matches this project procedure."); }
+        let (Some(closeout), Some(retro), Some(promoted)) = (js::safe_int(&link["closeoutId"]), js::safe_int(&link["retrospectiveId"]), js::safe_int(&links[0]["id"])) else { fail!("The lesson event order is unreadable."); };
+        if !(0 < closeout && closeout < retro && retro < promoted) { fail!("The lesson event order is invalid."); }
+        let (title, body) = self.verified_lesson_source(project, &link)?;
+        let wording = if row["version"] == 1 { row } else {
+            self.row("SELECT title,body FROM instruction_versions WHERE instruction_id=? AND version=1", std::slice::from_ref(instruction))?.ok_or_else(|| liminal_base::Fail("The original wording is no longer retained.".into()))?
+        };
+        if wording["title"] != title || wording["body"] != body { fail!("The retained original wording does not match the approved lesson."); }
+        // No task text, answer, prompt, model credential, or other project's rows are read.
+        let tasks = self.rows("SELECT t.status,t.usage,u.version AS applied,
+            (SELECT COUNT(*) FROM events e WHERE e.type='task.created' AND e.task_id=t.id) AS creations,
+            (SELECT id FROM events e WHERE e.type='task.created' AND e.task_id=t.id ORDER BY id LIMIT 1) AS creation,
+            (SELECT CASE WHEN json_valid(data) THEN json_extract(data,'$.scripted') END FROM events e WHERE e.type='task.created' AND e.task_id=t.id ORDER BY id LIMIT 1) AS scripted
+            FROM tasks t LEFT JOIN instruction_uses u ON u.task_id=t.id AND u.instruction_id=? WHERE t.project_id=? ORDER BY t.id LIMIT 501", &[instruction.clone(), project.into()])?;
+        if tasks.len() > 500 { fail!("More than 500 retained project tasks; the comparison is unavailable for this size."); }
+        let (mut baseline, mut applied, mut excluded, mut no_creation, mut other_version, mut not_given) = (OutcomeCohort::default(), OutcomeCohort::default(), 0usize, 0usize, 0usize, 0usize);
+        for t in &tasks {
+            let at = js::safe_int(&t["creation"]);
+            if t["creations"] != 1 || at.is_none_or(|n| n <= 0) || !matches!(t["scripted"].as_i64(), Some(0 | 1)) {
+                no_creation += 1;
+            } else if at.is_some_and(|n| n < promoted) && t["applied"].is_null() {
+                baseline.add(t)?;
+                continue;
+            } else if at.is_some_and(|n| n > promoted) && t["applied"] == 1 {
+                applied.add(t)?;
+                continue;
+            } else if at.is_some_and(|n| n > promoted) && t["applied"].is_null() {
+                not_given += 1;
+            } else if at.is_some_and(|n| n > promoted) && js::safe_int(&t["applied"]).is_some_and(|n| n > 1) {
+                other_version += 1;
+            }
+            excluded += 1;
+        }
+        Ok(Some(json!({ "format": "liminal-project-lesson-outcomes/1", "version": 1, "baseline": baseline.value(), "applied": applied.value(), "retainedTasks": tasks.len(), "excluded": excluded, "missingCreation": no_creation, "otherVersion": other_version, "notGivenAfter": not_given })))
     }
 
     /// The instructions that cover this work, the nearest first, as far as they fit.

@@ -28,6 +28,10 @@ Before assigning a task, review any fixed evidenced lesson from the selected pro
 
 Test candidate exercises forged/stale/cross-project refusal, transactional provenance failure/rollback, real review-and-save controls, replay with no duplicate, application to a subsequent queued task (actual instruction_uses), no application to earlier or unrelated tasks, retirement, unchanged autonomy and paused dispatch, and persistence on reopen. This demonstrates actual scoped reuse, not independently measured performance or fine-tuning. All exact-head CI pending.
 
+## Fifth slice: observation of exact reviewed lesson use
+
+Training Academy procedure details derive a bounded comparison from retained task state and exact version-1 instruction_uses. The original promotion, closeout and retrospective must still agree, including original saved wording; current edits and retirement do not rewrite earlier evidence. Event IDs, not wall-clock time, separate tasks before promotion (no use) from tasks created afterwards that were given the exact original procedure. Later versions, post-promotion tasks not given it, missing/ambiguous creation and inconsistent records are excluded rather than silently put in the baseline. Terminal status, recorded non-estimated or estimated/mixed token usage, unknown/no provider counts and scripted tasks are separate; open work contributes no terminal usage. No task text, actual bill, all-time completeness or causal improvement is inferred. The candidate native fixture uses two local HTTP stand-in responses with known token receipts, cancellation, a queued task, edited/retired instruction, unrelated project, real Academy display and reopen. Exact-head CI remains pending.
+
 ## Remaining phases
 
 1. Extend reviewed closeout receipts into an explicit project lifecycle with automatic retrospective generation on terminal transitions, scoped historical listing/retention/export/delete, and backup/recovery tests. Native-only typed events already preserve reviewed evidence without changing legacy schema. Do not infer closure automatically merely because a project is idle.
