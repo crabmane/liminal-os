@@ -47,10 +47,13 @@ mod security;
 mod server;
 mod settings;
 mod shared;
+mod sovereign;
 mod sites;
 mod staff;
 mod station;
 mod studio;
+#[cfg(test)]
+mod sovereign_tests;
 #[cfg(test)]
 mod office_tests;
 #[cfg(test)]
@@ -105,6 +108,9 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
         "command" => Box::<command::Command>::default(),
         "city" => Box::<city::Hall>::default(),
         "approvals" => Box::<approvals::Approvals>::default(),
+        // Native-only, like the railway places: not in the generated PANELS contract,
+        // which mirrors the desktop edition, so it is reached by a door, not a building.
+        "sovereign" => Box::<sovereign::Sovereign>::default(),
         "automation" => Box::<automation::Automation>::default(),
         "workflows" => Box::<workflow::Workflow>::default(),
         "graphs" => Box::<graph::Graph>::default(),
@@ -153,7 +159,7 @@ fn make(id: &str) -> Option<Box<dyn Tool>> {
     })
 }
 /// A tool of the directory, or a room of the mall with something to do in it.
-pub fn known(id: &str) -> Option<&'static str> { PANELS.iter().find(|p| p.0 == id).map(|p| p.2).or_else(|| geo::room(id).filter(|_| has(id)).map(|r| r.label)).or_else(|| rail::known(id)) }
+pub fn known(id: &str) -> Option<&'static str> { PANELS.iter().find(|p| p.0 == id).map(|p| p.2).or_else(|| geo::room(id).filter(|_| has(id)).map(|r| r.label)).or_else(|| if id == "sovereign" { Some("Sovereign District") } else { rail::known(id) }) }
 /// Whether a tool really works here.
 pub fn has(id: &str) -> bool { make(id).is_some() }
 
