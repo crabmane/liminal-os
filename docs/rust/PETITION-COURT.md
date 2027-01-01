@@ -59,3 +59,30 @@ round-trip restore (kinds, statuses, audit, unknown balance as null), per-projec
 stale-revision refusal, audit sequence continuity after restore, empty project having no
 court, and restore refusing unknown kinds/statuses/versions. Exact counts are in the PR
 report, not claimed here.
+
+## Sovereign structured petition (harness, S1 partial)
+
+Separate from the simulation above, `editions/rust/crates/harness/src/sovereign.rs`
+records a structured petition derived from a recorded blocked/failed
+task: evidence citing that task, category, benefit, dependencies, security, risk
+class, alternatives, acceptance, rollback, and cost in cents or null when unknown
+(never zero). Creation is idempotent by key; revision moves the digest, so an owner
+decision bound to a stale revision/digest is refused. All eight owner decisions are
+recorded. Approving queues exactly one linked task through `create_task`, only for a
+low-risk petition under a dispatch-verified preset (manual/advisory/local-only) run
+by a scripted (not AI) or local-model agent; unknown cost, unverified presets and
+paid providers refuse with nothing queued. Known cost is reserved atomically against
+an owner-set project budget in the same transaction and can be settled to the actual
+recorded cost; exhausted budget refuses. Restored petitions are void and inert, and
+restored reservations are released, so a backup cannot regrant approval. The
+sovereign tables are a native-only extension of harness.db created on first
+sovereign use, not a numbered migration: the recorded answers of the original
+replay schema 26, its object digest and its event-type list unchanged, and the
+first sovereign call after a restore disarms imported petitions before
+answering. Sovereign event types are validated like the recorded ones but
+listed separately as native additions.
+
+Not claimed: no panel surface yet, no citizen projection, supervised/budget-constrained/
+enterprise enforcement, paid-provider admission, or any Sovereign acceptance criterion
+in full. The court simulation above remains simulation; this harness petition is the
+only path that queues real work, and only as bounded above.

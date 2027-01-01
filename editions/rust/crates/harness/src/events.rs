@@ -119,9 +119,18 @@ pub const TYPES: &[(&str, Shape)] = &[
     ("harness.stop", &[("stopped", B)]),
 ];
 
+/// Event types the native edition adds beyond the original's recorded list
+/// above. They are validated exactly like the recorded types, but they are
+/// not part of that list: the recorded answers replay the original's types,
+/// and a native addition must not rewrite them.
+pub const NATIVE_TYPES: &[(&str, Shape)] = &[
+    ("sovereign.petition", &[("petitionId", S), ("category", S), ("riskClass", One(&["low", "medium", "high", "critical"])), ("revision", I)]),
+    ("sovereign.decision", &[("petitionId", S), ("decision", One(&["approve", "reject", "defer", "request-information", "approve-conditions", "delegate-review", "schedule-later", "approve-trial"])), ("revision", I)]),
+];
+
 /// Refuses an event that is not one of the types above, or returns the text that is stored for it.
 pub fn check(kind: &str, data: &Value) -> Res<String> {
-    let Some((_, shape)) = TYPES.iter().find(|(name, _)| *name == kind) else { fail!("Unknown harness event type: {kind}") };
+    let Some((_, shape)) = TYPES.iter().chain(NATIVE_TYPES).find(|(name, _)| *name == kind) else { fail!("Unknown harness event type: {kind}") };
     let Value::Object(fields) = data else { fail!("Event {kind} needs an object.") };
     if let Some(k) = fields.keys().find(|k| !shape.iter().any(|(name, _)| name == k)) { fail!("Event {kind} has an unknown field: {k}"); }
     for (key, want) in *shape {

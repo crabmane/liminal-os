@@ -53,6 +53,7 @@ pub mod site_files;
 pub mod site_preview;
 pub mod site_rules;
 pub mod server;
+pub mod sovereign;
 pub mod tools;
 pub mod treasury;
 pub mod watch;
