@@ -297,10 +297,16 @@ impl City {
     /// light input. A short-lived per-kind cache serves both renderer caches, not the UI.
     pub(crate) fn block_lights_match(&self, at: At, before: Option<&Pulse>, shares: &mut HashMap<String, (Option<f64>, Option<f64>)>) -> bool {
         self.world.block(at.0, at.1).buildings.iter().all(|b| {
-            let (old, new) = *shares.entry(b.kind.clone()).or_insert_with(|| (
-                Self::live_window_share(&b.kind, before),
-                Self::live_window_share(&b.kind, self.record.pulse.as_ref()),
-            ));
+            let (old, new) = if let Some(value) = shares.get(b.kind.as_str()) {
+                *value
+            } else {
+                let value = (
+                    Self::live_window_share(&b.kind, before),
+                    Self::live_window_share(&b.kind, self.record.pulse.as_ref()),
+                );
+                shares.insert(b.kind.clone(), value);
+                value
+            };
             let fallback = look_of(&b.style).lit;
             old.unwrap_or(fallback) == new.unwrap_or(fallback)
         })

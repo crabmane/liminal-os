@@ -596,7 +596,8 @@ mod tests {
         let first_key = pulse_key(first.as_ref());
         read(&mut c, "cancelled", 0);
         assert_eq!(first_key, pulse_key(c.record.pulse.as_ref()));
-        assert!(invalidated(&c, first.as_ref()).iter().all(|dirty| !dirty));
+        let unchanged_dirty = invalidated(&c, first.as_ref());
+        assert!(unchanged_dirty.iter().all(|dirty| !dirty));
         read(&mut c, "done", 0);
         let done_key = pulse_key(c.record.pulse.as_ref());
         assert_ne!(first_key, done_key, "the previous renderer invalidates every loaded block");
@@ -636,7 +637,7 @@ mod tests {
         have.extend(arriving);
         have.retain(|at, _| (at.0 - next.0).abs().max((at.1 - next.1).abs()) <= 4);
         assert!(missing(|at| have.get(&at).copied(), middle, 3).iter().all(|(at, full)| have.get(at) != Some(full)));
-        println!("CITY_CANDIDATE loaded={} unchanged=0 terminal_change_discarded=0 approval_discarded={} approval_clear_discarded={} full_modern_instance_bytes={} full_cinematic_instance_bytes={} approval_modern_instance_bytes={} approval_cinematic_instance_bytes={}", blocks.len(), n, cleared_dirty.iter().filter(|d| **d).count(), raster_bytes(&done), fine_bytes(&done), active_raster, active_fine);
+        println!("CITY_CANDIDATE loaded={} unchanged={} terminal_change_discarded={} approval_discarded={} approval_clear_discarded={} full_modern_instance_bytes={} full_cinematic_instance_bytes={} approval_modern_instance_bytes={} approval_cinematic_instance_bytes={}", blocks.len(), unchanged_dirty.iter().filter(|d| **d).count(), done_dirty.iter().filter(|d| **d).count(), n, cleared_dirty.iter().filter(|d| **d).count(), raster_bytes(&done), fine_bytes(&done), active_raster, active_fine);
     }
     #[test]
     fn city_activity_relights_even_within_old_key_bucket_and_on_missing_reading() {
