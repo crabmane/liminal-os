@@ -8,6 +8,17 @@
 //! supervised/budget-constrained/enterprise presets refuse dispatch until their
 //! enforcement is verified. Approved cost is reserved atomically before the task
 //! is created, in the same transaction, so a refusal leaves no task and no hold.
+//!
+//! The sovereign tables are a native-only extension of harness.db, created on
+//! first sovereign use. They are deliberately not a numbered migration: the
+//! recorded answers of the original JavaScript replay schema 26, its exact
+//! object digest and its event-type list, and a native addition must not
+//! rewrite them (the city likewise adds no harness.db migration). A world
+//! that never uses a petition keeps the original database byte-shape; the
+//! schema version a server reports stays the original's. Restore safety does
+//! not need a backup room either: the first sovereign call after a restore
+//! (a `harness.restored` event newer than the last one sovereign saw) voids
+//! imported petitions and releases imported reservations before answering.
 use crate::events::About;
 use crate::index::{maybe, text, whole, Harness, Row};
 use liminal_base::{fail, ids, js, json, Db, Res, Value};
@@ -54,7 +65,75 @@ fn one_of(m: &Row, k: &str, allowed: &[&str]) -> Res<String> {
 }
 fn digest_of(body: &Value) -> String { js::sha256(js::stringify(body)) }
 
+/// The native-only sovereign tables. Created lazily by `ensure_sovereign`;
+/// see the module note for why this is not migration 27.
+const TABLES: &str = "
+    CREATE TABLE IF NOT EXISTS sovereign_petitions(
+      id TEXT PRIMARY KEY,
+      project_id TEXT NOT NULL REFERENCES projects(id),
+      requester_agent_id TEXT NOT NULL REFERENCES agents(id),
+      source_task_id TEXT NOT NULL REFERENCES tasks(id),
+      category TEXT NOT NULL CHECK(category IN ('tokens','models','compute','tools','project-expansion','hiring','departments','storage','research','installations','infrastructure','security','automation','repository-maintenance','memory','deadlines')),
+      title TEXT NOT NULL, evidence TEXT NOT NULL, benefit TEXT NOT NULL,
+      dependencies TEXT NOT NULL, security TEXT NOT NULL,
+      risk_class TEXT NOT NULL CHECK(risk_class IN ('low','medium','high','critical')),
+      alternatives TEXT NOT NULL, acceptance TEXT NOT NULL, rollback TEXT NOT NULL,
+      cost_cents INTEGER CHECK(cost_cents IS NULL OR cost_cents>=0),
+      policy_preset TEXT NOT NULL CHECK(policy_preset IN ('manual','advisory','supervised','budget-constrained','local-only','enterprise')),
+      status TEXT NOT NULL CHECK(status IN ('pending','approved','rejected','deferred','info-requested','approved-conditions','delegated','scheduled','trial-approved','void')),
+      revision INTEGER NOT NULL CHECK(revision>=1), digest TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      linked_task_id TEXT UNIQUE REFERENCES tasks(id),
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS sovereign_petitions_project ON sovereign_petitions(project_id, status, created_at);
+    CREATE TABLE IF NOT EXISTS sovereign_decisions(
+      id TEXT PRIMARY KEY,
+      petition_id TEXT NOT NULL REFERENCES sovereign_petitions(id),
+      decision TEXT NOT NULL CHECK(decision IN ('approve','reject','defer','request-information','approve-conditions','delegate-review','schedule-later','approve-trial')),
+      revision INTEGER NOT NULL, digest TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+      conditions TEXT NOT NULL DEFAULT '', linked_task_id TEXT REFERENCES tasks(id),
+      created_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS sovereign_decisions_petition ON sovereign_decisions(petition_id, created_at);
+    CREATE TABLE IF NOT EXISTS sovereign_budgets(
+      project_id TEXT PRIMARY KEY REFERENCES projects(id),
+      limit_cents INTEGER NOT NULL CHECK(limit_cents>=0),
+      reserved_cents INTEGER NOT NULL DEFAULT 0 CHECK(reserved_cents>=0),
+      spent_cents INTEGER NOT NULL DEFAULT 0 CHECK(spent_cents>=0),
+      updated_at INTEGER NOT NULL,
+      CHECK(reserved_cents + spent_cents <= limit_cents));
+    CREATE TABLE IF NOT EXISTS sovereign_reservations(
+      petition_id TEXT PRIMARY KEY REFERENCES sovereign_petitions(id),
+      project_id TEXT NOT NULL REFERENCES projects(id),
+      amount_cents INTEGER NOT NULL CHECK(amount_cents>=0),
+      state TEXT NOT NULL CHECK(state IN ('reserved','settled','released')),
+      actual_cents INTEGER CHECK(actual_cents IS NULL OR actual_cents>=0),
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS sovereign_meta(
+      singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+      restored_event_id INTEGER NOT NULL DEFAULT 0);
+    INSERT OR IGNORE INTO sovereign_meta(singleton, restored_event_id) VALUES(1, 0);";
+
 impl Harness {
+    /// Create the native sovereign tables on first use, and disarm anything
+    /// a backup restore imported since sovereign last looked. Every public
+    /// sovereign entry point runs this first, so an imported petition can
+    /// never be decided, revised or settled before it is voided.
+    fn ensure_sovereign(&self) -> Res<()> {
+        self.db().exec(TABLES)?;
+        let restored = self.db().value(
+            "SELECT COALESCE(MAX(id),0) FROM events WHERE type='harness.restored'", &[])?
+            .as_i64().unwrap_or(0);
+        let seen = self.db().value(
+            "SELECT restored_event_id FROM sovereign_meta WHERE singleton=1", &[])?
+            .as_i64().unwrap_or(0);
+        if restored > seen {
+            restore_sovereign(self.db(), self.now())?;
+            self.run("UPDATE sovereign_meta SET restored_event_id=? WHERE singleton=1",
+                &[restored.into()])?;
+        }
+        Ok(())
+    }
+
     pub fn sovereign_presets(&self) -> Value {
         json!(PRESETS.iter().map(|(id, name, dispatch)| json!({
             "id": id, "name": name, "version": 1, "dispatchVerified": dispatch,
@@ -84,8 +163,9 @@ impl Harness {
             "dispatchesRealWork": maybe(r, "linked_task_id").is_some(),
         })
     }
-    pub fn sovereign_petition(&self, id: &str) -> Res<Value> { Ok(self.petition_json(&self.petition_row(id)?)) }
+    pub fn sovereign_petition(&self, id: &str) -> Res<Value> { self.ensure_sovereign()?; Ok(self.petition_json(&self.petition_row(id)?)) }
     pub fn sovereign_petitions(&self, project: &str) -> Res<Vec<Value>> {
+        self.ensure_sovereign()?;
         self.project(project)?;
         Ok(self.rows("SELECT * FROM sovereign_petitions WHERE project_id=? ORDER BY created_at, id", &[project.into()])?
             .iter().map(|r| self.petition_json(r)).collect())
@@ -96,6 +176,7 @@ impl Harness {
     /// Repeating the same idempotency key with the same body returns the same
     /// petition; the same key with a different body is refused.
     pub fn create_sovereign_petition(&self, input: &Value) -> Res<Value> {
+        self.ensure_sovereign()?;
         let m = field(input, &["projectId", "requesterAgentId", "sourceTaskId", "category", "title", "evidence", "benefit", "dependencies", "security", "riskClass", "alternatives", "acceptance", "rollback", "costCents", "policyPreset", "idempotencyKey"])?;
         let project = self.project(&req_text(m, "projectId", 80)?)?;
         let requester = self.active_agent(&req_text(m, "requesterAgentId", 80)?)?;
@@ -150,6 +231,7 @@ impl Harness {
     /// let a later approval queue work the owner refused, or that a restore
     /// must never re-grant, so it is refused outright.
     pub fn revise_sovereign_petition(&self, id: &str, input: &Value) -> Res<Value> {
+        self.ensure_sovereign()?;
         let m = field(input, &["expectedRevision", "title", "benefit", "acceptance", "rollback", "costCents"])?;
         let r = self.petition_row(id)?;
         if maybe(&r, "linked_task_id").is_some() { fail!("A petition that already queued its task cannot be revised."); }
@@ -193,6 +275,7 @@ impl Harness {
     /// Owner-set project budget for sovereign reservations. Lowering the limit
     /// below what is already reserved/spent is refused by the table check.
     pub fn set_sovereign_budget(&self, project: &str, limit_cents: i64) -> Res<Value> {
+        self.ensure_sovereign()?;
         self.project(project)?;
         if !(0..=100_000_000).contains(&limit_cents) { fail!("The budget limit is a whole number of cents."); }
         self.run("INSERT INTO sovereign_budgets(project_id,limit_cents,updated_at) VALUES(?,?,?) ON CONFLICT(project_id) DO UPDATE SET limit_cents=excluded.limit_cents,updated_at=excluded.updated_at",
@@ -200,6 +283,7 @@ impl Harness {
         self.sovereign_budget(project)
     }
     pub fn sovereign_budget(&self, project: &str) -> Res<Value> {
+        self.ensure_sovereign()?;
         self.project(project)?;
         match self.row("SELECT * FROM sovereign_budgets WHERE project_id=?", &[project.into()])? {
             Some(r) => Ok(json!({ "projectId": project, "limitCents": whole(&r, "limit_cents"),
@@ -212,6 +296,7 @@ impl Harness {
     /// the hold returns to the budget. Actual above the hold is refused: no
     /// automatic purchase, no negative budget.
     pub fn settle_sovereign_reservation(&self, petition: &str, actual_cents: i64) -> Res<Value> {
+        self.ensure_sovereign()?;
         let Some(r) = self.row("SELECT * FROM sovereign_reservations WHERE petition_id=?", &[petition.into()])? else { fail!("No reservation for this petition.") };
         if text(&r, "state") != "reserved" { fail!("This reservation is already {}.", text(&r, "state")); }
         let held = whole(&r, "amount_cents");
@@ -230,6 +315,7 @@ impl Harness {
     /// Approving queues exactly one linked task through the existing gates;
     /// repeating the same approval returns that task instead of a second one.
     pub fn decide_sovereign_petition(&self, id: &str, input: &Value) -> Res<Value> {
+        self.ensure_sovereign()?;
         let m = field(input, &["decision", "expectedRevision", "expectedDigest", "projectId", "note", "conditions"])?;
         let decision = one_of(m, "decision", DECISIONS)?;
         let note = opt_text(m, "note", 1000)?;
@@ -297,7 +383,8 @@ impl Harness {
     }
 }
 
-/// Restore rule: imported petitions are inert. Nothing that arrived in a backup
+/// Restore rule, run by `ensure_sovereign` on the first sovereign call
+/// after a restore: imported petitions are inert. Nothing that arrived in a backup
 /// may dispatch work or hold budget in this world; the owner creates a fresh
 /// petition from current records instead. Historical linked petitions keep
 /// their record, but their reservation is released and reserved totals zeroed.
@@ -426,6 +513,30 @@ mod tests {
         assert_eq!(after["revision"], 1);
         assert_eq!(h.tasks(50).unwrap().len(), before);
         assert_eq!(h.sovereign_budget(&project).unwrap()["reservedCents"], 0);
+        drop(h); std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_restore_event_disarms_imported_petitions_and_schema_stays_original() {
+        let (dir, h, project, agent, task) = fixture();
+        // Sovereign is native-only: no numbered migration, so the schema a
+        // server reports is still the original's 26 even after sovereign use.
+        assert_eq!(h.db().value("PRAGMA user_version", &[]).unwrap(), json!(26));
+        h.set_sovereign_budget(&project, 500).unwrap();
+        let p = petition(&h, &project, &agent, &task, json!(400), "k8");
+        assert_eq!(h.db().value("PRAGMA user_version", &[]).unwrap(), json!(26));
+        // What a backup restore leaves behind: the imported rows plus a
+        // harness.restored event newer than anything sovereign has seen.
+        h.events.append("harness.restored", json!({ "tasks": 0, "approvals": 0, "checks": 0,
+            "workflows": 0, "plugins": 0, "workers": 0, "agents": 0 }), About::default()).unwrap();
+        let before = h.tasks(50).unwrap().len();
+        assert!(decide(&h, &p, "approve").is_err(), "imported petition cannot dispatch");
+        assert_eq!(h.sovereign_petition(p["id"].as_str().unwrap()).unwrap()["status"], "void");
+        assert_eq!(h.tasks(50).unwrap().len(), before);
+        assert_eq!(h.sovereign_budget(&project).unwrap()["reservedCents"], 0);
+        // A fresh petition created after the restore is unaffected.
+        let fresh = petition(&h, &project, &agent, &task, json!(0), "k9");
+        assert!(decide(&h, &fresh, "approve-trial").is_ok());
         drop(h); std::fs::remove_dir_all(dir).unwrap();
     }
 

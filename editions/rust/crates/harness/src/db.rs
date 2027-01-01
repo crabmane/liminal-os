@@ -35,7 +35,6 @@ pub const MIGRATIONS: &[&str] = &[
     include_str!("migrations/24.sql"),
     include_str!("migrations/25.sql"),
     include_str!("migrations/26.sql"),
-    include_str!("migrations/27.sql"),
 ];
 pub const SCHEMA: i64 = MIGRATIONS.len() as i64;
 

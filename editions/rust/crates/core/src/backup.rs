@@ -65,9 +65,9 @@ pub trait Records {
     fn event(&self, kind: &str, data: &Value) -> Res<String>;
 }
 /// The rooms with rules of their own, and the schema that brought each.
-const ROOMS: [(&str, i64); 15] = [
+const ROOMS: [(&str, i64); 14] = [
     ("organization", 11), ("personnel", 12), ("academy", 14), ("treasury", 15), ("library", 16), ("memory bank", 17), ("planning", 18), ("models", 19),
-    ("ledger", 21), ("campaigns", 22), ("sites", 23), ("media", 24), ("watches", 25), ("comms", 26), ("sovereign", 27),
+    ("ledger", 21), ("campaigns", 22), ("sites", 23), ("media", 24), ("watches", 25), ("comms", 26),
 ];
 
 fn store(name: &str) -> Option<&'static [&'static str]> { STORES.iter().find(|s| s.0 == name).map(|s| s.1) }
