@@ -547,6 +547,53 @@ fn hud(ui: &mut egui::Ui, v: &mut CityView, rect: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Fixed headless fixture: count geometry invalidation separately from GPU timing.
+    /// Both render builders run against the same seeded city and exact state transitions.
+    #[test]
+    fn city_activity_rebuild_baseline_counts() {
+        use liminal_city::atmosphere::When;
+        let mut c = City::at(liminal_city::DEFAULT_SEED, When { year: 2026, month: 5, day: 14, hour: 23, minute: 0 });
+        c.preset = preset("modern").unwrap();
+        let approval = liminal_city::generate::directory(&c.world.seed, None).into_iter()
+            .find(|b| type_of(&b.kind).is_some_and(|k| k.live.as_deref() == Some("approvals")))
+            .expect("a real approval office is in the city");
+        let middle = (chunk_of(approval.x as f64), chunk_of(approval.z as f64));
+        let blocks = missing(|_| None, middle, 3);
+        assert_eq!(blocks.len(), 49);
+        let read = |c: &mut City, status: &str, approvals: i64| {
+            c.read(json!({"agents": [], "tasks": [{"id":"fixture-task","status":status}], "approvals":approvals}), &Value::Null, 0.0);
+        };
+        type Frame = ((liminal_city::cull::Bounds, liminal_city::scene::Lists), (liminal_city::cull::Bounds, Made));
+        let geometry = |c: &City| blocks.iter().map(|(at, full)| (c.build(*at, *full), c.build_fine(*at, *full))).collect::<Vec<Frame>>();
+        let raster_bytes = |g: &[Frame]| -> usize { g.iter().map(|((_, lists), _)| lists.iter().map(|l: &Vec<f32>| l.len() * 4).sum::<usize>()).sum() };
+        let fine_bytes = |g: &[Frame]| -> usize { g.iter().map(|(_, (_, made))| made.lists.iter().map(|l| l.len() * 4).sum::<usize>()).sum() };
+        read(&mut c, "cancelled", 0);
+        let start = geometry(&c);
+        let first_key = pulse_key(c.record.pulse.as_ref());
+        read(&mut c, "cancelled", 0);
+        assert_eq!(first_key, pulse_key(c.record.pulse.as_ref()));
+        read(&mut c, "done", 0);
+        let done_key = pulse_key(c.record.pulse.as_ref());
+        assert_ne!(first_key, done_key, "the previous renderer invalidates every loaded block");
+        let done = geometry(&c);
+        let changed = |a: &[Frame], b: &[Frame]| {
+            let mut counts = (0usize, 0usize);
+            for ((ar, (ab, af)), (br, (bb, bf))) in a.iter().zip(b) {
+                if ar != br { counts.0 += 1; }
+                if ab != bb || af.lists != bf.lists || af.lamps != bf.lamps { counts.1 += 1; }
+            }
+            counts
+        };
+        assert_eq!(changed(&start, &done), (0, 0), "the recorded terminal-count change does not change a single static block");
+        read(&mut c, "done", 1);
+        let active = geometry(&c);
+        assert_ne!(done_key, pulse_key(c.record.pulse.as_ref()));
+        let (r, f) = changed(&done, &active);
+        assert!(r > 0 && f > 0 && r < blocks.len() && f < blocks.len(), "approval windows must change some but not every block: {r}/{f}");
+        read(&mut c, "done", 0);
+        assert_eq!(changed(&done, &geometry(&c)), (0, 0), "clearing approval restores the previous geometry");
+        println!("CITY_BASELINE loaded={} unchanged=0 terminal_change_discarded={} terminal_change_geometry=0/0 approval_discarded={} approval_changed_modern={} approval_changed_cinematic={} modern_instance_bytes={} cinematic_instance_bytes={}", blocks.len(), blocks.len(), blocks.len(), r, f, raster_bytes(&done), fine_bytes(&done));
+    }
     #[test]
     fn agents_stand_where_their_record_puts_them() {
         let row = |v: Value| if let Value::Object(m) = v { m } else { unreachable!() };
