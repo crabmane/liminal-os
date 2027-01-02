@@ -84,6 +84,8 @@ Poolrooms, hotels, a ballroom, plants and a mall without an end; spaces that do 
 
 Signed plugins, plugins that need other plugins, district packages. Model Context Protocol both ways with grants. Speech in and out through local servers. A written verdict on each other experiment.
 
+**Optional VR (`21-vr-ar`) is deferred beyond the first published stable Rust desktop release.** See [The Night Desk post-release brief](../rust/POST-RELEASE-VR.md). The existing evaluation criterion remains unchanged and uncredited pending a reviewed native OpenXR comparison; VR is not a first-release requirement.
+
 ### Phase 8. Everywhere, and written down
 
 The full matrix on one commit, runs on real machines where the owner can lend them, documents, and a release candidate. Publishing stays the owner's step.

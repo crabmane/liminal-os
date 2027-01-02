@@ -1,0 +1,3959 @@
+{
+ "source": "scripts/rust-cases/layout.mjs",
+ "cases": [
+  {
+   "name": "a fresh world",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "state",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "export",
+     "want": "{\n  \"version\": 1,\n  \"seed\": \"after-hours\",\n  \"rooms\": {\n    \"a\": \"lamp\",\n    \"b\": \"sofa\",\n    \"c\": \"plant\",\n    \"d\": \"terminal\"\n  }\n}"
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 0,
+      "total": 0,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    },
+    {
+     "op": "@files",
+     "want": {}
+    }
+   ]
+  },
+  {
+   "name": "layouts grown from a seed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "generate",
+     "args": [
+      "Rain 1"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "empty",
+       "c": "lamp",
+       "d": "plant"
+      }
+     }
+    },
+    {
+     "op": "generate",
+     "args": [
+      "Rain 2"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 2",
+      "rooms": {
+       "a": "plant",
+       "b": "terminal",
+       "c": "sofa",
+       "d": "terminal"
+      }
+     }
+    },
+    {
+     "op": "generate",
+     "args": [
+      "moonbean"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "moonbean",
+      "rooms": {
+       "a": "plant",
+       "b": "sofa",
+       "c": "lamp",
+       "d": "terminal"
+      }
+     }
+    },
+    {
+     "op": "generate",
+     "args": [
+      "0"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "0",
+      "rooms": {
+       "a": "terminal",
+       "b": "plant",
+       "c": "sofa",
+       "d": "empty"
+      }
+     }
+    },
+    {
+     "op": "generate",
+     "args": [
+      "a_b-c d"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "a_b-c d",
+      "rooms": {
+       "a": "lamp",
+       "b": "empty",
+       "c": "plant",
+       "d": "empty"
+      }
+     }
+    },
+    {
+     "op": "generate",
+     "args": [
+      "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+      "rooms": {
+       "a": "empty",
+       "b": "sofa",
+       "c": "lamp",
+       "d": "terminal"
+      }
+     }
+    },
+    {
+     "op": "generate",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "plant",
+       "c": "lamp",
+       "d": "plant"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "seeds that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "generate",
+     "args": [
+      ""
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      ""
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      " a"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      " a"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "a "
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "a "
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "-a"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "-a"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "_a"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "_a"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "a\n"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "a\n"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "é"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "é"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "aé"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "aé"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      "<svg onload=print()>"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "<svg onload=print()>"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      7
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      7
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      null
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      null
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "generate",
+     "args": [
+      [
+       "a"
+      ]
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "seed",
+     "args": [
+      [
+       "a"
+      ]
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "state",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "seed, edit, import and undo over restarts",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "seed",
+     "args": [
+      "Rain 1"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "empty",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "export",
+     "want": "{\n  \"version\": 1,\n  \"seed\": \"Rain 1\",\n  \"rooms\": {\n    \"a\": \"lamp\",\n    \"b\": \"empty\",\n    \"c\": \"lamp\",\n    \"d\": \"plant\"\n  }\n}"
+    },
+    {
+     "op": "set",
+     "args": [
+      "b",
+      "sofa"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "set",
+     "args": [
+      "b",
+      "lamp"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "lamp",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "set",
+     "args": [
+      "b",
+      "lamp"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "lamp",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "export",
+     "save": "e",
+     "want": "{\n  \"version\": 1,\n  \"seed\": \"Rain 1\",\n  \"rooms\": {\n    \"a\": \"lamp\",\n    \"b\": \"lamp\",\n    \"c\": \"lamp\",\n    \"d\": \"plant\"\n  }\n}"
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "export",
+     "want": "{\n  \"version\": 1,\n  \"seed\": \"Rain 1\",\n  \"rooms\": {\n    \"a\": \"lamp\",\n    \"b\": \"lamp\",\n    \"c\": \"lamp\",\n    \"d\": \"plant\"\n  }\n}"
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "empty",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "export",
+     "want": "{\n  \"version\": 1,\n  \"seed\": \"after-hours\",\n  \"rooms\": {\n    \"a\": \"lamp\",\n    \"b\": \"sofa\",\n    \"c\": \"plant\",\n    \"d\": \"terminal\"\n  }\n}"
+    },
+    {
+     "op": "import",
+     "args": [
+      {
+       "$": "e"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "lamp",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "export",
+     "want": "{\n  \"version\": 1,\n  \"seed\": \"Rain 1\",\n  \"rooms\": {\n    \"a\": \"lamp\",\n    \"b\": \"lamp\",\n    \"c\": \"lamp\",\n    \"d\": \"plant\"\n  }\n}"
+    },
+    {
+     "op": "import",
+     "args": [
+      {
+       "$": "e"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "lamp",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"Rain 1\",\"rooms\":{\"a\":\"lamp\",\"b\":\"lamp\",\"c\":\"lamp\",\"d\":\"plant\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "twelve steps back and no more",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "seed",
+     "args": [
+      "step 0"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 0",
+      "rooms": {
+       "a": "plant",
+       "b": "sofa",
+       "c": "lamp",
+       "d": "sofa"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 1"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 1",
+      "rooms": {
+       "a": "empty",
+       "b": "sofa",
+       "c": "sofa",
+       "d": "lamp"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 2"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 2",
+      "rooms": {
+       "a": "empty",
+       "b": "plant",
+       "c": "terminal",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 3"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 3",
+      "rooms": {
+       "a": "terminal",
+       "b": "sofa",
+       "c": "terminal",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 4"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 4",
+      "rooms": {
+       "a": "sofa",
+       "b": "sofa",
+       "c": "plant",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 5"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 5",
+      "rooms": {
+       "a": "plant",
+       "b": "plant",
+       "c": "terminal",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 6"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 6",
+      "rooms": {
+       "a": "terminal",
+       "b": "terminal",
+       "c": "sofa",
+       "d": "lamp"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 7"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 7",
+      "rooms": {
+       "a": "lamp",
+       "b": "plant",
+       "c": "lamp",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 8"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 8",
+      "rooms": {
+       "a": "terminal",
+       "b": "sofa",
+       "c": "empty",
+       "d": "sofa"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 9"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 9",
+      "rooms": {
+       "a": "plant",
+       "b": "plant",
+       "c": "sofa",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 10"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 10",
+      "rooms": {
+       "a": "plant",
+       "b": "terminal",
+       "c": "empty",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 11"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 11",
+      "rooms": {
+       "a": "lamp",
+       "b": "empty",
+       "c": "empty",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 12"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 12",
+      "rooms": {
+       "a": "terminal",
+       "b": "sofa",
+       "c": "terminal",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "step 13"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "step 13",
+      "rooms": {
+       "a": "terminal",
+       "b": "empty",
+       "c": "plant",
+       "d": "lamp"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 3,
+         "body": "{\"version\":1,\"seed\":\"step 1\",\"rooms\":{\"a\":\"empty\",\"b\":\"sofa\",\"c\":\"sofa\",\"d\":\"lamp\"}}"
+        },
+        {
+         "id": 4,
+         "body": "{\"version\":1,\"seed\":\"step 2\",\"rooms\":{\"a\":\"empty\",\"b\":\"plant\",\"c\":\"terminal\",\"d\":\"terminal\"}}"
+        },
+        {
+         "id": 5,
+         "body": "{\"version\":1,\"seed\":\"step 3\",\"rooms\":{\"a\":\"terminal\",\"b\":\"sofa\",\"c\":\"terminal\",\"d\":\"plant\"}}"
+        },
+        {
+         "id": 6,
+         "body": "{\"version\":1,\"seed\":\"step 4\",\"rooms\":{\"a\":\"sofa\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"plant\"}}"
+        },
+        {
+         "id": 7,
+         "body": "{\"version\":1,\"seed\":\"step 5\",\"rooms\":{\"a\":\"plant\",\"b\":\"plant\",\"c\":\"terminal\",\"d\":\"empty\"}}"
+        },
+        {
+         "id": 8,
+         "body": "{\"version\":1,\"seed\":\"step 6\",\"rooms\":{\"a\":\"terminal\",\"b\":\"terminal\",\"c\":\"sofa\",\"d\":\"lamp\"}}"
+        },
+        {
+         "id": 9,
+         "body": "{\"version\":1,\"seed\":\"step 7\",\"rooms\":{\"a\":\"lamp\",\"b\":\"plant\",\"c\":\"lamp\",\"d\":\"empty\"}}"
+        },
+        {
+         "id": 10,
+         "body": "{\"version\":1,\"seed\":\"step 8\",\"rooms\":{\"a\":\"terminal\",\"b\":\"sofa\",\"c\":\"empty\",\"d\":\"sofa\"}}"
+        },
+        {
+         "id": 11,
+         "body": "{\"version\":1,\"seed\":\"step 9\",\"rooms\":{\"a\":\"plant\",\"b\":\"plant\",\"c\":\"sofa\",\"d\":\"terminal\"}}"
+        },
+        {
+         "id": 12,
+         "body": "{\"version\":1,\"seed\":\"step 10\",\"rooms\":{\"a\":\"plant\",\"b\":\"terminal\",\"c\":\"empty\",\"d\":\"empty\"}}"
+        },
+        {
+         "id": 13,
+         "body": "{\"version\":1,\"seed\":\"step 11\",\"rooms\":{\"a\":\"lamp\",\"b\":\"empty\",\"c\":\"empty\",\"d\":\"empty\"}}"
+        },
+        {
+         "id": 14,
+         "body": "{\"version\":1,\"seed\":\"step 12\",\"rooms\":{\"a\":\"terminal\",\"b\":\"sofa\",\"c\":\"terminal\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"step 13\",\"rooms\":{\"a\":\"terminal\",\"b\":\"empty\",\"c\":\"plant\",\"d\":\"lamp\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 12",
+      "rooms": {
+       "a": "terminal",
+       "b": "sofa",
+       "c": "terminal",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 11",
+      "rooms": {
+       "a": "lamp",
+       "b": "empty",
+       "c": "empty",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 10",
+      "rooms": {
+       "a": "plant",
+       "b": "terminal",
+       "c": "empty",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 9",
+      "rooms": {
+       "a": "plant",
+       "b": "plant",
+       "c": "sofa",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 8",
+      "rooms": {
+       "a": "terminal",
+       "b": "sofa",
+       "c": "empty",
+       "d": "sofa"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 7",
+      "rooms": {
+       "a": "lamp",
+       "b": "plant",
+       "c": "lamp",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 6",
+      "rooms": {
+       "a": "terminal",
+       "b": "terminal",
+       "c": "sofa",
+       "d": "lamp"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 5",
+      "rooms": {
+       "a": "plant",
+       "b": "plant",
+       "c": "terminal",
+       "d": "empty"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 4",
+      "rooms": {
+       "a": "sofa",
+       "b": "sofa",
+       "c": "plant",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 3",
+      "rooms": {
+       "a": "terminal",
+       "b": "sofa",
+       "c": "terminal",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 2",
+      "rooms": {
+       "a": "empty",
+       "b": "plant",
+       "c": "terminal",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 1",
+      "rooms": {
+       "a": "empty",
+       "b": "sofa",
+       "c": "sofa",
+       "d": "lamp"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "step 1",
+      "rooms": {
+       "a": "empty",
+       "b": "sofa",
+       "c": "sofa",
+       "d": "lamp"
+      },
+      "canUndo": false
+     }
+    }
+   ]
+  },
+  {
+   "name": "layouts that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "import",
+     "args": [
+      "{"
+     ],
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "import",
+     "args": [
+      ""
+     ],
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "import",
+     "args": [
+      "null"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "[]"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "7"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "\"x\""
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{} {}"
+     ],
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "import",
+     "args": [
+      "﻿{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "import",
+     "args": [
+      "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 "
+     ],
+     "error": "Paste a layout JSON export no larger than 2 KB."
+    },
+    {
+     "op": "import",
+     "args": [
+      "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     ],
+     "error": "Paste a layout JSON export no larger than 2 KB."
+    },
+    {
+     "op": "import",
+     "args": [
+      null
+     ],
+     "error": "Paste a layout JSON export no larger than 2 KB."
+    },
+    {
+     "op": "import",
+     "args": [
+      4
+     ],
+     "error": "Paste a layout JSON export no larger than 2 KB."
+    },
+    {
+     "op": "import",
+     "args": [
+      {
+       "version": 1,
+       "seed": "cool",
+       "rooms": {
+        "a": "lamp",
+        "b": "sofa",
+        "c": "plant",
+        "d": "terminal"
+       }
+      }
+     ],
+     "error": "Paste a layout JSON export no larger than 2 KB."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":2}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"},\"file\":\"/etc/passwd\"}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":\"1\",\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":2,\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\",\"e\":\"lamp\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":[\"lamp\",\"sofa\",\"plant\",\"lamp\"]}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":null}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":\"throne\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":[\"lamp\"],\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\" x\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":5,\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"__proto__\":\"terminal\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1,\"seed\":\"\\ud800\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "import",
+     "args": [
+      "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "import",
+     "args": [
+      "{\"version\":1e999,\"seed\":\"x\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "cool",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      }
+     }
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"},\"seed\":\"a\",\"seed\":\"b\",\"version\":1.0e0}"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "b",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      }
+     }
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"version\":1,\"seed\":\"cool\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          "
+     ],
+     "want": {
+      "version": 1,
+      "seed": "cool",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      }
+     }
+    },
+    {
+     "op": "set",
+     "args": [
+      "__proto__",
+      "sofa"
+     ],
+     "error": "Choose a marked housing slot and a listed furnishing."
+    },
+    {
+     "op": "set",
+     "args": [
+      "e",
+      "sofa"
+     ],
+     "error": "Choose a marked housing slot and a listed furnishing."
+    },
+    {
+     "op": "set",
+     "args": [
+      "a",
+      "../../app"
+     ],
+     "error": "Choose a marked housing slot and a listed furnishing."
+    },
+    {
+     "op": "set",
+     "args": [
+      "a",
+      {
+       "type": "lamp"
+      }
+     ],
+     "error": "Choose a marked housing slot and a listed furnishing."
+    },
+    {
+     "op": "set",
+     "args": [
+      null,
+      null
+     ],
+     "error": "Choose a marked housing slot and a listed furnishing."
+    },
+    {
+     "op": "state",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a saved layout that was damaged",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "seed",
+     "args": [
+      "Rain 1"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "Rain 1",
+      "rooms": {
+       "a": "lamp",
+       "b": "empty",
+       "c": "lamp",
+       "d": "plant"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE layout SET body='{'"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "export",
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "set",
+     "args": [
+      "a",
+      "sofa"
+     ],
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "seed",
+     "args": [
+      "new"
+     ],
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "current",
+     "error": "That layout is not valid JSON. No changes were made."
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "INSERT INTO history(body) VALUES('{\"version\":1}')"
+     ],
+     "want": null
+    },
+    {
+     "op": "undo",
+     "error": "This is not a supported housing layout. Expected four furniture slots in format 1."
+    },
+    {
+     "op": "state",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": [
+        {
+         "id": 1,
+         "body": "{\"version\":1}"
+        }
+       ]
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "UPDATE layout SET body=x'7b7d'"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "error": "Paste a layout JSON export no larger than 2 KB."
+    }
+   ]
+  },
+  {
+   "name": "a profile from before the passage",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DROP TABLE wing_furnishing; DROP TABLE wing_bulk_undo; DELETE FROM layout"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 0,
+      "total": 0,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "lamp"
+     ],
+     "want": "lamp"
+    },
+    {
+     "op": "state",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": 1,
+         "y": 0,
+         "furnishing": "lamp"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "one nook at a time",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ]
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "lamp"
+     ],
+     "want": "lamp"
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "sofa"
+     ],
+     "want": "sofa"
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       4096,
+       -4096
+      ],
+      "plant"
+     ],
+     "want": "plant"
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       -3,
+       1
+      ],
+      "terminal"
+     ],
+     "want": "terminal"
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ]
+     ],
+     "want": "sofa"
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 3,
+      "total": 3,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "empty"
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "empty"
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ]
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       -3,
+       1
+      ]
+     ],
+     "want": "terminal"
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "error": "There is no bulk nook change to undo for this seed."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       0,
+       0
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       0,
+       0
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       4097,
+       0
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       4097,
+       0
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       0,
+       -4097
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       0,
+       -4097
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1.5,
+       0
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1.5,
+       0
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1,
+       2,
+       3
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       2,
+       3
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       "1",
+       0
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       "1",
+       0
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       null,
+       1
+      ]
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       null,
+       1
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      null
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      null,
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      "a"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      "a",
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       -1,
+       1
+      ]
+     ],
+     "error": "The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       -1,
+       1
+      ],
+      "lamp"
+     ],
+     "error": "The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       -2,
+       2
+      ]
+     ],
+     "error": "The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       -2,
+       2
+      ],
+      "lamp"
+     ],
+     "error": "The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "throne"
+     ],
+     "error": "Choose a listed passage furnishing."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      null
+     ],
+     "error": "Choose a listed passage furnishing."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "other",
+      [
+       1,
+       0
+      ],
+      "lamp"
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "",
+      [
+       1,
+       0
+      ]
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "other"
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      null
+     ],
+     "error": "Use 1–32 letters, numbers, spaces, underscores or hyphens for the layout seed."
+    },
+    {
+     "op": "wingClear",
+     "args": [
+      "other"
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "other"
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": -3,
+         "y": 1,
+         "furnishing": "terminal"
+        },
+        {
+         "seed": "after-hours",
+         "x": 4096,
+         "y": -4096,
+         "furnishing": "plant"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "nooks belong to their seed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ],
+      "lamp"
+     ],
+     "want": "lamp"
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        2,
+        0
+       ]
+      ],
+      "sofa"
+     ],
+     "want": {
+      "changed": [
+       [
+        2,
+        0,
+        "sofa"
+       ]
+      ],
+      "here": 2,
+      "total": 2,
+      "limit": 256,
+      "undo": 1
+     }
+    },
+    {
+     "op": "seed",
+     "args": [
+      "moonbean"
+     ],
+     "want": {
+      "version": 1,
+      "seed": "moonbean",
+      "rooms": {
+       "a": "plant",
+       "b": "sofa",
+       "c": "lamp",
+       "d": "terminal"
+      },
+      "canUndo": true
+     }
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "moonbean",
+      [
+       1,
+       0
+      ]
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ]
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "moonbean"
+     ],
+     "want": {
+      "here": 0,
+      "total": 2,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "moonbean"
+     ],
+     "error": "There is no bulk nook change to undo for this seed."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "moonbean",
+      [
+       1,
+       0
+      ],
+      "plant"
+     ],
+     "want": "plant"
+    },
+    {
+     "op": "undo",
+     "want": {
+      "version": 1,
+      "seed": "after-hours",
+      "rooms": {
+       "a": "lamp",
+       "b": "sofa",
+       "c": "plant",
+       "d": "terminal"
+      },
+      "canUndo": false
+     }
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 2,
+      "total": 3,
+      "limit": 256,
+      "undo": 1
+     }
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       1,
+       0
+      ]
+     ],
+     "want": "lamp"
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        2,
+        0,
+        "empty"
+       ]
+      ],
+      "skipped": 0,
+      "here": 1,
+      "total": 2,
+      "limit": 256,
+      "undo": 0
+     }
+    }
+   ]
+  },
+  {
+   "name": "many nooks at once, and one step back",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ],
+      "sofa"
+     ],
+     "want": "sofa"
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        0
+       ],
+       [
+        -1,
+        0
+       ]
+      ],
+      "lamp"
+     ],
+     "want": {
+      "changed": [
+       [
+        1,
+        0,
+        "lamp"
+       ],
+       [
+        2,
+        0,
+        "lamp"
+       ],
+       [
+        -1,
+        0,
+        "lamp"
+       ]
+      ],
+      "here": 3,
+      "total": 3,
+      "limit": 256,
+      "undo": 3
+     }
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        0
+       ]
+      ],
+      "lamp"
+     ],
+     "want": {
+      "changed": [],
+      "here": 3,
+      "total": 3,
+      "limit": 256,
+      "undo": 3
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ],
+      "plant"
+     ],
+     "want": "plant"
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        -1,
+        0,
+        "empty"
+       ],
+       [
+        1,
+        0,
+        "empty"
+       ]
+      ],
+      "skipped": 1,
+      "here": 1,
+      "total": 1,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "error": "There is no bulk nook change to undo for this seed."
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       2,
+       0
+      ]
+     ],
+     "want": "plant"
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        5,
+        5
+       ],
+       [
+        6,
+        5
+       ]
+      ],
+      "terminal"
+     ],
+     "want": {
+      "changed": [
+       [
+        5,
+        5,
+        "terminal"
+       ],
+       [
+        6,
+        5,
+        "terminal"
+       ]
+      ],
+      "here": 3,
+      "total": 3,
+      "limit": 256,
+      "undo": 2
+     }
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        5,
+        5
+       ],
+       [
+        7,
+        5
+       ]
+      ],
+      "empty"
+     ],
+     "want": {
+      "changed": [
+       [
+        5,
+        5,
+        "empty"
+       ]
+      ],
+      "here": 2,
+      "total": 2,
+      "limit": 256,
+      "undo": 1
+     }
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        5,
+        5,
+        "terminal"
+       ]
+      ],
+      "skipped": 0,
+      "here": 3,
+      "total": 3,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingClear",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        2,
+        0,
+        "empty"
+       ],
+       [
+        5,
+        5,
+        "empty"
+       ],
+       [
+        6,
+        5,
+        "empty"
+       ]
+      ],
+      "here": 0,
+      "total": 0,
+      "limit": 256,
+      "undo": 3
+     }
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 0,
+      "total": 0,
+      "limit": 256,
+      "undo": 3
+     }
+    },
+    {
+     "op": "wingClear",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [],
+      "here": 0,
+      "total": 0,
+      "limit": 256,
+      "undo": 3
+     }
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        2,
+        0,
+        "plant"
+       ],
+       [
+        5,
+        5,
+        "terminal"
+       ],
+       [
+        6,
+        5,
+        "terminal"
+       ]
+      ],
+      "skipped": 0,
+      "here": 3,
+      "total": 3,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": 2,
+         "y": 0,
+         "furnishing": "plant"
+        },
+        {
+         "seed": "after-hours",
+         "x": 5,
+         "y": 5,
+         "furnishing": "terminal"
+        },
+        {
+         "seed": "after-hours",
+         "x": 6,
+         "y": 5,
+         "furnishing": "terminal"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [],
+      "lamp"
+     ],
+     "error": "Choose 1 to 25 wings for one bulk change."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        0
+       ],
+       [
+        2,
+        0
+       ],
+       [
+        3,
+        0
+       ],
+       [
+        4,
+        0
+       ],
+       [
+        5,
+        0
+       ],
+       [
+        6,
+        0
+       ],
+       [
+        7,
+        0
+       ],
+       [
+        8,
+        0
+       ],
+       [
+        9,
+        0
+       ],
+       [
+        10,
+        0
+       ],
+       [
+        11,
+        0
+       ],
+       [
+        12,
+        0
+       ],
+       [
+        13,
+        0
+       ],
+       [
+        14,
+        0
+       ],
+       [
+        15,
+        0
+       ],
+       [
+        16,
+        0
+       ],
+       [
+        17,
+        0
+       ],
+       [
+        18,
+        0
+       ],
+       [
+        19,
+        0
+       ],
+       [
+        20,
+        0
+       ],
+       [
+        21,
+        0
+       ],
+       [
+        22,
+        0
+       ],
+       [
+        23,
+        0
+       ],
+       [
+        24,
+        0
+       ],
+       [
+        25,
+        0
+       ],
+       [
+        26,
+        0
+       ]
+      ],
+      "lamp"
+     ],
+     "error": "Choose 1 to 25 wings for one bulk change."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      null,
+      "lamp"
+     ],
+     "error": "Choose 1 to 25 wings for one bulk change."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        0
+       ],
+       [
+        1,
+        0
+       ]
+      ],
+      "lamp"
+     ],
+     "error": "Choose each wing once in a bulk change."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        8,
+        0
+       ],
+       [
+        0,
+        0
+       ]
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        8,
+        0
+       ],
+       null
+      ],
+      "lamp"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        8,
+        0
+       ],
+       [
+        -1,
+        2
+       ]
+      ],
+      "lamp"
+     ],
+     "error": "The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        8,
+        0
+       ]
+      ],
+      "throne"
+     ],
+     "error": "Choose a listed passage furnishing."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "other",
+      [
+       [
+        8,
+        0
+       ]
+      ],
+      "lamp"
+     ],
+     "error": "The passage seed changed. Re-enter the gate first."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        7
+       ],
+       [
+        2,
+        7
+       ],
+       [
+        3,
+        7
+       ],
+       [
+        4,
+        7
+       ],
+       [
+        5,
+        7
+       ],
+       [
+        6,
+        7
+       ],
+       [
+        7,
+        7
+       ],
+       [
+        8,
+        7
+       ],
+       [
+        9,
+        7
+       ],
+       [
+        10,
+        7
+       ],
+       [
+        11,
+        7
+       ],
+       [
+        12,
+        7
+       ],
+       [
+        13,
+        7
+       ],
+       [
+        14,
+        7
+       ],
+       [
+        15,
+        7
+       ],
+       [
+        16,
+        7
+       ],
+       [
+        17,
+        7
+       ],
+       [
+        18,
+        7
+       ],
+       [
+        19,
+        7
+       ],
+       [
+        20,
+        7
+       ],
+       [
+        21,
+        7
+       ],
+       [
+        22,
+        7
+       ],
+       [
+        23,
+        7
+       ],
+       [
+        24,
+        7
+       ],
+       [
+        25,
+        7
+       ]
+      ],
+      "lamp"
+     ],
+     "want": {
+      "changed": [
+       [
+        1,
+        7,
+        "lamp"
+       ],
+       [
+        2,
+        7,
+        "lamp"
+       ],
+       [
+        3,
+        7,
+        "lamp"
+       ],
+       [
+        4,
+        7,
+        "lamp"
+       ],
+       [
+        5,
+        7,
+        "lamp"
+       ],
+       [
+        6,
+        7,
+        "lamp"
+       ],
+       [
+        7,
+        7,
+        "lamp"
+       ],
+       [
+        8,
+        7,
+        "lamp"
+       ],
+       [
+        9,
+        7,
+        "lamp"
+       ],
+       [
+        10,
+        7,
+        "lamp"
+       ],
+       [
+        11,
+        7,
+        "lamp"
+       ],
+       [
+        12,
+        7,
+        "lamp"
+       ],
+       [
+        13,
+        7,
+        "lamp"
+       ],
+       [
+        14,
+        7,
+        "lamp"
+       ],
+       [
+        15,
+        7,
+        "lamp"
+       ],
+       [
+        16,
+        7,
+        "lamp"
+       ],
+       [
+        17,
+        7,
+        "lamp"
+       ],
+       [
+        18,
+        7,
+        "lamp"
+       ],
+       [
+        19,
+        7,
+        "lamp"
+       ],
+       [
+        20,
+        7,
+        "lamp"
+       ],
+       [
+        21,
+        7,
+        "lamp"
+       ],
+       [
+        22,
+        7,
+        "lamp"
+       ],
+       [
+        23,
+        7,
+        "lamp"
+       ],
+       [
+        24,
+        7,
+        "lamp"
+       ],
+       [
+        25,
+        7,
+        "lamp"
+       ]
+      ],
+      "here": 28,
+      "total": 28,
+      "limit": 256,
+      "undo": 25
+     }
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 28,
+      "total": 28,
+      "limit": 256,
+      "undo": 25
+     }
+    }
+   ]
+  },
+  {
+   "name": "the limit of 256 nooks",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<250) INSERT INTO wing_furnishing SELECT 'after-hours',i,10,'lamp' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        1
+       ],
+       [
+        2,
+        1
+       ],
+       [
+        3,
+        1
+       ],
+       [
+        4,
+        1
+       ],
+       [
+        5,
+        1
+       ],
+       [
+        6,
+        1
+       ]
+      ],
+      "sofa"
+     ],
+     "want": {
+      "changed": [
+       [
+        1,
+        1,
+        "sofa"
+       ],
+       [
+        2,
+        1,
+        "sofa"
+       ],
+       [
+        3,
+        1,
+        "sofa"
+       ],
+       [
+        4,
+        1,
+        "sofa"
+       ],
+       [
+        5,
+        1,
+        "sofa"
+       ],
+       [
+        6,
+        1,
+        "sofa"
+       ]
+      ],
+      "here": 256,
+      "total": 256,
+      "limit": 256,
+      "undo": 6
+     }
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 256,
+      "total": 256,
+      "limit": 256,
+      "undo": 6
+     }
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       7,
+       1
+      ],
+      "sofa"
+     ],
+     "error": "This world has 256 furnished wings. Clear an existing nook before adding another."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       1,
+       1
+      ],
+      "lamp"
+     ],
+     "want": "lamp"
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        7,
+        1
+       ],
+       [
+        8,
+        1
+       ]
+      ],
+      "sofa"
+     ],
+     "error": "This world can hold 256 furnished wings and has 256. This change would add 2. Clear some nooks or choose a smaller block."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        1
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "plant"
+     ],
+     "want": {
+      "changed": [
+       [
+        1,
+        1,
+        "plant"
+       ],
+       [
+        2,
+        1,
+        "plant"
+       ]
+      ],
+      "here": 256,
+      "total": 256,
+      "limit": 256,
+      "undo": 2
+     }
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        1
+       ],
+       [
+        2,
+        1
+       ],
+       [
+        3,
+        1
+       ]
+      ],
+      "empty"
+     ],
+     "want": {
+      "changed": [
+       [
+        1,
+        1,
+        "empty"
+       ],
+       [
+        2,
+        1,
+        "empty"
+       ],
+       [
+        3,
+        1,
+        "empty"
+       ]
+      ],
+      "here": 253,
+      "total": 253,
+      "limit": 256,
+      "undo": 3
+     }
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       20,
+       20
+      ],
+      "lamp"
+     ],
+     "want": "lamp"
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       21,
+       20
+      ],
+      "lamp"
+     ],
+     "want": "lamp"
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "error": "This world can hold 256 furnished wings and has 255. Undo would add 3. Clear some nooks first."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       20,
+       20
+      ],
+      "empty"
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "error": "This world can hold 256 furnished wings and has 254. Undo would add 3. Clear some nooks first."
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       21,
+       20
+      ],
+      "empty"
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        1,
+        1,
+        "plant"
+       ],
+       [
+        2,
+        1,
+        "plant"
+       ],
+       [
+        3,
+        1,
+        "sofa"
+       ]
+      ],
+      "skipped": 0,
+      "here": 256,
+      "total": 256,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 256,
+      "total": 256,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<20) INSERT INTO wing_furnishing SELECT 'other seed',i,10,'lamp' FROM n"
+     ],
+     "want": null
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 256,
+      "total": 276,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        10
+       ],
+       [
+        9,
+        9
+       ]
+      ],
+      "sofa"
+     ],
+     "error": "This world can hold 256 furnished wings and has 276. This change would add 1. Clear some nooks or choose a smaller block."
+    },
+    {
+     "op": "wingSetMany",
+     "args": [
+      "after-hours",
+      [
+       [
+        1,
+        10
+       ],
+       [
+        2,
+        10
+       ]
+      ],
+      "empty"
+     ],
+     "want": {
+      "changed": [
+       [
+        1,
+        10,
+        "empty"
+       ],
+       [
+        2,
+        10,
+        "empty"
+       ]
+      ],
+      "here": 254,
+      "total": 274,
+      "limit": 256,
+      "undo": 2
+     }
+    },
+    {
+     "op": "wingSet",
+     "args": [
+      "after-hours",
+      [
+       9,
+       9
+      ],
+      "sofa"
+     ],
+     "error": "This world has 256 furnished wings. Clear an existing nook before adding another."
+    }
+   ]
+  },
+  {
+   "name": "rows this version does not know",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "INSERT INTO wing_furnishing VALUES('after-hours',-1,1,'lamp'),('after-hours',3,0,'throne'),('after-hours',4,0,'empty'),('after-hours',5,0,'sofa'),('after-hours','far',0,'sofa')"
+     ],
+     "want": null
+    },
+    {
+     "op": "wingState",
+     "args": [
+      "after-hours",
+      [
+       3,
+       0
+      ]
+     ],
+     "want": "empty"
+    },
+    {
+     "op": "wingOverview",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "here": 4,
+      "total": 4,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "wingClear",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        5,
+        0,
+        "empty"
+       ],
+       [
+        "far",
+        0,
+        "empty"
+       ]
+      ],
+      "here": 2,
+      "total": 2,
+      "limit": 256,
+      "undo": 2
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": 5,
+         "y": 0,
+         "prior": "sofa",
+         "applied": "empty"
+        },
+        {
+         "seed": "after-hours",
+         "x": "far",
+         "y": 0,
+         "prior": "sofa",
+         "applied": "empty"
+        }
+       ]
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": -1,
+         "y": 1,
+         "furnishing": "lamp"
+        },
+        {
+         "seed": "after-hours",
+         "x": 3,
+         "y": 0,
+         "furnishing": "throne"
+        },
+        {
+         "seed": "after-hours",
+         "x": 4,
+         "y": 0,
+         "furnishing": "empty"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "error": "Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "DELETE FROM wing_furnishing WHERE typeof(x)='text'; DELETE FROM wing_bulk_undo WHERE typeof(x)='text'"
+     ],
+     "want": null
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        5,
+        0,
+        "sofa"
+       ]
+      ],
+      "skipped": 0,
+      "here": 3,
+      "total": 3,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "INSERT INTO wing_bulk_undo VALUES('after-hours',5,0,'throne','sofa'),('after-hours',6,0,'lamp','empty'),('after-hours',7,0,'empty','sofa')"
+     ],
+     "want": null
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "want": {
+      "changed": [
+       [
+        6,
+        0,
+        "lamp"
+       ]
+      ],
+      "skipped": 2,
+      "here": 4,
+      "total": 4,
+      "limit": 256,
+      "undo": 0
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "INSERT INTO wing_bulk_undo VALUES('after-hours',-1,1,'lamp','empty')"
+     ],
+     "want": null
+    },
+    {
+     "op": "wingUndo",
+     "args": [
+      "after-hours"
+     ],
+     "error": "The Crew Neighborhood keeps no nook. Choose a generated wing inside the supported passage."
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": -1,
+         "y": 1,
+         "prior": "lamp",
+         "applied": "empty"
+        }
+       ]
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": [
+        {
+         "seed": "after-hours",
+         "x": -1,
+         "y": 1,
+         "furnishing": "lamp"
+        },
+        {
+         "seed": "after-hours",
+         "x": 3,
+         "y": 0,
+         "furnishing": "throne"
+        },
+        {
+         "seed": "after-hours",
+         "x": 4,
+         "y": 0,
+         "furnishing": "empty"
+        },
+        {
+         "seed": "after-hours",
+         "x": 5,
+         "y": 0,
+         "furnishing": "sofa"
+        },
+        {
+         "seed": "after-hours",
+         "x": 6,
+         "y": 0,
+         "furnishing": "lamp"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

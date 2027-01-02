@@ -1,0 +1,2608 @@
+{
+ "source": "scripts/rust-cases/context-bom.mjs",
+ "cases": [
+  {
+   "name": "an estimate is a quarter of the length",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "estimate",
+     "args": [
+      ""
+     ],
+     "want": 0
+    },
+    {
+     "op": "estimate",
+     "args": [
+      "a"
+     ],
+     "want": 1
+    },
+    {
+     "op": "estimate",
+     "args": [
+      "abcd"
+     ],
+     "want": 1
+    },
+    {
+     "op": "estimate",
+     "args": [
+      "abcde"
+     ],
+     "want": 2
+    },
+    {
+     "op": "estimate",
+     "args": [
+      "🌃🌃🌃"
+     ],
+     "want": 2
+    },
+    {
+     "op": "estimate",
+     "args": [
+      42
+     ],
+     "error": "estimateTokens: text must be a string"
+    },
+    {
+     "op": "estimate",
+     "args": [
+      null
+     ],
+     "error": "estimateTokens: text must be a string"
+    }
+   ]
+  },
+  {
+   "name": "windows that are taken or refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      null
+     ],
+     "error": "createContextBom: options object is required"
+    },
+    {
+     "op": "create",
+     "args": [
+      5
+     ],
+     "error": "createContextBom: options object is required"
+    },
+    {
+     "op": "create",
+     "args": [
+      "x"
+     ],
+     "error": "createContextBom: options object is required"
+    },
+    {
+     "op": "create",
+     "args": [
+      []
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {}
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 0
+      }
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": -1
+      }
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1.5
+      }
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": "1000"
+      }
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": null
+      }
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 9007199254740992
+      }
+     ],
+     "error": "windowTokens must be a positive integer"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 9007199254740991
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1,
+       "now": null
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1,
+       "now": true
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1,
+       "now": {}
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1,
+       "now": ""
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    }
+   ]
+  },
+  {
+   "name": "the account of a window",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1000
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 1000,
+      "usedTokens": 0,
+      "freeTokens": 1000,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 0,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 0,
+      "invisibleShare": null,
+      "blocks": [],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "system",
+       "label": "sys",
+       "tokens": 200,
+       "visibleToUser": false
+      }
+     ],
+     "want": {
+      "kind": "system",
+      "label": "sys",
+      "tokens": 200,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "memory",
+       "label": "mem",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ],
+     "want": {
+      "kind": "memory",
+      "label": "mem",
+      "tokens": 50,
+      "estimated": true,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "prompt",
+       "tokens": 100,
+       "visibleToUser": true
+      }
+     ],
+     "want": {
+      "kind": "user",
+      "label": "prompt",
+      "tokens": 100,
+      "estimated": false,
+      "visibleToUser": true
+     }
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 1000,
+      "usedTokens": 350,
+      "freeTokens": 650,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0.35,
+      "hasEstimates": true,
+      "estimatedTokens": 50,
+      "exactTokens": 300,
+      "visibleTokens": 100,
+      "invisibleOverheadTokens": 250,
+      "invisibleShare": 0.7142857142857143,
+      "blocks": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.5714285714285714,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": true,
+        "visibleToUser": false,
+        "share": 0.14285714285714285,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "user",
+        "label": "prompt",
+        "tokens": 100,
+        "estimated": false,
+        "visibleToUser": true,
+        "share": 0.2857142857142857,
+        "shareOfWindow": 0.1
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 200,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.5714285714285714,
+        "shareOfWindow": 0.2
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 50,
+        "blocks": 1,
+        "estimatedTokens": 50,
+        "share": 0.14285714285714285,
+        "shareOfWindow": 0.05
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 100,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.2857142857142857,
+        "shareOfWindow": 0.1
+       }
+      }
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "knowledge",
+       "label": "doc",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "tokens": 7
+      }
+     ],
+     "want": {
+      "kind": "knowledge",
+      "label": "doc",
+      "tokens": 7,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "history",
+       "label": "talk",
+       "text": ""
+      }
+     ],
+     "want": {
+      "kind": "history",
+      "label": "talk",
+      "tokens": 0,
+      "estimated": true,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "tool-schema",
+       "label": "tools",
+       "tokens": 300
+      }
+     ],
+     "want": {
+      "kind": "tool-schema",
+      "label": "tools",
+      "tokens": 300,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 1000,
+      "usedTokens": 657,
+      "freeTokens": 343,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0.657,
+      "hasEstimates": true,
+      "estimatedTokens": 50,
+      "exactTokens": 607,
+      "visibleTokens": 100,
+      "invisibleOverheadTokens": 557,
+      "invisibleShare": 0.84779299847793,
+      "blocks": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.30441400304414,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": true,
+        "visibleToUser": false,
+        "share": 0.076103500761035,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "user",
+        "label": "prompt",
+        "tokens": 100,
+        "estimated": false,
+        "visibleToUser": true,
+        "share": 0.15220700152207,
+        "shareOfWindow": 0.1
+       },
+       {
+        "kind": "knowledge",
+        "label": "doc",
+        "tokens": 7,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.0106544901065449,
+        "shareOfWindow": 0.007
+       },
+       {
+        "kind": "history",
+        "label": "talk",
+        "tokens": 0,
+        "estimated": true,
+        "visibleToUser": false,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       {
+        "kind": "tool-schema",
+        "label": "tools",
+        "tokens": 300,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.45662100456621,
+        "shareOfWindow": 0.3
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 200,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.30441400304414,
+        "shareOfWindow": 0.2
+       },
+       "tool-schema": {
+        "tokens": 300,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.45662100456621,
+        "shareOfWindow": 0.3
+       },
+       "knowledge": {
+        "tokens": 7,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.0106544901065449,
+        "shareOfWindow": 0.007
+       },
+       "memory": {
+        "tokens": 50,
+        "blocks": 1,
+        "estimatedTokens": 50,
+        "share": 0.076103500761035,
+        "shareOfWindow": 0.05
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 100,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.15220700152207,
+        "shareOfWindow": 0.1
+       }
+      }
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "more",
+       "tokens": 900,
+       "visibleToUser": true
+      }
+     ],
+     "want": {
+      "kind": "user",
+      "label": "more",
+      "tokens": 900,
+      "estimated": false,
+      "visibleToUser": true
+     }
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 1000,
+      "usedTokens": 1557,
+      "freeTokens": 0,
+      "overBy": 557,
+      "overCapacity": true,
+      "utilization": 1.557,
+      "hasEstimates": true,
+      "estimatedTokens": 50,
+      "exactTokens": 1507,
+      "visibleTokens": 1000,
+      "invisibleOverheadTokens": 557,
+      "invisibleShare": 0.35773924213230573,
+      "blocks": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.12845215157353887,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": true,
+        "visibleToUser": false,
+        "share": 0.03211303789338472,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "user",
+        "label": "prompt",
+        "tokens": 100,
+        "estimated": false,
+        "visibleToUser": true,
+        "share": 0.06422607578676943,
+        "shareOfWindow": 0.1
+       },
+       {
+        "kind": "knowledge",
+        "label": "doc",
+        "tokens": 7,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.00449582530507386,
+        "shareOfWindow": 0.007
+       },
+       {
+        "kind": "history",
+        "label": "talk",
+        "tokens": 0,
+        "estimated": true,
+        "visibleToUser": false,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       {
+        "kind": "tool-schema",
+        "label": "tools",
+        "tokens": 300,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.1926782273603083,
+        "shareOfWindow": 0.3
+       },
+       {
+        "kind": "user",
+        "label": "more",
+        "tokens": 900,
+        "estimated": false,
+        "visibleToUser": true,
+        "share": 0.5780346820809249,
+        "shareOfWindow": 0.9
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 200,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.12845215157353887,
+        "shareOfWindow": 0.2
+       },
+       "tool-schema": {
+        "tokens": 300,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.1926782273603083,
+        "shareOfWindow": 0.3
+       },
+       "knowledge": {
+        "tokens": 7,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.00449582530507386,
+        "shareOfWindow": 0.007
+       },
+       "memory": {
+        "tokens": 50,
+        "blocks": 1,
+        "estimatedTokens": 50,
+        "share": 0.03211303789338472,
+        "shareOfWindow": 0.05
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 1000,
+        "blocks": 2,
+        "estimatedTokens": 0,
+        "share": 0.6422607578676943,
+        "shareOfWindow": 1
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "blocks of nothing",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 3
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "system",
+       "label": "none",
+       "tokens": 0
+      }
+     ],
+     "want": {
+      "kind": "system",
+      "label": "none",
+      "tokens": 0,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 3,
+      "usedTokens": 0,
+      "freeTokens": 3,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 0,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 0,
+      "invisibleShare": null,
+      "blocks": [
+       {
+        "kind": "system",
+        "label": "none",
+        "tokens": 0,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "system",
+       "label": "one",
+       "tokens": 1
+      }
+     ],
+     "want": {
+      "kind": "system",
+      "label": "one",
+      "tokens": 1,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 3,
+      "usedTokens": 1,
+      "freeTokens": 2,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0.3333333333333333,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 1,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 1,
+      "invisibleShare": 1,
+      "blocks": [
+       {
+        "kind": "system",
+        "label": "none",
+        "tokens": 0,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       {
+        "kind": "system",
+        "label": "one",
+        "tokens": 1,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 1,
+        "shareOfWindow": 0.3333333333333333
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 1,
+        "blocks": 2,
+        "estimatedTokens": 0,
+        "share": 1,
+        "shareOfWindow": 0.3333333333333333
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "blocks that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 10
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      null
+     ],
+     "error": "addBlock: block object is required"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      5
+     ],
+     "error": "addBlock: block object is required"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      "x"
+     ],
+     "error": "addBlock: block object is required"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      []
+     ],
+     "error": "addBlock: unknown kind undefined; expected one of system, tool-schema, knowledge, memory, history, user"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {}
+     ],
+     "error": "addBlock: unknown kind undefined; expected one of system, tool-schema, knowledge, memory, history, user"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "other",
+       "label": "a",
+       "tokens": 1
+      }
+     ],
+     "error": "addBlock: unknown kind \"other\"; expected one of system, tool-schema, knowledge, memory, history, user"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": null,
+       "label": "a"
+      }
+     ],
+     "error": "addBlock: unknown kind null; expected one of system, tool-schema, knowledge, memory, history, user"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": {
+        "a": 1
+       },
+       "label": "a"
+      }
+     ],
+     "error": "addBlock: unknown kind {\"a\":1}; expected one of system, tool-schema, knowledge, memory, history, user"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "constructor",
+       "label": "a"
+      }
+     ],
+     "error": "addBlock: unknown kind \"constructor\"; expected one of system, tool-schema, knowledge, memory, history, user"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user"
+      }
+     ],
+     "error": "label must be a non-empty string"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "  "
+      }
+     ],
+     "error": "label must be a non-empty string"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": 5
+      }
+     ],
+     "error": "label must be a non-empty string"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a"
+      }
+     ],
+     "error": "addBlock: either tokens or text is required; unknown size is not zero"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "visibleToUser": 1,
+       "tokens": 1
+      }
+     ],
+     "error": "addBlock: visibleToUser must be a boolean when given"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "visibleToUser": null,
+       "tokens": 1
+      }
+     ],
+     "error": "addBlock: visibleToUser must be a boolean when given"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "text": 5
+      }
+     ],
+     "error": "addBlock: text must be a string when given"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "text": null,
+       "tokens": 1
+      }
+     ],
+     "error": "addBlock: text must be a string when given"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "tokens": -1
+      }
+     ],
+     "error": "addBlock: tokens must be a non-negative integer"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "tokens": 1.5
+      }
+     ],
+     "error": "addBlock: tokens must be a non-negative integer"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "tokens": null,
+       "text": "x"
+      }
+     ],
+     "error": "addBlock: tokens must be a non-negative integer"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "tokens": "5"
+      }
+     ],
+     "error": "addBlock: tokens must be a non-negative integer"
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a\"\n",
+       "tokens": 5
+      }
+     ],
+     "want": {
+      "kind": "user",
+      "label": "a\"\n",
+      "tokens": 5,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "system",
+       "label": "a\"\n",
+       "tokens": 6
+      }
+     ],
+     "error": "addBlock: duplicate label \"a\\\"\\n\"; labels identify blocks in diff()"
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 10,
+      "usedTokens": 5,
+      "freeTokens": 5,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0.5,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 5,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 5,
+      "invisibleShare": 1,
+      "blocks": [
+       {
+        "kind": "user",
+        "label": "a\"\n",
+        "tokens": 5,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 1,
+        "shareOfWindow": 0.5
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 5,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 1,
+        "shareOfWindow": 0.5
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "when it was counted",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 5,
+       "now": 1767000000000
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": "2025-12-29T09:20:00.000Z",
+      "windowTokens": 5,
+      "usedTokens": 0,
+      "freeTokens": 5,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 0,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 0,
+      "invisibleShare": null,
+      "blocks": [],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 5,
+       "now": 1767000000000.9
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": "2025-12-29T09:20:00.000Z",
+      "windowTokens": 5,
+      "usedTokens": 0,
+      "freeTokens": 5,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 0,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 0,
+      "invisibleShare": null,
+      "blocks": [],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 5,
+       "now": -1.5
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": "1969-12-31T23:59:59.999Z",
+      "windowTokens": 5,
+      "usedTokens": 0,
+      "freeTokens": 5,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 0,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 0,
+      "invisibleShare": null,
+      "blocks": [],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 5,
+       "now": "2026-01-01"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": "2026-01-01",
+      "windowTokens": 5,
+      "usedTokens": 0,
+      "freeTokens": 5,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 0,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 0,
+      "invisibleShare": null,
+      "blocks": [],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 5,
+       "now": " "
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 5,
+       "now": 9000000000000000
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "error": "Invalid time value"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 5,
+       "now": null
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 5,
+      "usedTokens": 0,
+      "freeTokens": 5,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 0,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 0,
+      "invisibleShare": null,
+      "blocks": [],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": null,
+        "shareOfWindow": 0
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "very large counts",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 9007199254740991
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "a",
+       "tokens": 9007199254740991
+      }
+     ],
+     "want": {
+      "kind": "user",
+      "label": "a",
+      "tokens": 9007199254740991,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "b",
+       "tokens": 9007199254740991
+      }
+     ],
+     "want": {
+      "kind": "user",
+      "label": "b",
+      "tokens": 9007199254740991,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "report",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 9007199254740991,
+      "usedTokens": 18014398509481982,
+      "freeTokens": 0,
+      "overBy": 9007199254740991,
+      "overCapacity": true,
+      "utilization": 2,
+      "hasEstimates": false,
+      "estimatedTokens": 0,
+      "exactTokens": 18014398509481982,
+      "visibleTokens": 0,
+      "invisibleOverheadTokens": 18014398509481982,
+      "invisibleShare": 1,
+      "blocks": [
+       {
+        "kind": "user",
+        "label": "a",
+        "tokens": 9007199254740991,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.5,
+        "shareOfWindow": 1
+       },
+       {
+        "kind": "user",
+        "label": "b",
+        "tokens": 9007199254740991,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.5,
+        "shareOfWindow": 1
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 18014398509481982,
+        "blocks": 2,
+        "estimatedTokens": 0,
+        "share": 1,
+        "shareOfWindow": 2
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "against an earlier report",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1000
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "system",
+       "label": "sys",
+       "tokens": 200,
+       "visibleToUser": false
+      }
+     ],
+     "want": {
+      "kind": "system",
+      "label": "sys",
+      "tokens": 200,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "memory",
+       "label": "mem",
+       "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+     ],
+     "want": {
+      "kind": "memory",
+      "label": "mem",
+      "tokens": 50,
+      "estimated": true,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "user",
+       "label": "prompt",
+       "tokens": 100,
+       "visibleToUser": true
+      }
+     ],
+     "want": {
+      "kind": "user",
+      "label": "prompt",
+      "tokens": 100,
+      "estimated": false,
+      "visibleToUser": true
+     }
+    },
+    {
+     "op": "report",
+     "save": "was",
+     "want": {
+      "generatedAt": null,
+      "windowTokens": 1000,
+      "usedTokens": 350,
+      "freeTokens": 650,
+      "overBy": 0,
+      "overCapacity": false,
+      "utilization": 0.35,
+      "hasEstimates": true,
+      "estimatedTokens": 50,
+      "exactTokens": 300,
+      "visibleTokens": 100,
+      "invisibleOverheadTokens": 250,
+      "invisibleShare": 0.7142857142857143,
+      "blocks": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.5714285714285714,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": true,
+        "visibleToUser": false,
+        "share": 0.14285714285714285,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "user",
+        "label": "prompt",
+        "tokens": 100,
+        "estimated": false,
+        "visibleToUser": true,
+        "share": 0.2857142857142857,
+        "shareOfWindow": 0.1
+       }
+      ],
+      "byKind": {
+       "system": {
+        "tokens": 200,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.5714285714285714,
+        "shareOfWindow": 0.2
+       },
+       "tool-schema": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "knowledge": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "memory": {
+        "tokens": 50,
+        "blocks": 1,
+        "estimatedTokens": 50,
+        "share": 0.14285714285714285,
+        "shareOfWindow": 0.05
+       },
+       "history": {
+        "tokens": 0,
+        "blocks": 0,
+        "estimatedTokens": 0,
+        "share": 0,
+        "shareOfWindow": 0
+       },
+       "user": {
+        "tokens": 100,
+        "blocks": 1,
+        "estimatedTokens": 0,
+        "share": 0.2857142857142857,
+        "shareOfWindow": 0.1
+       }
+      }
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "$": "was"
+      }
+     ],
+     "want": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "unchanged": [
+       "sys",
+       "mem",
+       "prompt"
+      ],
+      "deltaUsedTokens": 0
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "windowTokens": 1000
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "system",
+       "label": "sys",
+       "tokens": 200,
+       "visibleToUser": false
+      }
+     ],
+     "want": {
+      "kind": "system",
+      "label": "sys",
+      "tokens": 200,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "memory",
+       "label": "mem",
+       "tokens": 50
+      }
+     ],
+     "want": {
+      "kind": "memory",
+      "label": "mem",
+      "tokens": 50,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "addBlock",
+     "args": [
+      {
+       "kind": "knowledge",
+       "label": "new",
+       "tokens": 9
+      }
+     ],
+     "want": {
+      "kind": "knowledge",
+      "label": "new",
+      "tokens": 9,
+      "estimated": false,
+      "visibleToUser": false
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "$": "was"
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [
+       {
+        "kind": "user",
+        "label": "prompt",
+        "tokens": 100,
+        "estimated": false,
+        "visibleToUser": true,
+        "share": 0.2857142857142857,
+        "shareOfWindow": 0.1
+       }
+      ],
+      "changed": [
+       {
+        "label": "mem",
+        "from": {
+         "kind": "memory",
+         "tokens": 50,
+         "estimated": true,
+         "visibleToUser": false
+        },
+        "to": {
+         "kind": "memory",
+         "tokens": 50,
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "deltaTokens": 0
+       }
+      ],
+      "unchanged": [
+       "sys"
+      ],
+      "deltaUsedTokens": -91
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      null
+     ],
+     "error": "diff: otherReport must be a report object with a blocks array"
+    },
+    {
+     "op": "diff",
+     "args": [
+      5
+     ],
+     "error": "diff: otherReport must be a report object with a blocks array"
+    },
+    {
+     "op": "diff",
+     "args": [
+      []
+     ],
+     "error": "diff: otherReport must be a report object with a blocks array"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {}
+     ],
+     "error": "diff: otherReport must be a report object with a blocks array"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": {}
+      }
+     ],
+     "error": "diff: otherReport must be a report object with a blocks array"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        null
+       ]
+      }
+     ],
+     "error": "diff: every block in otherReport needs a string label"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        5
+       ]
+      }
+     ],
+     "error": "diff: every block in otherReport needs a string label"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {}
+       ]
+      }
+     ],
+     "error": "diff: every block in otherReport needs a string label"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {
+         "label": 5
+        }
+       ]
+      }
+     ],
+     "error": "diff: every block in otherReport needs a string label"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {
+         "label": "a"
+        },
+        {
+         "label": "a"
+        }
+       ]
+      }
+     ],
+     "error": "diff: duplicate label \"a\" in otherReport"
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": []
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.7722007722007722,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.19305019305019305,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [],
+      "changed": [],
+      "unchanged": [],
+      "deltaUsedTokens": 259
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [],
+       "usedTokens": "7"
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.7722007722007722,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.19305019305019305,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [],
+      "changed": [],
+      "unchanged": [],
+      "deltaUsedTokens": 259
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [],
+       "usedTokens": 7.5
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.7722007722007722,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.19305019305019305,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [],
+      "changed": [],
+      "unchanged": [],
+      "deltaUsedTokens": 251.5
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {
+         "label": "sys"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.19305019305019305,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [],
+      "changed": [
+       {
+        "label": "sys",
+        "from": {
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "to": {
+         "kind": "system",
+         "tokens": 200,
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "deltaTokens": null
+       }
+      ],
+      "unchanged": [],
+      "deltaUsedTokens": 259
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {
+         "label": "sys",
+         "tokens": null,
+         "kind": null
+        }
+       ]
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.19305019305019305,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [],
+      "changed": [
+       {
+        "label": "sys",
+        "from": {
+         "kind": null,
+         "tokens": null,
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "to": {
+         "kind": "system",
+         "tokens": 200,
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "deltaTokens": 200
+       }
+      ],
+      "unchanged": [],
+      "deltaUsedTokens": 259
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {
+         "label": "sys",
+         "kind": "system",
+         "tokens": 200,
+         "estimated": 0,
+         "visibleToUser": ""
+        },
+        {
+         "label": "gone",
+         "other": [
+          1
+         ]
+        }
+       ]
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "memory",
+        "label": "mem",
+        "tokens": 50,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.19305019305019305,
+        "shareOfWindow": 0.05
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [
+       {
+        "label": "gone",
+        "other": [
+         1
+        ]
+       }
+      ],
+      "changed": [],
+      "unchanged": [
+       "sys"
+      ],
+      "deltaUsedTokens": 59
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {
+         "label": "mem",
+         "tokens": 49.5,
+         "kind": "memory",
+         "estimated": "yes"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.7722007722007722,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [],
+      "changed": [
+       {
+        "label": "mem",
+        "from": {
+         "kind": "memory",
+         "tokens": 49.5,
+         "estimated": true,
+         "visibleToUser": false
+        },
+        "to": {
+         "kind": "memory",
+         "tokens": 50,
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "deltaTokens": 0.5
+       }
+      ],
+      "unchanged": [],
+      "deltaUsedTokens": 209.5
+     }
+    },
+    {
+     "op": "diff",
+     "args": [
+      {
+       "blocks": [
+        {
+         "label": "mem",
+         "tokens": true
+        }
+       ]
+      }
+     ],
+     "want": {
+      "added": [
+       {
+        "kind": "system",
+        "label": "sys",
+        "tokens": 200,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.7722007722007722,
+        "shareOfWindow": 0.2
+       },
+       {
+        "kind": "knowledge",
+        "label": "new",
+        "tokens": 9,
+        "estimated": false,
+        "visibleToUser": false,
+        "share": 0.03474903474903475,
+        "shareOfWindow": 0.009
+       }
+      ],
+      "removed": [],
+      "changed": [
+       {
+        "label": "mem",
+        "from": {
+         "tokens": true,
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "to": {
+         "kind": "memory",
+         "tokens": 50,
+         "estimated": false,
+         "visibleToUser": false
+        },
+        "deltaTokens": 49
+       }
+      ],
+      "unchanged": [],
+      "deltaUsedTokens": 258
+     }
+    }
+   ]
+  }
+ ]
+}

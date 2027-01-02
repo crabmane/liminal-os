@@ -1,0 +1,7067 @@
+{
+ "source": "scripts/rust-cases/harness-providers.mjs",
+ "cases": [
+  {
+   "name": "what is sent, and what is read of the answer",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "You keep tides."
+        },
+        {
+         "role": "user",
+         "content": "Läs\n\"filen\" 潮"
+        },
+        {
+         "role": "assistant",
+         "content": "I read.",
+         "toolCalls": [
+          {
+           "id": "call_0",
+           "name": "read_file",
+           "arguments": {
+            "path": "a.md",
+            "n": 1.5,
+            "deep": [
+             null,
+             true
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "toolCallId": "call_0",
+         "toolName": "read_file",
+         "content": "High water: 04:10"
+        },
+        {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "id": "call_1",
+           "name": "list_files",
+           "arguments": null
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "toolCallId": "call_1",
+         "toolName": "list_files",
+         "content": ""
+        },
+        {
+         "role": "assistant",
+         "content": ""
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file",
+          "description": "Reads “a file”.",
+          "parameters": {
+           "type": "object",
+           "properties": {
+            "path": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 122\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"Hi there.\"},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Hi there.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"description\":\"Reads “a file”.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"}}}}}],\"messages\":[{\"role\":\"system\",\"content\":\"You keep tides.\"},{\"role\":\"user\",\"content\":\"Läs\\n\\\"filen\\\" 潮\"},{\"role\":\"assistant\",\"content\":\"I read.\",\"tool_calls\":[{\"function\":{\"name\":\"read_file\",\"arguments\":{\"path\":\"a.md\",\"n\":1.5,\"deep\":[null,true]}}}]},{\"role\":\"tool\",\"tool_name\":\"read_file\",\"content\":\"High water: 04:10\"},{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"function\":{\"name\":\"list_files\",\"arguments\":{}}}]},{\"role\":\"tool\",\"tool_name\":\"list_files\",\"content\":\"\"},{\"role\":\"assistant\",\"content\":\"\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        122
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "system",
+         "content": "You keep tides."
+        },
+        {
+         "role": "user",
+         "content": "Läs\n\"filen\" 潮"
+        },
+        {
+         "role": "assistant",
+         "content": "I read.",
+         "toolCalls": [
+          {
+           "id": "call_0",
+           "name": "read_file",
+           "arguments": {
+            "path": "a.md",
+            "n": 1.5,
+            "deep": [
+             null,
+             true
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "toolCallId": "call_0",
+         "toolName": "read_file",
+         "content": "High water: 04:10"
+        },
+        {
+         "role": "assistant",
+         "content": "",
+         "toolCalls": [
+          {
+           "id": "call_1",
+           "name": "list_files",
+           "arguments": null
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "toolCallId": "call_1",
+         "toolName": "list_files",
+         "content": ""
+        },
+        {
+         "role": "assistant",
+         "content": ""
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file",
+          "description": "Reads “a file”.",
+          "parameters": {
+           "type": "object",
+           "properties": {
+            "path": {
+             "type": "string"
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 168\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hi there.\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Hi there.",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"description\":\"Reads “a file”.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"}}}}}],\"messages\":[{\"role\":\"system\",\"content\":\"You keep tides.\"},{\"role\":\"user\",\"content\":\"Läs\\n\\\"filen\\\" 潮\"},{\"role\":\"assistant\",\"content\":\"I read.\",\"tool_calls\":[{\"id\":\"call_0\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{\\\"path\\\":\\\"a.md\\\",\\\"n\\\":1.5,\\\"deep\\\":[null,true]}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_0\",\"content\":\"High water: 04:10\"},{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"id\":\"call_1\",\"type\":\"function\",\"function\":{\"name\":\"list_files\",\"arguments\":\"{}\"}}]},{\"role\":\"tool\",\"tool_call_id\":\"call_1\",\"content\":\"\"},{\"role\":\"assistant\",\"content\":null}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        168
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 170\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"With a key.\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "With a key.",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        "Bearer made-up-key",
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        170
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "env": {}
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Set the environment variable MADE_UP_KEY to this endpoint's key, then start LIMINAL OS again.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [],
+      "log": []
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "env": {
+        "MADE_UP_KEY": ""
+       }
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Set the environment variable MADE_UP_KEY to this endpoint's key, then start LIMINAL OS again.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [],
+      "log": []
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "env": {
+        "MADE_UP_KEY": " spaced é \n"
+       }
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 160\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"x\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "x",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        "Bearer  spaced é",
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        160
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "env": {
+        "MADE_UP_KEY": "a\nb"
+       }
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach @here at http://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "env": {
+        "MADE_UP_KEY": "潮"
+       }
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach @here at http://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "maxOutputTokens": 700
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 119\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"Short.\"},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Short.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096,\"num_predict\":700}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        119
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 115\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":null},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        115
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 116\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":[\"a\"]},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        116
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 107\r\n\r\n{\"model\":\"\",\"message\":{\"role\":\"assistant\",\"content\":\"x\"},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "x",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        107
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 106\r\n\r\n{\"model\":7,\"message\":{\"role\":\"assistant\",\"content\":\"x\"},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "x",
+       "toolCalls": [],
+       "model": "7",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        106
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "maxOutputTokens": 700
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 165\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Short.\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Short.",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"max_tokens\":700,\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        165
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 161\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":null},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        161
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 162\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":[\"a\"]},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        162
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 155\r\n\r\n{\"model\":\"\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"x\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "x",
+       "toolCalls": [],
+       "model": "own",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        155
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 154\r\n\r\n{\"model\":7,\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"x\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "x",
+       "toolCalls": [],
+       "model": "7",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        154
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 136\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"message\":{\"content\":\"Cut.\"},\"finish_reason\":\"length\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Cut.",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": true
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        136
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 140\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"Cut.\"},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3,\"done_reason\":\"length\"}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Cut.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": true
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        140
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 128\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"Uncounted é.\"},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":\"3\"}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Uncounted é.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 12,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        128
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 134\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Uncounted é.\"},\"finish_reason\":\"stop\"}],\"usage\":null}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Uncounted é.",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 8,
+        "output": 12,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        134
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 174\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Counted oddly.\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":1.5,\"completion_tokens\":2}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Counted oddly.",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 8,
+        "output": 12,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        174
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "the room a local model is asked for",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "room",
+     "args": [
+      0
+     ],
+     "want": {
+      "num_ctx": 4096
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      3000
+     ],
+     "want": {
+      "num_ctx": 4096
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      6300
+     ],
+     "want": {
+      "num_ctx": 8192
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      6310
+     ],
+     "want": {
+      "num_ctx": 8192
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      11000
+     ],
+     "want": {
+      "num_ctx": 8192
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      12000
+     ],
+     "want": {
+      "num_ctx": 8192
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      60000
+     ],
+     "want": {
+      "num_ctx": 32768
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      500000
+     ],
+     "want": {
+      "num_ctx": 131072
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      6000,
+      [
+       {
+        "type": "function",
+        "function": {
+         "name": "read_file",
+         "description": "Reads “a file”.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       }
+      ]
+     ],
+     "want": {
+      "num_ctx": 4096
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      6000,
+      [],
+      4096
+     ],
+     "want": {
+      "num_ctx": 8192,
+      "num_predict": 4096
+     }
+    },
+    {
+     "op": "room",
+     "args": [
+      6000,
+      [
+       {
+        "type": "function",
+        "function": {
+         "name": "read_file",
+         "description": "Reads “a file”.",
+         "parameters": {
+          "type": "object",
+          "properties": {
+           "path": {
+            "type": "string"
+           }
+          }
+         }
+        }
+       }
+      ],
+      1
+     ],
+     "want": {
+      "num_ctx": 4096,
+      "num_predict": 1
+     }
+    }
+   ]
+  },
+  {
+   "name": "the tools a model asks for",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 269\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"Two.\",\"tool_calls\":[{\"function\":{\"name\":\"read_file\",\"arguments\":{\"path\":\"a\"}}},{\"function\":{\"name\":\"list_files\",\"arguments\":\"{\\\"path\\\":\\\"b\\\"}\"},\"id\":\"mine\"}]},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Two.",
+       "toolCalls": [
+        {
+         "id": "call_0",
+         "name": "read_file",
+         "arguments": {
+          "path": "a"
+         }
+        },
+        {
+         "id": "call_1",
+         "name": "list_files",
+         "arguments": {
+          "path": "b"
+         }
+        }
+       ],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        269
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 678\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"function\":{\"name\":\"read_file\",\"arguments\":\"not json\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":\"[1]\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":\"7\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":\"\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":null}},{\"function\":{\"name\":\"read_file\",\"arguments\":[\"a\"]}},{\"function\":{\"name\":null,\"arguments\":{}}},{\"function\":{\"name\":7,\"arguments\":{}},\"id\":9},{},null,\"x\",{\"function\":{\"name\":\"n\",\"arguments\":{}},\"id\":\"iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii\"}]},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [
+        {
+         "id": "call_0",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_1",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_2",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_3",
+         "name": "read_file",
+         "arguments": {}
+        },
+        {
+         "id": "call_4",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_5",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_6",
+         "name": "",
+         "arguments": {}
+        },
+        {
+         "id": "call_7",
+         "name": "7",
+         "arguments": {}
+        },
+        {
+         "id": "call_8",
+         "name": "",
+         "arguments": null
+        },
+        {
+         "id": "call_9",
+         "name": "",
+         "arguments": null
+        },
+        {
+         "id": "call_10",
+         "name": "",
+         "arguments": null
+        },
+        {
+         "id": "call_11",
+         "name": "n",
+         "arguments": {}
+        }
+       ],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        678
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 133\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":\"none\"},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        133
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 131\r\n\r\n{\"model\":\"tide:1b\",\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":null},\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 12,
+        "output": 3,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        131
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 315\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Two.\",\"tool_calls\":[{\"function\":{\"name\":\"read_file\",\"arguments\":{\"path\":\"a\"}}},{\"function\":{\"name\":\"list_files\",\"arguments\":\"{\\\"path\\\":\\\"b\\\"}\"},\"id\":\"mine\"}]},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "Two.",
+       "toolCalls": [
+        {
+         "id": "call_0",
+         "name": "read_file",
+         "arguments": {
+          "path": "a"
+         }
+        },
+        {
+         "id": "mine",
+         "name": "list_files",
+         "arguments": {
+          "path": "b"
+         }
+        }
+       ],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        315
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 724\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":[{\"function\":{\"name\":\"read_file\",\"arguments\":\"not json\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":\"[1]\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":\"7\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":\"\"}},{\"function\":{\"name\":\"read_file\",\"arguments\":null}},{\"function\":{\"name\":\"read_file\",\"arguments\":[\"a\"]}},{\"function\":{\"name\":null,\"arguments\":{}}},{\"function\":{\"name\":7,\"arguments\":{}},\"id\":9},{},null,\"x\",{\"function\":{\"name\":\"n\",\"arguments\":{}},\"id\":\"iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii\"}]},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [
+        {
+         "id": "call_0",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_1",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_2",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_3",
+         "name": "read_file",
+         "arguments": {}
+        },
+        {
+         "id": "call_4",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_5",
+         "name": "read_file",
+         "arguments": null
+        },
+        {
+         "id": "call_6",
+         "name": "",
+         "arguments": {}
+        },
+        {
+         "id": "9",
+         "name": "7",
+         "arguments": {}
+        },
+        {
+         "id": "call_8",
+         "name": "",
+         "arguments": null
+        },
+        {
+         "id": "call_9",
+         "name": "",
+         "arguments": null
+        },
+        {
+         "id": "call_10",
+         "name": "",
+         "arguments": null
+        },
+        {
+         "id": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+         "name": "n",
+         "arguments": {}
+        }
+       ],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        724
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 179\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":\"none\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        179
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 177\r\n\r\n{\"model\":\"own-1\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"tool_calls\":null},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":4}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "own-1",
+       "usage": {
+        "input": 20,
+        "output": 4,
+        "estimated": false
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        177
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "answers that are not one",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 11\r\n\r\nplain words"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        11
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\n\r\n7"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 4\r\n\r\nnull"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 6\r\n\r\n\"text\""
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        6
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n[]"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        2
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n{}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        2
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 25\r\n\r\n{\"message\":7,\"choices\":7}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        25
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 41\r\n\r\n{\"message\":[],\"choices\":[{\"message\":[]}]}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 1,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        41
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 14\r\n\r\n{\"choices\":[]}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        14
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 18\r\n\r\n{\"choices\":[null]}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        18
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 5\r\n\r\n﻿{}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        5
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 400 Said\r\ncontent-type: application/json\r\ncontent-length: 38\r\n\r\n{\"error\":{\"message\":\"No such model.\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 400: No such model.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_400",
+        38
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 404 Said\r\ncontent-type: application/json\r\ncontent-length: 21\r\n\r\n{\"error\":\"not found\"}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 404: not found",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_404",
+        21
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 500 Said\r\ncontent-type: application/json\r\ncontent-length: 407\r\n\r\nBroken xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 500: Broken xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_500",
+        407
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 500 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 500: ",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_500",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 401 Said\r\ncontent-type: application/json\r\ncontent-length: 20\r\n\r\n{\"error\":{\"code\":5}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 401: [object Object]",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "refused",
+        "HTTP_401",
+        20
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 403 Said\r\ncontent-type: application/json\r\ncontent-length: 24\r\n\r\n{\"error\":{\"message\":\"\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 403: [object Object]",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "refused",
+        "HTTP_403",
+        24
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 429 Said\r\ncontent-type: application/json\r\ncontent-length: 424\r\n\r\n{\"error\":{\"message\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 429: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_429",
+        424
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 502 Said\r\ncontent-type: application/json\r\ncontent-length: 4\r\n\r\ngone"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 502: gone",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_502",
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 503 Said\r\ncontent-type: application/json\r\ncontent-length: 16\r\n\r\n{\"error\":\"busy\"}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 503: busy",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_503",
+        16
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 504 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 504: ",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_504",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 501 Said\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n[]"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama answered 501: []",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_501",
+        2
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 301 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama at http://@here answered with a redirect (HTTP 301) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_301",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 302 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama at http://@here answered with a redirect (HTTP 302) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_302",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 304 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama at http://@here answered with a redirect (HTTP 304) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_304",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 307 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama at http://@here answered with a redirect (HTTP 307) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_307",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 204 Said\r\ncontent-type: application/json\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 11\r\n\r\nplain words"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        11
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\n\r\n7"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 4\r\n\r\nnull"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 6\r\n\r\n\"text\""
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        6
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n[]"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "The endpoint answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        2
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n{}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "The endpoint answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        2
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 25\r\n\r\n{\"message\":7,\"choices\":7}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "The endpoint answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        25
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 41\r\n\r\n{\"message\":[],\"choices\":[{\"message\":[]}]}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "",
+       "toolCalls": [],
+       "model": "own",
+       "usage": {
+        "input": 8,
+        "output": 1,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        41
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 14\r\n\r\n{\"choices\":[]}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "The endpoint answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        14
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 18\r\n\r\n{\"choices\":[null]}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "The endpoint answered without a message.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        18
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 5\r\n\r\n﻿{}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        5
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 400 Said\r\ncontent-type: application/json\r\ncontent-length: 38\r\n\r\n{\"error\":{\"message\":\"No such model.\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 400: No such model.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_400",
+        38
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 404 Said\r\ncontent-type: application/json\r\ncontent-length: 21\r\n\r\n{\"error\":\"not found\"}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 404: not found",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_404",
+        21
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 500 Said\r\ncontent-type: application/json\r\ncontent-length: 407\r\n\r\nBroken xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 500: Broken xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_500",
+        407
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 500 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 500: ",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_500",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 401 Said\r\ncontent-type: application/json\r\ncontent-length: 20\r\n\r\n{\"error\":{\"code\":5}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 401: [object Object]",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "refused",
+        "HTTP_401",
+        20
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 403 Said\r\ncontent-type: application/json\r\ncontent-length: 24\r\n\r\n{\"error\":{\"message\":\"\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 403: [object Object]",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "refused",
+        "HTTP_403",
+        24
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 429 Said\r\ncontent-type: application/json\r\ncontent-length: 424\r\n\r\n{\"error\":{\"message\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 429: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_429",
+        424
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 502 Said\r\ncontent-type: application/json\r\ncontent-length: 4\r\n\r\ngone"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 502: gone",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_502",
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 503 Said\r\ncontent-type: application/json\r\ncontent-length: 16\r\n\r\n{\"error\":\"busy\"}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 503: busy",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_503",
+        16
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 504 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 504: ",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_504",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 501 Said\r\ncontent-type: application/json\r\ncontent-length: 2\r\n\r\n[]"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here answered 501: []",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "HTTP_501",
+        2
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 301 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here at http://@here answered with a redirect (HTTP 301) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_301",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 302 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here at http://@here answered with a redirect (HTTP 302) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_302",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 304 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here at http://@here answered with a redirect (HTTP 304) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_304",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 307 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\nlocation: http://@dead/other\r\n\r\nx"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here at http://@here answered with a redirect (HTTP 307) and was not followed. Check its address.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "blocked",
+        "HTTP_307",
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 204 Said\r\ncontent-type: application/json\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer with JSON.",
+       "unreachable": false,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "answers in parts, and ones that never come whole",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ntransfer-encoding: chunked\r\n\r\n9\r\n{\"message\r\n",
+        "rest": "1a\r\n\":{\"content\":\"In parts.\"}}\r\n0\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "In parts.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 6,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n23\r\n{\"message\":{\"content\":\"In parts.\"}}\r\n0;end=1\r\ntrailer: x\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "In parts.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 6,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{\"message",
+        "rest": "\":{\"content\":\"In parts.\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "In parts.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 6,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 100 Continue\r\n\r\n",
+        "rest": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{\"message\":{\"content\":\"In parts.\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach Ollama at http://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "OTHER",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 103 Early Hints\r\nlink: x\r\n\r\n",
+        "rest": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{\"message\":{\"content\":\"In parts.\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "In parts.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 6,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.0 200 OK\r\n\r\n{\"message\":{\"content\":\"In parts.\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "In parts.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 6,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 35\r\n\r\n{\"message\":{\"content\":\"In parts.\"}}more than it said",
+        "open": true
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "text": "In parts.",
+       "toolCalls": [],
+       "model": "tide:1b",
+       "usage": {
+        "input": 8,
+        "output": 6,
+        "estimated": true
+       },
+       "truncated": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        35
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 500\r\n\r\n{\"message\":{\"content\":\"In parts.\"}}"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama closed the connection before its reply was complete.",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        500
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ntransfer-encoding: chunked\r\n\r\n23\r\n{\"message\":{\"content\":\"In parts.\"}}\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama closed the connection before its reply was complete.",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ntransfer-encoding: chunked\r\n\r\nzz\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama closed the connection before its reply was complete.",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": ""
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach Ollama at http://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "OTHER",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach Ollama at http://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "OTHER",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      [
+       {
+        "raw": "SSH-2.0-tide\r\n\r\n"
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach Ollama at http://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach Ollama at http://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "OTHER",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "timeoutMs": 600
+      },
+      [
+       {
+        "raw": "",
+        "open": true
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama did not answer within 1 s.",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "timeoutMs": 600
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{",
+        "open": true
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Ollama began to answer and did not finish within 1 s.",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "timeoutMs": 1400
+      },
+      [
+       {
+        "raw": "",
+        "open": true
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "@here did not answer within 1 s.",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [
+       [
+        "POST /v1/chat/completions HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"own\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}]}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "stopAfter": 150
+      },
+      [
+       {
+        "raw": "",
+        "open": true
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Stopped.",
+       "unreachable": false,
+       "aborted": true
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": [],
+       "stopAfter": 150
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{",
+        "open": true
+       }
+      ]
+     ],
+     "want": {
+      "said": {
+       "error": "Stopped.",
+       "unreachable": false,
+       "aborted": true
+      },
+      "asked": [
+       [
+        "POST /api/chat HTTP/1.1",
+        "application/json",
+        null,
+        "{\"model\":\"tide:1b\",\"stream\":false,\"tools\":[],\"messages\":[{\"role\":\"user\",\"content\":\"Hi\"}],\"options\":{\"num_ctx\":4096}}"
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@dead"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach Ollama at http://@dead. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [],
+      "log": [
+       [
+        "@dead",
+        "model",
+        "crew",
+        "failed",
+        "ECONNREFUSED",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@dead/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach @dead at http://@dead. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [],
+      "log": [
+       [
+        "@dead",
+        "model",
+        "crew",
+        "failed",
+        "ECONNREFUSED",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "ask",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "https://@here/v1"
+      },
+      {
+       "messages": [
+        {
+         "role": "user",
+         "content": "Hi"
+        }
+       ],
+       "tools": []
+      },
+      []
+     ],
+     "want": {
+      "said": {
+       "error": "Could not reach @here at https://@here. Is it running?",
+       "unreachable": true,
+       "aborted": false
+      },
+      "asked": [],
+      "log": [
+       [
+        "@here",
+        "model",
+        "crew",
+        "failed",
+        "OTHER",
+        null
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "an answer larger than is taken",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "huge",
+     "args": [
+      "length",
+      1048576
+     ],
+     "want": 1048550
+    },
+    {
+     "op": "huge",
+     "args": [
+      "chunks",
+      1048576
+     ],
+     "want": 1048550
+    },
+    {
+     "op": "huge",
+     "args": [
+      "close",
+      1048576
+     ],
+     "want": 1048550
+    },
+    {
+     "op": "huge",
+     "args": [
+      "length",
+      1048577
+     ],
+     "want": "Ollama's reply was larger than 1024 KB."
+    },
+    {
+     "op": "huge",
+     "args": [
+      "chunks",
+      1048577
+     ],
+     "want": "Ollama's reply was larger than 1024 KB."
+    },
+    {
+     "op": "huge",
+     "args": [
+      "close",
+      1048577
+     ],
+     "want": "Ollama's reply was larger than 1024 KB."
+    }
+   ]
+  },
+  {
+   "name": "whether a model can be reached",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 59\r\n\r\n{\"models\":[{\"name\":\"other:1b\"},{\"model\":\"tide:1b\"},null,7]}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": true,
+       "ms": 0,
+       "message": "Ollama is running and has tide:1b."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        59
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 32\r\n\r\n{\"models\":[{\"name\":\"other:1b\"}]}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama is running, but tide:1b is not pulled."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        32
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 17\r\n\r\n{\"models\":\"none\"}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama is running, but tide:1b is not pulled."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        17
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 1\r\n\r\n7"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama is running, but tide:1b is not pulled."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        1
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 5\r\n\r\nwords"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama did not answer with JSON."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        5
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 500 Said\r\ncontent-type: application/json\r\ncontent-length: 6\r\n\r\nbroken"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama answered HTTP 500."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "failed",
+        "HTTP_500",
+        6
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 302 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\nlocation: http://@dead\r\n\r\n"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama at http://@here answered with a redirect (HTTP 302) and was not followed. Check its address."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "blocked",
+        "HTTP_302",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 401 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama refused the key (HTTP 401)."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "refused",
+        "HTTP_401",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 36\r\n\r\n{\"data\":[{\"id\":\"own\"},{\"id\":\"big\"}]}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": true,
+       "ms": 0,
+       "message": "@here answered and lists own. Its models: own, big."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        "Bearer made-up-key",
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        36
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 133\r\n\r\n{\"data\":[{\"id\":\"big\"},{\"id\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}]}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "@here answered, but does not list own. It is tried when a task uses it. Its models: big, nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        "Bearer made-up-key",
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        133
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 11\r\n\r\n{\"data\":[]}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "@here answered, but does not list own. It is tried when a task uses it. It lists no model."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        "Bearer made-up-key",
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        11
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 156\r\n\r\n{\"data\":[{\"id\":\"m0\"},{\"id\":\"m1\"},{\"id\":\"m2\"},{\"id\":\"m3\"},{\"id\":\"m4\"},{\"id\":\"m5\"},{\"id\":\"m6\"},{\"id\":\"m7\"},{\"id\":\"m8\"},{\"id\":\"m9\"},{\"id\":\"m10\"},{\"id\":\"m11\"}]}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "@here answered, but does not list own. It is tried when a task uses it. Its models: m0, m1, m2, m3, m4, m5, m6, m7, m8, m9 and 2 more."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        "Bearer made-up-key",
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        156
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 4\r\n\r\nnull"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "@here answered, but does not list own. It is tried when a task uses it. It lists no model."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        "Bearer made-up-key",
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        4
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 401 Said\r\ncontent-type: application/json\r\ncontent-length: 32\r\n\r\n{\"error\":\"made-up-key is wrong\"}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "@here refused the key (HTTP 401)."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        "Bearer made-up-key",
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "refused",
+        "HTTP_401",
+        32
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 403 Said\r\ncontent-type: application/json\r\ncontent-length: 0\r\n\r\n"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "@here refused the key (HTTP 403)."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        "Bearer made-up-key",
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "refused",
+        "HTTP_403",
+        0
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [],
+      {
+       "env": {}
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "The environment variable MADE_UP_KEY is not set, so nothing was sent."
+      },
+      "asked": [],
+      "log": []
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1",
+       "keyEnv": "MADE_UP_KEY"
+      },
+      [],
+      {
+       "env": {
+        "MADE_UP_KEY": "a\nb"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Could not reach @here at http://@here. Is it running?"
+      },
+      "asked": [],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "own",
+       "endpoint": "http://@here/v1"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 Said\r\ncontent-type: application/json\r\ncontent-length: 23\r\n\r\n{\"data\":[{\"id\":\"own\"}]}"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": true,
+       "ms": 0,
+       "message": "@here answered and lists own. Its models: own."
+      },
+      "asked": [
+       [
+        "GET /v1/models HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        23
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@dead"
+      },
+      [],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Could not reach Ollama at http://@dead. Is it running?"
+      },
+      "asked": [],
+      "log": [
+       [
+        "@dead",
+        "model",
+        "health",
+        "failed",
+        "ECONNREFUSED",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "",
+        "open": true
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       },
+       "timeoutMs": 600
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "Ollama did not answer within 1 s."
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "failed",
+        "ERROR",
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\r\n{",
+        "open": true
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       },
+       "timeoutMs": 600
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "The operation was aborted due to timeout"
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        null
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "tide:1b",
+       "endpoint": "http://@here"
+      },
+      [
+       {
+        "raw": "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 500\r\n\r\n{"
+       }
+      ],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": false,
+       "ms": 0,
+       "message": "terminated"
+      },
+      "asked": [
+       [
+        "GET /api/tags HTTP/1.1",
+        null,
+        null,
+        ""
+       ]
+      ],
+      "log": [
+       [
+        "@here",
+        "model",
+        "health",
+        "ok",
+        null,
+        500
+       ]
+      ]
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "x"
+        }
+       ]
+      },
+      [],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "A script, not a model. There is nothing to reach."
+      },
+      "asked": [],
+      "log": []
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "claude-code"
+      },
+      [],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "Not asked here. It is tried when a task uses it."
+      },
+      "asked": [],
+      "log": []
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "magnitude",
+       "model": "m"
+      },
+      [],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "Not asked here. It is tried when a task uses it."
+      },
+      "asked": [],
+      "log": []
+     }
+    },
+    {
+     "op": "health",
+     "args": [
+      {
+       "kind": "worker",
+       "provider": {
+        "kind": "ollama",
+        "model": "m"
+       }
+      },
+      [],
+      {
+       "env": {
+        "MADE_UP_KEY": "made-up-key"
+       }
+      }
+     ],
+     "want": {
+      "said": {
+       "ok": null,
+       "ms": 0,
+       "message": "Not asked here. It is tried when a task uses it."
+      },
+      "asked": [],
+      "log": []
+     }
+    }
+   ]
+  }
+ ]
+}

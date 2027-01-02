@@ -1,0 +1,5227 @@
+{
+ "source": "scripts/rust-cases/traces.mjs",
+ "cases": [
+  {
+   "name": "what a trace may say",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "phrases",
+     "want": [
+      {
+       "id": "beware-loop",
+       "text": "Beware of loop ahead"
+      },
+      {
+       "id": "try-logs",
+       "text": "Try checking the logs"
+      },
+      {
+       "id": "hidden-path",
+       "text": "Hidden path ahead"
+      },
+      {
+       "id": "stale-cache",
+       "text": "Beware of stale cache"
+      },
+      {
+       "id": "try-restart",
+       "text": "Try restarting"
+      },
+      {
+       "id": "checkpoint-ahead",
+       "text": "Checkpoint ahead"
+      },
+      {
+       "id": "praise-checkpoint",
+       "text": "Praise the checkpoint"
+      },
+      {
+       "id": "well-done",
+       "text": "Well done"
+      },
+      {
+       "id": "good-luck",
+       "text": "Good luck"
+      },
+      {
+       "id": "dead-end",
+       "text": "Dead end ahead"
+      },
+      {
+       "id": "fragile-floor",
+       "text": "Fragile floor, tread lightly"
+      },
+      {
+       "id": "rate-limit",
+       "text": "Rate limit ahead, slow down"
+      },
+      {
+       "id": "needs-approval",
+       "text": "Approval required ahead"
+      },
+      {
+       "id": "secret-door",
+       "text": "Secret door ahead"
+      },
+      {
+       "id": "try-backtracking",
+       "text": "Try backtracking"
+      },
+      {
+       "id": "i-cant-take-this",
+       "text": "I can't take this..."
+      }
+     ]
+    },
+    {
+     "op": "create",
+     "args": [
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "author": "scout",
+       "authorKind": "agent",
+       "more": 1
+      }
+     ],
+     "want": {
+      "id": "trace-2",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "scout",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": " a shortcut ",
+       "author": "Ann"
+      }
+     ],
+     "want": {
+      "id": "trace-3",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "Ann",
+      "authorKind": "user",
+      "freeText": " a shortcut ",
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "text": "by text"
+      }
+     ],
+     "want": {
+      "id": "trace-4",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "by text",
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "message": "by message"
+      }
+     ],
+     "want": {
+      "id": "trace-5",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "by message",
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": null,
+       "text": "not this"
+      }
+     ],
+     "want": {
+      "id": "trace-6",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "  ",
+       "authorKind": "user"
+      }
+     ],
+     "want": {
+      "id": "trace-7",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "authorKind": "user"
+      }
+     ],
+     "want": {
+      "id": "trace-8",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "author": 7
+      }
+     ],
+     "want": {
+      "id": "trace-9",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "7",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "author": ""
+      }
+     ],
+     "want": {
+      "id": "trace-10",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "author": null,
+       "id": 5
+      }
+     ],
+     "want": {
+      "id": "5",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "own",
+       "ttlMs": 1.5
+      }
+     ],
+     "want": {
+      "id": "own",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:00.001Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 11,
+      "nextFailureSeq": 1,
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-2",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "scout",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-3",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "Ann",
+        "authorKind": "user",
+        "freeText": " a shortcut ",
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-4",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": "by text",
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-5",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": "by message",
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-6",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-7",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-8",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-9",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "7",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-10",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "5",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "own",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000000001.5
+       }
+      ],
+      "failures": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "traces that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "error": "leave: locationId must be a non-empty string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": " ",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "error": "leave: locationId must be a non-empty string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": 5,
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "error": "leave: locationId must be a non-empty string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "",
+       "now": 1767000000000
+      }
+     ],
+     "error": "leave: phraseId must be a non-empty string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": null,
+       "now": 1767000000000
+      }
+     ],
+     "error": "leave: phraseId must be a non-empty string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "nonsense",
+       "now": 1767000000000
+      }
+     ],
+     "error": "leave: unknown phraseId \"nonsense\"; agent traces use the preset PHRASES vocabulary"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "toString",
+       "now": 1767000000000
+      }
+     ],
+     "error": "leave: unknown phraseId \"toString\"; agent traces use the preset PHRASES vocabulary"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": 5
+      }
+     ],
+     "error": "leave: freeText must be a string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": []
+      }
+     ],
+     "error": "leave: freeText must be a string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "authorKind": "robot"
+      }
+     ],
+     "error": "leave: authorKind must be 'user' or 'agent'"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "authorKind": "agent",
+       "freeText": "hello"
+      }
+     ],
+     "error": "leave: agent traces are preset-phrase only; free text is for user traces"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "author": "  "
+      }
+     ],
+     "error": "leave: author must be a non-empty string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": null
+      }
+     ],
+     "error": "leave: a clock is required (pass now, or inject one via createTraceStore({ now }))"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": true
+      }
+     ],
+     "error": "now: expected function, Date, number, ISO string, or { now }"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": "yesterday"
+      }
+     ],
+     "error": "now: unparseable date string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": {}
+      }
+     ],
+     "error": "now: expected function, Date, number, ISO string, or { now }"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": {
+        "now": null
+       }
+      }
+     ],
+     "error": "leave: a clock is required (pass now, or inject one via createTraceStore({ now }))"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "ttlMs": 0
+      }
+     ],
+     "error": "leave: ttlMs must be a positive number"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "ttlMs": -1
+      }
+     ],
+     "error": "leave: ttlMs must be a positive number"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "ttlMs": "5"
+      }
+     ],
+     "error": "leave: ttlMs must be a positive number"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "ttlMs": 1e+300
+      }
+     ],
+     "error": "Invalid time value"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {}
+     ],
+     "error": "leave: locationId must be a non-empty string"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done"
+      }
+     ],
+     "error": "leave: a clock is required (pass now, or inject one via createTraceStore({ now }))"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "a"
+      }
+     ],
+     "want": {
+      "id": "a",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "a"
+      }
+     ],
+     "error": "leave: trace id \"a\" already exists"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": "2026-01-31T10:20:30.500Z",
+       "ttlMs": null
+      }
+     ],
+     "want": {
+      "id": "trace-2",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2026-01-31T10:20:30.500Z",
+      "expiresAt": "2026-02-07T10:20:30.500Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": {
+        "now": 1767000000000.75
+       }
+      }
+     ],
+     "want": {
+      "id": "trace-3",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "trace-3"
+      }
+     ],
+     "error": "leave: trace id \"trace-3\" already exists"
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "trace-4",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 5,
+      "nextFailureSeq": 1,
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1e+300
+       },
+       {
+        "id": "a",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-2",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1769854830500,
+        "expiresAtMs": 1770459630500
+       },
+       {
+        "id": "trace-3",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000.75,
+        "expiresAtMs": 1767604800000.75
+       },
+       {
+        "id": "trace-4",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       }
+      ],
+      "failures": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "secrets are taken out",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "redact",
+     "args": [
+      ""
+     ],
+     "want": ""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "nothing to hide"
+     ],
+     "want": "nothing to hide"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "token=abc123"
+     ],
+     "want": "token=[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "API_KEY : \"a b c\" and Password='x y', secret-key=1;next"
+     ],
+     "want": "API_KEY : [REDACTED] and Password=[REDACTED], secret-key=[REDACTED];next"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "the password is hunter2 ok"
+     ],
+     "want": "the password is [REDACTED] ok"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "the PASSWD  is\nhunter2"
+     ],
+     "want": "the PASSWD  is\n[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password is"
+     ],
+     "want": "password is"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "Authorization: Bearer abcdef0123456789"
+     ],
+     "want": "Authorization: Bearer [REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "bearer abcdefgh"
+     ],
+     "want": "Bearer [REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "Bearer abcdefg"
+     ],
+     "want": "Bearer abcdefg"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "Bearer ${TOKEN_NAME}"
+     ],
+     "want": "Bearer ${TOKEN_NAME}"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "Bearer <your-token>"
+     ],
+     "want": "Bearer <your-token>"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "https://x.example/cb?api_key=zzz999&next=/home"
+     ],
+     "want": "https://x.example/cb?api_key=[REDACTED]&next=/home"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "https://x.example/?q=1&Token=a&password=b#c"
+     ],
+     "want": "https://x.example/?q=1&Token=[REDACTED]&password=[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "key sk-live-9f8e7d6c5b here"
+     ],
+     "want": "key sk-live-9f8e7d6c5b here"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "sk-ant-0123456789abcde"
+     ],
+     "want": "[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "sk-0123456789abcde"
+     ],
+     "want": "sk-0123456789abcde"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "sk-ant-0123456789abcdef-"
+     ],
+     "want": "[REDACTED]-"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "ghp_0123456789abcdefghi"
+     ],
+     "want": "ghp_0123456789abcdefghi"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "ghp_0123456789abcdefghij"
+     ],
+     "want": "[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "AKIA0123456789ABCDEF"
+     ],
+     "want": "[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "AKIA0123456789ABCDEFG"
+     ],
+     "want": "AKIA0123456789ABCDEFG"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "xoxb-0123456789"
+     ],
+     "want": "[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "xoxb-012345678"
+     ],
+     "want": "xoxb-012345678"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "my token"
+     ],
+     "want": "my token"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "token:"
+     ],
+     "want": "token:"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "mytoken=5"
+     ],
+     "want": "mytoken=5"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "my_token=5"
+     ],
+     "want": "my_token=5"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "my-token=5"
+     ],
+     "want": "my-token=[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "-----BEGIN PRIVATE KEY-----\nab\n-----END PRIVATE KEY-----\nafter"
+     ],
+     "want": "[REDACTED]\nafter"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "x -----BEGIN RSA PRIVATE KEY-----\nab"
+     ],
+     "want": "x [REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "-----BEGIN DSA PRIVATE KEY-----"
+     ],
+     "want": "-----BEGIN DSA PRIVATE KEY-----"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "secret=é🌃, ok"
+     ],
+     "want": "secret=[REDACTED], ok"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "access_token=\"unclosed and more"
+     ],
+     "want": "access_token=[REDACTED] and more"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "client secret=1"
+     ],
+     "want": "client secret=[REDACTED]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "clientsecret=1"
+     ],
+     "want": "clientsecret=[REDACTED]"
+    }
+   ]
+  },
+  {
+   "name": "long text is cut and says so",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "maxFreeTextLength": 30,
+       "maxSummaryLength": 10
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "want": {
+      "id": "trace-2",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "truncated": true,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "a note with api_key=supersecret and more"
+      }
+     ],
+     "want": {
+      "id": "trace-3",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "a note with api_key=[REDACTED]",
+      "truncated": true,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "token=abcdefghijk",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-1",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "token=[RED",
+      "truncated": true,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "0123456789",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-2",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "0123456789",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "maxFreeTextLength": 2.5
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "abc"
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "ab",
+      "truncated": true,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "ab"
+      }
+     ],
+     "want": {
+      "id": "trace-2",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "ab",
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "é🌃🌃"
+      }
+     ],
+     "want": {
+      "id": "trace-3",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "é\ud83c",
+      "truncated": true,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 2.5,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 4,
+      "nextFailureSeq": 1,
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": "ab",
+        "truncated": true,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-2",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": "ab",
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       },
+       {
+        "id": "trace-3",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": "é\ud83c",
+        "truncated": true,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       }
+      ],
+      "failures": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "settings",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      []
+     ],
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      null
+     ],
+     "error": "createTraceStore: options must be an object"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      5
+     ],
+     "error": "createTraceStore: options must be an object"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "x"
+     ],
+     "error": "createTraceStore: options must be an object"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "baseTtlMs": 0
+      }
+     ],
+     "error": "baseTtlMs must be a positive number"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "ratingTtlMs": -1
+      }
+     ],
+     "error": "ratingTtlMs must be a positive number"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "maxFreeTextLength": "9"
+      }
+     ],
+     "error": "maxFreeTextLength must be a positive number"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "maxSummaryLength": true
+      }
+     ],
+     "error": "maxSummaryLength must be a positive number"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "maxFailuresPerLocation": 0
+      }
+     ],
+     "error": "maxFailuresPerLocation must be a positive number"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "baseTtlMs": null,
+       "more": 1
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "baseTtlMs": 1.5
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 1.5,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "ratings and decay",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "b"
+      }
+     ],
+     "want": {
+      "id": "b",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "y",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "c"
+      }
+     ],
+     "want": {
+      "id": "c",
+      "locationId": "y",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      1
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 1,
+      "upvotes": 1,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.500Z"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      "+1"
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 2,
+      "upvotes": 2,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:02.000Z"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      "up",
+      {
+       "now": 1767000000001
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 3,
+      "upvotes": 3,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:02.500Z"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "b",
+      -1,
+      {
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "b",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": -1,
+      "upvotes": 0,
+      "downvotes": 1,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:00.500Z"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "b",
+      "-1",
+      {}
+     ],
+     "want": {
+      "id": "b",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": -2,
+      "upvotes": 0,
+      "downvotes": 2,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "b",
+      "down",
+      {
+       "now": 1767000000000
+      }
+     ],
+     "error": "rate: trace \"b\" has expired and was pruned"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "b",
+      1
+     ],
+     "error": "rate: no such trace \"b\""
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      0
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      2
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      "1"
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      true
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      null
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      []
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      "UP"
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1"
+     ],
+     "error": "rate: delta must be +1 or -1"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "nobody",
+      1
+     ],
+     "error": "rate: no such trace \"nobody\""
+    },
+    {
+     "op": "rate",
+     "args": [
+      7,
+      1
+     ],
+     "error": "rate: no such trace \"7\""
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x",
+      1767000000999
+     ],
+     "want": {
+      "locationId": "x",
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 3,
+        "upvotes": 3,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:02.500Z",
+        "status": "live"
+       }
+      ],
+      "prunedCount": 0,
+      "expiredCount": 0
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x",
+      1767000001000
+     ],
+     "want": {
+      "locationId": "x",
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 3,
+        "upvotes": 3,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:02.500Z",
+        "status": "live"
+       }
+      ],
+      "prunedCount": 0,
+      "expiredCount": 0
+     }
+    },
+    {
+     "op": "get",
+     "args": [
+      "c",
+      1767000000999
+     ],
+     "want": {
+      "id": "c",
+      "locationId": "y",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "get",
+     "args": [
+      "c"
+     ],
+     "want": {
+      "id": "c",
+      "locationId": "y",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "unknown"
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x",
+      1767000002500
+     ],
+     "want": {
+      "locationId": "x",
+      "traces": [],
+      "prunedCount": 1,
+      "expiredCount": 1
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x",
+      1767000002500
+     ],
+     "want": {
+      "locationId": "x",
+      "traces": [],
+      "prunedCount": 0,
+      "expiredCount": 0
+     }
+    },
+    {
+     "op": "prune",
+     "args": [
+      1767000001000
+     ],
+     "want": 1
+    },
+    {
+     "op": "prune",
+     "args": [
+      1767000001000
+     ],
+     "want": 0
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 1000,
+       "ratingTtlMs": 500,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 3
+      },
+      "nextTraceSeq": 2,
+      "nextFailureSeq": 1,
+      "traces": [],
+      "failures": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "the order of a list",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "b"
+      }
+     ],
+     "want": {
+      "id": "b",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "a"
+      }
+     ],
+     "want": {
+      "id": "a",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "B"
+      }
+     ],
+     "want": {
+      "id": "B",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "a10"
+      }
+     ],
+     "want": {
+      "id": "a10",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "a9"
+      }
+     ],
+     "want": {
+      "id": "a9",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "é"
+      }
+     ],
+     "want": {
+      "id": "é",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "_"
+      }
+     ],
+     "want": {
+      "id": "_",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000005,
+       "id": "newer"
+      }
+     ],
+     "want": {
+      "id": "newer",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.005Z",
+      "expiresAt": "2025-12-29T09:20:01.005Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1766999999995,
+       "id": "older"
+      }
+     ],
+     "want": {
+      "id": "older",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:19:59.995Z",
+      "expiresAt": "2025-12-29T09:20:00.995Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1766999999900,
+       "id": "best"
+      }
+     ],
+     "want": {
+      "id": "best",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:19:59.900Z",
+      "expiresAt": "2025-12-29T09:20:00.900Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000007,
+       "id": "worst"
+      }
+     ],
+     "want": {
+      "id": "worst",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.007Z",
+      "expiresAt": "2025-12-29T09:20:01.007Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "best",
+      1
+     ],
+     "want": {
+      "id": "best",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 1,
+      "upvotes": 1,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:19:59.900Z",
+      "expiresAt": "2025-12-29T09:20:01.400Z"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "worst",
+      -1
+     ],
+     "want": {
+      "id": "worst",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": -1,
+      "upvotes": 0,
+      "downvotes": 1,
+      "createdAt": "2025-12-29T09:20:00.007Z",
+      "expiresAt": "2025-12-29T09:20:00.507Z"
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x",
+      1767000000006
+     ],
+     "want": {
+      "locationId": "x",
+      "traces": [
+       {
+        "id": "best",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 1,
+        "upvotes": 1,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:19:59.900Z",
+        "expiresAt": "2025-12-29T09:20:01.400Z",
+        "status": "live"
+       },
+       {
+        "id": "newer",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.005Z",
+        "expiresAt": "2025-12-29T09:20:01.005Z",
+        "status": "live"
+       },
+       {
+        "id": "_",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       },
+       {
+        "id": "a",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       },
+       {
+        "id": "a10",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       },
+       {
+        "id": "a9",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       },
+       {
+        "id": "b",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       },
+       {
+        "id": "B",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       },
+       {
+        "id": "é",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       },
+       {
+        "id": "older",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:19:59.995Z",
+        "expiresAt": "2025-12-29T09:20:00.995Z",
+        "status": "live"
+       },
+       {
+        "id": "worst",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "phrase": "Well done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": -1,
+        "upvotes": 0,
+        "downvotes": 1,
+        "createdAt": "2025-12-29T09:20:00.007Z",
+        "expiresAt": "2025-12-29T09:20:00.507Z",
+        "status": "live"
+       }
+      ],
+      "prunedCount": 0,
+      "expiredCount": 0
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "nowhere",
+      1767000000000
+     ],
+     "want": {
+      "locationId": "nowhere",
+      "traces": [],
+      "prunedCount": 0,
+      "expiredCount": 0
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "",
+      1767000000000
+     ],
+     "error": "list: locationId must be a non-empty string"
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      null,
+      1767000000000
+     ],
+     "error": "list: locationId must be a non-empty string"
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      5,
+      1767000000000
+     ],
+     "error": "list: locationId must be a non-empty string"
+    }
+   ]
+  },
+  {
+   "name": "a clock is needed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x"
+     ],
+     "error": "list: a clock is required (pass now, or inject one via createTraceStore({ now }))"
+    },
+    {
+     "op": "prune",
+     "error": "prune: a clock is required (pass now, or inject one via createTraceStore({ now }))"
+    },
+    {
+     "op": "prune",
+     "args": [
+      null
+     ],
+     "error": "prune: a clock is required (pass now, or inject one via createTraceStore({ now }))"
+    },
+    {
+     "op": "prune",
+     "args": [
+      "soon"
+     ],
+     "error": "now: unparseable date string"
+    },
+    {
+     "op": "get",
+     "args": [
+      "trace-1"
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "unknown"
+     }
+    },
+    {
+     "op": "get",
+     "args": [
+      "nobody"
+     ],
+     "want": null
+    },
+    {
+     "op": "get",
+     "args": [
+      "trace-1",
+      null
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "unknown"
+     }
+    },
+    {
+     "op": "get",
+     "args": [
+      "trace-1",
+      1767000001000
+     ],
+     "want": null
+    },
+    {
+     "op": "get",
+     "args": [
+      "trace-1"
+     ],
+     "want": null
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "summary": "s"
+      }
+     ],
+     "want": {
+      "id": "failure-1",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "unknown",
+      "summary": "s",
+      "truncated": false,
+      "createdAt": null
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "baseTtlMs": 1000,
+       "ratingTtlMs": 500,
+       "maxFailuresPerLocation": 3
+      },
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "try-logs"
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "try-logs",
+      "phrase": "Try checking the logs",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x"
+     ],
+     "want": {
+      "locationId": "x",
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "try-logs",
+        "phrase": "Try checking the logs",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAt": "2025-12-29T09:20:00.000Z",
+        "expiresAt": "2025-12-29T09:20:01.000Z",
+        "status": "live"
+       }
+      ],
+      "prunedCount": 0,
+      "expiredCount": 0
+     }
+    },
+    {
+     "op": "get",
+     "args": [
+      "trace-1"
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "try-logs",
+      "phrase": "Try checking the logs",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "listWithReport",
+     "args": [
+      "x",
+      null
+     ],
+     "error": "list: a clock is required (pass now, or inject one via createTraceStore({ now }))"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "summary": "s"
+      }
+     ],
+     "want": {
+      "id": "failure-1",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "unknown",
+      "summary": "s",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "summary": "s",
+       "now": null
+      }
+     ],
+     "want": {
+      "id": "failure-2",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "unknown",
+      "summary": "s",
+      "truncated": false,
+      "createdAt": null
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000001000
+     ],
+     "want": null
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      1
+     ],
+     "error": "rate: trace \"trace-1\" has expired and was pruned"
+    },
+    {
+     "op": "rate",
+     "args": [
+      "trace-1",
+      1
+     ],
+     "error": "rate: no such trace \"trace-1\""
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "try-logs"
+      }
+     ],
+     "want": {
+      "id": "trace-2",
+      "locationId": "x",
+      "phraseId": "try-logs",
+      "phrase": "Try checking the logs",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:01.000Z",
+      "expiresAt": "2025-12-29T09:20:02.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000003000
+     ],
+     "want": null
+    },
+    {
+     "op": "get",
+     "args": [
+      "trace-2"
+     ],
+     "want": null
+    },
+    {
+     "op": "prune",
+     "want": 0
+    }
+   ]
+  },
+  {
+   "name": "where something failed",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 0",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-1",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "break 0",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 1",
+       "now": 1767000000001
+      }
+     ],
+     "want": {
+      "id": "failure-2",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "break 1",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.001Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 2",
+       "now": 1767000000002
+      }
+     ],
+     "want": {
+      "id": "failure-3",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "break 2",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.002Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 3",
+       "now": 1767000000003
+      }
+     ],
+     "want": {
+      "id": "failure-4",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "break 3",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.003Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "now": 1767000000004
+      }
+     ],
+     "want": {
+      "id": "failure-5",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "break 4",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.004Z"
+     }
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x"
+     ],
+     "want": [
+      {
+       "id": "failure-3",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 2",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.002Z"
+      },
+      {
+       "id": "failure-4",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 3",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.003Z"
+      },
+      {
+       "id": "failure-5",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.004Z"
+      }
+     ]
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x",
+      2
+     ],
+     "want": [
+      {
+       "id": "failure-4",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 3",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.003Z"
+      },
+      {
+       "id": "failure-5",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.004Z"
+      }
+     ]
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x",
+      0
+     ],
+     "want": [
+      {
+       "id": "failure-3",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 2",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.002Z"
+      },
+      {
+       "id": "failure-4",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 3",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.003Z"
+      },
+      {
+       "id": "failure-5",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.004Z"
+      }
+     ]
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x",
+      -1
+     ],
+     "want": [
+      {
+       "id": "failure-3",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 2",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.002Z"
+      },
+      {
+       "id": "failure-4",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 3",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.003Z"
+      },
+      {
+       "id": "failure-5",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.004Z"
+      }
+     ]
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x",
+      1.9
+     ],
+     "want": [
+      {
+       "id": "failure-5",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.004Z"
+      }
+     ]
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x",
+      99
+     ],
+     "want": [
+      {
+       "id": "failure-3",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 2",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.002Z"
+      },
+      {
+       "id": "failure-4",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 3",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.003Z"
+      },
+      {
+       "id": "failure-5",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.004Z"
+      }
+     ]
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x",
+      {
+       "limit": 1
+      }
+     ],
+     "want": [
+      {
+       "id": "failure-5",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "break 4",
+       "truncated": false,
+       "createdAt": "2025-12-29T09:20:00.004Z"
+      }
+     ]
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "nowhere"
+     ],
+     "want": []
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      ""
+     ],
+     "error": "failuresAt: locationId must be a non-empty string"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "y",
+       "agentId": null,
+       "summary": "it broke",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-6",
+      "kind": "bloodstain",
+      "locationId": "y",
+      "agentId": "unknown",
+      "summary": "it broke",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "",
+       "summary": "it broke",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-7",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "unknown",
+      "summary": "it broke",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": 5,
+       "summary": "it broke",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-8",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "5",
+      "summary": "it broke",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": " ",
+       "summary": "it broke",
+       "now": 1767000000000
+      }
+     ],
+     "error": "recordFailure: agentId must be a non-empty string"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": null,
+       "agentId": "scout",
+       "summary": "it broke",
+       "now": 1767000000000
+      }
+     ],
+     "error": "recordFailure: locationId must be a non-empty string"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": " ",
+       "now": 1767000000000
+      }
+     ],
+     "error": "recordFailure: summary must be a non-empty string"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": 5,
+       "now": 1767000000000
+      }
+     ],
+     "error": "recordFailure: summary must be a non-empty string"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": null,
+       "now": 1767000000000
+      }
+     ],
+     "error": "recordFailure: summary must be a non-empty string"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "it broke",
+       "now": "x"
+      }
+     ],
+     "error": "now: unparseable date string"
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "token=1 at the door",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-9",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "token=[REDACTED] at the door",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 1000,
+       "ratingTtlMs": 500,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 3
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 10,
+      "traces": [],
+      "failures": [
+       {
+        "id": "failure-7",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "unknown",
+        "summary": "it broke",
+        "truncated": false,
+        "createdAtMs": 1767000000000
+       },
+       {
+        "id": "failure-8",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "5",
+        "summary": "it broke",
+        "truncated": false,
+        "createdAtMs": 1767000000000
+       },
+       {
+        "id": "failure-9",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "scout",
+        "summary": "token=[REDACTED] at the door",
+        "truncated": false,
+        "createdAtMs": 1767000000000
+       },
+       {
+        "id": "failure-6",
+        "kind": "bloodstain",
+        "locationId": "y",
+        "agentId": "unknown",
+        "summary": "it broke",
+        "truncated": false,
+        "createdAtMs": 1767000000000
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "kept and opened again",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "freeText": "note"
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "user",
+      "freeText": "note",
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000,
+       "id": "own"
+      }
+     ],
+     "want": {
+      "id": "own",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "it broke",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-1",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "it broke",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "own",
+      1
+     ],
+     "want": {
+      "id": "own",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 1,
+      "upvotes": 1,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.500Z"
+     }
+    },
+    {
+     "op": "again",
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 1000,
+       "ratingTtlMs": 500,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 3
+      },
+      "nextTraceSeq": 2,
+      "nextFailureSeq": 2,
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": "note",
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000001000
+       },
+       {
+        "id": "own",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 1,
+        "upvotes": 1,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000001500
+       }
+      ],
+      "failures": [
+       {
+        "id": "failure-1",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "scout",
+        "summary": "it broke",
+        "truncated": false,
+        "createdAtMs": 1767000000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "trace-2",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:01.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "recordFailure",
+     "args": [
+      {
+       "locationId": "x",
+       "agentId": "scout",
+       "summary": "it broke",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "failure-2",
+      "kind": "bloodstain",
+      "locationId": "x",
+      "agentId": "scout",
+      "summary": "it broke",
+      "truncated": false,
+      "createdAt": "2025-12-29T09:20:00.000Z"
+     }
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 1000,
+       "ratingTtlMs": 500,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 3
+      },
+      "nextTraceSeq": 3,
+      "nextFailureSeq": 3,
+      "traces": [
+       {
+        "id": "trace-1",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "user",
+        "freeText": "note",
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000001000
+       },
+       {
+        "id": "own",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 1,
+        "upvotes": 1,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000001500
+       },
+       {
+        "id": "trace-2",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000001000
+       }
+      ],
+      "failures": [
+       {
+        "id": "failure-1",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "scout",
+        "summary": "it broke",
+        "truncated": false,
+        "createdAtMs": 1767000000000
+       },
+       {
+        "id": "failure-2",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "scout",
+        "summary": "it broke",
+        "truncated": false,
+        "createdAtMs": 1767000000000
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [
+       {
+        "id": "t",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "a",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 2,
+        "upvotes": 2,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000000005
+       }
+      ],
+      "failures": [
+       {
+        "id": "f",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "a",
+        "summary": "s",
+        "truncated": false,
+        "createdAtMs": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "get",
+     "args": [
+      "t",
+      1767000000000
+     ],
+     "want": {
+      "id": "t",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "a",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 2,
+      "upvotes": 2,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:00.005Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x"
+     ],
+     "want": [
+      {
+       "id": "f",
+       "kind": "bloodstain",
+       "locationId": "x",
+       "agentId": "a",
+       "summary": "s",
+       "truncated": false,
+       "createdAt": null
+      }
+     ]
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "well-done",
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "id": "trace-1",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ],
+       "config": {
+        "baseTtlMs": 1000,
+        "ratingTtlMs": 500,
+        "maxFailuresPerLocation": 3
+       },
+       "nextTraceSeq": 7,
+       "nextFailureSeq": "x"
+      },
+      {
+       "ratingTtlMs": 9,
+       "baseTtlMs": null
+      },
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "leave",
+     "args": [
+      {
+       "locationId": "x",
+       "phraseId": "try-logs"
+      }
+     ],
+     "want": {
+      "id": "trace-7",
+      "locationId": "x",
+      "phraseId": "try-logs",
+      "phrase": "Try checking the logs",
+      "author": "unknown",
+      "authorKind": "agent",
+      "freeText": null,
+      "truncated": false,
+      "score": 0,
+      "upvotes": 0,
+      "downvotes": 0,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2026-01-05T09:20:00.000Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 9,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 3
+      },
+      "nextTraceSeq": 8,
+      "nextFailureSeq": 1,
+      "traces": [
+       {
+        "id": "t",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "a",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 2,
+        "upvotes": 2,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000000005
+       },
+       {
+        "id": "trace-7",
+        "locationId": "x",
+        "phraseId": "try-logs",
+        "author": "unknown",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 0,
+        "upvotes": 0,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767604800000
+       }
+      ],
+      "failures": [
+       {
+        "id": "f",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "a",
+        "summary": "s",
+        "truncated": false,
+        "createdAtMs": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        },
+        {
+         "id": "u",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005,
+         "extra": [
+          1
+         ]
+        },
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 9,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f1",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        },
+        {
+         "id": "f2",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        },
+        {
+         "id": "f3",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ],
+       "config": {
+        "maxFailuresPerLocation": 2
+       }
+      },
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 2
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [
+       {
+        "id": "t",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "a",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 9,
+        "upvotes": 2,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000000005
+       },
+       {
+        "id": "u",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "author": "a",
+        "authorKind": "agent",
+        "freeText": null,
+        "truncated": false,
+        "score": 2,
+        "upvotes": 2,
+        "downvotes": 0,
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767000000005,
+        "extra": [
+         1
+        ]
+       }
+      ],
+      "failures": [
+       {
+        "id": "f2",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "a",
+        "summary": "s",
+        "truncated": false,
+        "createdAtMs": null
+       },
+       {
+        "id": "f3",
+        "kind": "bloodstain",
+        "locationId": "x",
+        "agentId": "a",
+        "summary": "s",
+        "truncated": false,
+        "createdAtMs": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "bare",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000009
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "locationId": "x",
+         "summary": "s"
+        }
+       ]
+      },
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "get",
+     "args": [
+      "bare",
+      1767000000000
+     ],
+     "want": {
+      "id": "bare",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-29T09:20:00.009Z",
+      "status": "live"
+     }
+    },
+    {
+     "op": "rate",
+     "args": [
+      "bare",
+      1
+     ],
+     "want": {
+      "id": "bare",
+      "locationId": "x",
+      "phraseId": "well-done",
+      "phrase": "Well done",
+      "score": null,
+      "upvotes": null,
+      "createdAt": "2025-12-29T09:20:00.000Z",
+      "expiresAt": "2025-12-30T09:20:00.009Z"
+     }
+    },
+    {
+     "op": "failuresAt",
+     "args": [
+      "x"
+     ],
+     "error": "Invalid time value"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "format": "liminal-async-traces",
+      "version": 1,
+      "config": {
+       "baseTtlMs": 604800000,
+       "ratingTtlMs": 86400000,
+       "maxFreeTextLength": 140,
+       "maxSummaryLength": 280,
+       "maxFailuresPerLocation": 20
+      },
+      "nextTraceSeq": 1,
+      "nextFailureSeq": 1,
+      "traces": [
+       {
+        "id": "bare",
+        "locationId": "x",
+        "phraseId": "well-done",
+        "createdAtMs": 1767000000000,
+        "expiresAtMs": 1767086400009,
+        "score": null,
+        "upvotes": null
+       }
+      ],
+      "failures": [
+       {
+        "id": "f",
+        "locationId": "x",
+        "summary": "s"
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ],
+       "config": 5
+      },
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ],
+       "config": {
+        "baseTtlMs": "x"
+       }
+      },
+      null
+     ],
+     "error": "baseTtlMs must be a positive number"
+    }
+   ]
+  },
+  {
+   "name": "what is no saved store",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fromJSON",
+     "args": [
+      null,
+      null
+     ],
+     "error": "fromJSON: expected an async-traces object with traces[] and failures[]"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      5,
+      null
+     ],
+     "error": "fromJSON: expected an async-traces object with traces[] and failures[]"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {},
+      null
+     ],
+     "error": "fromJSON: expected an async-traces object with traces[] and failures[]"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      [],
+      null
+     ],
+     "error": "fromJSON: expected an async-traces object with traces[] and failures[]"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": []
+      },
+      null
+     ],
+     "error": "fromJSON: expected an async-traces object with traces[] and failures[]"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": {},
+       "failures": []
+      },
+      null
+     ],
+     "error": "fromJSON: expected an async-traces object with traces[] and failures[]"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "",
+      null
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "{",
+      null
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "null",
+      null
+     ],
+     "error": "fromJSON: expected an async-traces object with traces[] and failures[]"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "{\"traces\":[],\"failures\":[]}",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        null
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed trace record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        5
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed trace record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": 5,
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed trace record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": null,
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed trace record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "nonsense",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed trace record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": "1",
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed trace record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": null
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed trace record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        null
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed failure record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": 5,
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed failure record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": 5,
+         "agentId": "a",
+         "summary": "s",
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed failure record"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "traces": [
+        {
+         "id": "t",
+         "locationId": "x",
+         "phraseId": "well-done",
+         "author": "a",
+         "authorKind": "agent",
+         "freeText": null,
+         "truncated": false,
+         "score": 2,
+         "upvotes": 2,
+         "downvotes": 0,
+         "createdAtMs": 1767000000000,
+         "expiresAtMs": 1767000000005
+        }
+       ],
+       "failures": [
+        {
+         "id": "f",
+         "kind": "bloodstain",
+         "locationId": "x",
+         "agentId": "a",
+         "summary": null,
+         "truncated": false,
+         "createdAtMs": null
+        }
+       ]
+      },
+      null
+     ],
+     "error": "fromJSON: malformed failure record"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1820 @@
+{
+ "source": "scripts/rust-cases/multiverse.mjs",
+ "cases": [
+  {
+   "name": "a fresh profile",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "list",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null
+     }
+    },
+    {
+     "op": "tick",
+     "want": []
+    },
+    {
+     "op": "stopAll",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "switch",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "switch",
+     "args": [
+      "../../escape"
+     ],
+     "error": "Unknown world."
+    },
+    {
+     "op": "switch",
+     "args": [
+      "00000000-0000-4000-8000-0000000000aa"
+     ],
+     "error": "Unknown world."
+    }
+   ]
+  },
+  {
+   "name": "a second world",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      "  Night Annex "
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Night Annex",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Night Annex",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/": null,
+      ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"label\":\"Night Annex\",\"archived\":false}]}\n"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "night annex"
+     ],
+     "error": "A world already has that name."
+    },
+    {
+     "op": "create",
+     "args": [
+      "closing shift"
+     ],
+     "error": "A world already has that name."
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "isPaused"
+     ],
+     "want": true
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "project",
+      {
+       "$": "p.id"
+      }
+     ],
+     "error": "Unknown sample project."
+    },
+    {
+     "op": "authorizeProject",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": false
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "pause",
+      false
+     ],
+     "want": {
+      "paused": false,
+      "projects": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "Relay Electronics",
+        "mode": "single",
+        "created": 1767000000000
+       }
+      ],
+      "events": [
+       {
+        "id": 3,
+        "at": 1767000000000,
+        "kind": "dispatch.resumed",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "storefront.claimed",
+        "project": "00000000-0000-4000-8000-000000000003",
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": []
+     }
+    },
+    {
+     "op": "authorizeProject",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": true
+    },
+    {
+     "op": "authorizeProject",
+     "args": [
+      "default",
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": false
+    },
+    {
+     "op": "switch",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Night Annex",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000003/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000003/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+      ".multiverse/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000003/docs/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000003/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+      ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"00000000-0000-4000-8000-000000000001\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"label\":\"Night Annex\",\"archived\":false}]}\n"
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Night Annex",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "stopAll",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Night Annex",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "isPaused"
+     ],
+     "want": true
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "isPaused"
+     ],
+     "want": true
+    }
+   ]
+  },
+  {
+   "name": "names",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      ""
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "create",
+     "args": [
+      "   "
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "create",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "create",
+     "args": [
+      "a\u0007b"
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "create",
+     "args": [
+      "a​b"
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "create",
+     "args": [
+      " ﻿Kiosk　"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Kiosk",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "label": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "Ünïcode"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "Ünïcode",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "ÜNÏCODE"
+     ],
+     "error": "A world already has that name."
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Kiosk",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "label": "Ünïcode",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "twelve worlds and no more",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      "World 0"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "World 0",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 1"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "label": "World 1",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 2"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "label": "World 2",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 3"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "label": "World 3",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 4"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "label": "World 4",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 5"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "label": "World 5",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 6"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000d",
+      "label": "World 6",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 7"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000f",
+      "label": "World 7",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 8"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "label": "World 8",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 9"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "label": "World 9",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 10"
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "label": "World 10",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      "World 11"
+     ],
+     "error": "This installation already has 12 worlds."
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "World 0",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "World 1",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "label": "World 2",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "label": "World 3",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "label": "World 4",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "label": "World 5",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000d",
+        "label": "World 6",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000f",
+        "label": "World 7",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "label": "World 8",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "label": "World 9",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "label": "World 10",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "World 0",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "World 1",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "label": "World 2",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "label": "World 3",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "label": "World 4",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "label": "World 5",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000d",
+        "label": "World 6",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000f",
+        "label": "World 7",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "label": "World 8",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "label": "World 9",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "label": "World 10",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "archive and restore",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      "Annex"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Annex",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "switch",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Annex",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "archive",
+     "args": [
+      "default"
+     ],
+     "error": "The original world cannot be archived."
+    },
+    {
+     "op": "archive",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Annex",
+        "legacy": false,
+        "archived": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "archive",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Annex",
+        "legacy": false,
+        "archived": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/": null,
+      ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"label\":\"Annex\",\"archived\":true}]}\n"
+     }
+    },
+    {
+     "op": "switch",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "error": "Restore this archived world before opening it."
+    },
+    {
+     "op": "create",
+     "args": [
+      "annex"
+     ],
+     "error": "A world already has that name."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "restore",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Annex",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "restore",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Annex",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "isPaused"
+     ],
+     "want": true
+    },
+    {
+     "op": "archive",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Annex",
+        "legacy": false,
+        "archived": true
+       }
+      ]
+     }
+    },
+    {
+     "op": "@move",
+     "args": [
+      ".multiverse/00000000-0000-4000-8000-000000000001/mall.db",
+      "kept.db"
+     ],
+     "want": null
+    },
+    {
+     "op": "restore",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "error": "The archived world database is missing."
+    },
+    {
+     "op": "archive",
+     "args": [
+      "00000000-0000-4000-8000-0000000000aa"
+     ],
+     "error": "Unknown world."
+    },
+    {
+     "op": "restore",
+     "args": [
+      "00000000-0000-4000-8000-0000000000aa"
+     ],
+     "error": "Unknown world."
+    }
+   ]
+  },
+  {
+   "name": "a world made elsewhere is adopted",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "adopt",
+     "args": [
+      " Restored ",
+      {
+       "note.txt": "kept"
+      }
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Restored",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "default",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/note.txt": "kept",
+      ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"label\":\"Restored\",\"archived\":false}]}\n"
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "isPaused"
+     ],
+     "want": true
+    },
+    {
+     "op": "switch",
+     "args": [
+      {
+       "$": "w.id"
+      }
+     ],
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "restored",
+      {}
+     ],
+     "error": "A world already has that name."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "",
+      {}
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      {}
+     ],
+     "error": "Use a world name of 1–48 visible characters."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "Broken",
+      {
+       "fail": "The backup could not be read."
+      }
+     ],
+     "error": "The backup could not be read."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "Broken",
+      {
+       "file": "x"
+      }
+     ],
+     "error": "World storage was redirected."
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "Broken",
+      {
+       "mall.db": "this is not a database, it is only text that is long enough"
+      }
+     ],
+     "error": "file is not a database"
+    },
+    {
+     "op": "@files",
+     "want": {
+      ".multiverse/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/": null,
+      ".multiverse/00000000-0000-4000-8000-000000000001/note.txt": "kept",
+      ".multiverse/catalogue.json": "{\"version\":1,\"activeId\":\"00000000-0000-4000-8000-000000000001\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"label\":\"Restored\",\"archived\":false}]}\n"
+     }
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 0",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "label": "World 0",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 1",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "label": "World 1",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 2",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "label": "World 2",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 3",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000d",
+      "label": "World 3",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 4",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-00000000000f",
+      "label": "World 4",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 5",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "label": "World 5",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 6",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "label": "World 6",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 7",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "label": "World 7",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 8",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "label": "World 8",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 9",
+      {}
+     ],
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000019",
+      "label": "World 9",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "adopt",
+     "args": [
+      "World 10",
+      {}
+     ],
+     "error": "This installation already has 12 worlds."
+    },
+    {
+     "op": "list",
+     "want": {
+      "activeId": "00000000-0000-4000-8000-000000000001",
+      "worlds": [
+       {
+        "id": "default",
+        "label": "Closing Shift",
+        "legacy": true,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "label": "Restored",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "label": "World 0",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "label": "World 1",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000b",
+        "label": "World 2",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000d",
+        "label": "World 3",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-00000000000f",
+        "label": "World 4",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "label": "World 5",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "label": "World 6",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "label": "World 7",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "label": "World 8",
+        "legacy": false,
+        "archived": false
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "label": "World 9",
+        "legacy": false,
+        "archived": false
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Night Shift in each world",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      "Annex"
+     ],
+     "save": "w",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Annex",
+      "legacy": false,
+      "archived": false
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "pause",
+      false
+     ],
+     "want": {
+      "paused": false,
+      "projects": [],
+      "events": [
+       {
+        "id": 2,
+        "at": 1767000000000,
+        "kind": "dispatch.resumed",
+        "project": null,
+        "receipt": null
+       },
+       {
+        "id": 1,
+        "at": 1767000000000,
+        "kind": "dispatch.paused",
+        "project": null,
+        "receipt": null
+       }
+      ],
+      "receipts": [],
+      "jobs": []
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "claim",
+      "single"
+     ],
+     "save": "a",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "claim",
+      "varied"
+     ],
+     "save": "b",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "label": "Directory Workshop",
+      "mode": "varied",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "schedule",
+      {
+       "$": "a.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000060000
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "schedule",
+      {
+       "$": "b.id"
+      },
+      {
+       "approved": true,
+       "due": 1767000060000
+      }
+     ],
+     "want": 1
+    },
+    {
+     "op": "tick",
+     "want": []
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000060000
+     ],
+     "want": null
+    },
+    {
+     "op": "tick",
+     "want": [
+      "default",
+      "00000000-0000-4000-8000-000000000001"
+     ]
+    },
+    {
+     "op": "tick",
+     "want": []
+    },
+    {
+     "op": "mall",
+     "args": [
+      {
+       "$": "w.id"
+      },
+      "jobs"
+     ],
+     "want": [
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000004",
+       "due": 1767000060000,
+       "cutoff": 1767000960000,
+       "created": 1767000000000,
+       "status": "finished",
+       "receipt": 1,
+       "reason": null,
+       "series": null,
+       "night": null,
+       "nights": null
+      }
+     ]
+    },
+    {
+     "op": "mall",
+     "args": [
+      "default",
+      "jobs"
+     ],
+     "want": [
+      {
+       "id": 1,
+       "project": "00000000-0000-4000-8000-000000000003",
+       "due": 1767000060000,
+       "cutoff": 1767000960000,
+       "created": 1767000000000,
+       "status": "finished",
+       "receipt": 1,
+       "reason": null,
+       "series": null,
+       "night": null,
+       "nights": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is not JSON",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "World catalogue is unreadable. Restore it from a known backup."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is another version",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":2,\"activeId\":\"default\",\"worlds\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "Unrecognized world catalogue."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is no list",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":1,\"activeId\":\"default\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "Unrecognized world catalogue."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is an odd active id",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":1,\"activeId\":\"../x\",\"worlds\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "Unrecognized world catalogue."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is an active world that is gone",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":1,\"activeId\":\"00000000-0000-4000-8000-0000000000aa\",\"worlds\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "The saved active world no longer exists."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is a repeated world",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"default\",\"label\":\"x\"}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "World catalogue contains an invalid or repeated world."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is a world with no name",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":4}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "Enter a name for this world."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is an odd archive state",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\",\"archived\":1}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "Invalid world archive state."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is too many",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "{\"version\":1,\"activeId\":\"default\",\"worlds\":[{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"},{\"id\":\"00000000-0000-4000-8000-0000000000aa\",\"label\":\"x\"}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "Unrecognized world catalogue."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is too large",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 "
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "World storage is not a private regular file."
+    }
+   ]
+  },
+  {
+   "name": "a catalogue that is null",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      ".multiverse/catalogue.json",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "error": "Unrecognized world catalogue."
+    }
+   ]
+  }
+ ]
+}

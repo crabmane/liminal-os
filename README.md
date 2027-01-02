@@ -6,19 +6,19 @@ LIMINAL OS is a free, open-source, local-first AI operating environment that tur
 
 ![Actual LIMINAL OS Infinite City render in the Cinematic preset at night, with rain and street lighting](docs/city/pictures/21-cinematic-night-rain.jpg)
 
-*In-app development screenshot from the Cinematic City guide, not concept art. Rendering and performance vary by device.*
+*In-app legacy Electron development screenshot from the Cinematic City guide, not concept art or a Rust rendering claim. Rendering and performance vary by device.*
 
-[Get started](#choose-an-edition) · [Installation](docs/INSTALL.md) · [City guide](docs/city/GUIDE.md) · [Enterprise District](docs/enterprise/ENTERPRISE_DISTRICT.md) · [Lore wiki](docs/lore/index.md) · [Master roadmap](docs/master-roadmap/README.md) · [GitHub Actions](https://github.com/crabmane/liminal-os/actions)
+[Native preview](editions/rust/README.md) · [Edition status](#choose-an-edition) · [Legacy installation](docs/INSTALL.md) · [City guide](docs/city/GUIDE.md) · [Enterprise District](docs/enterprise/ENTERPRISE_DISTRICT.md) · [Lore wiki](docs/lore/index.md) · [Master roadmap](docs/master-roadmap/README.md) · [GitHub Actions](https://github.com/crabmane/liminal-os/actions)
 
-**Status:** Electron source candidate **v0.50.0** · MIT license · Windows, macOS and Linux targets · Godot 4.8 previews. There is **no published GitHub release yet** and the app is not production-ready 1.0. See [build status](docs/BUILD_STATUS.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
+**Status:** Native Rust is the sole active development edition, with desktop, 2D and 3D modes in one application. It is still a migration preview, not a stable release. The Electron v0.50.0 candidate and both Godot 4.8 previews are legacy references. MIT license; Windows, macOS and Linux remain targets. There is **no published GitHub release yet**. See [edition retirement](docs/rust/EDITION-RETIREMENT.md), [build status](docs/BUILD_STATUS.md) and the [release checklist](docs/RELEASE_CHECKLIST.md).
 
-### Current highlights
+### Ecosystem highlights (legacy reference features and native preview)
 
 - **AI workforce and Enterprise District:** local organization profiles, HR, employee autonomy and budgets, Training Academy, Knowledge Library, Memory Bank, Planning Room, Approval Office, Model Lab, cron schedules, CRM, Ledger and Campaign Desk. Each is connected to actual stored records and scoped workflows; no automatic external publishing.
 - **Your room:** a private room you furnish in 2D, 3D or first person, with a PC whose desktop chats with your AI agents.
 - **Infinite City:** persistent, seeded districts, editable buildings and furnished rooms, transit rides, employee cards, operational overlays, original modular assets and a Cinematic graphics option with lighter presets and a 2D fallback.
 - **Productivity and offline tools:** Station Finder, Command Mode, workflow graphs, receipts, local memory, recovery, classic desktop, local-file Dream Radio and Palm Court screensaver.
-- **Three editions:** Electron has the broadest feature set; the separate Godot 2D and 3D previews share selected versioned contracts and explicit file handoffs, not a live database.
+- **One active edition:** native Rust combines desktop tools and multiple spatial views. The legacy Electron and Godot features below describe the reference implementations; consult the [Rust parity list](docs/rust/PARITY.md) for what has actually been ported.
 
 Essential tools remain available through conventional menus without game objectives. No account, paid subscription or cloud service is necessary for offline scripted workflows. Optional AI models need your own configured runtime or approved API access; scripted work is labelled not AI, and fictional scenery never represents unrecorded execution.
 
@@ -26,17 +26,18 @@ Essential tools remain available through conventional menus without game objecti
 
 Try the [Brief foundry](docs/INDUSTRIAL_DISTRICT.md) in Electron under **Command Mode → Automation Plant**. Follow a brief through five agent tasks, inspect the split and merge on the conveyor map and decide whether to archive the result.
 
-**Rust unification in progress:** [migration roadmap and first native core](docs/rust/ROADMAP.md). Existing editions remain supported during migration; the Rust core is not yet a desktop or visual replacement.
+**Rust unification in progress:** [migration roadmap](docs/rust/ROADMAP.md) · [native preview guide](editions/rust/README.md). The previous editions are frozen for new features but remain available as references and recovery paths until verified cutover.
 
 ## Choose an edition
 
 | Edition | What is available | Start here |
 | --- | --- | --- |
-| **Electron — Closing Shift (2D)** | The existing isometric desktop app and broadest feature set: persistent agents, project/receipt workflows, local memory, custom worlds, HR, crew quarters and more. | [Installation](docs/INSTALL.md) · [Development](docs/DEVELOPING.md) |
-| **Godot 4.8 — isometric 2D** | Separate native preview with mall navigation, world tools, task board, permissions, identity exchange, HR and optional model chat. Full parity is still in progress. | [Godot port and controls](docs/GODOT-PORT.md) · `editions/godot` |
-| **Godot 4.8 — 3D** | Separate source preview with first-person Archive 01, Central Atrium, Motor Court and Infinite City exploration, generated weather, stations and rooms, imported city layouts, local notebook and CORE observation desk (explicit snapshots or opt-in local observer). It renders and observes; it does not run models or own the agent runtime. Feature parity is incomplete. | [3D preview guide](editions/godot-3d/README.md) · `editions/godot-3d` |
+| **Rust — unified (only active edition)** | Native preview with conventional tools, 2D and 3D views; feature and migration parity are incomplete. | [Native start guide](editions/rust/README.md) · [Parity](docs/rust/PARITY.md) |
+| **Legacy Electron — Closing Shift (2D)** | The existing isometric desktop app and broadest feature set: persistent agents, project/receipt workflows, local memory, custom worlds, HR, crew quarters and more. | [Installation](docs/INSTALL.md) · [Development](docs/DEVELOPING.md) |
+| **Legacy Godot 4.8 — isometric 2D** | Separate native preview with mall navigation, world tools, task board, permissions, identity exchange, HR and optional model chat. Full parity is still in progress. | [Godot port and controls](docs/GODOT-PORT.md) · `editions/godot` |
+| **Legacy Godot 4.8 — 3D** | Separate source preview with first-person Archive 01, Central Atrium, Motor Court and Infinite City exploration, generated weather, stations and rooms, imported city layouts, local notebook and CORE observation desk (explicit snapshots or opt-in local observer). It renders and observes; it does not run models or own the agent runtime. Feature parity is incomplete. | [3D preview guide](editions/godot-3d/README.md) · `editions/godot-3d` |
 
-Each edition has its own local profile. The Electron desktop remains supported during the Godot migration. Do not assume that profiles, features, plugins or model settings automatically transfer between editions.
+Each legacy edition and the native preview have separate local profiles. Do not assume that profiles, features, plugins or model settings automatically transfer. Keep original profiles and use only reviewed copy-based migration. The legacy instructions below are historical and for fallback, not a new product roadmap.
 
 The Electron edition includes a skippable first-launch **Arrival** and replayable **Employee Orientation** overlay. It is an atmospheric layer over the existing workspace, persists its preferences locally, labels fictional presentation separately from real status, and never gates essential work. An optional four-second **departure** plays only for **End shift and quit** in Settings; every other way of closing the app is immediate. See [Arrival, Departure, and Employee Orientation](docs/ARRIVAL_ORIENTATION.md) for implementation evidence and remaining milestones.
 

@@ -1,33 +1,72 @@
+//! LIMINAL OS as one native program: the 2D mall, the 3D mall and the desktop tools in one window.
 #![forbid(unsafe_code)]
-use liminal_os::{district_at,district_name,find_panels,station,trip,Grid,DEFAULT_SEED,DISTRICTS};
-fn number(s:&str)->Result<i32,String>{s.parse().map_err(|_|"Expected an integer coordinate.".to_owned())}
-fn grid(x:&str,z:&str)->Result<Grid,String>{Grid::new(number(x)?,number(z)?).map_err(str::to_owned)}
-fn run(args:&[String])->Result<(),String>{
-    let a:Vec<&str>=args.iter().map(String::as_str).collect();
-    match a.as_slice() {
-        [] | ["--help"] | ["help"] => {
-            println!("LIMINAL OS Rust core (migration preview; not the desktop or visual game)\n                directory [query] — search existing application names (read-only)\n                districts — list the twelve existing districts\n                district <chunk-x> <chunk-z> [seed] — inspect a generated district\n                station <grid-x> <grid-z> [seed] — inspect a generated subway station\n                trip <from-x> <from-z> <to-x> <to-z> — plan a subway ride");
+mod app;
+mod arrival;
+mod cine;
+mod city;
+mod city_life;
+mod city_view;
+mod cli;
+mod finder;
+mod godot;
+mod gpu;
+mod gpu_models;
+mod home;
+mod health;
+mod keep;
+mod local_models;
+mod panels;
+mod maps;
+mod measured;
+mod profile;
+mod rail_art;
+mod rail_concourse;
+mod rail_view;
+mod railway;
+mod rooms3d;
+mod safe_start;
+mod session;
+mod sky;
+mod stage;
+mod theme;
+mod view3d;
+use app::{App, Start, View};
+
+/// The window's own options; anything else is one of the read-only commands.
+fn window(args: &[String]) -> Result<Option<Start>, String> {
+    if args.first().is_some_and(|a| !a.starts_with("--") || a == "--help") { return Ok(None); }
+    let mut s = Start::default();
+    let mut a = args.iter();
+    while let Some(flag) = a.next() {
+        if flag == "--safe-mode" { s.safe = true; continue; }
+        let v = a.next().ok_or_else(|| format!("{flag} needs a value. Run --help."))?;
+        match flag.as_str() {
+            "--profile" => s.profile = Some(v.into()),
+            "--panel" => s.panel = Some(panels::known(v).map(|_| v.clone()).ok_or("--panel is the id of a tool. The directory command lists them.")?),
+            "--world" => s.world = Some(v.clone()),
+            "--shot" => s.shot = Some(v.into()),
+            "--view" => s.view = Some(match v.as_str() { "2d" => View::Flat, "3d" => View::Solid, "walk" => View::Walk,
+                "colony" => View::Colony, "colony3d" => View::ColonySolid, "city" => View::City,
+                "rooms" => View::Rooms, "atrium" => View::RoomsAt("atrium"), "court" => View::RoomsAt("court"), "flight" => View::RoomsAt("flight"),
+                "railway" => View::Railway, "room" => View::RoomFlat, "room3d" => View::RoomSolid, "pc" => View::RoomPc,
+                _ => return Err("--view is 2d, 3d, walk, colony, colony3d, city, railway, room, room3d, pc, rooms, atrium, court or flight.".into()) }),
+            "--at" => s.at = Some(v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))).ok_or("--at is a tile, such as 5,8.")?),
+            // Choices of the city for a picture: "preset=cine,clock=night,weather=rain,mode=top,go=central.admin-tower".
+            "--city" => s.city = Some(v.split(',').map(|w| w.split_once('=').map(|(k, v)| (k.trim().to_owned(), match v.trim() { "true" => true.into(), "false" => false.into(), v => v.into() }))).collect::<Option<serde_json::Map<_, _>>>().ok_or("--city is a list such as preset=cine,clock=night,weather=rain.")?.into()),
+            _ => return Err("Unknown command or wrong argument count. Run --help.".into()),
         }
-        ["directory"] | ["directory", _] => {
-            for (id,code,label) in find_panels(a.get(1).copied().unwrap_or("")) {println!("{id}\t{code}\t{label}");}
-        }
-        ["districts"] => for &(id,name,x,z) in DISTRICTS {println!("{id}\t{name}\t{x},{z}");},
-        ["district",x,z] | ["district",x,z,_] => {
-            let d=district_at(number(x)?,number(z)?).map_err(str::to_owned)?;
-            println!("{}\t{}\t{},{}\tchunk {},{}",d.id,district_name(a.get(3).copied().unwrap_or(DEFAULT_SEED),d.grid),d.grid.x,d.grid.z,d.i,d.j);
-        }
-        ["station",x,z] | ["station",x,z,_] => {
-            let s=station(a.get(3).copied().unwrap_or(DEFAULT_SEED),grid(x,z)?);
-            println!("{}\t{}\t{},{}\t{}",s.id,s.name,s.x,s.z,s.lines.join(" and "));
-        }
-        ["trip",x,z,tx,tz] => {
-            let t=trip(grid(x,z)?,grid(tx,tz)?).map_err(str::to_owned)?;
-            println!("{} stops, {}.{} modeled minutes\n{}",t.stops,t.tenths/10,t.tenths%10,t.words());
-        }
-        _ => return Err("Unknown command or wrong argument count. Run --help.".to_owned()),
     }
-    Ok(())
+    if s.city.is_some() && s.shot.is_none() { return Err("--city goes with --shot: it is for a picture, and changes no saved choice.".into()); }
+    Ok(Some(s))
 }
-fn main(){
-    if let Err(e)=run(&std::env::args().skip(1).collect::<Vec<_>>()) {eprintln!("{e}");std::process::exit(2);}
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let done = window(&args).and_then(|w| match w {
+        None => cli::run(&args),
+        Some(start) => {
+            let options = eframe::NativeOptions { viewport: eframe::egui::ViewportBuilder::default().with_title("LIMINAL OS").with_inner_size([1180.0, 760.0]).with_min_inner_size([560.0, 380.0]), ..Default::default() };
+            eframe::run_native("LIMINAL OS", options, Box::new(|cc| Ok(Box::new(App::new(cc, start))))).map_err(|e| format!("The window could not be opened: {e}"))
+        }
+    });
+    if let Err(e) = done { eprintln!("{e}"); std::process::exit(2); }
 }

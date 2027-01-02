@@ -1,0 +1,5552 @@
+{
+ "source": "scripts/rust-cases/harness-db.mjs",
+ "cases": [
+  {
+   "name": "a fresh database",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {}
+     }
+    },
+    {
+     "op": "types",
+     "want": [
+      [
+       "academy.saved",
+       [
+        [
+         "instructionId",
+         "s"
+        ],
+        [
+         "scope",
+         [
+          "colony",
+          "department",
+          "project",
+          "agent"
+         ]
+        ],
+        [
+         "kind",
+         [
+          "instruction",
+          "procedure",
+          "correction"
+         ]
+        ],
+        [
+         "title",
+         "s"
+        ],
+        [
+         "version",
+         "i"
+        ],
+        [
+         "created",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "academy.retired",
+       [
+        [
+         "instructionId",
+         "s"
+        ],
+        [
+         "title",
+         "s"
+        ],
+        [
+         "retired",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "academy.applied",
+       [
+        [
+         "count",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "treasury.limit",
+       [
+        [
+         "limitId",
+         "s"
+        ],
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "organization"
+         ]
+        ],
+        [
+         "period",
+         [
+          "day",
+          "month",
+          "total"
+         ]
+        ],
+        [
+         "tokens",
+         "i"
+        ],
+        [
+         "removed",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "treasury.paused",
+       [
+        [
+         "limitId",
+         "s"
+        ],
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "organization"
+         ]
+        ],
+        [
+         "period",
+         [
+          "day",
+          "month",
+          "total"
+         ]
+        ],
+        [
+         "tokens",
+         "i"
+        ],
+        [
+         "used",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "treasury.resumed",
+       [
+        [
+         "limitId",
+         "s"
+        ],
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "organization"
+         ]
+        ],
+        [
+         "period",
+         [
+          "day",
+          "month",
+          "total"
+         ]
+        ]
+       ]
+      ],
+      [
+       "org.created",
+       [
+        [
+         "orgId",
+         "s"
+        ],
+        [
+         "name",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "org.updated",
+       [
+        [
+         "orgId",
+         "s"
+        ],
+        [
+         "name",
+         "s"
+        ],
+        [
+         "fields",
+         "o"
+        ]
+       ]
+      ],
+      [
+       "org.record.saved",
+       [
+        [
+         "orgId",
+         "s"
+        ],
+        [
+         "recordId",
+         "s"
+        ],
+        [
+         "kind",
+         [
+          "objective",
+          "product",
+          "customer",
+          "brand",
+          "procedure",
+          "policy",
+          "kpi",
+          "budget"
+         ]
+        ],
+        [
+         "title",
+         "s"
+        ],
+        [
+         "created",
+         "b"
+        ],
+        [
+         "revision",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "org.record.archived",
+       [
+        [
+         "orgId",
+         "s"
+        ],
+        [
+         "recordId",
+         "s"
+        ],
+        [
+         "kind",
+         [
+          "objective",
+          "product",
+          "customer",
+          "brand",
+          "procedure",
+          "policy",
+          "kpi",
+          "budget"
+         ]
+        ],
+        [
+         "title",
+         "s"
+        ],
+        [
+         "archived",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "hr.hired",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "leadId",
+         "s"
+        ],
+        [
+         "rehire",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "hr.title",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "title",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "hr.reviewed",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "reviewId",
+         "s"
+        ],
+        [
+         "rating",
+         [
+          "commended",
+          "noted",
+          "corrected"
+         ]
+        ]
+       ]
+      ],
+      [
+       "hr.autonomy",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "from",
+         "i"
+        ],
+        [
+         "to",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "hr.suspended",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "suspended",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "hr.rank",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "from",
+         "i"
+        ],
+        [
+         "to",
+         "i"
+        ],
+        [
+         "xp",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "hr.fired",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "leadId",
+         "s"
+        ],
+        [
+         "cancelled",
+         "i"
+        ],
+        [
+         "workflows",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "agent.created",
+       [
+        [
+         "name",
+         "s"
+        ],
+        [
+         "profession",
+         "s"
+        ],
+        [
+         "provider",
+         "s"
+        ],
+        [
+         "origin",
+         [
+          "godot",
+          "?"
+         ]
+        ]
+       ]
+      ],
+      [
+       "agent.updated",
+       [
+        [
+         "fields",
+         "o"
+        ]
+       ]
+      ],
+      [
+       "agent.class",
+       [
+        [
+         "previousId",
+         "s?"
+        ],
+        [
+         "classId",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "office.assigned",
+       [
+        [
+         "previousId",
+         "s?"
+        ],
+        [
+         "occupantId",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "agent.state",
+       [
+        [
+         "state",
+         [
+          "idle",
+          "planning",
+          "working",
+          "tool",
+          "collaborating",
+          "approval",
+          "dependencies",
+          "testing",
+          "blocked",
+          "failed",
+          "completed",
+          "offline"
+         ]
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "project.created",
+       [
+        [
+         "name",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "task.created",
+       [
+        [
+         "title",
+         "s"
+        ],
+        [
+         "parentId",
+         "s?"
+        ],
+        [
+         "scripted",
+         "b"
+        ],
+        [
+         "priority",
+         [
+          "low",
+          "normal",
+          "high",
+          "?"
+         ]
+        ]
+       ]
+      ],
+      [
+       "task.priority",
+       [
+        [
+         "priority",
+         [
+          "low",
+          "normal",
+          "high"
+         ]
+        ]
+       ]
+      ],
+      [
+       "department.created",
+       [
+        [
+         "name",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "department.removed",
+       [
+        [
+         "name",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "agent.department",
+       [
+        [
+         "department",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "crew.pairing",
+       [
+        [
+         "a",
+         "s"
+        ],
+        [
+         "b",
+         "s"
+        ],
+        [
+         "status",
+         [
+          "saved",
+          "removed"
+         ]
+        ]
+       ]
+      ],
+      [
+       "memory.created",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "title",
+         "s"
+        ],
+        [
+         "source",
+         [
+          "user",
+          "agent",
+          "document",
+          "task",
+          "import"
+         ]
+        ],
+        [
+         "redacted",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "memory.updated",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "title",
+         "s"
+        ],
+        [
+         "version",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "memory.deleted",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "count",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "memory.ingested",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "document",
+         "s"
+        ],
+        [
+         "count",
+         "i"
+        ],
+        [
+         "redacted",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "memory.consolidated",
+       [
+        [
+         "removed",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "memory.imported",
+       [
+        [
+         "added",
+         "i"
+        ],
+        [
+         "skipped",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "library.filed",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "document",
+         "s"
+        ],
+        [
+         "count",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "library.revised",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "document",
+         "s"
+        ],
+        [
+         "kind",
+         "s"
+        ],
+        [
+         "revision",
+         "i"
+        ],
+        [
+         "count",
+         "i"
+        ],
+        [
+         "redacted",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "library.removed",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "document",
+         "s"
+        ],
+        [
+         "count",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "library.retrieved",
+       [
+        [
+         "via",
+         [
+          "context",
+          "recall",
+          "summary"
+         ]
+        ],
+        [
+         "count",
+         "i"
+        ],
+        [
+         "documents",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "memory.retention",
+       [
+        [
+         "scope",
+         "s?"
+        ],
+        [
+         "source",
+         [
+          "user",
+          "agent",
+          "task",
+          "import"
+         ]
+        ],
+        [
+         "days",
+         "i"
+        ],
+        [
+         "removed",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "memory.expired",
+       [
+        [
+         "scope",
+         "s?"
+        ],
+        [
+         "source",
+         [
+          "user",
+          "agent",
+          "task",
+          "import"
+         ]
+        ],
+        [
+         "days",
+         "i"
+        ],
+        [
+         "count",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "memory.summary",
+       [
+        [
+         "scope",
+         [
+          "agent",
+          "department",
+          "project",
+          "colony"
+         ]
+        ],
+        [
+         "count",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "plan.saved",
+       [
+        [
+         "planId",
+         "s"
+        ],
+        [
+         "title",
+         "s"
+        ],
+        [
+         "steps",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "plan.state",
+       [
+        [
+         "planId",
+         "s"
+        ],
+        [
+         "status",
+         [
+          "active",
+          "stopped",
+          "done"
+         ]
+        ]
+       ]
+      ],
+      [
+       "plan.step",
+       [
+        [
+         "planId",
+         "s"
+        ],
+        [
+         "seq",
+         "i"
+        ],
+        [
+         "state",
+         [
+          "dispatched",
+          "done",
+          "failed",
+          "held"
+         ]
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "plan.proposal",
+       [
+        [
+         "planId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "asked",
+          "accepted"
+         ]
+        ]
+       ]
+      ],
+      [
+       "workflow.saved",
+       [
+        [
+         "workflow",
+         "s"
+        ],
+        [
+         "version",
+         "i"
+        ],
+        [
+         "created",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "workflow.deleted",
+       [
+        [
+         "workflow",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "workflow.run",
+       [
+        [
+         "runId",
+         "s"
+        ],
+        [
+         "workflow",
+         "s"
+        ],
+        [
+         "status",
+         [
+          "running",
+          "waiting",
+          "done",
+          "failed",
+          "cancelled"
+         ]
+        ],
+        [
+         "trigger",
+         [
+          "manual",
+          "schedule",
+          "event"
+         ]
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "workflow.step",
+       [
+        [
+         "runId",
+         "s"
+        ],
+        [
+         "step",
+         "s"
+        ],
+        [
+         "kind",
+         [
+          "agent",
+          "approval",
+          "condition",
+          "archive",
+          "check",
+          "commit"
+         ]
+        ],
+        [
+         "status",
+         [
+          "running",
+          "waiting",
+          "done",
+          "failed",
+          "skipped",
+          "cancelled",
+          "retrying"
+         ]
+        ],
+        [
+         "attempt",
+         "i"
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "workflow.skipped",
+       [
+        [
+         "workflow",
+         "s"
+        ],
+        [
+         "trigger",
+         [
+          "schedule",
+          "event"
+         ]
+        ],
+        [
+         "reason",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "workflow.trigger",
+       [
+        [
+         "workflow",
+         "s"
+        ],
+        [
+         "kind",
+         [
+          "file",
+          "commit",
+          "webhook"
+         ]
+        ],
+        [
+         "state",
+         [
+          "armed",
+          "noticed",
+          "started",
+          "problem"
+         ]
+        ],
+        [
+         "count",
+         "i?"
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "git.repo",
+       [
+        [
+         "project",
+         "s"
+        ],
+        [
+         "action",
+         [
+          "init",
+          "import"
+         ]
+        ]
+       ]
+      ],
+      [
+       "git.commit",
+       [
+        [
+         "project",
+         "s"
+        ],
+        [
+         "sha",
+         "s"
+        ],
+        [
+         "files",
+         "i"
+        ],
+        [
+         "by",
+         [
+          "user",
+          "agent",
+          "workflow"
+         ]
+        ]
+       ]
+      ],
+      [
+       "check.saved",
+       [
+        [
+         "check",
+         "s"
+        ],
+        [
+         "project",
+         "s"
+        ],
+        [
+         "created",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "check.deleted",
+       [
+        [
+         "check",
+         "s"
+        ],
+        [
+         "project",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "check.run",
+       [
+        [
+         "runId",
+         "s"
+        ],
+        [
+         "check",
+         "s"
+        ],
+        [
+         "project",
+         "s"
+        ],
+        [
+         "status",
+         [
+          "running",
+          "passed",
+          "failed",
+          "timeout",
+          "cancelled",
+          "error",
+          "interrupted"
+         ]
+        ],
+        [
+         "by",
+         [
+          "user",
+          "agent",
+          "workflow"
+         ]
+        ],
+        [
+         "exitCode",
+         "n?"
+        ],
+        [
+         "ms",
+         "i?"
+        ]
+       ]
+      ],
+      [
+       "plugin.changed",
+       [
+        [
+         "plugin",
+         "s"
+        ],
+        [
+         "version",
+         "s?"
+        ],
+        [
+         "action",
+         [
+          "installed",
+          "updated",
+          "enabled",
+          "disabled",
+          "rolled-back",
+          "removed",
+          "theme"
+         ]
+        ],
+        [
+         "theme",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "plugin.run",
+       [
+        [
+         "plugin",
+         "s"
+        ],
+        [
+         "tool",
+         "s"
+        ],
+        [
+         "by",
+         [
+          "agent",
+          "user"
+         ]
+        ],
+        [
+         "outcome",
+         [
+          "ok",
+          "error",
+          "timeout",
+          "refused",
+          "stopped"
+         ]
+        ],
+        [
+         "ms",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "worker.enrolled",
+       [
+        [
+         "worker",
+         "s"
+        ],
+        [
+         "name",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "worker.link",
+       [
+        [
+         "worker",
+         "s"
+        ],
+        [
+         "name",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "online",
+          "offline"
+         ]
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "worker.listening",
+       [
+        [
+         "host",
+         "s"
+        ],
+        [
+         "port",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "worker.revoked",
+       [
+        [
+         "worker",
+         "s"
+        ],
+        [
+         "name",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "worker.job",
+       [
+        [
+         "jobId",
+         "s"
+        ],
+        [
+         "need",
+         "s"
+        ],
+        [
+         "worker",
+         "s?"
+        ],
+        [
+         "outcome",
+         [
+          "done",
+          "failed",
+          "requeued",
+          "cancelled",
+          "timeout"
+         ]
+        ],
+        [
+         "attempt",
+         "i"
+        ],
+        [
+         "ms",
+         "i?"
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "task.state",
+       [
+        [
+         "status",
+         [
+          "queued",
+          "running",
+          "approval",
+          "waiting",
+          "done",
+          "failed",
+          "cancelled"
+         ]
+        ],
+        [
+         "reason",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "task.budget",
+       [
+        [
+         "limit",
+         "s"
+        ],
+        [
+         "used",
+         "i"
+        ],
+        [
+         "max",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "step.model",
+       [
+        [
+         "seq",
+         "i"
+        ],
+        [
+         "provider",
+         "s"
+        ],
+        [
+         "model",
+         "s"
+        ],
+        [
+         "tokensIn",
+         "i"
+        ],
+        [
+         "tokensOut",
+         "i"
+        ],
+        [
+         "estimated",
+         "b"
+        ],
+        [
+         "ms",
+         "i"
+        ],
+        [
+         "toolCalls",
+         "i"
+        ],
+        [
+         "worker",
+         "s?"
+        ],
+        [
+         "departmentId",
+         "s?"
+        ],
+        [
+         "departmentName",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "step.tool",
+       [
+        [
+         "seq",
+         "i"
+        ],
+        [
+         "callId",
+         "s"
+        ],
+        [
+         "tool",
+         "s"
+        ],
+        [
+         "risk",
+         "s"
+        ],
+        [
+         "outcome",
+         [
+          "ok",
+          "error",
+          "denied",
+          "refused"
+         ]
+        ],
+        [
+         "summary",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "approval.requested",
+       [
+        [
+         "approvalId",
+         "s"
+        ],
+        [
+         "callId",
+         "s"
+        ],
+        [
+         "tool",
+         "s"
+        ],
+        [
+         "summary",
+         "s"
+        ],
+        [
+         "target",
+         "s?"
+        ]
+       ]
+      ],
+      [
+       "approval.decided",
+       [
+        [
+         "approvalId",
+         "s"
+        ],
+        [
+         "decision",
+         [
+          "approved",
+          "denied",
+          "void"
+         ]
+        ]
+       ]
+      ],
+      [
+       "provider.error",
+       [
+        [
+         "provider",
+         "s"
+        ],
+        [
+         "message",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "route.saved",
+       [
+        [
+         "fallbacks",
+         "i"
+        ],
+        [
+         "offDevice",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "route.fallback",
+       [
+        [
+         "from",
+         "s"
+        ],
+        [
+         "to",
+         "s"
+        ],
+        [
+         "reason",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "provider.health",
+       [
+        [
+         "provider",
+         "s"
+        ],
+        [
+         "model",
+         "s"
+        ],
+        [
+         "target",
+         "s"
+        ],
+        [
+         "ok",
+         [
+          "yes",
+          "no",
+          "unknown"
+         ]
+        ],
+        [
+         "ms",
+         "i"
+        ],
+        [
+         "message",
+         "s"
+        ]
+       ]
+      ],
+      [
+       "crm.contact",
+       [
+        [
+         "contactId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "added",
+          "changed",
+          "archived",
+          "restored",
+          "removed"
+         ]
+        ]
+       ]
+      ],
+      [
+       "crm.stage",
+       [
+        [
+         "contactId",
+         "s"
+        ],
+        [
+         "from",
+         [
+          "lead",
+          "contacted",
+          "qualified",
+          "proposal",
+          "won",
+          "lost"
+         ]
+        ],
+        [
+         "to",
+         [
+          "lead",
+          "contacted",
+          "qualified",
+          "proposal",
+          "won",
+          "lost"
+         ]
+        ]
+       ]
+      ],
+      [
+       "crm.consent",
+       [
+        [
+         "contactId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "unknown",
+          "granted",
+          "refused"
+         ]
+        ]
+       ]
+      ],
+      [
+       "crm.entry",
+       [
+        [
+         "contactId",
+         "s"
+        ],
+        [
+         "kind",
+         [
+          "note",
+          "call",
+          "meeting",
+          "message"
+         ]
+        ]
+       ]
+      ],
+      [
+       "crm.draft",
+       [
+        [
+         "contactId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "asked",
+          "filed",
+          "ended"
+         ]
+        ],
+        [
+         "offDevice",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "crm.imported",
+       [
+        [
+         "added",
+         "i"
+        ],
+        [
+         "skipped",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "campaign.saved",
+       [
+        [
+         "campaignId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "created",
+          "changed",
+          "removed",
+          "planned",
+          "running",
+          "finished"
+         ]
+        ]
+       ]
+      ],
+      [
+       "campaign.piece",
+       [
+        [
+         "campaignId",
+         "s"
+        ],
+        [
+         "pieceId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "added",
+          "changed",
+          "submitted",
+          "approved",
+          "sent_back",
+          "reopened",
+          "published",
+          "removed"
+         ]
+        ]
+       ]
+      ],
+      [
+       "campaign.proposal",
+       [
+        [
+         "pieceId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "asked",
+          "ready",
+          "ended",
+          "used",
+          "dropped"
+         ]
+        ]
+       ]
+      ],
+      [
+       "site.saved",
+       [
+        [
+         "siteId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "created",
+          "changed",
+          "removed",
+          "submitted",
+          "approved",
+          "sent_back"
+         ]
+        ]
+       ]
+      ],
+      [
+       "site.task",
+       [
+        [
+         "siteId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "asked",
+          "ended"
+         ]
+        ]
+       ]
+      ],
+      [
+       "site.checked",
+       [
+        [
+         "siteId",
+         "s"
+        ],
+        [
+         "pages",
+         "i"
+        ],
+        [
+         "findings",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "site.previewed",
+       [
+        [
+         "siteId",
+         "s"
+        ],
+        [
+         "width",
+         "i"
+        ],
+        [
+         "blank",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "site.exported",
+       [
+        [
+         "siteId",
+         "s"
+        ],
+        [
+         "files",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "media.production",
+       [
+        [
+         "productionId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "created",
+          "changed",
+          "submitted",
+          "approved",
+          "sent_back",
+          "reopened",
+          "removed"
+         ]
+        ]
+       ]
+      ],
+      [
+       "media.asset",
+       [
+        [
+         "productionId",
+         "s"
+        ],
+        [
+         "assetId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "registered",
+          "moved",
+          "attached",
+          "detached"
+         ]
+        ]
+       ]
+      ],
+      [
+       "media.proposal",
+       [
+        [
+         "productionId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "asked",
+          "ready",
+          "ended",
+          "used",
+          "dropped"
+         ]
+        ]
+       ]
+      ],
+      [
+       "ledger.entry",
+       [
+        [
+         "entryId",
+         "s"
+        ],
+        [
+         "kind",
+         [
+          "revenue",
+          "expense"
+         ]
+        ],
+        [
+         "state",
+         [
+          "added",
+          "changed",
+          "removed"
+         ]
+        ]
+       ]
+      ],
+      [
+       "ledger.recurring",
+       [
+        [
+         "recurringId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "added",
+          "posted",
+          "ended"
+         ]
+        ]
+       ]
+      ],
+      [
+       "ledger.price",
+       [
+        [
+         "provider",
+         "s"
+        ],
+        [
+         "model",
+         "s"
+        ],
+        [
+         "removed",
+         "b"
+        ]
+       ]
+      ],
+      [
+       "mcp.grant",
+       [
+        [
+         "grantId",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "created",
+          "revoked"
+         ]
+        ]
+       ]
+      ],
+      [
+       "mcp.call",
+       [
+        [
+         "grantId",
+         "s"
+        ],
+        [
+         "tool",
+         "s"
+        ],
+        [
+         "outcome",
+         [
+          "ok",
+          "refused",
+          "error"
+         ]
+        ]
+       ]
+      ],
+      [
+       "mcp.request",
+       [
+        [
+         "requestId",
+         "s"
+        ],
+        [
+         "grantId",
+         "s"
+        ],
+        [
+         "tool",
+         "s"
+        ],
+        [
+         "state",
+         [
+          "pending",
+          "approved",
+          "denied",
+          "done",
+          "failed",
+          "void"
+         ]
+        ]
+       ]
+      ],
+      [
+       "harness.recovered",
+       [
+        [
+         "tasks",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "harness.restored",
+       [
+        [
+         "tasks",
+         "i"
+        ],
+        [
+         "approvals",
+         "i"
+        ],
+        [
+         "checks",
+         "i"
+        ],
+        [
+         "workflows",
+         "i"
+        ],
+        [
+         "plugins",
+         "i"
+        ],
+        [
+         "workers",
+         "i"
+        ],
+        [
+         "agents",
+         "i"
+        ]
+       ]
+      ],
+      [
+       "harness.stop",
+       [
+        [
+         "stopped",
+         "b"
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 1",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "events": "2 3362a4206bf0092378a978c5d563a1ff2466d8d7c9f37f3c8836ce913f23a866",
+       "projects": "2 a85d35e643ed0fb5c11684dde89db6b5204835fdb668d0fc27a3b7461166ce35"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": []
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 2",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      2
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "2 2b8a6a54e9f4d66a0b45aeadd8b8dc8240a9e3b51d43d617f47d7637c9b679fb",
+       "approvals": "2 995a0454422cdfa782be5cb2d95ed18d627c69b49a935264746a85b0409b0770",
+       "events": "39 a6c3b869a115b6663e480446f16b0f77bbfff9ba69104dd633dc28a4cd17cf3c",
+       "messages": "12 2052cd52b055c35a6e64519ba3f9b33ada363e8b3ac2d4fce9dbdf0273d38045",
+       "projects": "1 dd1daf896f56847cc9746c777f59b02b5ee9638eae30681888399b9a23de3d07",
+       "tasks": "3 bed24b4ae572b0075a994849290de1c82c2906faa731598ef2153422e4a4c97f",
+       "tool_calls": "2 ec745959b3167d23ec14f1ac776f852550ee703ca9fbf43098e85ab95dbfc503"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "e22f01e1-b9a2-443b-82a1-e22b43180d65",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "c5ce9f0a-65ed-4b92-ba1d-ede1b6e136ee",
+       "name": "Bo",
+       "state": "idle",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 3",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      3
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "2 d70f868c7d4c7f2f3f694f623b749b956143ed20b255e23b2a1db265ae63c0dc",
+       "approvals": "2 b211b93442e618f983771b821f570d5182b2ce3d1dff14394797d05523c2b564",
+       "departments": "1 61ceaf3b5113c066d60d05f98aae76741e961fc770f3530076afa51069279a86",
+       "events": "42 59e4f3f0599fa31800a631722fb283f9a2e6e817317ec07bd92095b37ce89e2e",
+       "messages": "12 8381c4007d0ec72dfe6eab0600082c771571377632f4b78c257020b8d914a07a",
+       "projects": "1 ca7e1f1f93d8965b8fd61c22ce442701f20928a14484949b636a8d898ce5eddf",
+       "tasks": "3 681d96af39028616d0a96a56d84ad1ff2ea9b2b35f2ad55e4ff33c8f0b870c3f",
+       "tool_calls": "2 b615f537c4a7f6f25d2543bf2c3a7216731bd0a95051e3c422be284f31534016"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "dad5c9e3-5adf-4b15-aeb2-2d7888a2eacc",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "f0bbae04-530b-478b-9757-4f6003e818d2",
+       "name": "Bo",
+       "state": "idle",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 4",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      4
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "2 c84ec947c107214e17b8490972c9656a9453841c8d651e4594b3d7d2c3521bbc",
+       "approvals": "2 5de82f0566f1cad79ec10c9c67f7e1d55f5e4bb020326fe326792d7530407077",
+       "departments": "1 9d6463ec884e39aa61bf9723a81756b925d6877d805f0caff6ae4bd1f44a1764",
+       "events": "47 f9462d8f1a98d8fa371ee9a5f5ba4eb3a74bf6d736b24f5aef7a690765a2d35e",
+       "memories": "4 04066d0356d5f4d23e08082acac11b8e3689f94be0d7369bb83d257461797819",
+       "memory_fts": "4 2824c84025d757bcd761ef1ef7d330fe3e1c452b26c66f9b1151ec28a1c0ed32",
+       "memory_versions": "1 7b54bbf1a8692a1e297eab99d280cb92f43492cea57e6b4c8c57a62a1d183ee3",
+       "messages": "13 279b846675c9337753cf3e5cb051ea78cb02d2e2826970b0a8cd2a7e75ed2293",
+       "projects": "1 ba3189ab9b5ae9762aee28664d4dbdf79cbe1a481a4a1dcd53bf89e3f53687cd",
+       "tasks": "3 4766cccefce04e79601fb6097f0d494e27e78fd817df7444567ea861e3edc48f",
+       "tool_calls": "2 478c35ac04170d1d2b66c96937915eaf57594a78f4dc7bfe7298d3ad887f0587"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "a4cc13bc-a00e-495c-a9b4-396e13f2aea4",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "79a32255-5ad7-4091-bf36-9b2d4b4cdaaf",
+       "name": "Bo",
+       "state": "idle",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 5",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      5
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "2 7e824e5386c2db2a2440afe0f530eb9d2ab33e6777def04d1f3555aef2166299",
+       "approvals": "2 105977e270e311e6ed10cac173bd36fdb06d4c3234c9e149a33de3c7e37e46d3",
+       "departments": "1 c8006a387871f4f39d041a378b013f52257afc49c41b74084dab9e73b9e7a5e7",
+       "events": "62 9c147700cf8f6e331561109206e14b6034a90bd90ea1428d07268859acc9b5e8",
+       "memories": "6 fa8715943b6beeb703525aa767bdfb6636012fa50627944be2450fdbb0a97cba",
+       "memory_fts": "6 77ff3f405631230728f9969f1b5ee0d4228144bcd4a273d953e15f6bfe4927fe",
+       "memory_versions": "1 293080693d028b3fee02caccad57de1d5243f3b7b6e155f046786aa659e95bf2",
+       "messages": "17 92e507ae7fe34bb896637b57e77f45c00c1a78eca7746d1397345af7747f211d",
+       "projects": "1 82e59c8cf7c5c57917fc95d952369f29c66d3c4c1c1f52c25c8070b70ae1a9ba",
+       "tasks": "4 ff3f35909962f881a25f0256f607089c84a8b26f5cb5338fb83e9bbf269a7720",
+       "tool_calls": "2 a08ca134d11ac4d7d0f8285c8a9174d556ab0088db0e1f0034adf9b3e6303081",
+       "workflow_runs": "1 1c875ad424aabd4d166b1eeb9c4912d9c03fa75b8a7789e612862a47835d6cab",
+       "workflow_steps": "2 b54d4179ac72b36f2e704654e06de948bf6a2eb7f9288fe28e9990a9efcef1b5",
+       "workflow_tasks": "1 89be93f1be66d8f4bf839f2c1a7f9036aecc6646a9f6aa971b35d351241cd4e1",
+       "workflows": "1 cacceb51b1f7f5e444b89eb3d0b2a20dd0c07d90e5469ec4aa487416f8d7d1c0"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "d5256d86-f74e-4146-8ea3-a18515a7af36",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "394b88a9-f994-421f-800f-2ac9f68d2b5b",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 6",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      6
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "2 6f51fb80c3727858b8fcccbac5bd1c958407a96d75cda815ab122872783c1c20",
+       "approvals": "2 00d032fbffc80907588aa29179e747266bbc9a4a9f558c0966cbfe534db363f5",
+       "check_runs": "1 cfabbb9fff25c0789b047b067f9d79880ec410e417a3901584a1fe8a584ea7e5",
+       "checks": "1 a4e11f213df5c78585e1c15346c64b036c05ba9f53de8778098b88b66c58964e",
+       "departments": "1 2408a0e41d581dc83a7e30426ea75b8cc32401e9ed1636fd51288ae92a7678cb",
+       "events": "65 08a4c6343162e78e76e4d037af7186c74f7dec845d2ba38caee839e7f9e2bbe3",
+       "memories": "6 5023798b178b0e92b76192d753e00300c096eba3505be845b33f4b3bead0e251",
+       "memory_fts": "6 77ff3f405631230728f9969f1b5ee0d4228144bcd4a273d953e15f6bfe4927fe",
+       "memory_versions": "1 f29089b8887ea24e05469bc37085aa3d3158198d812ffd808f5ed350f3245334",
+       "messages": "17 25b39934bcbd46fb58207f5eef7e15357dd756eebd49efe6016570c29f8c60fa",
+       "projects": "1 f5bccd560b66af4f179a015e40557c29287e5e3d066a202bed7c184565cafa3a",
+       "tasks": "4 5bb1452d802cf848d7904aa2baed99f8693b8e17456122aa4ae748d0f180aa67",
+       "tool_calls": "2 51aa0bd44ee999586144e1f4a8a0e87bb8d97f2804a66562e7cdd6620c8668fe",
+       "workflow_runs": "1 8d7a40ce817ec2b8f4a6fcfcd7a1ee1de0c98a97d603b7e1363a2e0e6d22a4aa",
+       "workflow_steps": "2 4d0df68279ded484405ff53543cf23bca76937cef32c923634b51ee20e606427",
+       "workflow_tasks": "1 bd5e22c206f398cdc82feafd359016222a68c1f41943a1c473ade1161293b2e5",
+       "workflows": "1 9d8dbc811fa2cc2465b5c48f84b2f442d9407b8a9931867f1c43d558723b2e29"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "27a31687-e8de-4cc7-807e-fe5b6587807f",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "0442fa58-6373-48c5-8dae-e537a6e27c09",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 7",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      7
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "2 bcce103a0decdc097f28385a6c3296f00e5f42a98f920672797566e2dff4c754",
+       "approvals": "2 4b77abcebead3e07dfccd4aa8f21b89dc0db28d9d105c0a800031d0c372d7dd9",
+       "check_runs": "1 a60605eaf5b3a41dedb9156b742dd684c71f5d239d6e67bcda4ccbaec99d0ae2",
+       "checks": "1 7a93893b9739b2d26008872320a9946c8acf08094e327de33fd33eb680831e54",
+       "departments": "1 87e3e39c410fbfaf3b086264c870557ca2769bdb54d14eae3757b11369f5d79d",
+       "events": "67 7f0c5b2dd43db0e1655415acd788e580b6ccc4c9a954da2bc7d9cd3ec830ff18",
+       "memories": "6 c3b2d820c1c08dbf423ec7442dbaef7389175867bb4e8d5d0b0c6c2cf86d0fff",
+       "memory_fts": "6 77ff3f405631230728f9969f1b5ee0d4228144bcd4a273d953e15f6bfe4927fe",
+       "memory_versions": "1 9bb56eb2e7c16c07b5438ec31b8f6844d2af88596639d36a617fdd18c2965edf",
+       "messages": "17 314fd6e26fd485e3672b84533d185c6df841c8010ca6fa6cb6c2fb60a01b484c",
+       "plugin_versions": "1 2626853b83c5f7197a911128c2ca0999d47c2eec8a08e9b4aec59a946b0f4111",
+       "plugins": "1 55bd8943591909ce2cdfc42e4205b5be8c539da69f0284c7d6099b2bd4e960da",
+       "projects": "1 eafbcf5cbec0d9d1eb3ce0e34f2a687dc1111b86e852e7dd3be3dcb8e7f70822",
+       "tasks": "4 113f5ee0ef5806bcbe115e1f4b491e07ccf7951f2b0197bd1b03e5e9f102651c",
+       "tool_calls": "2 bfc248dfecde5705c03f9cb2dcd4411a8fbe37708a510ef398bbf77a0c2d39fd",
+       "workflow_runs": "1 13da4a3ef13287957a8857390d563bc9ce0fd60df1d8a8966747fe29fd2cff01",
+       "workflow_steps": "2 05db1e9a88342f975beb606f491a42f78e8b3cabf2fb7558dc771c5114327448",
+       "workflow_tasks": "1 6042790c0a239501b3de40495c8bbd4ebc4e0869c9d33ef540167b276648ea4c",
+       "workflows": "1 3a6d6d6b9c3655d3bf9684e37c7c82ef069c9a34ec2b6c3eac8f160593d81244"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "0dfe248f-8fd3-4e9a-baf1-bb45c1c04955",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "d42c7d06-fe90-496f-9acb-e197ee66aec8",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 8",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      8
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "2 1bf256c9bcefd7ba4523fddb611ae3ff827e409979676f5552edefc278bc7937",
+       "approvals": "2 c5ffbf6d2e79e241e587bad8c17bf7b946092ea871fc1f2dc3138a407974f7fa",
+       "check_runs": "1 61bbbcfe29c75ce60cac162f451430ef8ffd0b055b0ec58856f7e749159d865a",
+       "checks": "1 6a1dbb2ab70063530a2abd7579c180aafce55c2e706c5c6eb6e0d5235b319d46",
+       "departments": "1 daa08d1e33f2395cb40f2a35cf804c43b57769542b5f460640a9c5f6d2862adc",
+       "events": "71 c9a40332f54784c24f0c18c6d236e7ce5721c79e1dab34dc2db3c6307030e754",
+       "memories": "6 9070dc99281fb5efcd258d8b7e132e30d3e338ca272abe7d2640aadc5451f58e",
+       "memory_fts": "6 77ff3f405631230728f9969f1b5ee0d4228144bcd4a273d953e15f6bfe4927fe",
+       "memory_versions": "1 2ec7a9d146a28bb69e7ec7537890028b6c661e01fa50f4f8364735f2c84207af",
+       "messages": "17 987d814d24d90ce69bc7ca9d85ae03e6fb713e1a077043c5d878c7d90fb2471d",
+       "plugin_versions": "1 f5db4a67dd993cfebceccf02c9e1c727f0c066c00f1e0a0d3e40e10d16ce20bc",
+       "plugins": "1 615f80ad403b930af0457cb8df2e72134775232b04dec4540cced1923568fc67",
+       "projects": "1 a891d6d01cc5260a14deeac4800ef41bd5f216ea95ef49448846a2ff9145ada4",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "tasks": "4 15f27ab0571ee52d3b097ddef331aa8ef6123945765ea6721e8a3580ab9b0dc0",
+       "tool_calls": "2 44d0b8d46c358f08e6937df1d92059439bf078c862a78254bf38b7b70faaaeaa",
+       "workflow_runs": "2 8a68edacf5fc7a4503ed4075bab9e50ff7adcea4854e78645ee259f18c5a4317",
+       "workflow_steps": "5 722daf13bc8f2640bc79b614c2b8ac2030ca1eb25021adc6f06c7c44f82a69ac",
+       "workflow_tasks": "1 e7a6c98550cba86995224f7aa930b8db30f493f2582ea7635be54389d5a5113b",
+       "workflows": "2 4c14b133a3c1caba2c81452f331bfe608da58e9ef94234ed928a7d045c4d6f1f"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "eb0f28a4-3f6d-4761-8a0c-fda570f9791d",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "7509d5bb-24f8-4e51-b08d-25713e4505e8",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 9",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      9
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "4 9bf564a9a8368584ec4cda4843212d6405e392fce7f70d0cfeb75f533d5ae1ce",
+       "approvals": "2 5a53496ecadd82143cf62e34ca57a65b22c707b92a8c140db9a492c80e74e263",
+       "check_runs": "1 d7c92efab964c91ae9ea7d54e82d81b1432304f559a140fa3052b462718e7c4f",
+       "checks": "1 5b9221ddeabb272bf1ca66d249462b6815fc86e708f7251e192d054ab9b96830",
+       "departments": "1 0aab8b7917e783d7619a7b95d6ed4b8e2355f0ae320e53f6f09423c74c395f19",
+       "events": "77 866b0cfc35a345b2b9b16d88681a451ccf640a3ba7c0e6b4705630e33f1fd96e",
+       "memories": "6 198051e1577b87140fdd0479b79921d7c492255af4b83eb2687f0247215b7d5e",
+       "memory_fts": "6 77ff3f405631230728f9969f1b5ee0d4228144bcd4a273d953e15f6bfe4927fe",
+       "memory_versions": "1 b54e1313da2406e8011faa631354bffe3cbb7dd36f2dc816515701a0600016f6",
+       "messages": "17 d69cd9e5f77798a0015512d5e36a3cc6572946dfc9961bbcd86306b960474769",
+       "plugin_versions": "1 589c6b60e08961375d30e2709b7362d5cea1231411cad57528fe5b9457b43576",
+       "plugins": "1 3ad25dbcd5bb31ed354a7872e2210cf8f230911de40251b355771a714752a19d",
+       "projects": "1 2ff0bc2345131238f1cebdcc4c5fb19ee02f90b69703ae97fb2673c06af1700a",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "tasks": "4 9cf6872295d39845722c60421d5334b1cc1200346c4e0c4ebd8283bf5ae2219c",
+       "tool_calls": "2 a7bbc5bb5b20bda99c9ecf407c2fe6c026442bbba1a197f59e9054dda8b35bae",
+       "workflow_runs": "2 8b0dac103929534e39954051ff8a6003cad4b517c38c095de406fe11865efa4e",
+       "workflow_steps": "5 5da61c6d791d0f698584fd61af8e9eed1b7a9406ce1f7ae9ea019f37661f928b",
+       "workflow_tasks": "1 b5d2b6ecf461687fd9d82055d43a8208bd073ca6b2eaf0ea53877cc850da3c1a",
+       "workflows": "2 70d20532cd3f8b996e963a123cfeb4d91726002f1c6578692dbd507551689fc9"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "3559ac96-db5b-4c0b-9026-09512e2088ad",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      },
+      {
+       "id": "d0805052-627d-435b-b4f5-359a8fb0bb41",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 10",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      10
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "4 e38292666e5134534dc89d3588b6296db84a7797a686dfa4fa2ce6f42287b649",
+       "approvals": "2 d35d9f843080a2c46c9ef5de640380f2bfeb85b18ccf6f9b0dc0dbe1dce8a5bf",
+       "check_runs": "1 af7ebd6326bf8bb44cf01fda925c0226c893e823f7ed63650c4c45098f74c3dc",
+       "checks": "1 582b4f34a11188e24a8c8dd53971fbecca960c6114ed79ce1fc60d319a3ff367",
+       "departments": "1 6d8ed20fdc1253da21d325b188f8d7dbc440b878ad5c908cf17a718308dc9074",
+       "events": "80 7e974b49771bea8234ff78d7da1280cad0c83218326c96b51259475b1b271de7",
+       "memories": "6 ded3a2d0e464c9093ecfa3a1aeac4704b13b3df8c7d514f924a18c9e17addd27",
+       "memory_fts": "6 d42285067b1a1e70a2f644a729c6bdfdd89b97380f39a80aa79a266518991255",
+       "memory_versions": "1 3f71279af88580f90ccf962f1246148328e16379c2a8666124c7fea091949e91",
+       "messages": "17 41c018a74c55705a8f63b5f296b9ca9e1802b0a94380a3d5247a52cccdc01012",
+       "plugin_versions": "1 2af08b3f65d3f26040b885c91eaf8dc7ace53a6fe59ad77eac50bb4d09c61717",
+       "plugins": "1 fd3bbea00a97efbf649f7a891ac7578e308c06589f0af6abfb9ad09c0eb775a1",
+       "projects": "1 9ef8c576a2170905bcd3b975070a42410ac5b8cb7cba574a1432fd4b566b2797",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "tasks": "4 ba1d2b11371c95b991e8193d1be33ea7fe23d91f271032102aba9d27bd84e8e8",
+       "tool_calls": "2 8b69c01d640ebf74ae895552bd92892f7d45fb4968a8895a122dd68874b6dc9c",
+       "workflow_runs": "2 40ed14a5b81fb19d98198f9950123a7e2988f637a6655178588bfe160e47e790",
+       "workflow_steps": "5 d1bc5fdb11a6b46adc859d436a266e5a0cc479edf1e0f4b921b44592afefc8b6",
+       "workflow_tasks": "1 063b8872a3d9151cee07869985545166d7c9d4e95dccf6502ce06b919f72b96f",
+       "workflows": "2 da0d3f8276abd51a07881ac6fa5944796300f4a96318b832050873b70aa00034"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "5b171873-b368-4e42-a9c2-ed87f8a7848f",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "647208fb-22ee-454d-ab4a-55a4a5d4a941",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 11",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      11
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agents": "4 6d2eca697ee08517d300caefc5fdca750652fcdb8f32bfd97404f6c86d7e3a31",
+       "approvals": "2 b483ca2c3a69496e8c8431b1c7be13cf911c0bd5c4d62ded72733d74b2074b5c",
+       "check_runs": "1 ce9edf0d49737ae42b09bb1225338b6da2ca69a866ef015e49fe9e888919eb3f",
+       "checks": "1 71bc8eccccbf05459560f953438bef2c4ecf75a8709c183512b12f27a50f32db",
+       "departments": "1 ddeab72e7e7625f70f2f9c6aa2004167399f2fd92fc486aa7b463f95a7e6ca2b",
+       "events": "83 555ef17656d7ffc94869b99e91ebbe085cd57c4a90fd813189f948cdcbbfaaab",
+       "memories": "6 414de4568a5e972ecbf72bbf7780bc9759483e06786988aa9bc83613c459b89b",
+       "memory_fts": "6 4580ad47bbd32247dd36f436fd3086d894128c593da67e5096b7fb63d47dfdcc",
+       "memory_versions": "1 a4a2e9ca525ae8e282ad68da7c8a1d0148f2bc79a8455a251c9a702828cb07a7",
+       "messages": "17 ba3a809019b4ef0e3dff72a58a25d01f46ae2c3d8ee5076d788d7e4c101393d9",
+       "org_profile": "1 1f4cf7dcee8e412df8f5fccc64a8a08501ee22d481fd5e642ab5e8c588391980",
+       "org_records": "2 322580825ee5c4113fc45b7a76390a2e2174624c5c785e624610ed22e1e0e87c",
+       "plugin_versions": "1 b490d5ce429d02a626736d82312dfd964263e3da12acfa21e7a75e8823dd19a9",
+       "plugins": "1 5d38607450354b5cbe7eba81276c4478e844034a04f6950a12946e5de0a81989",
+       "projects": "1 62ad8b42349c56d709436c37737b0f88e10759bc31e6cec7882c5b9053bc3df0",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "tasks": "4 444f8acbf1d402c7c0d7280aab7c77a08b41d01940aa39040a05b959743462b2",
+       "tool_calls": "2 0be64fdaf2693b8b0602b0df0a094d8131076e02246d0cfb82c79913eedbabf3",
+       "workflow_runs": "2 ad3bb9fd7ff429ba91d5c738c7b8515b388d748cb05f54ff2cfd1084edc454e5",
+       "workflow_steps": "5 fa3d6f24598c5d7b753d88658ea2cdc8f53cfd6ffe1447ec0c902562424130c2",
+       "workflow_tasks": "1 9ddaf49bc7f1314805f0d62d041e2ad4cf54be734b248e8540e1782979c34004",
+       "workflows": "2 35bd948f1e543437790842a91c2a8e1e97a53f99aa30436d914eac5d5e2e965e"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "a779a48d-65c4-419a-b6fd-0da36e8d648c",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "f61bc69b-df85-4e7d-9c4b-8ffdce228d8e",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 12",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      12
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 b94b1a6bb5c23d91746a530474277cf1e5c088395a466bd061c820e762abb6c1",
+       "agents": "4 ba8b5a567a1de274afe2864b5988c70917fa42aebaabf0023da50ed905ee8c5a",
+       "approvals": "2 3a73bb603cdfa461f92143ee8206b9099c06019f43eba51aebc6108aeb0c7846",
+       "check_runs": "1 b4450a7bf72e8e02fa3e6ce064d5b5ed0a4d1a97e45dd807af17b50e2d555172",
+       "checks": "1 6756bbf4db5e0ae797c51ea36f04d0bbf803697dd52133d9cfa85237e69af5ad",
+       "departments": "1 862368a6231b66d589ed31d2055e7c33245a7915183401a01c5c57b001225212",
+       "events": "85 3d3c1d8d0cbe19bcf6aac88979ec8a913a46c766c55a58e186bad8ca06f700db",
+       "memories": "6 e46088714966879f72c5f66ea03b6a70815e6236eeabd9b161035fb9c561c46b",
+       "memory_fts": "6 97c6cc51cf663d01cfd1d41648f81c4171b5d87c9f7ed1a80a2650e553423e02",
+       "memory_versions": "1 855a473a9daf0f294c54597af18e10edca3e8f95fe747ac3b24f01d71dab5efb",
+       "messages": "17 67e73706b15e7b5cb4eb40940c18a1ebb051ced0d55537a69b444589639e8a82",
+       "org_profile": "1 09aafc6b9383623d944814161c0cd4f84cb83be21dc1750291a7fa153cc018c9",
+       "org_records": "2 2cb26e7f1ef82d3b057722401ec42ef96b22239d38642066d2e34ef74b861f78",
+       "plugin_versions": "1 c295c2fbe9423a41d6b948959951c16b618810178766e0bd1f5bd5ad6a221fc2",
+       "plugins": "1 89be1dd0a2a16157e43cde3c8fd136d116627dda7e8243e1628506f9279ae010",
+       "projects": "1 b1d8fae686fe026faf3cc1685cc64e8a3edb5acd7c55c334c774ba45b56b6a8b",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "tasks": "4 5419283dceaf8f8ac7803dcd5bb93cb8e522b62d191fd1c98baa1b1ae30c9a3c",
+       "tool_calls": "2 17188752f6339a749be42244f7293c1b94dd4cff414b0f0573fbe41272cd07e9",
+       "workflow_runs": "2 c6a257832d6408b5b81ceab89c4fdcd2495c92fc45c470379a6b652e38d871a0",
+       "workflow_steps": "5 de5754623bc85702c3831c62112dd87e27f94aa097c2770abc15169c611ba31f",
+       "workflow_tasks": "1 5e788585a0c090cb75739e246150bd13f74f5e725a687c7f7534f15b29fe67bb",
+       "workflows": "2 64c736b75fd8702f70949d57b10af5299418841aa4de0767da6c4d114dc23aa0"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "2365adc6-c8bf-4284-a23f-c367627f6dcf",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "22c51f97-5c7c-428a-abf6-747d27f1d456",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 13",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      13
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 d0dc950c94129be04994198abacabe21e656fa20eeac155b8cce803fb7651d8f",
+       "agents": "4 6b23491f9e209e892ca50343d09015fd824661fd4f69a7da4b19e727613644ef",
+       "approvals": "2 77e2fdc70bc8db6eb135cd4c71213e4a765a983928180ed65eba5a3b5da0d166",
+       "check_runs": "1 803c9ae1aa92e652bd4deed35b22aa270811d12f1268d472a2459b0967a417a2",
+       "checks": "1 0af67f8af5effdca290eb16591a9b18f39dba9619e0f20af7ed2a9a1bc623f46",
+       "departments": "1 e8e7fcff3c187746efff7db25434d56efbbb43d14d358f9b5496da64a9a4de3d",
+       "events": "86 87e8f218a9b1325c6b96c1a16dcf96c723ecfdb7c1b0a1531b4a091d4245ed61",
+       "memories": "6 e4c73662cdc15cdb91acdb0d56a625a52147628db4d1b76641b56633685fad0a",
+       "memory_fts": "6 491fcc85a88576c31411558d80e230817e4be74cfbb1db8b342d6c6dd033da72",
+       "memory_versions": "1 d3d0ef7a0388a9ce32258a5c8db4ec4c103832b6b5be7a664b65f1fe518e01ad",
+       "messages": "17 4bbc6aced4e26570385fe29b1909cbd5e5bfc63951d76c89fcebf9e58afc033b",
+       "org_profile": "1 dd33df4d87c7d6e004ca9b18c624c7cbbe294e4b974b9ad50daeb975e09dfc46",
+       "org_records": "2 84590db24a9e2e3b8cba6347e6c42e5a748f3d5aa8fc7c898e64df98e65ed2fa",
+       "plugin_versions": "1 be35a51c2cdc88591304b1e839be09ef3f9fea511e200982c4818eabbf0db472",
+       "plugins": "1 82e613fb3fada34d23c58002bfcc4f9798d7e928febed1caf822baf95282a52e",
+       "projects": "1 0edc2dca88c84f2bf88d47dbf91c995dfd6949b94f432388ce6454c24dd4bc29",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "tasks": "4 06b226f840d56cf7ddcfebf0ecd0a43f6726097b115c82527347405efe2dea25",
+       "tool_calls": "2 6f6afe1bee6ee4caa325e826b353117e2e325ac0577903ba6bbce0d7aa7354c1",
+       "workflow_runs": "2 d2b9f027f42318b40824321d237e5807322e0f3c26dc7d1e7ca8f7558be65a30",
+       "workflow_steps": "5 ae3a3664cf8d6dbb7841c10c8570d43a5792cc277d3e801082f67e2ba5b48530",
+       "workflow_tasks": "1 e550f62c3989e7d5e5951cf2f081ccfc3ca83dab1c7d6112c0f00bd99b357a84",
+       "workflows": "2 e1359ba2ebe42e7a556ef1533a42012690bcdce400b5345d4de6ff77f64c3a96"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "7d260de9-bd49-4b2e-a9da-feff98a4b467",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "9f76dcbf-fdfc-4f20-9110-e46bb1001a69",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 14",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      14
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 376380f94dd39fa010bdc9c19d58f8de5209fea0c9564f5a7de16b56f7ce39df",
+       "agents": "4 9e8226926c1770ea1fc295b79913fa328ccd5f855c98a6caca02d264305185c5",
+       "approvals": "2 626696da1958cb5bdcba9ee586ccab42bc45a09c26af1af75aece5284ae9ce2c",
+       "check_runs": "1 ea2c33c647e247b61e84fbfd17c90b3e6cdbb36fabd7bcaa737579b8f6003b2a",
+       "checks": "1 180e01f438f200c65443e528275af988fed8ee4819f75c91989b491864181499",
+       "departments": "1 b49c8f3fd9833850743c9c69806cfde098e88718f2a1a24d5baac7b1ee8fd8eb",
+       "events": "91 9c067d67ef776fd07f9adf287a596cf4d1f1d097c31a1012b6c2c43aabe77c93",
+       "instruction_uses": "4 501a7421519a566da3f7d7c57f22916e67b3fdaf7a9554782a0005b55b216aa3",
+       "instructions": "1 726d838dd52af1da4d4ad23751d6f70a53900fe5225a526d186aae66f09a32c0",
+       "memories": "6 875d56527b59a5f2f5e9dc1b6a3202911143178a0ac43e7eb5ad5bfd6fe9ac83",
+       "memory_fts": "6 a317a9248b34f48b3bc34a351b78c4fadc608545ca528eb375bc0c20a39e4713",
+       "memory_versions": "1 d276007aa2e1380cda76b7c54deff41441700e06d71116970e901418e89c34ea",
+       "messages": "21 fa8e6edaa5f99671567639945dd38274a2ebff7cd69e8ace7932dbcdebb3eba0",
+       "org_profile": "1 846222b71a0d1bba51630513180ce315dfc58dc2d4e419461e1f8bf4f4bcf15b",
+       "org_records": "2 9ed59cc2426f44116e1a18537b3f2a08d182630ddaa7ae9e60d4395f425fd2d9",
+       "plugin_versions": "1 66ce5bc57de16bb29d36c6487bf75b10efd649415bdd7ce190c1bbe66bc8725b",
+       "plugins": "1 fe4d30a114ae9fcde01266611ed956402c771dca7bf9c7615aac8c4aa5f53a03",
+       "projects": "1 76bcfc359b3ec4cc0cff27b95c4a2d358d702829ebb1c5779214d43a5bf6abcb",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "tasks": "4 a854462990ef3672ac12b8661fa78e57fac1aec7286b36a9c631618162d751a2",
+       "tool_calls": "2 e18536dee600f48d6e86b32459c1bcd09dff77ccb53484e24a28be6dafef16e4",
+       "workflow_runs": "2 e9cbbb4a8f85612f505ceb0cd8ab7dd76883d0ef59dd2731472af82b49843d8c",
+       "workflow_steps": "5 a2d42a7f4889eb53d6823ab5db034b767a362acab46135cf8ef2dbee811c906c",
+       "workflow_tasks": "1 e8c4118eb8ad472a8d85c5ee5758698b85661a9669ba34d7156be80f1c4984fe",
+       "workflows": "2 dcac5d2f07606238340be9b4e7fa90ddd96bdfc4ee4cfc6efcfeac3b6f2a5dd8"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "1fd158e4-1a2a-472c-b879-498cd430bc5a",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "8e275209-1c7e-47ce-96c8-010a12f2c94a",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 15",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      15
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 bb560a1837cbb9fc479fe4262aaf3ffecb57fe6f59b2ff046eaf6497666992c2",
+       "agents": "4 366840578932e5c4b731d545a2535cdd78aa276b5f9b98b16ba1ac782c6e8787",
+       "approvals": "2 13a819b75f777f38b3a1e17a478a73d9fec7964d6c2d8f4b05ff3532b2bb4ba3",
+       "check_runs": "1 77a80e9323141b78e12d4d8c34e4d73fe9f312e7a699a9a5bba9500485b1f0f0",
+       "checks": "1 db24e49c4eac7b1e2ccf977a091beea9a83bfb836b9d945ba0bd869fa468ea0c",
+       "departments": "1 4016670598119cf2327f025d5a6aea007728990a06213f6cbd087ecd748173b9",
+       "events": "92 ee71a5e94c1d5b2c19fe9cae8efdc0bb246ccff2bfc4f61b8f61ce5bb6723981",
+       "instruction_uses": "4 854476985955d87369ee5925799d9d1e5967f5ab22c94a40ac30fd453577761c",
+       "instructions": "1 14bf392307a8903608f143f8b8ed65a2e8f3c35c8d031d8d49f004d7408255b4",
+       "memories": "6 9f2b94e9e02c20dd0f98678590197e8226189d9a5f7a533e30b4d2353a19c528",
+       "memory_fts": "6 6a9be260799b5114314a1cb20c362273c36d49b9a9e1de4c2d81d79a426d4d22",
+       "memory_versions": "1 8e0a07f2703a12f7f54a517d89a9b504f85b67686f030bbb5ad53af123c14c42",
+       "messages": "21 11bf5f9d290f41761788992313a3874f27e1e906323a1ff1df8801808584904d",
+       "org_profile": "1 6549bb4eda1e57bc51106b39abcf1bf286ea52359bc5bfa5bf63ae5c3565bceb",
+       "org_records": "2 69c6f484c681d267302bbfb27123a05704718fee3726cf2922830acc259a9931",
+       "plugin_versions": "1 4c0eb38247343f9cc460e5681193d55a91f60b0dc42bef0c57f5996a541012cd",
+       "plugins": "1 bbcbd1fa77ec534284d8740380d772058d853b956f391863c61b1e2c938bb5dc",
+       "projects": "1 725a4445fbecdec9b9c2a55c141afc73879a6537c574c6c535136d28bd2112fd",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 43144b8fcb40b979bc36a833de4c4f6a9c2a12f303352bd75da7e8634180c58c",
+       "tasks": "4 84830681b563f25b855605c592f47afb5f864a75b70544d112d25be4e61386f3",
+       "tool_calls": "2 72a9f8e1e9fdc21f95452c58dce8bdf3b4cf70dfbb250e67e69253ecc68e061a",
+       "workflow_runs": "2 333cb85e7a9b3329014cd8658afd177fc5631385de530bb7e131cceffc4c2c2f",
+       "workflow_steps": "5 fb5090dc172526a9fa336495f1a945c86f39d40fe4862c022f9cc28b444214b3",
+       "workflow_tasks": "1 df5fd8b326596f2380181f95323b078b7bd142d4afd755e7b63654b040b40984",
+       "workflows": "2 3b785ddb3b10894b033bcb73be4c102e9d1fed1c83dbea79db673d5f483f8d77"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "07a55789-1268-4ce6-92bb-9a9697bc6565",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "f61b672b-301d-4c0a-9ac0-c332042e5819",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 16",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      16
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 5de7b890a21b5219a22646f71b70b73f9a59731157d8f1c59671211d0715b231",
+       "agents": "4 5c15dc32c706c6f86cb9d0de98c9f48e9583e816ffe033b2e06cc6468633498b",
+       "approvals": "2 e88ec96a90f62e22acc180f3b87b0310ab5c0a516aacb904e4234e21ccbb6bac",
+       "check_runs": "1 1df3b547f374602bcf50fa14c5ea32ebdfc0eaa25467c35cf32d240ae4b43921",
+       "checks": "1 388200698128887938e7c017fec80c4f6e9773f4c594e9d45d4ba56aa87773cd",
+       "departments": "1 d7c1f645b28f8b2132b3823247379999bd90a74e54ab2ba5fb7d58cf817e975b",
+       "events": "106 c8dac7382b21bcf583485bfa94b4e8a04920a7008072e2c40813a432ba208790",
+       "instruction_uses": "5 6c5631310f40494e59e710f702f17196a64cd0afd07040641cc24141ce4da2fa",
+       "instructions": "1 04e67c55d5280571f3a3c8da8ce5588b4161cb2a7fbc7fde9b493ff16fd44302",
+       "library_documents": "1 5a1bf4eeda900d267c7938f69aac734bb9ebcd67b583ce1b247d7689163cf552",
+       "library_revisions": "1 f52ad0937e4af245ecf381aa97918a623e6937fb1916b5f8b1236f2cdc12a498",
+       "memories": "8 5e01b653df1febd4020b600e5ac102a5e0cdf5c7d8c70e3f76568bff18cf6a45",
+       "memory_fts": "8 ac13f40de37f9efa54ab1f2df5633ba307c1bfd25ba99fc2d852ec8ed41e631d",
+       "memory_uses": "5 95fbebc96c01264620e47275cd72c475f42a7cf4093260f2554804f65a8aec83",
+       "memory_versions": "1 1e498967b9c8141bcc3600f0ec1184f74103de18b2fb3fd8b63bc15c19917a22",
+       "messages": "26 0bf2a0d031002a86ffe780a097cc8dc3890a244f38d355ac8946bd1e992efb3f",
+       "org_profile": "1 a51f5b7825feb72c751e53a3a68fac4213cfbd894621567d3507504f55bfc419",
+       "org_records": "2 31382785329932c9764dfdd4d7430d758d43024e856ae7a902bb5f97cce29d3e",
+       "plugin_versions": "1 9832b01a10b2d833f0035f7a09cae527f30f5f70ceae6f59b1e40d1f6d2c1ee5",
+       "plugins": "1 9d0cb82f4249b3575689690dd88c54bf0002b68629ab481595bc2abda6057a57",
+       "projects": "1 bb950b8b4d6725a857c4fc0c8814e1a46508e6316a29b0a761184c077cd56791",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 51b3822cf043724d7d94fbef203cabb0754dd598fbee529f43f99822082ba9bc",
+       "tasks": "5 833d18ce95d438102c1426f059d0a792288e7e4b1e55175264e452d8269472e5",
+       "tool_calls": "2 c0598c2633c2ab7d24d1cf4b2098aadf5085d2373be1c4079f2fe082140aaea8",
+       "workflow_runs": "2 09278d5f419714554905037811b097865cc37b37722aec13b0281d0f2624a598",
+       "workflow_steps": "5 b89d76b9bce2121af0ecaa9d83ff0d9ce94aec281696a5278cf5d459b19f8cb0",
+       "workflow_tasks": "1 214ffd9f0cfdd3181c07ee60318b35d2fd52067bf5a29f9865619fee3e3a7925",
+       "workflows": "2 dc03806d644d62ebe6f094c9d88123d39cf607888d48668a132bc1f45167b35e"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "23b7f636-13e2-42a1-b481-a3b3c2cf923f",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "7d674d9c-4b7f-4e9c-9550-0f6f8a40ae18",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 17",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      17
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 c7080e20adf4c6f263ad2527e4c7e64ed8b45aa3dac42cd6d7749f278bd1ae28",
+       "agents": "4 928862bd55628378af7837b28d150b9f1958cf15a3e2eb88f4f01268271bf5a2",
+       "approvals": "2 094681a31cdf59818297689facbbe59391b7e6595cbe91210e5dfc2762dc125f",
+       "check_runs": "1 a9133f092ffc065710a5b9f2e39115e9147a4f89d18a4741df2e4df568c1182b",
+       "checks": "1 7b156097843c69e3ab24399106b44241a174d5abed9fab5cada53e6cbed83201",
+       "departments": "1 23bd7a36e4b761a2dd339149c94846e74490f2e9b6b3c37c2ce915675f39c889",
+       "events": "118 7e9a4b0f78ff94eeadbb8fd63d20548a341ee689c75d906a1ed96a0f4cff97c7",
+       "instruction_uses": "6 2705b05cb48b1eb076ecbf324f7ed57ab2166c641c95f981668bb9b2efaf82a4",
+       "instructions": "1 5c5f047401c900a1ad6670a91bd28b4f99d14cc33ab798de6cf1da0239caa474",
+       "library_documents": "1 f08229c245d94d1b7e29d11d4288925d05088bc13ce80fcdd124a0a9cf431fcd",
+       "library_revisions": "1 ff33ece6f9eb99892f72619db1e2a98415a4acddf5614662c254a3631803b076",
+       "memories": "9 866e40d28affafd8511aa408da43005762a93decaedcc5d9ad841c69b06c5f3c",
+       "memory_fts": "9 3b16227ae38153c6b484b6a12595ab22c4309616b69c2b7c25a81bdd3f235ec0",
+       "memory_retention": "1 b11f5612d3d00b97eda49a1f9dd7be6fc49bcceaa57bfe17ccf6659a45015ace",
+       "memory_summaries": "1 cd4e852f3659863490b830427a32e676c117718693d01c467674984ced22ccde",
+       "memory_uses": "7 25b7a1e28b1e29b8577861ec5a062369090fbb4d069fe94e561325439afe6b0e",
+       "memory_versions": "1 26e845c4193ae20ef4f62f6baf3609a7adaf880c2c08db1cd11ca52812fee2fd",
+       "messages": "31 d63ca2b04c947f981e9e03519eb9e0591be4a13e092a9ea688a57451e917f92b",
+       "org_profile": "1 4448f783cd65ad857c3afc71b71c1bf029c9ef9e402924c09ef53269b0d9fb5b",
+       "org_records": "2 bd031a7c0283d829e25a9fa78802869abc81d81707e3e687faebad2319b43873",
+       "plugin_versions": "1 60d4a7379eb3d188fd78682b1cafcc59b74f15b64b32d285594c766baacfa568",
+       "plugins": "1 9d70b66588eb6dab7647e7e2dca4243377b7b49e3ab2851c61c60d6d5ded6970",
+       "projects": "1 dde1cef5b6d48aa271b6729d2f61a736d4675bc50382bb483adaea890bc5f057",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 5526f031aff68563600510e2b7429e35d46f86e36ac0968b06b00f05ae6cc742",
+       "tasks": "6 ff03bcc81bacfdbd1424c11ce3c14522ea3c84f975f32f5bce46990982bc7b6f",
+       "tool_calls": "2 d20337be3557de0dd5b23ab0cbc7413a5651955cfe87a16a5a7458c1185a39ac",
+       "workflow_runs": "2 134d0cd13fc5daa9ebf6b2954dd0613a4a33c25d1ec7437da5bf2bc94a63a022",
+       "workflow_steps": "5 07442087210655566673c022c8633a6154d367abc955cc1f59bd1125bf159103",
+       "workflow_tasks": "1 394c34c4665eeab4a46eb03d3e64464228e1a6105758c349a6ed00834f8d4fe2",
+       "workflows": "2 3e9d1caaf94df12e212dc17a1c4a53269f04b4cb867929f4cb15ae883eb994e3"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "f064e9d6-083e-4ef4-9001-34b3b263637e",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "9b19cbf0-e8e0-41cf-b666-3cf0b690f852",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 18",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      18
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 9945bc2c1b9c26c7307575b5203c7ea1abbc72744a892ce4db2a8ecf5feaa345",
+       "agents": "4 b0bb4464f1136277e19bfd2aac24d9580ffc62827ae3e304c046aa2e8d7cf3b1",
+       "approvals": "2 2076f8d20a298f841a9fb5f0338c81a471cb4ff694b5f9ed4ce699e5b47c953d",
+       "check_runs": "1 46008f3a82bcc29987581905df04a059a2f8b90185e4c5fa52e6374689bca83d",
+       "checks": "1 f51e1d0714cc0ee77ae3b29e0c4145f8cd12e930055ec72a8a81629fea0fcb83",
+       "departments": "1 d354ed8e6b87604c49a0da4f322bae7b00f8343eda1b8fdf09fca5e0dded92b7",
+       "events": "148 79e0f62a490e7940cdaf99fd24b397498d7890b79ba4fd5640d3ca280528786a",
+       "instruction_uses": "8 e2851f23b1a1bfa3418e63cf47e102b5ddbe0979271cc106272ca150b480fffb",
+       "instructions": "1 40612a72d0730ce43e0b8be44834440acd98272ffb5972cce0386b4e56fe5464",
+       "library_documents": "1 4d0f65ee1268d0ac412207ebe6bd2019a5ea82acd1ac8a06f7da3665cdec2247",
+       "library_revisions": "1 b9b0f9179bb9a5e43feac253736f59f279b4fca4e1b5e001003782b78496afd5",
+       "memories": "11 4e0bc12ffc5cdda284e38233bf4bd3af975ed0aaba367309f3fc4339d10061fa",
+       "memory_fts": "11 bce5567469cf77d894ee08c72881410ecdb7293a9e00976fc6c0d7a9b6272584",
+       "memory_retention": "1 d4d553c277675befd1b001f31b55c8c0887e9d444b61fda3812372664a3483b6",
+       "memory_summaries": "1 ad61afe1e5d3a14590b40e95d1a230f0dc59a0fdbdb7930ba08c0b8bf0d8fd5f",
+       "memory_uses": "12 c854a42f34b9524fb1d1a640f6a7ea6150ec8077f602ae12a6788531797b36b9",
+       "memory_versions": "1 29a04b5525c94d6d50d472d655cec48fea8f84decc7a4cf126cbf4bdb9683380",
+       "messages": "42 e5f2509229ed436eaf138e9fab2b6bca47a9070476effdfd69427755cbb33630",
+       "org_profile": "1 77e622dada2ee4c7adb1d051e8e69802e48fb49ebf8d03b4474217dc710bcd6a",
+       "org_records": "2 142d0dfd2c8d2062ea546358e33f16b71823859884e7afe5026a436c6296ff17",
+       "plan_steps": "2 23eabe4067902b838b0da3a19bb32520e9f6ef9a0e834b5469be3b1d739d3659",
+       "plans": "2 e8f869830ea5bbc0f1cf0e5f8250bf11146a2aacb0f61ecfc59d6d0b55b070da",
+       "plugin_versions": "1 cdd02847b72d85cba36a38cd31e618616a0322e7d5a8dda40c50f6139de24a3b",
+       "plugins": "1 e6c2315ac5e63730ae8b71e92e3e8fb24ad0a2634ea967daa8901b920ecc5a0b",
+       "projects": "1 648279abb45b5af1d54a4ba1cfd8e5ab6ad2d0b2a3a43a2f1e535422d8cac5d6",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 c884dcc210b1b30ef2b09dedaf1e7e098d79496021601848805ac85556681775",
+       "tasks": "8 919a3d032985faa68c6dc711d9025cfd73420a382ff5260225340e37021a6424",
+       "tool_calls": "2 00f85a7babd85a5e04147251cf33613110320171373439025f775100dd8bbae2",
+       "workflow_runs": "2 bd4061bb8bcf18347d9a7f34365abd9232c5bd83393acb5bee27e3b4e1b75012",
+       "workflow_steps": "5 34daacf4b35d70a4d15bb5ee1bc93687436488dd2df24369c4bd3cd2af112ce2",
+       "workflow_tasks": "1 0aaf1b2c5fce9a4c19cb631de44b7f413e65b2b560acf07c05ff9b5eae639812",
+       "workflows": "2 88055ea7219545bac1513cefe623c4345972e24e8d46151b6623279614dac41d"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "6b713484-4e4e-449b-b184-4facede20415",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "bfb5178e-c2a0-4a74-8bde-302ed5dcf2da",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 19",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      19
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 a2aef796d4df51143bee50c16283d5a93ff251d5804b08cc966f04a7b57b4ec8",
+       "agents": "5 725b54bacaf23bbfd363df39c803c8db9f88f2d3ac34cea81fb6da4da1e47ac0",
+       "approvals": "2 5ec701b882e0b4c405a4eed26b3292f99b251306dbad1c95099f8deae851e427",
+       "check_runs": "1 4e1873375c3c66434a0738433fe3d9222a36dfba945d79056e045b997e2b6e84",
+       "checks": "1 f784fc6d43ffc59474d9c56dc17958e3a42aab782ae05a0ce79e8d00c74dd951",
+       "departments": "1 e20f41181434b935805fc5e71b5ce67bc7018e365cdc68e59190ef4ac3a54863",
+       "events": "150 e496ecdf7f12e3f0eb3fe47e62d62abf7555c6c64a249390d43c5cf3db4f9749",
+       "instruction_uses": "8 6981d95ba882fc1e5526bfc1354fe91312ed4511d8b6a8215c22672d8d38b830",
+       "instructions": "1 aa50904f25490f339e48dceb990d3c644c0bbbe3f70f617ed95d3756c1f2c7d9",
+       "library_documents": "1 5a2397928272a65078903cb25c027c10ddf08a6f24a1a825c40542416fe60141",
+       "library_revisions": "1 4121b994982f5affabd9727ee9d320fd248ce4815e05bd5f6e9d1700508de826",
+       "memories": "11 44676e2508d81ebebce30aad453e3d94840be5dc746bc26413a1da4e38e23cc2",
+       "memory_fts": "11 1a13a1f6b3487bec38f84ef770a31c028605b58e22372dd62625e145a63eee84",
+       "memory_retention": "1 43ad821edc17c4399a7a39647a36406680c24738f565398ec55656a37046d977",
+       "memory_summaries": "1 5f61ef62ffb98999c2b8e9263a0006d1b011601467cb92d265344bba89e3321b",
+       "memory_uses": "12 d56f1a0ddef5b400f09a0b8c9dc38bd3163bfd088ab03e6c1c66c82a8798c714",
+       "memory_versions": "1 1752531512d153e5a325245e4ea67dec50b9236e355f6df17c1e1121b18bedf9",
+       "messages": "42 d3ea6bb253934721fe69f5a6dcaf76965f4447b8959677b37245200a86197c65",
+       "org_profile": "1 6d6ac2998cb9ae3f30fcf90483daedae144e58307a6f88a74b5fd2801736c235",
+       "org_records": "2 1e6b0594f0de62e4b3c49b2043b412f9161d4097890e31629247b10ec6c6bdc1",
+       "plan_steps": "2 60eace704e40f698a31d9f42b96517a3e7f199aec7f244f7cda47f7232ca4628",
+       "plans": "2 e3ee8e51111dc321e862309394c947e2cc7ef6452d588405295c3c5de998a88a",
+       "plugin_versions": "1 5784d96ca1b6650af272c79dacf863bba6e744752d5f67e52acb8b0668059c4e",
+       "plugins": "1 4082b60310c0baacf38b284a8972f22cf780bf416621c88505118c2efde89b32",
+       "projects": "1 4c14efe38479cafd0ff8185b3717bec92532fbb2083afa544f51f67d447a3e8e",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 5cc37ee5b6724f7a88cfb3d7e9934916cf81868b513c92a7984552ffd3f8e822",
+       "tasks": "8 1da6bc8b4fc89f557d1a2bad42d9ddedf5d826d200eec888af1dc0c1e81bbc00",
+       "tool_calls": "2 394b6d08b203f31f6289acdde481c47727f7e58847010f598cfd244d71234b69",
+       "workflow_runs": "2 6777dc4cdda6f9a9f500b22d5e4f747140b0eef483dfc4b6bccd334f26cf7fc0",
+       "workflow_steps": "5 819fb1f6122a7e28276ecb8999e2ad04113e3c8d75c865133a8585a5a46946c5",
+       "workflow_tasks": "1 a4549af1dda926aaed636859529f2f1f154d3f64ec41d42efeb66d5fd152719c",
+       "workflows": "2 0cad6e330ea4531592ad1c241bfdc7d7a7a8d22b4831b67fd3d9ed6fb2a6f8a1"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "5119b71d-8b14-42e6-b742-8b0fff4f5e42",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "8a8227b6-9862-4000-959e-cccb69497adf",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 20",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      20
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 ed2e9aeff522348b55862bf649bb4e114f73c807149cb6a59f66949aa2c1d4dd",
+       "agents": "5 448eef9047098cb004e7d4fd87444deea7eb354d7c47a95b3d920eaeb2f03a61",
+       "approvals": "2 8f8da999661fbb7711ee7447742f6f63228f3c97e3aefee356245a7d3ddaa472",
+       "check_runs": "1 7af666ca9140eaeceba76338dceb6d2a670c0743fca860110a2072d7da5007f9",
+       "checks": "1 f9df5a4ce60493090c5470741d31f06dd193b916654f0554d5b4539b75997fda",
+       "crm_contacts": "2 a0d81774548ea5e75e7f8336be9435cf82ea341de3a892fa1b3968cc5ef41fae",
+       "crm_draft_tasks": "1 92d1ad49d47607cacda8ea7c55a01237824d941917de9d87ba302157bd2b33aa",
+       "crm_entries": "4 4e74b64a4f069609aaa9fcfcdc59fba69993e54c429b377d57e1dfccab6d1d09",
+       "departments": "1 bc7c5a9bbd3f085da4b0e2d15a6d73f3b9bdde43de4593bc6668f7da4c1ef7e5",
+       "events": "166 efefac84129b6feed8aba0b3eda6dc2f441edf645eaa659d94a8048c3adb0126",
+       "instruction_uses": "9 3c0b679bc3ea2196f0992b71bae2c60728c64fd2a2ac9e9ba3e2f36ac4c5a6f3",
+       "instructions": "1 ef130a5db94ac2c8e29ad27d4ed7f3ce4ead4b9aa7fa462af0fa78e3550de076",
+       "library_documents": "1 ab3c4cae7355ea7cfb11ed9333f6287ac267c012b364f60e64a9203c1f284023",
+       "library_revisions": "1 7a3b4fe8565994cf65ba8c3f14255d4f6a0b8e69ed479541c69dbcb479f28b0b",
+       "memories": "11 231c679ffa60dba24e288cbb7708c7c49c5495e70e99fb082bbe4e034c00bc4a",
+       "memory_fts": "11 2b23b32f3602d9c88931efa56366f9c9161ab03fc6deff7d9f718543c59b798f",
+       "memory_retention": "1 657da63ba72ca0e15f401672e8ba3c84aee6517f544ef520c457f0d41c6a1144",
+       "memory_summaries": "1 d748cddd87be2e92a325ae4aec824938a034c1f4b094d8f32703419cbce16f2e",
+       "memory_uses": "12 32f96258da72d431f6071a28c091868b9d178ba50e6418e0211fc84c9e3ae0df",
+       "memory_versions": "1 c49755973f8b8ed73fcd268cf76770b442c947331bd5044105ceb09aa8e0f1b4",
+       "messages": "46 a78a07f6c61199c1602cabff580c2ddd345e8c6d3cc02c1c61bc4352b517a14f",
+       "org_profile": "1 51f7c0a58bd5a3de99e6dde225ae547e91825bebc2f6624aa229fe9e6cb684a5",
+       "org_records": "2 899545286a0f374e5fbdb0aa298dbd25d5310d71b9e4a06de5ae5e513085dc63",
+       "plan_steps": "2 9c3ab508d8cbdfd8105cffc0841a422659d0e5af9e85e7d355fdaa1cd40138c6",
+       "plans": "2 cf9ea79c05addc13d3e319cf20741fa7a116e6e4ebcfc7572bc7e5df118d9c62",
+       "plugin_versions": "1 92249832819832b015b10136765fc98328cf224eb904527e5593574d86d70304",
+       "plugins": "1 fda0a32bbf5359474fbbc5ad06a85937aae788852c79575fd824eac873aee213",
+       "projects": "1 7104ffce7bf043c05abed4be6d5f8c05404e9fb935766151b8ec783441e27e8d",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 ce5afaab707649e10b447c3065a49abd173d9a58957c8bccfdde87f32f9190f8",
+       "tasks": "9 764449673987dfea0caa09518a3c8606a8256f7cd590975a5efa6e2b94ad47d0",
+       "tool_calls": "2 9811e419b9ef9ca2477582dca37a9ae6ed1f06f798c3fa662054f08a34c4d7d0",
+       "workflow_runs": "2 89911f67ff5169aab9f21a378444de51eb3896b07bfa73ca453ff5ae9e27612f",
+       "workflow_steps": "5 c6721a2089ed7cc40e5f467e2e86ca58afbe2710e805619d5c7548b4343d6115",
+       "workflow_tasks": "1 08407ce30646a57b9d5d3db1fbd41bbb2d32a591b1ada0c2149e28cdc31e9b58",
+       "workflows": "2 57440ba9474c4091bee6858d357cd581c2c64afc5a6849e10ec33587ba235ace"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "4b35c414-07ac-4f37-b232-46e5c55820d5",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "09078ea3-1165-40b5-b828-9057d78970cd",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 21",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      21
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 d281d921bfb683724c2b2a692be9624dba14ce945961f30dc9e44cd80c92e321",
+       "agents": "5 b03af9020dae557f0ce23240e55b05848f712bac53df41a1d1a1c793c33b3c51",
+       "approvals": "2 21404bbee5a0acdc6b32690669a9d5fb9850f9291c9ba22ba23209cdf7e760ad",
+       "check_runs": "1 db2371f290c292df53ac538f604eb288e3182e613e5d76f18842d73d07a09e94",
+       "checks": "1 3357c47b95a7d845817d2bad0084ae7bfd43eec096ba456ecc890e0424016cf4",
+       "crm_contacts": "2 e25888db010184645da01e029b8cd2c1d46407c1b5968a883cefb876f85191e6",
+       "crm_draft_tasks": "1 ada07b8aa7a9e6844a2818b8a93d7c155170820f57feb8335175b55ac7fc7578",
+       "crm_entries": "4 f1153f398558512813df8b14f2d06f06316cc26d115f458729215516662e813d",
+       "departments": "1 42e288f2d1615bc71b15c5d9751b3b0c508e64da911e68578de4defee4e9b9a5",
+       "events": "171 d2a056f759ad84dfb87fed001f39263130b2b41d8896a321aa299feade1d8ce5",
+       "instruction_uses": "9 e88a7f40dadee3179cd6850daef7ba80916df197c390500939c131341131ee34",
+       "instructions": "1 d1504276c1a325eef62825ba16152c018d6147c68789428f491daceffbe7f639",
+       "ledger_entries": "2 a256c3b6bf7e186897e52fe011007ba1ae77af516a65ab8b749280bb8dd08478",
+       "ledger_recurring": "1 5f9179c29ef69668fd4ca0d187f4370722a3dba2db308eed45b34462663fb2cb",
+       "library_documents": "1 bd0b7b531cb217a84fd350572036a007eb6d4cbe5339090f273ff28489e815c9",
+       "library_revisions": "1 4cb30ed2d9226a042635c5df3c4404689e20c996c1093afaa95546219b80ac2e",
+       "memories": "11 0288b47c9cfce88043517900ef8721e6e8ccc62a6595265ad9f1eb159a2ec419",
+       "memory_fts": "11 3a3907da9d5976c0af4dcdc4b8760377ea582b75606a04ca5c995ce4101ee989",
+       "memory_retention": "1 0572434bdb5c67730f1a4e9bcd7029312fa250314cd4274373f487e63b406331",
+       "memory_summaries": "1 61aee39a732964d2892a585b0fa295539f218d50fe7dd2352b6ac7fcf4ee8b6f",
+       "memory_uses": "12 39eb1486af7c7cecbb4bdf34eade9721e4cfeeb112a2b3f29374db334f4db6c0",
+       "memory_versions": "1 0057b7b8e861f960991aa098d99caf2e63da82959b0a4b4b306ff61b3807b171",
+       "messages": "46 ada3db117a7594550c7721eddc42ad8954cd7ab201de65e29b65ab5d8874af7f",
+       "model_prices": "1 7773fc1438a8add487674fb4cda3f93783c7e80941701e018cbf13303ac8e0aa",
+       "org_profile": "1 af456b8e5003835e8dfc151b82c0ae8f96b3443783025d8df34d9c6eec5a359e",
+       "org_records": "2 d373cfe32df4508d6edc152ddb9222a344b2c3d94d51197c773e8e4c4027264d",
+       "plan_steps": "2 69647ea775685df6d3aa9f012487ff96481e3dbde14f2b9265cda4b29fdcb73c",
+       "plans": "2 1aed03286a072b1d8dc75eddabd9ca4a9b1defd1c42971bc9738d33ea565e70d",
+       "plugin_versions": "1 e0d41bc7ccec124a69336fafd6dcf3d9dc2855f0a103e3d93b5a3d43117b4671",
+       "plugins": "1 3c4cd2aba108de32f3065d36f2a902c90e2e534691d746d63ecbcc3ace57922d",
+       "projects": "1 e2c962a15741c6dd533fe59a837c41de95ed5d19b66198e68257de8a54e8b405",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 27c4b376608011d994b4cab8d6450e177632feac43c8d679ad596c6dea72ab79",
+       "tasks": "9 dfc1733a7f724c7e4cdd96c301d4160df1ca501b0111ff58eca5e81f0ed6d5dc",
+       "tool_calls": "2 ee79e1d6c8f707051136acbfe448faa4a9bba9e1c827dac0e5cb2750125648b9",
+       "workflow_runs": "2 b2b8d398a467704b06e619971a19deeb701745b7e76610ca36b025337caf8802",
+       "workflow_steps": "5 3e261555c9d85dacc3127b6a4102ff9fda9ca1b15b9b53e32db2916dfa4a9369",
+       "workflow_tasks": "1 2edb0fec020c14d1768b60bdf0b3a213e3daedab782a629c674a13ba1795768a",
+       "workflows": "2 5b7d1cc4fc5105fba8a35b56b3c2ba3c9db7cbb8b4ece33b1f5377473167f16b"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "c60c645d-f220-4a1f-87ec-97e5baf06a48",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "374ebe8f-4271-4a71-92f3-2f9ccdaeb7c9",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 22",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      22
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 675cf2b50d42218af255ec49c2c829d5049632cec70a0a561459faf68502a89b",
+       "agents": "5 ddb70d1dda711a960ea7a18277a0e3e0cf67c60fe6284479ca4651652164cd8b",
+       "approvals": "2 06e707febd07338fb634c0e739661fe453cf2714a7f02e77e95a45c909895fe6",
+       "campaign_pieces": "3 f82b05fcbd5640de00ecf5e094ede83ef6a384b73a9eac1e8a8634981124afcb",
+       "campaigns": "1 c9c62f4064d1f34d3d898f69e41dfdaabc9a3b48d2c9a55ded0c03de3ad25aab",
+       "check_runs": "1 26e824626044e9a139c47180a0c06854811709a716da5f566b28ce78fea9eaf7",
+       "checks": "1 f67362dc26b636c9db5fa75364fb7aed655751945bf25a2a540e6d47a846edad",
+       "crm_contacts": "2 94df1af458f52494928460a2e655b31081689ee79a4903824b76071b9223c115",
+       "crm_draft_tasks": "1 6a679e4313f54b4fb134008ea51c51b4520774888ad9b9387ed944d2bab5964a",
+       "crm_entries": "4 6daa586031545bba939e732ee08a00252c5e63d0ef51599cb33fcc9d4310c018",
+       "departments": "1 64836f873777498b358a21913124579ee51fffc6d39ffe1514db0a5eb672fd29",
+       "events": "191 1b0c1a1bf2f7fcf254cf5bc9102577e498205cd69f19b444972fd05d8872c9fc",
+       "instruction_uses": "10 b536fee520d22419c8a94be16cc61e85d78ab52426a4d467b1c637a98b2463c3",
+       "instructions": "1 3191c7d3ed0354ae8319a8b526b81aba8b52644f6658ec73e5408a26bc2c0d59",
+       "ledger_entries": "2 c8d12e59c89391d1dbb8f8ff33427df33a84f5fd0e47e0640942a62829e772d9",
+       "ledger_recurring": "1 57bfa9d77d7ad67139ebb063fe6456e71f934b44536e6a2c0495cb1e22fc04a1",
+       "library_documents": "1 16fa965d86b9ab6dc776b27601e797e88510511053de8ec521dd4c015aad30e4",
+       "library_revisions": "1 00c39ca77d1121470cfffecf35df080f5b7d35b5c9c01f1f2c43657390f89d91",
+       "memories": "12 1e5bf61225a49a12b8f64bb0cd867e7efeb8ca37cd2c4e2136754d5a39378795",
+       "memory_fts": "12 6f1ae6daf5cca074d531c7a055513eec0700055845e6341c5ccba2139f2332c0",
+       "memory_retention": "1 5557b7a9a09f80b7d15f62362d328f4e38487e376139661058e3f04f24e6cb23",
+       "memory_summaries": "1 3447c667a691586b47922ba7f455816f848e9df0ca1a87f3ded213be80f70c58",
+       "memory_uses": "14 d03693cda8fef69275d94d6f5344626a6d873ea209644056b81d08f27d6a86b3",
+       "memory_versions": "1 1f8185d227e5a2c7636dc0efb83893bc277199219ae9981134bf909175e757ee",
+       "messages": "51 1f1b55253802187cf5c5d99fbaf1b132afd35faccd4c9b52fc56d31f396a02f2",
+       "model_prices": "1 32b8a8d12ed12366b5f3d38055789e3b13ad82405cf137bf59f4361ac1517e33",
+       "org_profile": "1 d92b394b4d3a68a7cada47028c074258be358edd46352b9a7d0b52b421f4df75",
+       "org_records": "2 4b30fd86a26e820bf72b0b315aec16b25fdc1feebf8456dca444881574d5f124",
+       "plan_steps": "2 29cd41f7c78143f701a59a2a95a7daae0e6e927104fb26d8db3b8b9a0ec8be92",
+       "plans": "2 c08eee74503efe58ca559b5bf905846f8e2110920b309efde9ecf05994bcbba2",
+       "plugin_versions": "1 2e0a262428430bc6b417607e7c013004c7703dae818cd0cc8ca39614080d136a",
+       "plugins": "1 b1a391205006e9b1780477d7c74bc7330bc5419a82afc2d66519fdc48c7377c2",
+       "projects": "1 da36b0fe93d3a4bf29b4c1c1152c7862bdabf9f09e5a48b89f5e4558b1c16f71",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "spend_limits": "1 e3a259bd2a21a28dbb8c867f8e083ecebb699729f4e5e4da2f659da51d342c71",
+       "tasks": "10 58086e8f426f234ee0853a8fa73377ea189adf8b343832f71aa8a7a6aeba8905",
+       "tool_calls": "2 4a03ce73c5e7d84127ae8b08c11bfabaef3351f21aacb286bb18b9bd7b7f4e38",
+       "workflow_runs": "2 bc71421851e5c1f1d55ed0e8fbcd7ee431addbb1c634dce8f361b0610162cf34",
+       "workflow_steps": "5 d1d95de62e0d1512d42ef1c1628988101c545ea380bae611fd29974715104bff",
+       "workflow_tasks": "1 613b6efe2da9d5d7ec2928feb0dc0b7369faa53230d3d80654dcc699b35dacf2",
+       "workflows": "2 c32da89aeab6395bc20b5b5bfec6a0e1687d107125d5b6a617daf7423ea1d263"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "bec20bb2-7e65-4a65-88ff-51a1be5bc84c",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "2fb855c0-fa16-44b6-b7ff-8651dba6028c",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 23",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      23
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 2ead0237b24479ee3dca0b234dba280006e5a954b22be22f26a28b46d3d42db5",
+       "agents": "5 c96296b4810888c6a8c70a1c63b6b9d54ccf87237fb40c878ffb204955077e57",
+       "approvals": "2 bbd823af4077cb528beb0d3c27617f81450a0f688abb0f3e19efc7db1caa92bf",
+       "campaign_pieces": "3 88937908d8c6c3024622bd16f452c9c155fa06aaece3ea09e9090d7cbc7355ea",
+       "campaigns": "1 cd4e602777e0852ba68e16253e86c249d25784d2724613129f7fc8dc75915b82",
+       "check_runs": "1 5120817a3ecc001239af91cd8f0cf17a75eb5af70b6f0c5ae9b40cf06408ce43",
+       "checks": "1 2250c13f1ebb79ac27ecf467556b6a73abfb0926b64be2d868fc9fff1aa6644e",
+       "crm_contacts": "2 9171d7a22df50380c5b8d44780c91ff2af5d614fa9cc20098ec0385f3da8cee8",
+       "crm_draft_tasks": "1 c48d11c915927fb1fb9b6a965ff349c8e7e38b3f6b05c2276a70626eccaac400",
+       "crm_entries": "4 835e8f16bdf4668855aca98ec1af4c67d1baccde7340b1d1e3b47765b99aed48",
+       "departments": "1 cdc3491649eb7ab0dd060d562ea89aecc04666c732f8c1e3eeaf11d1f89e6415",
+       "events": "197 57e513de8117cbb17e9990feca01d7103f906e7ced9b9df09af259483f538d5f",
+       "instruction_uses": "10 299a4e8c491fae7e7c700890e390eb0bc847e7b316f10b77c253f1814c7015f9",
+       "instructions": "1 eecf5227853491eee8fc8b27e9136ba8d89deca5749bcef800f82a24af730884",
+       "ledger_entries": "2 83505872e415070d5f5862055cb881854c0bc0dc7eeb3b811ae52492ff152f14",
+       "ledger_recurring": "1 55ca12c47c57b96824875095d34cea2592ea1da8cbe2e350e1e8bf1aee118f92",
+       "library_documents": "1 96c151ea1eac5eb6ea28d40f2c17a8592c12c53197d9f85a2faf281fe1485263",
+       "library_revisions": "1 29794021b7e12074fe906e23bc158d72733f93c7078e4cefc9eb86468fccb3a4",
+       "memories": "11 c7834cf23b63ff9f0ad1c7d671eb043c1d00f7186ce55372c134db9e3aa03f14",
+       "memory_fts": "11 f91f660729bdba248cdf242a1a74ce1b2c219d50f358bda15ac88f99862f5b8b",
+       "memory_retention": "1 ac6c36f79d63ff88ac9d5b9f92dbd117a2cdfb8251dfbf3b311cbae953d09237",
+       "memory_summaries": "1 6bb150984a81af80234c23db4dc24df722dc35694a32e04efd4276710ff33970",
+       "memory_uses": "14 abac8c8b8ec5ee20f9227933c01fad15990fac43a139522f6b34f47167e5fca9",
+       "memory_versions": "1 f2beefdf7380f17ca3c692eb23d514a4214ae66773ddf75bf75c372a6be72f02",
+       "messages": "51 e5c21ade90b4329745481c54064d8cd11f497024e2ce777bf2548663579112a5",
+       "model_prices": "1 4c672d98fe82ef68483687b7a363e0071c7f2159d471a52a85fdd0731fddbd13",
+       "org_profile": "1 0f8287952ce99e266a5bf6307e56dcf6ad32e193819329c212dfdbc012edc3b0",
+       "org_records": "2 ac360fac293591a530cf9aaf4d9af62792ae84749dec39cfaad8df962ef712f5",
+       "plan_steps": "2 a3f5df55c34ef3e8f8d3c47b5175949622a0b61808d1457d5b9733c2720ae37c",
+       "plans": "2 8c398a96114d9ed73c2f9585264ea0883e993fbb78f2c237266d71f5a784e705",
+       "plugin_versions": "1 2b374eeb41bd39b56bd2a7c8ee214c6aba937b2a23f7852c7bd5773416a6bef4",
+       "plugins": "1 e6e811efa1281f9b830d58955e7fd2f3748583790e38c10aad5b306aee64b24b",
+       "projects": "1 2e19e592df0a8c8c66445df787b2243d2f747732f99f66faac2ea1312f88e7d3",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "site_checks": "2 17b3d7135c0d10e1e8017564eb9e138e73baf53aaf6a1a728c1a73684377c7fa",
+       "sites": "2 5b3470b8686a89c7cea5cb70c587a13ac97386e4e685185806851b2ca767a59d",
+       "spend_limits": "1 32c7ae8f5026f7c16c6f0ec671f80a69418b411a4c387828eb90e4d597e9135c",
+       "tasks": "10 4052b3c8b0fdb18dc160fa2851adb689aa897aae7475340b086a430fde0fc3ca",
+       "tool_calls": "2 193b8dbf2210f45ea7f5f4ff9ed0d7c7b54891af13374b04cbc60fe188f526b9",
+       "workflow_runs": "2 dfabbb7a4c8d8afc9db923161e5608d11e0f872071d1e9a95a9bb490a7d70fc2",
+       "workflow_steps": "5 a0470ec1d052c1921d4886956ec61a75edefc93019d4483093e353c915c53451",
+       "workflow_tasks": "1 5976d66a6ff8907f413184e24c8b0e0440382f36138293d6917034ec684ac8ec",
+       "workflows": "2 33b62fd906e92dea068ad94c5dfa33f549aca689b76b4d3e0ca8a7023582addb"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "a335c9ec-bdd5-4edc-b8ce-c51e24490452",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "2fcc9fee-f107-459b-9cb5-a741deb84ae7",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 24",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      24
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 98fc9be184a2110569114bdc9f69348eb41f676b29f79b8c4a9c2116d7e17c1b",
+       "agents": "5 c39488853607d371c4146acf3165d2aab9769e8e2eb3ad718b83a639367a5dcb",
+       "approvals": "2 804c88d2dcce180add8e943b6c11db0f742f11b89ce3e83ee8ddadd13810fce4",
+       "campaign_piece_assets": "1 1307b27124562a6bf2c1eaa5fd806d5d655ba50a448d971dd33a4dc38745bde1",
+       "campaign_pieces": "4 623487c81c4d43f78dc69eed2f5d69dcf5d13f03c3fa687a14946edf72a239e7",
+       "campaigns": "2 9e04f921c07057d0bfc0798ad57b6ddff55c406d063fa8fb4b61eb93e23703ff",
+       "check_runs": "1 0ba71542debd2556024e0f90253ef6461a3fde0be52005e5a78137ffed47b00b",
+       "checks": "1 48bc985ee29ea7fe82bb027639c1ea535a3b7b39ade35c68330b91df4c855397",
+       "crm_contacts": "2 036139128e5a4ee7ab7ab0aa49a74e15fc89ac070a5c806d7328a6bb8d3f9648",
+       "crm_draft_tasks": "1 01b57f61f129b5ec8f3ff728c3328d010b4004acd081aa7d38029fb52a0845ea",
+       "crm_entries": "4 214c5557a94356b98356fa1ad8acb83539e0dcc3d30986d3ccbd8910ef3a7da8",
+       "departments": "1 7f9702a6969dd2adbac8b9f1bfb9c9303829dad529b33c43454503cee2f7c4a1",
+       "events": "221 4f295d96f927dbb035bfdf86479e03c82816b5e345b898f15ebec9747d7dedec",
+       "instruction_uses": "11 1cd5e2e7d16a5e2a10f925b869ba45882d754f380cf1890d0680e6921402d576",
+       "instructions": "1 076fc9a71b86dcc0b981734c696d5b72ccc1c2b6be891be71c3c8caac622ef78",
+       "ledger_entries": "2 669f0192bf0c3cbf8f775289625f0ea94a0db761fc8c2721ea80efa87055c287",
+       "ledger_recurring": "1 486778f642c17372466d515329577d0c9bdee6bd9a1bbf60fed2b560c8a5a6f9",
+       "library_documents": "1 0a06d311b37241b2010b61d444be47a536be49a61f20afef66abc749e268e723",
+       "library_revisions": "1 b50204a4a25ecde11786885863c44391780fa731918186279064a8d677e1a223",
+       "memories": "11 53bee91a3b8780780808dcdb9a19a97e09765a2364b3cd482ce6bb981cc4e9c4",
+       "memory_fts": "11 b4df90c44982db44fd08764250ff3f84bbd1befcacb7afcc742a557cdffc712a",
+       "memory_retention": "1 9b73338678847fe21970c9e5ee505f296881cb2863d43eac52f76565611fefa4",
+       "memory_summaries": "1 5f0b143cd06c2500bcbe4ab8e0cf0ae9f1e99d4a1fcbf0cd149ff09e9ecc7285",
+       "memory_uses": "15 6e05b6b3a83cbe2e89cd6c6681c45f5a62e2fae4a77c153acab429b0838a112b",
+       "memory_versions": "1 213923f5d7e5521550a9d8f8558e8e66887fe96a3114589f13f58f3baae8be52",
+       "messages": "56 114877d48f0793c9721d43fee0a933ac7e958ab8c7b0ac207f8f04d6b3cf0e78",
+       "model_prices": "1 34f7c0a727d131afe7a6799e51f9fa3ceb43f235fd2f6b4860404ed39058c544",
+       "org_profile": "1 4dab972c9fb9a71c6f45692d62aaffe0c8bc2d2126682b41a4c3add6c7aabb8d",
+       "org_records": "2 4c864e4e44f0cfb691899cf4471e72bdf933fe6cfd54f1901b7ec45f14a2086c",
+       "plan_steps": "2 8acc288889bba920c0ce0ca133756f3e0afa34bdca2a5a491794c1304dbc5b5f",
+       "plans": "2 b60557101a03009aa3e455ff2aa68a22676245543c4da521eeaa689ac0d992e1",
+       "plugin_versions": "1 36f39a909332cdd72bbbcbaf66a88b7513938d36e60e810d3d38bf6cdb3d3c16",
+       "plugins": "1 8bf50a4f19596032b90abc5cbbd3895c4d1c9fa5a3fe5fdf30bd5d8b208753f2",
+       "production_assets": "1 1359a951fe101d62114cec76ebba810a8315a89f87f4bab3cd8703891967a9d5",
+       "productions": "3 0917955c8925b67379ceca26eb6d4d4bd77e2e764f2abc414cfd0ffe09c18ef2",
+       "projects": "1 1b9989e22f0a9ae6303c815e609a897312658134fac1c2a01a61f1694401236f",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "site_checks": "2 727ba487a83fb0c6dfd4d5134bbc498fb341962ec6a226ac902c9893a4e97b17",
+       "sites": "2 66a0ef3fd5925a876e67dfde2f12eff743313aca10a264c35769407a4e418c6e",
+       "spend_limits": "1 c400f68996936995211f272991e9a0e55fb933711bfffca5469dddf1ca78d463",
+       "tasks": "11 6ecb682a74b95eb51816213f369e91f227edcb7efd8cefe322f932d6bcf2fbf8",
+       "tool_calls": "2 6cb886de0bdb2a5e80093bc9140db16960a4e4b992dd3635e9a807ed5a3cbeaf",
+       "workflow_runs": "2 b66adad890065a6dfb8ca319960fd2d909ef25c4a1331b5e7f8b2f65a883b3da",
+       "workflow_steps": "5 f48e2a8e1579310b3cc4e22c79c4499010fb6e36ee202bae1a7719352309b744",
+       "workflow_tasks": "1 95c648da12faed7b6994a129582bf2f5c551b3f75f2c23c38ddf8df90885fc8f",
+       "workflows": "2 c481c9eeaf01c446f0d536a8259f11364643b9414fe51c7d14e7a9940e6af4d0"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "6a564d91-4712-423f-bdcc-fb3e7d45f281",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "c1c9cd24-4aae-48d0-898e-958103903a32",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 25",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      25
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 a18a16d808e7a033995ce363ba533f393ea83d7e34d4bf6965cf35c9b793050e",
+       "agents": "5 f1b3bc84fe21229cff574871f85b3fce0469c7f6e6e53a927d822ee07b50ee3c",
+       "approvals": "2 6a38f05804e37c3b4ead73187ad4badc20c79ad777b81e936eccaa230b295ea4",
+       "campaign_piece_assets": "1 ed101a85677c809300a92911d1ce74e88d59e711722c916938e835cbce8c6575",
+       "campaign_pieces": "4 da63dd4f0dce8401acb0d0cf83a76f182baab0e57c6756eeb0121ec676a97c7b",
+       "campaigns": "2 bdb1946595ffae030fb201e8f1cfcbc0726fc911d922dd854c457bcc886fc5c9",
+       "check_runs": "1 6d4b2c02aa0dd6a456cfb468fa6992433c1f1289d0b39715afcce6660b92b32b",
+       "checks": "1 a9ec85858473ffe91393e984e3fbcc2e21cada3f99c600a3e5c3f9bdcc36fd94",
+       "crm_contacts": "2 1342b2d2ef5fdd977af52c7e5253c606cfbb6e5cf479c8f631169716a7a75f9f",
+       "crm_draft_tasks": "1 af80e2b9ef3e9f0fc06b2e4e696ecc5769371ccbc57808a2358768cdc387bbf4",
+       "crm_entries": "4 10408d6ffeff5e09316d3c2e6554ebf9824e1c70af999d09d9d24b5431abc96e",
+       "departments": "1 ea531d44a4698b9b4dcf43e2957041407e82fae509e23d59c6075d7e8b136f87",
+       "events": "230 5c46975a95a4acf3a9f9064c8dee775fd39f9d102bb532b27104780b0e7c4c48",
+       "instruction_uses": "11 ed46163e26b4349f92aeb2ab574bebc14e6017f2d01289d9356bc04e8aee7c28",
+       "instructions": "1 10dc863c24f63ff3edb8d0ae70d07b43769b6dbca4fd53d8ad1cfe5ad8650322",
+       "ledger_entries": "2 0a9d054440126012aa79f0d3dcda82f8c8148df708f225c21d08262e6723f37c",
+       "ledger_recurring": "1 e9a8abf7c54f2a0936bb8a18c22dcaed5fb97939b5037e5731485c936748f2ca",
+       "library_documents": "1 904a0974e3db791d44707410d85381f8e09d218f4b17694df38f214e89e6b988",
+       "library_revisions": "1 b7a68ab6d3f0687c39a39d3288b69528e17bf3d25c1e380dc8afaa7527b3b7ec",
+       "memories": "11 b3773b425b31a57409031af015b819d44dc3f0d064c9c8fdad5736e2f74a476b",
+       "memory_fts": "11 a831ab7427664737d9a88c41aea851db2e9fc83d8f1188f25912a3d7a5bbb607",
+       "memory_retention": "1 a8111e22ff228876d9633edbe7a605e5b467aa1b923ea2a9f0cc92286ccd2902",
+       "memory_summaries": "1 de2b3c467d49d1a77cb1a8b587b392958ead7076490de309a3d704b305fede2f",
+       "memory_uses": "15 e622445d0c4839311e583384d966c1080588ad3f0fa92ee79b019574912314f3",
+       "memory_versions": "1 915fc5eddc829e7e52ea9c7dd5e218ad3289574cc9b7fc67a7ad3157b4c1b953",
+       "messages": "56 45ff4ff265a780e74a546dde79dd2291955839d5a67c13e2ed46c3772a11af71",
+       "model_prices": "1 0cde4ccbb7140e33a78310cdb29a42bfe4dbabb6d7c588e9aa485e37a63a624d",
+       "org_profile": "1 84e42b31bee247b610cb3f6b50e86ce584bb9d481145764a7f3c54083317740e",
+       "org_records": "2 f74aa299e670566017c6373b2626816bed0b7483edfb73adb217a4ac16288617",
+       "plan_steps": "2 8b2c1a386554cf4a7665389297687c33b71220148a37f47fb4c4c700b636b8f1",
+       "plans": "2 c4685945642de00b8d52bd47ed6ed08c19d0c8dc7e232f93f73db74f3a0d7b10",
+       "plugin_versions": "1 c1966f659b16d06242345fc8a24972b6f7c67ff5d5f5f3615ecee0587bdf52bf",
+       "plugins": "1 df979f4f065d4d325866bb32e84cce2fc6684102ca113c1181c69eb7c101e044",
+       "production_assets": "1 f1236c8c6ea0b9dde6e48878dcde536e694961ade9323e9dbe6fd8b04ba1e42d",
+       "productions": "3 4198c48e1058818ccbcc317fc9e30f8aaa9aeaa0de6c1c043590873739116292",
+       "projects": "2 a80a0b28c42f25809b85441b47ce90b810b546c4d4162d640621e5470bfea148",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "site_checks": "2 c39329319717820ca16752ff0c3e9290287131deca456e6e62f85c754282c603",
+       "sites": "2 34b4f26dd01bbc8711bb5afc2204cd8507f98f113c4cd5fb20f30dfa2075ee98",
+       "spend_limits": "1 8015f038a0f853c791deee2412b2058736fbfd2945a85ecd88f9ad5de3c3f854",
+       "tasks": "11 940496ed7663ce2722b413377ab67d22c8f1b9b412b7acf2b81dbfc8b9347745",
+       "tool_calls": "2 2e04fe2f3a22e78e4178387a84bdd191c4b39149b7db665aa3d1962c15e399cf",
+       "workflow_runs": "2 16ec22b950e8b0f0e36ffa85ce0eb5b9999684eb0872f2bf090c420669e9451d",
+       "workflow_steps": "5 011005c10a20d6a04de822324c9b52b5f5429ed46d3176880018665eb8c2d11e",
+       "workflow_tasks": "1 8a8b7f43d06e6ead327bf270fb2e8cda3b4dad68504525b269690645c2df756b",
+       "workflow_watch": "2 64eb7905327d1638f113513e70ba0342a72ef3db48f62ac099b6db1167a853c9",
+       "workflows": "4 68a66c1fb66f770bac242c83006f58447af924459f79dd443390f5cbcf7829cd"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "f7ea1434-25f2-4916-bd85-8ec852153e94",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "36537774-92cc-48e9-af1b-bd1a39fc8fb3",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "upgrade from schema 26",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "rebuild",
+     "args": [
+      26
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {
+       "agent_reviews": "1 201d289c69a4a257e89306cbf10894b5c84db554a1bd3f2dd1a60cef4fb61a2d",
+       "agents": "5 325df74e439c2dca01de2e8945b1f2aa5eec1ec81c910438408d29c7d4ac2b4b",
+       "approvals": "2 ba50e5ce7fc5cd986d87ebb6c152e3128340a501a856eb60c93aeb35ba5f6ae6",
+       "campaign_piece_assets": "1 c3001797779303e0f76b36ed32eb23e1fe632f56b2d3e632ce2d204ffb7df882",
+       "campaign_pieces": "4 16ae72843861ef5c5dd19fbaa591aefba28f38c1fea288726119a0514949a848",
+       "campaigns": "2 8b567f01f420346ae9c5a157d5b0184e5ec94943f3d96caf5bf0424d433421db",
+       "check_runs": "1 fb835ed54bb41b18b1b9ea54b95a22a6a643dd14f9a6dac38a85e8ca1bea7ea5",
+       "checks": "1 a5a27f690eb1a1c78e746953917b0ac55323a5a389d30f38eee67572bbdf127d",
+       "crm_contacts": "2 499ba8ebfda04b30f95c809840d11977efada3f9c136a2cc3d0bbc06e36f6090",
+       "crm_draft_tasks": "1 342a9df06b1e1c0c4ffe4161d6bd1850fffd60c11b1c6e765faf4ce932350442",
+       "crm_entries": "4 aae346ee2c715b83792eef90a06d6fa1b24f8e2c8679a8bf37e73de31b6dec22",
+       "departments": "1 4741ec3f6011e16b5c90822f47860e64bc9a6321f27b66c423a4ab215cdb7687",
+       "events": "245 28eb97a356c37955069bc44a78e021eb99768ae24c726c4a4c04d553455a8117",
+       "instruction_uses": "11 10395ebfc4c03e6a379a26b03d0fbed0e970d47f8df09c8d7b25f26cf6ec5278",
+       "instructions": "1 f694a81add09ed1c8c4eb2b4731da153dffa58a54fbb985dd83887118d4b9e5d",
+       "ledger_entries": "2 5b21f4cf17164a4f4ec6aca8a907ccba071960b2a38ee0f80882404af725c71c",
+       "ledger_recurring": "1 059f4be0084ad13ab2af9457de1d215923c8b520f3f3d814907406266dd03cc8",
+       "library_documents": "1 6ff5716bbb5cf447cc2f52420d2f9b40363fedf1d6c994cb8ffac0baf3d70d91",
+       "library_revisions": "1 d9833aca836c939cdc1693053cbb286df8cbfefdb419be14573fd825c46af265",
+       "mcp_calls": "4 64664c8fc6f4dd7432f9a1b74b0112048acf1fd8517cffcb20fea3af9dbda21b",
+       "mcp_grants": "3 9eb72b0da46f3c7ffd8bdc952dcb63ec6f6d9f100783bbe1107db8c1399b1c96",
+       "mcp_requests": "3 481d5df27795ea01c33b4e190b053ee5c7192faaacddc4481606c32d67ea0b44",
+       "memories": "12 8c0e242491b3a738ce66ba671062166594d6c4c2d3753b5f00b1ab002b1874c0",
+       "memory_fts": "12 6564eaf6e5f857820e97af4f35f7cbb19dc8d50412faa030f5c87c46eac04d6b",
+       "memory_retention": "1 966387e3f4d467d866a5daf3226700bfab27f5719eea4e921d5ea010638002a5",
+       "memory_summaries": "1 9e0d5d547c4ca7e00a17a9f9b4fd9f67d256d605c7891f81a10e2d31a5eecb88",
+       "memory_uses": "15 7e85b036b4d83951935153a8c6cbfffed411b7823f0d5b452db1de88c53ec358",
+       "memory_versions": "1 9feebefbcf375b31012f293bf567992d9fa1eddb47913cbcc4d763ea3ebcf8d9",
+       "messages": "56 11d390b9224c1cdb04a2de0546c91584644823dadb86689c34edacf8e5e7ad7e",
+       "model_prices": "1 23c0cbe13bbceed2dd8e821ac51874c5d48acaf070e71f9b72f37dc3220d5072",
+       "org_profile": "1 266b58164d06dd3e4f97bf094671e91a1c0f4096d5c865506425a2bcf5c51d92",
+       "org_records": "2 b4fb7344b8e770557512304a991749b0457cceba943746341cbe220776eec830",
+       "plan_steps": "2 f1c4889e20634d36f4e6e4316d58f6197335f947683d6117201fa76e1eab7a3f",
+       "plans": "2 45b088c2acdbb088d303a90c8f19f8136d0d0ad6a61b6f21651217881fa40529",
+       "plugin_versions": "1 b62d951f90e990f0edd574be2d73839a556cff7bb3aa70a5e80f6e6b0880963f",
+       "plugins": "1 5f597169de9de301c4e63346fcfbf17bf2903c66d5e495658a39d9770a3169c5",
+       "production_assets": "1 d96fe3dca066b9b16f5be778d2494236f64388771c6c6eb9839f6efe722dcd7c",
+       "productions": "3 b55a505ebd7db64da97892f085eae73000eccdaede7c2211d6f34c4db381b062",
+       "projects": "2 4930abe98e2d6291bd23b2b4ef745b22ed171648f4f6cdaab2993d34e638405d",
+       "settings": "1 f3331c0780a17100514c7621221c90ebaa708249b929c63b33eb5110dd8fd3b6",
+       "site_checks": "2 eb4235cfbaabcbd4228e3a419e6d16083f64ca754623a6d7319461406560c20b",
+       "sites": "2 2e34f73d0cf1bfeb6837fd1e6db7ba43970237cf6067410ccb38a72287650a11",
+       "spend_limits": "1 69a8bb80a2824676d503a3faf7d5cb3e86e773aec55e9c3eb9b832c3d3fe9e28",
+       "tasks": "11 a7ae6f62ceaf409f9d9880fbcaeda170be4d4248b93322bb9f88fc51d0605659",
+       "tool_calls": "2 173b81cb3b9d0c4c066211c0196754f7733adaae0b04e01903e51465e0be3b7a",
+       "workflow_runs": "2 07e4442cd52efadab220995c43aec066b98ee487a3417de14716b807ab1ed66a",
+       "workflow_steps": "5 358f9cb7c97c00bc7797fefe03ac5475ef4289eac91e8a00e629388e402a188c",
+       "workflow_tasks": "1 3170bf40d439de7c5aff2cd76e926a0214bdaf18732c5f970ecfb31df1e1c646",
+       "workflow_watch": "2 ffd4c29f649e3a565bb3fe283af588d4f63cdbaeaa21ba90d114630f83572f6c",
+       "workflows": "4 88729e576a0e362a95381c27baf35824d2b582a337c30a5fb512d043df91f5f4"
+      }
+     }
+    },
+    {
+     "op": "fts",
+     "args": [
+      "moon"
+     ],
+     "want": [
+      3
+     ]
+    },
+    {
+     "op": "rows",
+     "args": [
+      "PRAGMA foreign_key_check"
+     ],
+     "want": []
+    },
+    {
+     "op": "rows",
+     "args": [
+      "SELECT id,name,state,autonomy,fallbacks,rank,class_id FROM agents ORDER BY rowid LIMIT 2"
+     ],
+     "want": [
+      {
+       "id": "c3290ae6-ca4e-4827-b47a-e1a8f891b234",
+       "name": "Ada",
+       "state": "completed",
+       "autonomy": 5,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": "software-engineer"
+      },
+      {
+       "id": "69286ec9-e1f5-4da5-8521-4a035cada87f",
+       "name": "Bo",
+       "state": "completed",
+       "autonomy": 3,
+       "fallbacks": "[]",
+       "rank": 0,
+       "class_id": null
+      }
+     ]
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "a newer file is left alone",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "PRAGMA user_version=27"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "error": "This harness.db uses schema 27, newer than this app understands (26). Update LIMINAL OS; the file was left unchanged."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "harness.db",
+      "PRAGMA user_version=26"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "digest",
+     "want": {
+      "schema": "80f41e95ebd7375bb204807cc48119882da6da4c3a13a0c49841a87e32ea4673",
+      "objects": 92,
+      "rows": {}
+     }
+    }
+   ]
+  },
+  {
+   "name": "a damaged file",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "harness.db",
+      "this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. this is not a database, but it is long enough to be looked at as one. "
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "error": "This world's harness.db is damaged (file is not a database). It was left unchanged. Restore a world backup, or move harness.db aside to start the harness empty."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "harness.db"
+     ],
+     "want": null
+    },
+    {
+     "op": "open",
+     "want": 26
+    }
+   ]
+  },
+  {
+   "name": "the event log",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.stop",
+      {
+       "stopped": true
+      },
+      {}
+     ],
+     "want": {
+      "id": 1,
+      "at": 1767000000000,
+      "type": "harness.stop",
+      "agentId": null,
+      "taskId": null,
+      "data": {
+       "stopped": true
+      }
+     }
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.state",
+      {
+       "state": "idle",
+       "reason": "Because “x”\n"
+      },
+      {
+       "agentId": "00000000-0000-4000-8000-00000000000a",
+       "taskId": "t1"
+      }
+     ],
+     "want": {
+      "id": 2,
+      "at": 1767000000000,
+      "type": "agent.state",
+      "agentId": "00000000-0000-4000-8000-00000000000a",
+      "taskId": "t1",
+      "data": {
+       "state": "idle",
+       "reason": "Because “x”\n"
+      }
+     }
+    },
+    {
+     "op": "heard",
+     "want": [
+      1,
+      2
+     ]
+    },
+    {
+     "op": "batch",
+     "args": [
+      [
+       [
+        "project.created",
+        {
+         "name": "A"
+        }
+       ],
+       [
+        "project.created",
+        {
+         "name": "B"
+        },
+        "attempt"
+       ],
+       [
+        "project.created",
+        {
+         "name": "C"
+        },
+        "nested"
+       ]
+      ]
+     ],
+     "want": 0
+    },
+    {
+     "op": "heard",
+     "want": [
+      3,
+      4
+     ]
+    },
+    {
+     "op": "batch",
+     "args": [
+      [
+       [
+        "project.created",
+        {
+         "name": "D"
+        }
+       ],
+       [
+        "project.created",
+        {
+         "name": ""
+        }
+       ]
+      ]
+     ],
+     "error": "Event project.created field name is invalid."
+    },
+    {
+     "op": "heard",
+     "want": []
+    },
+    {
+     "op": "append",
+     "args": [
+      "project.created",
+      {
+       "name": "E"
+      }
+     ],
+     "want": {
+      "id": 5,
+      "at": 1767000000000,
+      "type": "project.created",
+      "agentId": null,
+      "taskId": null,
+      "data": {
+       "name": "E"
+      }
+     }
+    },
+    {
+     "op": "heard",
+     "want": [
+      5
+     ]
+    },
+    {
+     "op": "list",
+     "want": [
+      {
+       "id": 1,
+       "at": 1767000000000,
+       "type": "harness.stop",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "stopped": true
+       }
+      },
+      {
+       "id": 2,
+       "at": 1767000000000,
+       "type": "agent.state",
+       "agentId": "00000000-0000-4000-8000-00000000000a",
+       "taskId": "t1",
+       "data": {
+        "state": "idle",
+        "reason": "Because “x”\n"
+       }
+      },
+      {
+       "id": 3,
+       "at": 1767000000000,
+       "type": "project.created",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "name": "A"
+       }
+      },
+      {
+       "id": 4,
+       "at": 1767000000000,
+       "type": "project.created",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "name": "C"
+       }
+      },
+      {
+       "id": 5,
+       "at": 1767000000000,
+       "type": "project.created",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "name": "E"
+       }
+      }
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "after": 2,
+       "limit": 1
+      }
+     ],
+     "want": [
+      {
+       "id": 3,
+       "at": 1767000000000,
+       "type": "project.created",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "name": "A"
+       }
+      }
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "limit": 0
+      }
+     ],
+     "want": [
+      {
+       "id": 1,
+       "at": 1767000000000,
+       "type": "harness.stop",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "stopped": true
+       }
+      }
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "taskId": "t1"
+      }
+     ],
+     "want": [
+      {
+       "id": 2,
+       "at": 1767000000000,
+       "type": "agent.state",
+       "agentId": "00000000-0000-4000-8000-00000000000a",
+       "taskId": "t1",
+       "data": {
+        "state": "idle",
+        "reason": "Because “x”\n"
+       }
+      }
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "taskId": "none"
+      }
+     ],
+     "want": []
+    },
+    {
+     "op": "list",
+     "args": [
+      {
+       "after": -1
+      }
+     ],
+     "error": "Invalid event cursor."
+    }
+   ]
+  },
+  {
+   "name": "events that are refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "open",
+     "want": 26
+    },
+    {
+     "op": "append",
+     "args": [
+      "no.such",
+      {},
+      {}
+     ],
+     "error": "Unknown harness event type: no.such"
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.stop",
+      null,
+      {}
+     ],
+     "error": "Event harness.stop needs an object."
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.stop",
+      [],
+      {}
+     ],
+     "error": "Event harness.stop needs an object."
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.stop",
+      "x",
+      {}
+     ],
+     "error": "Event harness.stop needs an object."
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.stop",
+      {},
+      {}
+     ],
+     "error": "Event harness.stop field stopped is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.stop",
+      {
+       "stopped": 1
+      },
+      {}
+     ],
+     "error": "Event harness.stop field stopped is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.stop",
+      {
+       "stopped": true,
+       "why": "x"
+      },
+      {}
+     ],
+     "error": "Event harness.stop has an unknown field: why"
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.recovered",
+      {
+       "tasks": -1
+      },
+      {}
+     ],
+     "error": "Event harness.recovered field tasks is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.recovered",
+      {
+       "tasks": 1.5
+      },
+      {}
+     ],
+     "error": "Event harness.recovered field tasks is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "harness.recovered",
+      {
+       "tasks": "1"
+      },
+      {}
+     ],
+     "error": "Event harness.recovered field tasks is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.state",
+      {
+       "state": "thinking"
+      },
+      {}
+     ],
+     "error": "Event agent.state field state is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.state",
+      {
+       "state": "idle",
+       "reason": 4
+      },
+      {}
+     ],
+     "error": "Event agent.state field reason is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.state",
+      {
+       "state": "idle",
+       "reason": null
+      },
+      {}
+     ],
+     "want": {
+      "id": 1,
+      "at": 1767000000000,
+      "type": "agent.state",
+      "agentId": null,
+      "taskId": null,
+      "data": {
+       "state": "idle",
+       "reason": null
+      }
+     }
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.created",
+      {
+       "name": "a",
+       "profession": "b",
+       "provider": "c",
+       "origin": "x"
+      },
+      {}
+     ],
+     "error": "Event agent.created field origin is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.created",
+      {
+       "name": "a",
+       "profession": "b",
+       "provider": "c",
+       "origin": null
+      },
+      {}
+     ],
+     "error": "Event agent.created field origin is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.created",
+      {
+       "name": "a",
+       "profession": "b",
+       "provider": "c",
+       "origin": "godot"
+      },
+      {}
+     ],
+     "want": {
+      "id": 2,
+      "at": 1767000000000,
+      "type": "agent.created",
+      "agentId": null,
+      "taskId": null,
+      "data": {
+       "name": "a",
+       "profession": "b",
+       "provider": "c",
+       "origin": "godot"
+      }
+     }
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.updated",
+      {
+       "fields": []
+      },
+      {}
+     ],
+     "error": "Event agent.updated field fields is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "agent.updated",
+      {
+       "fields": {
+        "n": 1,
+        "m": 0.1
+       }
+      },
+      {}
+     ],
+     "want": {
+      "id": 3,
+      "at": 1767000000000,
+      "type": "agent.updated",
+      "agentId": null,
+      "taskId": null,
+      "data": {
+       "fields": {
+        "n": 1,
+        "m": 0.1
+       }
+      }
+     }
+    },
+    {
+     "op": "append",
+     "args": [
+      "check.run",
+      {
+       "runId": "r",
+       "check": "c",
+       "project": "p",
+       "status": "failed",
+       "by": "user",
+       "exitCode": -9
+      },
+      {}
+     ],
+     "want": {
+      "id": 4,
+      "at": 1767000000000,
+      "type": "check.run",
+      "agentId": null,
+      "taskId": null,
+      "data": {
+       "runId": "r",
+       "check": "c",
+       "project": "p",
+       "status": "failed",
+       "by": "user",
+       "exitCode": -9
+      }
+     }
+    },
+    {
+     "op": "append",
+     "args": [
+      "check.run",
+      {
+       "runId": "r",
+       "check": "c",
+       "project": "p",
+       "status": "failed",
+       "by": "user",
+       "exitCode": null
+      },
+      {}
+     ],
+     "error": "Event check.run field exitCode is invalid."
+    },
+    {
+     "op": "append",
+     "args": [
+      "check.run",
+      {
+       "runId": "r",
+       "check": "c",
+       "project": "p",
+       "status": "failed",
+       "by": "user",
+       "ms": -1
+      },
+      {}
+     ],
+     "error": "Event check.run field ms is invalid."
+    },
+    {
+     "op": "check",
+     "args": [
+      "project.created",
+      {
+       "name": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+      }
+     ],
+     "error": "Event project.created is too large."
+    },
+    {
+     "op": "append",
+     "args": [
+      "project.created",
+      {
+       "name": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      }
+     ],
+     "want": {
+      "id": 5,
+      "at": 1767000000000,
+      "type": "project.created",
+      "agentId": null,
+      "taskId": null,
+      "data": {
+       "name": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      }
+     }
+    },
+    {
+     "op": "check",
+     "args": [
+      "project.created",
+      {
+       "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "Event project.created is too large."
+    },
+    {
+     "op": "list",
+     "want": [
+      {
+       "id": 1,
+       "at": 1767000000000,
+       "type": "agent.state",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "state": "idle",
+        "reason": null
+       }
+      },
+      {
+       "id": 2,
+       "at": 1767000000000,
+       "type": "agent.created",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "name": "a",
+        "profession": "b",
+        "provider": "c",
+        "origin": "godot"
+       }
+      },
+      {
+       "id": 3,
+       "at": 1767000000000,
+       "type": "agent.updated",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "fields": {
+         "n": 1,
+         "m": 0.1
+        }
+       }
+      },
+      {
+       "id": 4,
+       "at": 1767000000000,
+       "type": "check.run",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "runId": "r",
+        "check": "c",
+        "project": "p",
+        "status": "failed",
+        "by": "user",
+        "exitCode": -9
+       }
+      },
+      {
+       "id": 5,
+       "at": 1767000000000,
+       "type": "project.created",
+       "agentId": null,
+       "taskId": null,
+       "data": {
+        "name": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

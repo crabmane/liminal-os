@@ -1,0 +1,668 @@
+{
+ "source": "scripts/rust-cases/json-words.mjs",
+ "cases": [
+  {
+   "name": "text that is not JSON",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "parse",
+     "args": [
+      ""
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      " "
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{"
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "["
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1"
+     ],
+     "error": "Expected ',' or ']' after array element in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1,"
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1,]"
+     ],
+     "error": "Unexpected token ']', \"[1,]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\""
+     ],
+     "error": "Expected ':' after property name in JSON at position 4 (line 1 column 5)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":"
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":1"
+     ],
+     "error": "Expected ',' or '}' after property value in JSON at position 6 (line 1 column 7)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":1,"
+     ],
+     "error": "Expected double-quoted property name in JSON at position 7 (line 1 column 8)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":1,}"
+     ],
+     "error": "Expected double-quoted property name in JSON at position 7 (line 1 column 8)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{a:1}"
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\" 1}"
+     ],
+     "error": "Expected ':' after property name in JSON at position 5 (line 1 column 6)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":1 \"b\":2}"
+     ],
+     "error": "Expected ',' or '}' after property value in JSON at position 7 (line 1 column 8)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1 2]"
+     ],
+     "error": "Expected ',' or ']' after array element in JSON at position 3 (line 1 column 4)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"abc"
+     ],
+     "error": "Unterminated string in JSON at position 4 (line 1 column 5)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\\"
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\\u12"
+     ],
+     "error": "Bad Unicode escape in JSON at position 6 (line 1 column 7)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\\u12g4\""
+     ],
+     "error": "Bad Unicode escape in JSON at position 6 (line 1 column 7)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\\x\""
+     ],
+     "error": "Bad escaped character in JSON at position 3 (line 1 column 4)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\nb\""
+     ],
+     "error": "Bad control character in string literal in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\u0001b\""
+     ],
+     "error": "Bad control character in string literal in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\u001fb\""
+     ],
+     "error": "Bad control character in string literal in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "-"
+     ],
+     "error": "No number after minus sign in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "-a"
+     ],
+     "error": "No number after minus sign in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "01"
+     ],
+     "error": "Unexpected number in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1."
+     ],
+     "error": "Unterminated fractional number in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1.x"
+     ],
+     "error": "Unterminated fractional number in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1e"
+     ],
+     "error": "Exponent part is missing a number in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1e+"
+     ],
+     "error": "Exponent part is missing a number in JSON at position 3 (line 1 column 4)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1e5x"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "nul"
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "nulx"
+     ],
+     "error": "Unexpected token 'x', \"nulx\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "tru"
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "truthy"
+     ],
+     "error": "Unexpected token 't', \"truthy\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "x"
+     ],
+     "error": "Unexpected token 'x', \"x\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "undefined"
+     ],
+     "error": "\"undefined\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "NaN"
+     ],
+     "error": "\"NaN\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "Infinity"
+     ],
+     "error": "\"Infinity\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[object Object]"
+     ],
+     "error": "\"[object Object]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "null null"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 5 (line 1 column 6)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1 1"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{} {}"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "]"
+     ],
+     "error": "Unexpected token ']', \"]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "}"
+     ],
+     "error": "Unexpected token '}', \"}\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      ","
+     ],
+     "error": "Unexpected token ',', \",\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      ":"
+     ],
+     "error": "Unexpected token ':', \":\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"a\" \"b\""
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[,1]"
+     ],
+     "error": "Unexpected token ',', \"[,1]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{,}"
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{1:2}"
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":}"
+     ],
+     "error": "Unexpected token '}', \"{\"a\":}\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":,}"
+     ],
+     "error": "Unexpected token ',', \"{\"a\":,}\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\n  \"a\": 1,\r\n  b: 2\r}"
+     ],
+     "error": "Expected double-quoted property name in JSON at position 15 (line 3 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1,\n2,\n\nx]"
+     ],
+     "error": "Unexpected token 'x', \"[1,\n2,\n\nx]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "no city here at all, only words"
+     ],
+     "error": "Unexpected token 'o', \"no city her\"... is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"buildings\":[],\"overrides\":{},x}"
+     ],
+     "error": "Expected double-quoted property name in JSON at position 31 (line 1 column 32)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1,2,3,4,5,6,7,8,9,10,oops,12,13]"
+     ],
+     "error": "Unexpected token 'o', ...\",7,8,9,10,oops,12,13\"... is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1,2,3,4,5,6,7,8,9,10,11,12,oops]"
+     ],
+     "error": "Unexpected token 'o', ...\",10,11,12,oops]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1,2,3,4,5,6,7,8,9,10,11,12,é]"
+     ],
+     "error": "Unexpected token 'é', ...\",10,11,12,é]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "é"
+     ],
+     "error": "Unexpected token 'é', \"é\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[\"é🌃\", 🌃]"
+     ],
+     "error": "Unexpected token '\ud83c', \"[\"é🌃\", 🌃]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[\"a\"\u0001]"
+     ],
+     "error": "Expected ',' or ']' after array element in JSON at position 4 (line 1 column 5)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":\"b\" , }"
+     ],
+     "error": "Expected double-quoted property name in JSON at position 11 (line 1 column 12)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "﻿{}"
+     ],
+     "error": "Unexpected token '﻿', \"﻿{}\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      " []"
+     ],
+     "error": "Unexpected token ' ', \" []\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{'a':1}"
+     ],
+     "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[[[[1}]]]]"
+     ],
+     "error": "Expected ',' or ']' after array element in JSON at position 5 (line 1 column 6)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":{\"b\":[1,{\"c\":2]}}"
+     ],
+     "error": "Expected ',' or '}' after property value in JSON at position 19 (line 1 column 20)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "-01"
+     ],
+     "error": "Unexpected number in JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "- 1"
+     ],
+     "error": "No number after minus sign in JSON at position 1 (line 1 column 2)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      ".5"
+     ],
+     "error": "Unexpected token '.', \".5\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "+1"
+     ],
+     "error": "Unexpected token '+', \"+1\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1.5.5"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 3 (line 1 column 4)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1..2]"
+     ],
+     "error": "Unterminated fractional number in JSON at position 3 (line 1 column 4)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "{\"a\":1}}"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 7 (line 1 column 8)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[]]"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 2 (line 1 column 3)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "12345678901234567890x"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 20 (line 1 column 21)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "123456789012345678901x"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 21 (line 1 column 22)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "t"
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "f"
+     ],
+     "error": "Unexpected end of JSON input"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[tru]"
+     ],
+     "error": "Unexpected token ']', \"[tru]\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[true false]"
+     ],
+     "error": "Expected ',' or ']' after array element in JSON at position 6 (line 1 column 7)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[\"a\",\"b\""
+     ],
+     "error": "Expected ',' or ']' after array element in JSON at position 8 (line 1 column 9)"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "/* */ 1"
+     ],
+     "error": "Unexpected token '/', \"/* */ 1\" is not valid JSON"
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[1] // x"
+     ],
+     "error": "Unexpected non-whitespace character after JSON at position 4 (line 1 column 5)"
+    }
+   ]
+  },
+  {
+   "name": "text that is",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "parse",
+     "args": [
+      "{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "parse",
+     "args": [
+      " [] "
+     ],
+     "want": null
+    },
+    {
+     "op": "parse",
+     "args": [
+      "-0"
+     ],
+     "want": null
+    },
+    {
+     "op": "parse",
+     "args": [
+      "1e5"
+     ],
+     "want": null
+    },
+    {
+     "op": "parse",
+     "args": [
+      "\"\\ud83c\""
+     ],
+     "want": null
+    },
+    {
+     "op": "parse",
+     "args": [
+      "[{\"a\":[1.5,true,null]}]\n"
+     ],
+     "want": null
+    }
+   ]
+  }
+ ]
+}

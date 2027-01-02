@@ -4,19 +4,27 @@ on:
     branches: [main]
     paths:
       - 'editions/rust/**'
-      - 'scripts/rust-contract.mjs'
-      - 'src/core/city/**'
-      - 'src/ui/panels.mjs'
+      - 'docs/rust/**'
+      - 'scripts/rust-*.mjs'
+      - 'scripts/rust-cases/**'
+      - 'src/**'
+      - 'editions/godot/src/**'
+      - 'editions/godot-3d/**'
       - 'test/fixtures/city/contract.json'
+      - 'test/fixtures/profile-upgrade/**'
       - '.github/workflows/rust.yml'
   pull_request:
-    branches: [main]
+    branches: [main, claude/rust-unified-app]
     paths:
       - 'editions/rust/**'
-      - 'scripts/rust-contract.mjs'
-      - 'src/core/city/**'
-      - 'src/ui/panels.mjs'
+      - 'docs/rust/**'
+      - 'scripts/rust-*.mjs'
+      - 'scripts/rust-cases/**'
+      - 'src/**'
+      - 'editions/godot/src/**'
+      - 'editions/godot-3d/**'
       - 'test/fixtures/city/contract.json'
+      - 'test/fixtures/profile-upgrade/**'
       - '.github/workflows/rust.yml'
 permissions:
   contents: read
@@ -28,7 +36,7 @@ jobs:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     name: Rust core (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 12
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -45,8 +53,35 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
+      # A small real legacy Git regression gate for native migration PRs; no Electron install.
+      - name: Verify real Git timeout cleanup
+        if: github.event_name == 'pull_request' && github.base_ref == 'claude/rust-unified-app' && (matrix.arch == 'windows-x64' || matrix.arch == 'macos-x64' || matrix.arch == 'linux-x64')
+        shell: bash
+        run: |
+          set -euo pipefail
+          git --version
+          node -e "const d = require('./src/harness/devtools'); if (!d.resolveProgram('git', d.scrubbedEnv())) process.exit(1)"
+          for attempt in 1 2 3; do
+            node --test --test-name-pattern='a git that is stopped for its time leaves nothing half made' test/harness-devtools.test.js
+          done
       - name: Verify generated shared contract
         run: node scripts/rust-contract.mjs --check
+      # The original's answers are recorded on Linux. Elsewhere it names other paths and gives other
+      # system errors, so a recording made there would differ without anything being stale. Every
+      # system still replays them all, in the tests below.
+      - name: Verify recorded answers of the original
+        if: runner.os == 'Linux'
+        run: node scripts/rust-cases.mjs --check
+      - name: Verify what was drawn from the original
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/rust-station.mjs --check
+          node scripts/rust-city.mjs --check
+          node scripts/rust-city-life.mjs --check
+          node scripts/rust-colony-map.mjs --check
+          node scripts/rust-home.mjs --check
+          node scripts/rust-parity.mjs --check
       - name: Confirm installed Rust compiler and native target
         shell: bash
         env:
@@ -56,9 +91,16 @@ jobs:
           cargo --version
           rustc -vV
           test "$(rustc -vV | tr -d '\r' | sed -n 's/^host: //p')" = "$EXPECTED_TARGET"
-      - name: Compile and exercise native CLI (offline, no third-party crates)
+      - name: Fetch the locked crates
         working-directory: editions/rust
-        run: cargo test --offline --locked --all-targets
+        run: cargo fetch --locked
+      - name: Compile and test every crate (offline from here)
+        working-directory: editions/rust
+        run: cargo test --offline --locked --workspace --all-targets --no-fail-fast
+      - name: Record fixed city invalidation counts (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        run: cargo test --offline --locked -p liminal-os city_activity_rebuild_baseline_counts -- --nocapture
       - name: Build optimized native executable
         working-directory: editions/rust
         run: cargo build --offline --locked --release
@@ -72,3 +114,143 @@ jobs:
           "$bin" station 1 1
           "$bin" trip 1 1 3 0
           "$bin" directory Treasury
+      - name: Render original path-traced photo (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          target/release/liminal-os pathtrace-city photo > "$RUNNER_TEMP/pathtrace-night.ppm"
+          python3 - <<'PY'
+          import os, pathlib, struct, zlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          source = (root / "pathtrace-night.ppm").read_bytes()
+          header = b"P6\n320 180\n255\n"
+          assert source.startswith(header)
+          pixels = source[len(header):]
+          assert len(pixels) == 320 * 180 * 3 and len(set(pixels)) > 1
+          rows = b"".join(b"\0" + pixels[i:i+960] for i in range(0, len(pixels), 960))
+          def chunk(kind, data):
+              return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind+data))
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 320,180,8,2,0,0,0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+          (root / "pathtrace-night.png").write_bytes(png)
+          PY
+      # This one graphics PR's browser artifact download is unavailable to the reviewer.
+      # Print only the fixed built-in synthetic city PNG, never a profile or screenshot.
+      - name: Review bytes of the original city fixture
+        if: matrix.arch == 'linux-x64' && github.event_name == 'pull_request' && github.event.pull_request.number == 308
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(wc -c < "$RUNNER_TEMP/pathtrace-night.png")" -le 200000
+          sha256sum "$RUNNER_TEMP/pathtrace-night.png"
+          echo 'BEGIN CITY_FIXTURE_PNG'
+          base64 -w 900 "$RUNNER_TEMP/pathtrace-night.png"
+          echo 'END CITY_FIXTURE_PNG'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.arch == 'linux-x64'
+        with:
+          name: rust-cinematic-pathtrace-linux-x64
+          path: ${{ runner.temp }}/pathtrace-night.png
+          retention-days: 7
+          if-no-files-found: error
+      - name: Open the window and draw both views (Linux, software graphics)
+        if: runner.os == 'Linux'
+        working-directory: editions/rust
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libxkbcommon-x11-0
+          for view in 2d 3d walk colony colony3d city room room3d pc; do
+            timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view $view --shot "$RUNNER_TEMP/$view.png"
+            test -s "$RUNNER_TEMP/$view.png"
+          done
+      - name: Compare actual material texels and temporary texture reuse (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          WGPU_BACKEND=vulkan timeout --kill-after=5s 240 cargo test --offline --locked -p liminal-os cinematic_material_scratch_reuse_preserves_every_texel -- --ignored --nocapture | tee "$RUNNER_TEMP/material-scratch.txt"
+          for tile in 256 1024; do
+            test "$(grep -c "^MATERIAL_SCRATCH_PAIR tile=$tile " "$RUNNER_TEMP/material-scratch.txt")" -eq 3
+          done
+          test "$(grep -c '^MATERIAL_SCRATCH_PAIR ' "$RUNNER_TEMP/material-scratch.txt")" -eq 6
+      - name: Measure separate interactive city setup and block stages (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The initial screenshot only creates a fresh native profile. Timing is a separate
+          # interactive launch with the same saved quality; never use a real user profile.
+          profile="$(mktemp -d "$RUNNER_TEMP/city-timing.XXXXXX")"
+          LIMINAL_NATIVE_PROFILE="$profile" timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view 2d --shot "$RUNNER_TEMP/city-timing-init.png"
+          test -s "$RUNNER_TEMP/city-timing-init.png"
+          printf '%s\n' '{"made":2,"preset":"cine","clock":"night","weather":"rain","mode":"first"}' > "$profile/city-view.json"
+          printf '%s\n' '{"opening":false,"openingSeen":true,"closing":false}' > "$profile/cinematic.json"
+          # The bounded timing probe emits once; end only the disposable instance after 90s.
+          set +e
+          LIMINAL_NATIVE_PROFILE="$profile" LIMINAL_CITY_TIMINGS=1 timeout --kill-after=5s 90 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view city > "$RUNNER_TEMP/city-timing.txt" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/city-timing.txt"
+          test "$status" -eq 124
+          test "$(grep -c '^CITY_TIMINGS ' "$RUNNER_TEMP/city-timing.txt")" -eq 1
+          test "$(grep -c '^CINE_PREP_TIMINGS ' "$RUNNER_TEMP/city-timing.txt")" -eq 1
+          grep -Eq '^CINE_PREP_TIMINGS init_count=1 .*pipeline_count=[1-9][0-9]* .*bake_pipeline_count=[1-9][0-9]* .*surface_count=[1-9][0-9]* ' "$RUNNER_TEMP/city-timing.txt"
+  godot:
+    if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
+    name: What the Godot edition answers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_RELEASE: 4.8-stable
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Download and verify the official editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          editor="Godot_v$GODOT_RELEASE"_linux.x86_64.zip
+          curl --fail --location --retry 3 --max-time 360 -o "$editor" "https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE/$editor"
+          # The same file and sum as in godot.yml.
+          printf '%s  %s\n' '3b56f9fe8f0ea24c9af9ed820d6f7897664aef4aa0fba5fa8cfc2ed6022782bba1a7a1ca69b940e680b0e942b3e154c651db1609c9eb9c96f31f2fad8352193b' "$editor" | sha512sum --check --strict
+          unzip -q "$editor"
+          mv "Godot_v$GODOT_RELEASE"_linux.x86_64 godot
+          chmod +x godot
+      - name: Record what the real classes answer in the real engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot-cases"
+          project="$GITHUB_WORKSPACE/editions/godot"
+          "$RUNNER_TEMP/godot" --headless --path "$project" --editor --import
+          failed=""
+          for script in editions/rust/godot-cases/record_*.gd; do
+            group="$(basename "$script" .gd)"; group="${group#record_}"
+            timeout 120 "$RUNNER_TEMP/godot" --headless --path "$project" --script "$GITHUB_WORKSPACE/$script" -- "$RUNNER_TEMP/godot-cases/godot-$group.json" || failed="$failed $group"
+            test -s "$RUNNER_TEMP/godot-cases/godot-$group.json" || failed="$failed $group"
+          done
+          test -z "$failed" || { echo "These did not record:$failed"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: godot-cases
+          path: ${{ runner.temp }}/godot-cases
+          retention-days: 7
+      - name: Compare with the recorded files that the Rust edition is held to
+        shell: bash
+        run: |
+          # What is new or changed is also printed, packed as text, so that it can be read from this log.
+          stale=0
+          for made in "$RUNNER_TEMP"/godot-cases/*.json; do
+            name="$(basename "$made")"
+            if ! cmp -s "$made" "editions/rust/cases/$name"; then
+              stale=1
+              echo "BEGIN $name"; gzip -9 -c "$made" | base64 -w 1000; echo "END $name"
+            fi
+          done
+          exit $stale

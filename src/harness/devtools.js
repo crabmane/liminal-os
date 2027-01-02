@@ -191,29 +191,63 @@ class DevTools {
   git(ws, args, { ok = [0], env, input } = {}) {
     const exe = realGit(this.gitExe());
     if (!exe) throw Error('Git is not installed (or not on PATH). Install Git to use the repository tools.');
+    const gitArgs = [...this.gitArgs(ws), ...args];
+    const gitEnv = env || this.gitEnv();
+    // Protect even recently created temporary objects that existed before this add. A failed
+    // inventory is not permission to delete anything. Only add needs the late-writer recovery.
+    const prior = ws && args[0] === 'add' ? this.temporaryObjects(ws) : undefined;
     const began = Date.now();
-    const r = spawnSync(exe, [...this.gitArgs(ws), ...args], { cwd: this.h.folder, env: env || this.gitEnv(), input, encoding: 'utf8',
+    const r = spawnSync(exe, gitArgs, { cwd: this.h.folder, env: gitEnv, input, encoding: 'utf8',
       timeout: this.gitTimeout, maxBuffer: PATCH_MAX + 1024 * 1024, windowsHide: true });
-    if (r.error?.code === 'ETIMEDOUT' && ws) this.dropHalfWritten(ws, began);
+    if (r.error?.code === 'ETIMEDOUT' && ws) this.dropHalfWritten(ws, began, prior);
     if (r.error) throw Error(r.error.code === 'ETIMEDOUT' ? 'Git took too long and was stopped.' : r.error.code === 'ENOBUFS' ? 'Git produced too much output.' : `Git could not run: ${r.error.message}`);
     if (!ok.includes(r.status)) throw Error('Git: ' + String(r.stderr || r.stdout || `exit ${r.status}`).trim().split('\n').slice(-3).join(' ').slice(0, 400));
     return { out: r.stdout, code: r.status };
   }
-  // A stopped git leaves the object it was writing behind, as large as what it had read. Only the
-  // files made since it began are removed.
-  dropHalfWritten(ws, began) {
-    const objects = path.join(ws, '.git', 'objects');
-    const names = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
-    for (const d of names(objects).filter(n => /^(?:[0-9a-f]{2}|pack)$/.test(n))) for (const n of names(path.join(objects, d))) {
-      if (!/^tmp_(?:obj|pack|idx)_/.test(n)) continue;
-      const f = path.join(objects, d, n);
-      // On Windows a file can stay held for a moment after the program that wrote it has ended.
-      for (let tries = 0; tries < 10; tries++) {
-        try { const st = fs.lstatSync(f); if (st.isFile() && st.mtimeMs >= began - 2000) fs.rmSync(f, { force: true }); break; } catch (e) {
-          if (!['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) break;
-          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  // Inventory only the loose temporary object names in a real repository object directory.
+  // Never descend into a linked directory. Null means the scan was incomplete.
+  temporaryObjects(ws) {
+    const git = path.join(ws, '.git'), objects = path.join(git, 'objects'), found = new Set();
+    try {
+      if (![git, objects].every(dir => fs.lstatSync(dir).isDirectory())) return null;
+      for (const d of fs.readdirSync(objects)) {
+        if (!/^(?:[0-9a-f]{2}|pack)$/.test(d)) continue;
+        const dir = path.join(objects, d);
+        try {
+          if (!fs.lstatSync(dir).isDirectory()) continue;
+          for (const n of fs.readdirSync(dir)) if (/^tmp_(?:obj|pack|idx)_/.test(n)) found.add(path.join(dir, n));
+        } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      }
+      return found;
+    } catch { return null; }
+  }
+  // A timed-out add can leave an object held or visible only after the first directory scan.
+  // Poll for a bounded grace period, without touching names that existed before the actual add.
+  // Other timed-out Git commands retain the original per-file retry behaviour.
+  dropHalfWritten(ws, began, prior) {
+    if (prior === null) return;
+    const pause = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    const remove = (f) => {
+      try {
+        if (!prior?.has(f) && fs.lstatSync(path.dirname(f)).isDirectory()) {
+          const st = fs.lstatSync(f);
+          if (st.isFile() && st.mtimeMs >= began - 2000) fs.rmSync(f, { force: true });
         }
-      } // still held after that: git's own gc takes it later
+        return true;
+      } catch (e) { return !['EBUSY', 'EPERM', 'EACCES'].includes(e.code); }
+    };
+    if (prior === undefined) {
+      for (const f of this.temporaryObjects(ws) ?? []) {
+        for (let tries = 0; tries < 10 && !remove(f); tries++) pause();
+      }
+      return;
+    }
+    // Re-read the directories, including newly created loose-object buckets. The fixed number
+    // of sweeps bounds the wait even if a path remains held; Git's own GC can handle leftovers.
+    const rounds = WIN ? 40 : 10;
+    for (let i = 0; i < rounds; i++) {
+      for (const f of this.temporaryObjects(ws) ?? []) remove(f);
+      if (i + 1 < rounds) pause();
     }
   }
   // Runs fn with an index in which these tracked files count as unchanged. status and commit read

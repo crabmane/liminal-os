@@ -1,0 +1,2866 @@
+{
+ "source": "scripts/rust-cases/city-rooms.mjs",
+ "cases": [
+  {
+   "name": "furniture in a room",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 1,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 2.5,
+       "z": 1,
+       "rot": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 2.5,
+           "z": 1,
+           "rot": 1
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 2,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "office_chair",
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "Floor lamp already stands there."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 1.25,
+       "z": 1
+      }
+     ],
+     "error": "A piece of furniture stands on a half-metre grid inside the room."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 23.5,
+       "z": 23.5
+      }
+     ],
+     "error": "That would stand in a wall. A piece of furniture stays inside the room."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "Floor lamp already stands there."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 12,
+       "z": 19
+      }
+     ],
+     "error": "That would block the way to “Back to the street”. Every door and the terminal stay in reach."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      null
+     ],
+     "error": "That is not a part that can be stood in a room."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 4,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 2.5,
+           "z": 1,
+           "rot": 1
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 3,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 5.5,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 2.5,
+           "z": 1,
+           "rot": 1
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 4,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "office_chair",
+       "x": 9,
+       "z": 6
+      }
+     ],
+     "error": "Desk already stands there."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "central.nowhere",
+      {
+       "part": "floor_lamp",
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "No such building in this city."
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "x",
+      {
+       "part": "floor_lamp",
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "That is not a city building id."
+    },
+    {
+     "op": "state",
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 2.5,
+           "z": 1,
+           "rot": 1
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 4,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "terminal@9,5.95",
+      {
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "That piece can be taken out, but not moved."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "console_desk@12,2.2"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 2.5,
+           "z": 1,
+           "rot": 1
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 5,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "console_desk@12,2.2"
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "office_chair@9,6.75"
+     ],
+     "error": "An agent's seat is here. It stays."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "door_frame@12,19.8"
+     ],
+     "error": "A door stays where it is."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "terminal@9,5.95"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 2.5,
+           "z": 1,
+           "rot": 1
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 6,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "nothing@1,1"
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "x"
+     ],
+     "error": "That is not a piece of this room."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      null
+     ],
+     "error": "That is not a piece of this room."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000001"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 2.5,
+           "z": 1,
+           "rot": 1
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 7,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000001"
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "f_bad"
+     ],
+     "error": "That is not a piece of furniture you placed."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000002",
+      {
+       "x": 7,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 1
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 8,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000002",
+      {
+       "rot": 2
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 9,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000002",
+      {
+       "rot": 2
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 9,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000002",
+      {
+       "x": 99
+      }
+     ],
+     "error": "A piece of furniture stands on a half-metre grid inside the room."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000002",
+      {
+       "x": 4,
+       "z": 1
+      }
+     ],
+     "error": "Floor lamp already stands there."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_bad",
+      {}
+     ],
+     "error": "That is not a piece of furniture you placed."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_ffffffff",
+      {}
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_00000002",
+      null
+     ],
+     "error": "Say where the piece goes."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "desk@9,6",
+      {
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000e",
+           "part": "desk",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95",
+          "desk@9,6"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 10,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "desk@9,6",
+      {
+       "x": 2
+      }
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "desk@9,6",
+      {
+       "x": 1,
+       "z": 1,
+       "rot": 1
+      }
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "desk@15,6",
+      {
+       "x": 2.5,
+       "z": 1
+      }
+     ],
+     "error": "Desk already stands there."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "desk@6.4,6",
+      {
+       "x": 4,
+       "z": 1
+      }
+     ],
+     "error": "Floor lamp already stands there."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "console_desk@12,2.2",
+      {
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "terminal@9,5.95",
+      {
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      7,
+      {
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "That is not a piece of this room."
+    },
+    {
+     "op": "state",
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000e",
+           "part": "desk",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95",
+          "desk@9,6"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 10,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "exportBuilding",
+     "args": [
+      "technology.network-operations"
+     ],
+     "want": "{\n  \"format\": \"liminal-city-building/1\",\n  \"building\": {\n    \"name\": \"Network Operations Center\",\n    \"type\": \"network_operations\",\n    \"style\": \"glass\",\n    \"tint\": 0,\n    \"floors\": 5,\n    \"w\": 48,\n    \"d\": 48,\n    \"roomKey\": \"139a78bf\"\n  },\n  \"room\": {\n    \"added\": [\n      {\n        \"id\": \"f_00000002\",\n        \"part\": \"floor_lamp\",\n        \"x\": 7,\n        \"z\": 1,\n        \"rot\": 2\n      },\n      {\n        \"id\": \"f_00000009\",\n        \"part\": \"floor_lamp\",\n        \"x\": 4,\n        \"z\": 1,\n        \"rot\": 0\n      },\n      {\n        \"id\": \"f_0000000a\",\n        \"part\": \"floor_lamp\",\n        \"x\": 5.5,\n        \"z\": 1,\n        \"rot\": 0\n      },\n      {\n        \"id\": \"f_0000000e\",\n        \"part\": \"desk\",\n        \"x\": 1,\n        \"z\": 1,\n        \"rot\": 0\n      }\n    ],\n    \"removed\": [\n      \"console_desk@12,2.2\",\n      \"terminal@9,5.95\",\n      \"desk@9,6\"\n    ]\n  }\n}"
+    },
+    {
+     "op": "alter",
+     "args": [
+      "technology.network-operations",
+      {
+       "room": "empty"
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {
+        "technology.network-operations": {
+         "room": "empty"
+        }
+       },
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000e",
+           "part": "desk",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95",
+          "desk@9,6"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 11,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 1,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "alter",
+     "args": [
+      "technology.network-operations",
+      {
+       "type": "vacant",
+       "app": null
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {
+        "technology.network-operations": {
+         "type": "vacant",
+         "app": null,
+         "room": "empty"
+        }
+       },
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000e",
+           "part": "desk",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95",
+          "desk@9,6"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 12,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 1,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "alter",
+     "args": [
+      "technology.network-operations",
+      {
+       "name": "Still furnished"
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {
+        "technology.network-operations": {
+         "name": "Still furnished",
+         "type": "vacant",
+         "app": null,
+         "room": "empty"
+        }
+       },
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000e",
+           "part": "desk",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95",
+          "desk@9,6"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 13,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 1,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "setSeed",
+     "args": [
+      "another city"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "another city",
+      "edits": {
+       "buildings": [],
+       "overrides": {
+        "technology.network-operations": {
+         "name": "Still furnished",
+         "type": "vacant",
+         "app": null,
+         "room": "empty"
+        }
+       },
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000e",
+           "part": "desk",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95",
+          "desk@9,6"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 14,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 1,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "undo",
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {
+        "technology.network-operations": {
+         "name": "Still furnished",
+         "type": "vacant",
+         "app": null,
+         "room": "empty"
+        }
+       },
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000002",
+           "part": "floor_lamp",
+           "x": 7,
+           "z": 1,
+           "rot": 2
+          },
+          {
+           "id": "f_00000009",
+           "part": "floor_lamp",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000a",
+           "part": "floor_lamp",
+           "x": 5.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_0000000e",
+           "part": "desk",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": [
+          "console_desk@12,2.2",
+          "terminal@9,5.95",
+          "desk@9,6"
+         ]
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 15,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 1,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "log",
+     "want": [
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "undo",
+       "target": null,
+       "detail": null
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "seed",
+       "target": null,
+       "detail": {
+        "seed": "another city"
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "alter",
+       "target": "technology.network-operations",
+       "detail": {
+        "name": "Still furnished"
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "alter",
+       "target": "technology.network-operations",
+       "detail": {
+        "type": "vacant",
+        "app": null
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "alter",
+       "target": "technology.network-operations",
+       "detail": {
+        "room": "empty"
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "refurnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "ref": "desk@9,6",
+        "x": 1,
+        "z": 1
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "refurnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "ref": "f_00000002",
+        "rot": 2
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "refurnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "ref": "f_00000002",
+        "x": 7,
+        "z": 1
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "unfurnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "ref": "f_00000001"
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "unfurnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "ref": "terminal@9,5.95"
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "unfurnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "ref": "console_desk@12,2.2"
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "furnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "part": "floor_lamp",
+        "x": 5.5,
+        "z": 1
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "furnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "part": "floor_lamp",
+        "x": 4,
+        "z": 1
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "furnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "part": "floor_lamp",
+        "x": 2.5,
+        "z": 1
+       }
+      },
+      {
+       "at": "2025-12-29T09:20:00.000Z",
+       "op": "furnish",
+       "target": "technology.network-operations",
+       "detail": {
+        "part": "floor_lamp",
+        "x": 1,
+        "z": 1
+       }
+      }
+     ]
+    },
+    {
+     "op": "clearRoom",
+     "args": [
+      "technology.network-operations"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {
+        "technology.network-operations": {
+         "name": "Still furnished",
+         "type": "vacant",
+         "app": null,
+         "room": "empty"
+        }
+       },
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {},
+       "theme": "standard"
+      },
+      "revision": 16,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 1,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "clearRoom",
+     "args": [
+      "technology.network-operations"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {
+        "technology.network-operations": {
+         "name": "Still furnished",
+         "type": "vacant",
+         "app": null,
+         "room": "empty"
+        }
+       },
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {},
+       "theme": "standard"
+      },
+      "revision": 16,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 1,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "unfurnish",
+     "args": [
+      "technology.network-operations",
+      "f_bad"
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "f_bad",
+      {}
+     ],
+     "error": "No such piece in this room."
+    },
+    {
+     "op": "restore",
+     "args": [
+      "technology.network-operations"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {},
+       "theme": "standard"
+      },
+      "revision": 17,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "housing.db"
+     ],
+     "want": {
+      "city_assets": {
+       "sql": "CREATE TABLE city_assets (id TEXT PRIMARY KEY, name TEXT NOT NULL, bytes INTEGER NOT NULL, triangles INTEGER NOT NULL, size TEXT NOT NULL, data TEXT NOT NULL, added_at TEXT NOT NULL)",
+       "rows": []
+      },
+      "city_found": {
+       "sql": "CREATE TABLE city_found (seed TEXT NOT NULL, id TEXT NOT NULL, found_at TEXT NOT NULL, PRIMARY KEY (seed, id)) WITHOUT ROWID",
+       "rows": []
+      },
+      "city_history": {
+       "sql": "CREATE TABLE city_history (id INTEGER PRIMARY KEY, seed TEXT NOT NULL, edits TEXT NOT NULL, damaged INTEGER NOT NULL DEFAULT 0)",
+       "rows": [
+        {
+         "id": 1,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 2,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000001\",\"part\":\"floor_lamp\",\"x\":1,\"z\":1,\"rot\":0}],\"removed\":[]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 3,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000001\",\"part\":\"floor_lamp\",\"x\":1,\"z\":1,\"rot\":0},{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":2.5,\"z\":1,\"rot\":1}],\"removed\":[]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 4,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000001\",\"part\":\"floor_lamp\",\"x\":1,\"z\":1,\"rot\":0},{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":2.5,\"z\":1,\"rot\":1},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0}],\"removed\":[]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 5,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000001\",\"part\":\"floor_lamp\",\"x\":1,\"z\":1,\"rot\":0},{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":2.5,\"z\":1,\"rot\":1},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0}],\"removed\":[]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 6,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000001\",\"part\":\"floor_lamp\",\"x\":1,\"z\":1,\"rot\":0},{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":2.5,\"z\":1,\"rot\":1},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 7,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000001\",\"part\":\"floor_lamp\",\"x\":1,\"z\":1,\"rot\":0},{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":2.5,\"z\":1,\"rot\":1},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 8,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":2.5,\"z\":1,\"rot\":1},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 9,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":7,\"z\":1,\"rot\":1},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 10,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":7,\"z\":1,\"rot\":2},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 11,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":7,\"z\":1,\"rot\":2},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0},{\"id\":\"f_0000000e\",\"part\":\"desk\",\"x\":1,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\",\"desk@9,6\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 12,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{\"technology.network-operations\":{\"room\":\"empty\"}},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":7,\"z\":1,\"rot\":2},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0},{\"id\":\"f_0000000e\",\"part\":\"desk\",\"x\":1,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\",\"desk@9,6\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 13,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{\"technology.network-operations\":{\"type\":\"vacant\",\"app\":null,\"room\":\"empty\"}},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":7,\"z\":1,\"rot\":2},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0},{\"id\":\"f_0000000e\",\"part\":\"desk\",\"x\":1,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\",\"desk@9,6\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 14,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{\"technology.network-operations\":{\"name\":\"Still furnished\",\"type\":\"vacant\",\"app\":null,\"room\":\"empty\"}},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{\"technology.network-operations\":{\"added\":[{\"id\":\"f_00000002\",\"part\":\"floor_lamp\",\"x\":7,\"z\":1,\"rot\":2},{\"id\":\"f_00000009\",\"part\":\"floor_lamp\",\"x\":4,\"z\":1,\"rot\":0},{\"id\":\"f_0000000a\",\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1,\"rot\":0},{\"id\":\"f_0000000e\",\"part\":\"desk\",\"x\":1,\"z\":1,\"rot\":0}],\"removed\":[\"console_desk@12,2.2\",\"terminal@9,5.95\",\"desk@9,6\"]}},\"theme\":\"standard\"}",
+         "damaged": 0
+        },
+        {
+         "id": 15,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{\"technology.network-operations\":{\"name\":\"Still furnished\",\"type\":\"vacant\",\"app\":null,\"room\":\"empty\"}},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{},\"theme\":\"standard\"}",
+         "damaged": 0
+        }
+       ]
+      },
+      "city_log": {
+       "sql": "CREATE TABLE city_log (id INTEGER PRIMARY KEY, at TEXT NOT NULL, op TEXT NOT NULL, target TEXT, detail TEXT)",
+       "rows": [
+        {
+         "id": 1,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "furnish",
+         "target": "technology.network-operations",
+         "detail": "{\"part\":\"floor_lamp\",\"x\":1,\"z\":1}"
+        },
+        {
+         "id": 2,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "furnish",
+         "target": "technology.network-operations",
+         "detail": "{\"part\":\"floor_lamp\",\"x\":2.5,\"z\":1}"
+        },
+        {
+         "id": 3,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "furnish",
+         "target": "technology.network-operations",
+         "detail": "{\"part\":\"floor_lamp\",\"x\":4,\"z\":1}"
+        },
+        {
+         "id": 4,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "furnish",
+         "target": "technology.network-operations",
+         "detail": "{\"part\":\"floor_lamp\",\"x\":5.5,\"z\":1}"
+        },
+        {
+         "id": 5,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "unfurnish",
+         "target": "technology.network-operations",
+         "detail": "{\"ref\":\"console_desk@12,2.2\"}"
+        },
+        {
+         "id": 6,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "unfurnish",
+         "target": "technology.network-operations",
+         "detail": "{\"ref\":\"terminal@9,5.95\"}"
+        },
+        {
+         "id": 7,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "unfurnish",
+         "target": "technology.network-operations",
+         "detail": "{\"ref\":\"f_00000001\"}"
+        },
+        {
+         "id": 8,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "refurnish",
+         "target": "technology.network-operations",
+         "detail": "{\"ref\":\"f_00000002\",\"x\":7,\"z\":1}"
+        },
+        {
+         "id": 9,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "refurnish",
+         "target": "technology.network-operations",
+         "detail": "{\"ref\":\"f_00000002\",\"rot\":2}"
+        },
+        {
+         "id": 10,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "refurnish",
+         "target": "technology.network-operations",
+         "detail": "{\"ref\":\"desk@9,6\",\"x\":1,\"z\":1}"
+        },
+        {
+         "id": 11,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "alter",
+         "target": "technology.network-operations",
+         "detail": "{\"room\":\"empty\"}"
+        },
+        {
+         "id": 12,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "alter",
+         "target": "technology.network-operations",
+         "detail": "{\"type\":\"vacant\",\"app\":null}"
+        },
+        {
+         "id": 13,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "alter",
+         "target": "technology.network-operations",
+         "detail": "{\"name\":\"Still furnished\"}"
+        },
+        {
+         "id": 14,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "seed",
+         "target": null,
+         "detail": "{\"seed\":\"another city\"}"
+        },
+        {
+         "id": 15,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "undo",
+         "target": null,
+         "detail": null
+        },
+        {
+         "id": 16,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "clear-room",
+         "target": "technology.network-operations",
+         "detail": null
+        },
+        {
+         "id": 17,
+         "at": "2025-12-29T09:20:00.000Z",
+         "op": "restore",
+         "target": "technology.network-operations",
+         "detail": null
+        }
+       ]
+      },
+      "city_state": {
+       "sql": "CREATE TABLE city_state (singleton INTEGER PRIMARY KEY CHECK(singleton=1), seed TEXT NOT NULL, edits TEXT NOT NULL, revision INTEGER NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "seed": "liminal-city",
+         "edits": "{\"buildings\":[],\"overrides\":{},\"removed\":[],\"posts\":{},\"homes\":{},\"wear\":{},\"districts\":{},\"blocks\":{},\"props\":[],\"models\":[],\"rooms\":{},\"theme\":\"standard\"}",
+         "revision": 17
+        }
+       ]
+      },
+      "history": {
+       "sql": "CREATE TABLE history (id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
+       "rows": []
+      },
+      "layout": {
+       "sql": "CREATE TABLE layout (singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)",
+       "rows": [
+        {
+         "singleton": 1,
+         "body": "{\"version\":1,\"seed\":\"after-hours\",\"rooms\":{\"a\":\"lamp\",\"b\":\"sofa\",\"c\":\"plant\",\"d\":\"terminal\"}}"
+        }
+       ]
+      },
+      "wing_bulk_undo": {
+       "sql": "CREATE TABLE wing_bulk_undo (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, prior TEXT NOT NULL, applied TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      },
+      "wing_furnishing": {
+       "sql": "CREATE TABLE wing_furnishing (\n        seed TEXT NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, furnishing TEXT NOT NULL,\n        PRIMARY KEY (seed,x,y)\n      ) WITHOUT ROWID",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a room with forty pieces",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "technology.network-operations": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "floor_lamp",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 1,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "housing.db",
+      "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM n WHERE i<39) UPDATE city_state SET edits=json_set(edits,'$.rooms.\"technology.network-operations\".added',json((SELECT json_group_array(json(replace('{\"id\":\"f_#\",\"part\":\"floor_lamp\",\"x\":1,\"z\":1,\"rot\":0}','#',printf('%08x',i)))) FROM n)))"
+     ],
+     "want": null
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "technology.network-operations",
+      {
+       "part": "floor_lamp",
+       "x": 2.5,
+       "z": 1
+      }
+     ],
+     "error": "A room keeps at most 40 pieces of your furniture."
+    },
+    {
+     "op": "refurnish",
+     "args": [
+      "technology.network-operations",
+      "console_desk@12,2.2",
+      {
+       "part": "floor_lamp",
+       "x": 2.5,
+       "z": 1
+      }
+     ],
+     "error": "A room keeps at most 40 pieces of your furniture."
+    },
+    {
+     "op": "alter",
+     "args": [
+      "technology.network-operations",
+      {
+       "floors": 2
+      }
+     ],
+     "error": "Floor lamp already stands there. This building's room has furniture of yours in it: give the room back as generated first, or keep the building as it is."
+    },
+    {
+     "op": "clearRoom",
+     "args": [
+      "technology.network-operations"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {},
+       "theme": "standard"
+      },
+      "revision": 2,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "one building as a file",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "place",
+     "args": [
+      {
+       "name": "Annex",
+       "type": "vacant",
+       "style": "brutalist",
+       "floors": 2,
+       "x": 212,
+       "z": -236,
+       "w": 16,
+       "d": 16
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [
+        {
+         "id": "u_00000000-0000-4000-8000-000000000001",
+         "name": "Annex",
+         "type": "vacant",
+         "style": "brutalist",
+         "tint": 0,
+         "floors": 2,
+         "x": 212,
+         "z": -236,
+         "w": 16,
+         "d": 16,
+         "rot": 0
+        }
+       ],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {},
+       "theme": "standard"
+      },
+      "revision": 1,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 1,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "u_00000000-0000-4000-8000-000000000001",
+      {
+       "part": "plant_pot",
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [
+        {
+         "id": "u_00000000-0000-4000-8000-000000000001",
+         "name": "Annex",
+         "type": "vacant",
+         "style": "brutalist",
+         "tint": 0,
+         "floors": 2,
+         "x": 212,
+         "z": -236,
+         "w": 16,
+         "d": 16,
+         "rot": 0
+        }
+       ],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "u_00000000-0000-4000-8000-000000000001": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "plant_pot",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 2,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 1,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "u_00000000-0000-4000-8000-000000000001",
+      {
+       "part": "plant_pot",
+       "x": 2.5,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [
+        {
+         "id": "u_00000000-0000-4000-8000-000000000001",
+         "name": "Annex",
+         "type": "vacant",
+         "style": "brutalist",
+         "tint": 0,
+         "floors": 2,
+         "x": 212,
+         "z": -236,
+         "w": 16,
+         "d": 16,
+         "rot": 0
+        }
+       ],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "u_00000000-0000-4000-8000-000000000001": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "plant_pot",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "plant_pot",
+           "x": 2.5,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 3,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 1,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "furnish",
+     "args": [
+      "u_00000000-0000-4000-8000-000000000001",
+      {
+       "part": "plant_pot",
+       "x": 4,
+       "z": 1
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [
+        {
+         "id": "u_00000000-0000-4000-8000-000000000001",
+         "name": "Annex",
+         "type": "vacant",
+         "style": "brutalist",
+         "tint": 0,
+         "floors": 2,
+         "x": 212,
+         "z": -236,
+         "w": 16,
+         "d": 16,
+         "rot": 0
+        }
+       ],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "u_00000000-0000-4000-8000-000000000001": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "plant_pot",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "plant_pot",
+           "x": 2.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000003",
+           "part": "plant_pot",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 4,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 1,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "move",
+     "args": [
+      "u_00000000-0000-4000-8000-000000000001",
+      {
+       "x": 213
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [
+        {
+         "id": "u_00000000-0000-4000-8000-000000000001",
+         "name": "Annex",
+         "type": "vacant",
+         "style": "brutalist",
+         "tint": 0,
+         "floors": 2,
+         "x": 213,
+         "z": -236,
+         "w": 16,
+         "d": 16,
+         "rot": 0
+        }
+       ],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "u_00000000-0000-4000-8000-000000000001": {
+         "added": [
+          {
+           "id": "f_00000001",
+           "part": "plant_pot",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000002",
+           "part": "plant_pot",
+           "x": 2.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000003",
+           "part": "plant_pot",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 5,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 1,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "exportBuilding",
+     "args": [
+      "u_00000000-0000-4000-8000-000000000001"
+     ],
+     "save": "file",
+     "want": "{\n  \"format\": \"liminal-city-building/1\",\n  \"building\": {\n    \"name\": \"Annex\",\n    \"type\": \"vacant\",\n    \"style\": \"brutalist\",\n    \"tint\": 0,\n    \"floors\": 2,\n    \"w\": 16,\n    \"d\": 16,\n    \"roomKey\": \"c771de63\"\n  },\n  \"room\": {\n    \"added\": [\n      {\n        \"id\": \"f_00000001\",\n        \"part\": \"plant_pot\",\n        \"x\": 1,\n        \"z\": 1,\n        \"rot\": 0\n      },\n      {\n        \"id\": \"f_00000002\",\n        \"part\": \"plant_pot\",\n        \"x\": 2.5,\n        \"z\": 1,\n        \"rot\": 0\n      },\n      {\n        \"id\": \"f_00000003\",\n        \"part\": \"plant_pot\",\n        \"x\": 4,\n        \"z\": 1,\n        \"rot\": 0\n      }\n    ],\n    \"removed\": []\n  }\n}"
+    },
+    {
+     "op": "remove",
+     "args": [
+      "u_00000000-0000-4000-8000-000000000001"
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {},
+       "theme": "standard"
+      },
+      "revision": 6,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 0,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      {
+       "$": "file"
+      },
+      {
+       "x": 220,
+       "z": -228
+      }
+     ],
+     "want": {
+      "format": "liminal-city/1",
+      "seed": "liminal-city",
+      "edits": {
+       "buildings": [
+        {
+         "id": "u_00000000-0000-4000-8000-000000000002",
+         "name": "Annex",
+         "type": "vacant",
+         "style": "brutalist",
+         "tint": 0,
+         "floors": 2,
+         "x": 212,
+         "z": -236,
+         "w": 16,
+         "d": 16,
+         "rot": 0,
+         "roomKey": "c771de63"
+        }
+       ],
+       "overrides": {},
+       "removed": [],
+       "posts": {},
+       "homes": {},
+       "wear": {},
+       "districts": {},
+       "blocks": {},
+       "props": [],
+       "models": [],
+       "rooms": {
+        "u_00000000-0000-4000-8000-000000000002": {
+         "added": [
+          {
+           "id": "f_00000004",
+           "part": "plant_pot",
+           "x": 1,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000005",
+           "part": "plant_pot",
+           "x": 2.5,
+           "z": 1,
+           "rot": 0
+          },
+          {
+           "id": "f_00000006",
+           "part": "plant_pot",
+           "x": 4,
+           "z": 1,
+           "rot": 0
+          }
+         ],
+         "removed": []
+        }
+       },
+       "theme": "standard"
+      },
+      "revision": 7,
+      "pluginTypes": [],
+      "found": [],
+      "canUndo": true,
+      "counts": {
+       "placed": 1,
+       "changed": 0,
+       "removed": 0
+      }
+     }
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      {
+       "$": "file"
+      },
+      {
+       "x": 221,
+       "z": -227
+      }
+     ],
+     "error": "Another building already stands there."
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      {
+       "$": "file"
+      },
+      {
+       "x": 220
+      }
+     ],
+     "error": "That place is outside the city."
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      {
+       "$": "file"
+      },
+      null
+     ],
+     "error": "Say where the building goes."
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      "{",
+      {
+       "x": 1,
+       "z": 1
+      }
+     ],
+     "error": "That file is not valid JSON. Nothing was changed."
+    },
+    {
+     "op": "spaces",
+     "args": [
+      "placeTemplate",
+      65537
+     ],
+     "error": "A building template file is at most 64 KB."
+    },
+    {
+     "op": "spaces",
+     "args": [
+      "placeTemplate",
+      65536
+     ],
+     "error": "That file is not valid JSON. Nothing was changed."
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      5,
+      {}
+     ],
+     "error": "A building template file is at most 64 KB."
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      "{}",
+      {}
+     ],
+     "error": "This is not a liminal-city-building/1 file."
+    },
+    {
+     "op": "exportBuilding",
+     "args": [
+      "g_2_2_1"
+     ],
+     "want": "{\n  \"format\": \"liminal-city-building/1\",\n  \"building\": {\n    \"name\": \"Block 2,2 · 2\",\n    \"type\": \"vacant\",\n    \"style\": \"shop\",\n    \"tint\": 0,\n    \"floors\": 2,\n    \"w\": 20,\n    \"d\": 20,\n    \"roomKey\": \"551123d9\"\n  }\n}"
+    },
+    {
+     "op": "exportBuilding",
+     "args": [
+      "central.city-hall"
+     ],
+     "want": "{\n  \"format\": \"liminal-city-building/1\",\n  \"building\": {\n    \"name\": \"City Hall\",\n    \"type\": \"city_hall\",\n    \"style\": \"hall\",\n    \"tint\": 0,\n    \"floors\": 5,\n    \"w\": 48,\n    \"d\": 48,\n    \"roomKey\": \"11ff7dca\"\n  }\n}"
+    },
+    {
+     "op": "exportBuilding",
+     "args": [
+      "g_2_2_99"
+     ],
+     "error": "No such building in this city."
+    },
+    {
+     "op": "exportBuilding",
+     "args": [
+      "x"
+     ],
+     "error": "That is not a city building id."
+    },
+    {
+     "op": "exportBuilding",
+     "args": [
+      "central.search-terminal"
+     ],
+     "want": "{\n  \"format\": \"liminal-city-building/1\",\n  \"building\": {\n    \"name\": \"Global Search Terminal\",\n    \"type\": \"search_terminal\",\n    \"style\": \"kiosk\",\n    \"tint\": 0,\n    \"floors\": 1,\n    \"w\": 4,\n    \"d\": 4,\n    \"roomKey\": \"c2c4295c\"\n  }\n}"
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      "{\"format\":\"liminal-city-building/1\",\"building\":{\"name\":\"Tight\",\"type\":\"vacant\",\"style\":\"house\",\"floors\":1,\"w\":8,\"d\":8},\"room\":{\"added\":[{\"id\":\"f_00000001\",\"part\":\"floor_lamp\",\"x\":20,\"z\":20,\"rot\":0}],\"removed\":[]}}",
+      {
+       "x": 242,
+       "z": -206
+      }
+     ],
+     "error": "The template's furniture does not fit its room here: That would stand in a wall. A piece of furniture stays inside the room. Nothing was placed."
+    },
+    {
+     "op": "placeTemplate",
+     "args": [
+      "{\"format\":\"liminal-city-building/1\",\"building\":{\"name\":\"Plug\",\"type\":\"plugin.a.b\",\"style\":\"house\",\"floors\":1,\"w\":8,\"d\":8}}",
+      {
+       "x": 242.4,
+       "z": -205.4
+      }
+     ],
+     "error": "That building type comes from a plugin that is not switched on."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3223 @@
+{
+ "source": "scripts/rust-cases/harness-tools.mjs",
+ "cases": [
+  {
+   "name": "avatars",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "parts",
+     "want": [
+      {
+       "body": [
+        "person",
+        "robot"
+       ],
+       "skin": [
+        "#f6d7b8",
+        "#e8b98f",
+        "#c98e62",
+        "#9a6440",
+        "#6b4428",
+        "#c8d0d8"
+       ],
+       "hair": [
+        "none",
+        "short",
+        "long",
+        "bun",
+        "spiky",
+        "swept"
+       ],
+       "hairColor": [
+        "#f4f1ea",
+        "#2b2118",
+        "#6b3e1f",
+        "#d9a441",
+        "#b8442f",
+        "#6a5acd"
+       ],
+       "outfit": [
+        "#3b6fd8",
+        "#1fa39a",
+        "#7d4cc9",
+        "#6b7280",
+        "#b08d57",
+        "#d9534f",
+        "#3f8f4a"
+       ],
+       "accessory": [
+        "none",
+        "glasses",
+        "visor",
+        "hat",
+        "headband",
+        "antenna",
+        "sparkle"
+       ]
+      },
+      {
+       "Architect": {
+        "focus": "system design",
+        "avatar": {
+         "body": "person",
+         "skin": "#f6d7b8",
+         "hair": "swept",
+         "hairColor": "#f4f1ea",
+         "outfit": "#3b6fd8",
+         "accessory": "glasses"
+        }
+       },
+       "Engineer": {
+        "focus": "software development",
+        "avatar": {
+         "body": "person",
+         "skin": "#c98e62",
+         "hair": "short",
+         "hairColor": "#2b2118",
+         "outfit": "#1fa39a",
+         "accessory": "headband"
+        }
+       },
+       "Oracle": {
+        "focus": "research",
+        "avatar": {
+         "body": "person",
+         "skin": "#e8b98f",
+         "hair": "long",
+         "hairColor": "#6a5acd",
+         "outfit": "#7d4cc9",
+         "accessory": "hat"
+        }
+       },
+       "Sentinel": {
+        "focus": "security review",
+        "avatar": {
+         "body": "person",
+         "skin": "#9a6440",
+         "hair": "short",
+         "hairColor": "#2b2118",
+         "outfit": "#6b7280",
+         "accessory": "visor"
+        }
+       },
+       "Archivist": {
+        "focus": "memory and documentation",
+        "avatar": {
+         "body": "person",
+         "skin": "#f6d7b8",
+         "hair": "bun",
+         "hairColor": "#6b3e1f",
+         "outfit": "#b08d57",
+         "accessory": "glasses"
+        }
+       },
+       "Caretaker": {
+        "focus": "infrastructure and upkeep",
+        "avatar": {
+         "body": "robot",
+         "skin": "#c8d0d8",
+         "hair": "none",
+         "hairColor": "#2b2118",
+         "outfit": "#1fa39a",
+         "accessory": "antenna"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "op": "avatar",
+     "args": [
+      null,
+      "Oracle"
+     ],
+     "want": {
+      "body": "person",
+      "skin": "#e8b98f",
+      "hair": "long",
+      "hairColor": "#6a5acd",
+      "outfit": "#7d4cc9",
+      "accessory": "hat"
+     }
+    },
+    {
+     "op": "avatar",
+     "args": [
+      null,
+      "Baker"
+     ],
+     "want": {
+      "body": "person",
+      "skin": "#c98e62",
+      "hair": "short",
+      "hairColor": "#2b2118",
+      "outfit": "#1fa39a",
+      "accessory": "headband"
+     }
+    },
+    {
+     "op": "avatar",
+     "args": [
+      {
+       "hair": "bun",
+       "body": "robot"
+      },
+      "Architect"
+     ],
+     "want": {
+      "body": "robot",
+      "skin": "#f6d7b8",
+      "hair": "bun",
+      "hairColor": "#f4f1ea",
+      "outfit": "#3b6fd8",
+      "accessory": "glasses"
+     }
+    },
+    {
+     "op": "avatar",
+     "args": [
+      [],
+      "Oracle"
+     ],
+     "error": "Invalid avatar."
+    },
+    {
+     "op": "avatar",
+     "args": [
+      "x",
+      "Oracle"
+     ],
+     "error": "Invalid avatar."
+    },
+    {
+     "op": "avatar",
+     "args": [
+      {
+       "tail": "long"
+      },
+      "Oracle"
+     ],
+     "error": "Avatars have no \"tail\" part."
+    },
+    {
+     "op": "avatar",
+     "args": [
+      {
+       "hair": "green"
+      },
+      "Oracle"
+     ],
+     "error": "Choose a hair from the list."
+    },
+    {
+     "op": "avatar",
+     "args": [
+      {
+       "hair": 3
+      },
+      "Oracle"
+     ],
+     "error": "Choose a hair from the list."
+    }
+   ]
+  },
+  {
+   "name": "provider settings",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "validate",
+     "args": [
+      null
+     ],
+     "error": "Choose a provider."
+    },
+    {
+     "op": "validate",
+     "args": [
+      []
+     ],
+     "error": "Choose a provider."
+    },
+    {
+     "op": "validate",
+     "args": [
+      "ollama"
+     ],
+     "error": "Choose a provider."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {}
+     ],
+     "error": "Choose a provider: ollama, magnitude, openai-compatible, claude-code, scripted, worker."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "magic"
+      }
+     ],
+     "error": "Choose a provider: ollama, magnitude, openai-compatible, claude-code, scripted, worker."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [],
+       "key": "x"
+      }
+     ],
+     "error": "A scripted provider takes no \"key\" setting."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "key": "x"
+      }
+     ],
+     "error": "A ollama provider takes no \"key\" setting."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "qwen3:8b"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "ollama",
+       "model": "qwen3:8b",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "label": "ollama qwen3:8b",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": " llama3 ",
+       "endpoint": "http://localhost:11434/"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "ollama",
+       "model": "llama3:latest",
+       "endpoint": "http://localhost:11434"
+      },
+      "label": "ollama llama3:latest",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "hf.co/o/m:Q4"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "ollama",
+       "model": "hf.co/o/m:Q4",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "label": "ollama hf.co/o/m:Q4",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama"
+      }
+     ],
+     "error": "Choose a local Ollama model such as qwen3:8b. Cloud models are not used."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "x:cloud"
+      }
+     ],
+     "error": "Choose a local Ollama model such as qwen3:8b. Cloud models are not used."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "a..b:1"
+      }
+     ],
+     "error": "Choose a local Ollama model such as qwen3:8b. Cloud models are not used."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": "a",
+       "endpoint": "https://ollama.test"
+      }
+     ],
+     "error": "This endpoint is on another machine. Turn on \"allow remote endpoint\" to use it."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "ollama",
+       "model": 5
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "ollama",
+       "model": "5:latest",
+       "endpoint": "http://127.0.0.1:11434"
+      },
+      "label": "ollama 5:latest",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "magnitude",
+       "model": "qwen/qwen3@q4"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "magnitude",
+       "model": "qwen/qwen3@q4"
+      },
+      "label": "magnitude qwen/qwen3@q4",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "magnitude",
+       "model": "../x"
+      }
+     ],
+     "error": "Enter the exact downloaded Magnitude model ID."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "magnitude",
+       "model": "http://x"
+      }
+     ],
+     "error": "Enter the exact downloaded Magnitude model ID."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "magnitude",
+       "model": "a..b"
+      }
+     ],
+     "error": "Enter the exact downloaded Magnitude model ID."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "claude-code"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "claude-code",
+       "model": ""
+      },
+      "label": "Claude Code default",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "claude-code",
+       "model": " sonnet "
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "claude-code",
+       "model": "sonnet"
+      },
+      "label": "Claude Code sonnet",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "claude-code",
+       "model": "opus[1m]"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "claude-code",
+       "model": "opus[1m]"
+      },
+      "label": "Claude Code opus[1m]",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "claude-code",
+       "model": "--flag"
+      }
+     ],
+     "error": "Enter a Claude Code model name such as sonnet, or leave it blank."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1:8080/v1/"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1:8080/v1",
+       "keyEnv": null,
+       "remote": false
+      },
+      "label": "openai-compatible m",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "HTTP://LocalHost:80/v1//"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://localhost/v1",
+       "keyEnv": null,
+       "remote": false
+      },
+      "label": "openai-compatible m",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://[::1]:8080"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://[::1]:8080",
+       "keyEnv": null,
+       "remote": false
+      },
+      "label": "openai-compatible m",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1/a/../b/./c%20 d"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1/b/c%20%20d",
+       "keyEnv": null,
+       "remote": false
+      },
+      "label": "openai-compatible m",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "nope"
+      }
+     ],
+     "error": "Enter the endpoint as a URL, for example http://127.0.0.1:8080/v1"
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": ""
+      }
+     ],
+     "error": "Enter the endpoint as a URL, for example http://127.0.0.1:8080/v1"
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m"
+      }
+     ],
+     "error": "Enter the endpoint as a URL, for example http://127.0.0.1:8080/v1"
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://"
+      }
+     ],
+     "error": "Enter the endpoint as a URL, for example http://127.0.0.1:8080/v1"
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "localhost:8080"
+      }
+     ],
+     "error": "The endpoint must be http or https."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "ftp://127.0.0.1"
+      }
+     ],
+     "error": "The endpoint must be http or https."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://u:p@127.0.0.1/"
+      }
+     ],
+     "error": "Put no user name or password in the endpoint URL; use a key variable instead."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1/?k=1"
+      }
+     ],
+     "error": "The endpoint URL takes no query or fragment."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1/#x"
+      }
+     ],
+     "error": "The endpoint URL takes no query or fragment."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1:99999/"
+      }
+     ],
+     "error": "Enter the endpoint as a URL, for example http://127.0.0.1:8080/v1"
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://api.test/v1"
+      }
+     ],
+     "error": "Plain http is only allowed for this computer (127.0.0.1). Use https for a remote endpoint."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "https://api.test/v1"
+      }
+     ],
+     "error": "This endpoint is on another machine. Turn on \"allow remote endpoint\" to use it."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "https://api.test/v1",
+       "remote": true
+      }
+     ],
+     "error": "A remote endpoint needs the name of the environment variable that holds its key."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "https://api.test:443/v1",
+       "remote": true,
+       "keyEnv": "OPENROUTER_API_KEY"
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "https://api.test/v1",
+       "keyEnv": "OPENROUTER_API_KEY",
+       "remote": true
+      },
+      "label": "openai-compatible m",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "https://api.test/v1",
+       "remote": true,
+       "keyEnv": "sk-secret"
+      }
+     ],
+     "error": "The key variable must be an environment variable name such as OPENROUTER_API_KEY."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1:1/v1",
+       "keyEnv": ""
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1:1/v1",
+       "keyEnv": null,
+       "remote": false
+      },
+      "label": "openai-compatible m",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1:1/v1",
+       "remote": true
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "openai-compatible",
+       "model": "m",
+       "endpoint": "http://127.0.0.1:1/v1",
+       "keyEnv": null,
+       "remote": false
+      },
+      "label": "openai-compatible m",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "openai-compatible",
+       "model": "",
+       "endpoint": "http://127.0.0.1"
+      }
+     ],
+     "error": "Enter the model name the endpoint expects."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "worker",
+       "provider": {
+        "kind": "ollama",
+        "model": "a",
+        "endpoint": "http://elsewhere"
+       }
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "worker",
+       "worker": null,
+       "provider": {
+        "kind": "ollama",
+        "model": "a:latest",
+        "endpoint": "http://127.0.0.1:11434"
+       }
+      },
+      "label": "ollama a:latest on any worker",
+      "scripted": false
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "worker",
+       "worker": "00000000-0000-4000-8000-00000000000a",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "x"
+         }
+        ]
+       }
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "worker",
+       "worker": "00000000-0000-4000-8000-00000000000a",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "x"
+         }
+        ]
+       }
+      },
+      "label": "scripted (not AI) on worker 00000000",
+      "scripted": true
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "worker",
+       "worker": "x",
+       "provider": {
+        "kind": "claude-code"
+       }
+      }
+     ],
+     "error": "Choose an enrolled worker, or any worker."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "worker",
+       "provider": {
+        "kind": "openai-compatible"
+       }
+      }
+     ],
+     "error": "A worker runs Ollama, Claude Code or the scripted demo on its own machine."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "worker"
+      }
+     ],
+     "error": "A worker runs Ollama, Claude Code or the scripted demo on its own machine."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "worker",
+       "provider": {
+        "kind": "claude-code",
+        "model": "-"
+       }
+      }
+     ],
+     "error": "Enter a Claude Code model name such as sonnet, or leave it blank."
+    }
+   ]
+  },
+  {
+   "name": "the scripted provider",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted"
+      }
+     ],
+     "error": "A scripted provider needs 1–50 turns."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": []
+      }
+     ],
+     "error": "A scripted provider needs 1–50 turns."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        },
+        {
+         "say": "x"
+        }
+       ]
+      }
+     ],
+     "error": "A scripted provider needs 1–50 turns."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        null
+       ]
+      }
+     ],
+     "error": "Each scripted turn has only \"say\" and \"tool\"."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "do": 1
+        }
+       ]
+      }
+     ],
+     "error": "Each scripted turn has only \"say\" and \"tool\"."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        []
+       ]
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": ""
+        }
+       ]
+      },
+      "label": "scripted (not AI)",
+      "scripted": true
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": 4
+        },
+        {},
+        {
+         "say": null
+        }
+       ]
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "4"
+        },
+        {
+         "say": ""
+        },
+        {
+         "say": ""
+        }
+       ]
+      },
+      "label": "scripted (not AI)",
+      "scripted": true
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "tool": {}
+        }
+       ]
+      }
+     ],
+     "error": "A scripted tool turn needs a name and arguments."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "tool": {
+          "name": "x"
+         }
+        }
+       ]
+      }
+     ],
+     "error": "A scripted tool turn needs a name and arguments."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "tool": {
+          "name": "x",
+          "arguments": "y"
+         }
+        }
+       ]
+      }
+     ],
+     "error": "A scripted tool turn needs a name and arguments."
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "tool": {
+          "name": "x",
+          "arguments": {
+           "a": 1
+          },
+          "more": 1
+         }
+        }
+       ]
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "",
+         "tool": {
+          "name": "x",
+          "arguments": {
+           "a": 1
+          }
+         }
+        }
+       ]
+      },
+      "label": "scripted (not AI)",
+      "scripted": true
+     }
+    },
+    {
+     "op": "validate",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "config": {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+       ]
+      },
+      "label": "scripted (not AI)",
+      "scripted": true
+     }
+    },
+    {
+     "op": "chat",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "one",
+         "tool": {
+          "name": "list_files",
+          "arguments": {}
+         }
+        },
+        {
+         "say": "two"
+        }
+       ]
+      },
+      []
+     ],
+     "want": {
+      "text": "one",
+      "calls": [
+       {
+        "id": "call_0",
+        "name": "list_files",
+        "arguments": {}
+       }
+      ],
+      "model": "script",
+      "usage": {
+       "input": 0,
+       "output": 0,
+       "estimated": false
+      }
+     }
+    },
+    {
+     "op": "chat",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "one",
+         "tool": {
+          "name": "list_files",
+          "arguments": {}
+         }
+        },
+        {
+         "say": "two"
+        }
+       ]
+      },
+      [
+       {
+        "role": "user",
+        "content": "x"
+       },
+       {
+        "role": "assistant",
+        "content": "y"
+       }
+      ]
+     ],
+     "want": {
+      "text": "two",
+      "calls": [],
+      "model": "script",
+      "usage": {
+       "input": 0,
+       "output": 0,
+       "estimated": false
+      }
+     }
+    },
+    {
+     "op": "chat",
+     "args": [
+      {
+       "kind": "scripted",
+       "script": [
+        {
+         "say": "one",
+         "tool": {
+          "name": "list_files",
+          "arguments": {}
+         }
+        },
+        {
+         "say": "two"
+        }
+       ]
+      },
+      [
+       {
+        "role": "assistant"
+       },
+       {
+        "role": "assistant"
+       }
+      ]
+     ],
+     "want": {
+      "text": "The script has ended.",
+      "calls": [],
+      "model": "script",
+      "usage": {
+       "input": 0,
+       "output": 0,
+       "estimated": false
+      }
+     }
+    },
+    {
+     "op": "chat",
+     "args": [
+      {
+       "kind": "worker",
+       "provider": {
+        "kind": "scripted",
+        "script": [
+         {
+          "say": "x"
+         }
+        ]
+       }
+      },
+      []
+     ],
+     "error": "A worker provider is run through the Relay Tower, not on this computer."
+    }
+   ]
+  },
+  {
+   "name": "tool descriptions and arguments",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "definitions",
+     "want": [
+      {
+       "type": "function",
+       "function": {
+        "name": "list_files",
+        "description": "List the files and folders in a folder of the project workspace.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string",
+           "description": "Folder, relative to the workspace. Default: the workspace itself."
+          }
+         },
+         "required": []
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "read_file",
+        "description": "Read a text file from the project workspace (first 64 KB).",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string",
+           "description": "File path, relative to the workspace."
+          }
+         },
+         "required": [
+          "path"
+         ]
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "search_files",
+        "description": "Find lines containing some text in the workspace's text files.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string",
+           "description": "Text to look for (not case sensitive)."
+          }
+         },
+         "required": [
+          "query"
+         ]
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "write_file",
+        "description": "Create or replace a text file in the project workspace. The user must approve each write.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string",
+           "description": "File path, relative to the workspace."
+          },
+          "content": {
+           "type": "string",
+           "description": "The whole new file content."
+          }
+         },
+         "required": [
+          "path",
+          "content"
+         ]
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "delegate",
+        "description": "Hand part of the work to another agent of the colony by name and wait for its result.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "agent": {
+           "type": "string",
+           "description": "Name of the agent to ask."
+          },
+          "title": {
+           "type": "string",
+           "description": "Short title for the sub-task."
+          },
+          "goal": {
+           "type": "string",
+           "description": "What the agent should do and report back."
+          }
+         },
+         "required": [
+          "agent",
+          "title",
+          "goal"
+         ]
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "recall",
+        "description": "Search the colony memory you may read (your notes, your department's, this project's and colony knowledge) by keywords.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string",
+           "description": "Keywords to look for."
+          }
+         },
+         "required": [
+          "query"
+         ]
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "git_status",
+        "description": "Show the project repository: branch, commits since it started, and uncommitted changes.",
+        "parameters": {
+         "type": "object",
+         "properties": {},
+         "required": []
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "git_diff",
+        "description": "Show what changed in the workspace since the last commit (first 16 KB). Optionally one file or folder.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "path": {
+           "type": "string",
+           "description": "A file or folder, relative to the workspace. Default: everything."
+          }
+         },
+         "required": []
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "git_log",
+        "description": "List recent commits of the project repository.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "limit": {
+           "type": "string",
+           "description": "How many commits, 1–100 (default 10)."
+          }
+         },
+         "required": []
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "git_commit",
+        "description": "Commit every change in the workspace to the project repository. The user must approve each commit. Nothing is pushed anywhere.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "message": {
+           "type": "string",
+           "description": "The commit message, one line."
+          }
+         },
+         "required": [
+          "message"
+         ]
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "run_check",
+        "description": "Run one of the checks the user defined for this project (for example \"test\" or \"build\") and get its result and the end of its output. You cannot run any other command.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "The check's name."
+          }
+         },
+         "required": [
+          "name"
+         ]
+        }
+       }
+      },
+      {
+       "type": "function",
+       "function": {
+        "name": "remember",
+        "description": "Save a note to colony memory for later tasks. The user must approve each one.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "title": {
+           "type": "string",
+           "description": "Short title."
+          },
+          "body": {
+           "type": "string",
+           "description": "The note, up to 8000 characters."
+          },
+          "scope": {
+           "type": "string",
+           "description": "\"agent\" (your own notes, the default), \"department\" or \"project\"."
+          },
+          "kind": {
+           "type": "string",
+           "description": "\"note\" (the default), \"preference\", \"decision\" or \"outcome\"."
+          }
+         },
+         "required": [
+          "title",
+          "body"
+         ]
+        }
+       }
+      }
+     ]
+    },
+    {
+     "op": "digest",
+     "args": [
+      "write_file",
+      {
+       "path": "a",
+       "content": "é\n"
+      }
+     ],
+     "want": [
+      "da4cd36978637063ee7dcee46d2634d5cde248dd30f2f22a462ef86c621acd1d",
+      "{\"content\":\"é\\n\",\"path\":\"a\"}"
+     ]
+    },
+    {
+     "op": "digest",
+     "args": [
+      "write_file",
+      {
+       "content": "é\n",
+       "path": "a"
+      }
+     ],
+     "want": [
+      "da4cd36978637063ee7dcee46d2634d5cde248dd30f2f22a462ef86c621acd1d",
+      "{\"content\":\"é\\n\",\"path\":\"a\"}"
+     ]
+    },
+    {
+     "op": "digest",
+     "args": [
+      "x",
+      {
+       "b": [
+        1,
+        {
+         "z": null,
+         "a": true
+        }
+       ],
+       "a": 1.5
+      }
+     ],
+     "want": [
+      "840e2dce2c02d400c30cc877bf1d58b001bc9d2169bfa8956952de53b554f4dd",
+      "{\"a\":1.5,\"b\":[1,{\"a\":true,\"z\":null}]}"
+     ]
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "rm",
+      {}
+     ],
+     "want": "There is no tool named \"rm\". Use one of: list_files, read_file, search_files, write_file, delegate, recall, git_status, git_diff, git_log, git_commit, run_check, remember."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      {}
+     ],
+     "want": "There is no tool named \"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\". Use one of: list_files, read_file, search_files, write_file, delegate, recall, git_status, git_diff, git_log, git_commit, run_check, remember."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "read_file",
+      null
+     ],
+     "want": "The arguments must be a JSON object."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "read_file",
+      []
+     ],
+     "want": "The arguments must be a JSON object."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "read_file",
+      {}
+     ],
+     "want": "read_file needs \"path\" as text."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "read_file",
+      {
+       "path": 1
+      }
+     ],
+     "want": "read_file needs \"path\" as text."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "read_file",
+      {
+       "path": "a",
+       "x": "b"
+      }
+     ],
+     "want": "read_file takes no \"x\" argument."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "list_files",
+      {
+       "path": 1
+      }
+     ],
+     "want": "\"path\" must be text."
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "list_files",
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "checkArgs",
+     "args": [
+      "read_file",
+      {
+       "path": "a"
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "summary",
+     "args": [
+      "write_file",
+      {
+       "path": "a.txt",
+       "content": "hé"
+      }
+     ],
+     "want": "Write 3 bytes to a.txt:\nhé"
+    },
+    {
+     "op": "summary",
+     "args": [
+      "write_file",
+      {
+       "path": "a.txt",
+       "content": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+      }
+     ],
+     "want": "Write 2404 bytes to a.txt:\n🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃\n[These are the first 600 of 601 characters. Read the whole file before you approve: the Approval Office shows it, and so does \"approvals show\".]"
+    },
+    {
+     "op": "summary",
+     "args": [
+      "remember",
+      {
+       "title": "T",
+       "body": "B"
+      }
+     ],
+     "want": "Save to agent memory: “T”\nB"
+    },
+    {
+     "op": "summary",
+     "args": [
+      "remember",
+      {
+       "title": "T",
+       "body": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+       "scope": "project"
+      }
+     ],
+     "want": "Save to project memory: “T”\nBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+    },
+    {
+     "op": "summary",
+     "args": [
+      "git_commit",
+      {
+       "message": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+      }
+     ],
+     "want": "git_commit {\"message\":\"mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+    },
+    {
+     "op": "unmark",
+     "args": [
+      "a\n<<<\n  >>> x\rb\n<<<<\n a <<<"
+     ],
+     "want": "a\n| <<<\n  | >>> x\rb\n| <<<<\n a <<<"
+    }
+   ]
+  },
+  {
+   "name": "masking",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "redact",
+     "args": [
+      "API_KEY=Xk29dLqPz81aBc"
+     ],
+     "want": "API_KEY=[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "export API_KEY=\"hunter2\""
+     ],
+     "want": "export API_KEY=\"[redacted secret]\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "db_password = 'swordfish'"
+     ],
+     "want": "db_password = '[redacted secret]'"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password: string"
+     ],
+     "want": "password: string"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password: Xk29dLqPz81aBc"
+     ],
+     "want": "password: [redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password = getToken()"
+     ],
+     "want": "password = getToken()"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "token = os.environ[name]"
+     ],
+     "want": "token = os.environ[name]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "OPENAI_API_KEY=process.env.OPENAI_API_KEY"
+     ],
+     "want": "OPENAI_API_KEY=process.env.OPENAI_API_KEY"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "token=self.password"
+     ],
+     "want": "token=self.password"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "maxTokens=4096"
+     ],
+     "want": "maxTokens=4096"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "MAX_TOKENS=Xk29dLqPz81aBc"
+     ],
+     "want": "MAX_TOKENS=[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "tokens=\"short\""
+     ],
+     "want": "tokens=\"short\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "tokens=\"Xk29dLqPz81aBc\""
+     ],
+     "want": "tokens=\"[redacted secret]\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "\"apiKey\": \"Xk29dLqPz81aBc\","
+     ],
+     "want": "\"apiKey\": \"[redacted secret]\","
+    },
+    {
+     "op": "redact",
+     "args": [
+      "{'client_secret': 'abc', \"user\": \"bob\"}"
+     ],
+     "want": "{'client_secret': '[redacted secret]', \"user\": \"bob\"}"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "\"password\": \"changeme\""
+     ],
+     "want": "\"password\": \"changeme\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "\"password\":\"password\""
+     ],
+     "want": "\"password\":\"password\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "\"jsonwebtoken\": \"^9.0.2\""
+     ],
+     "want": "\"jsonwebtoken\": \"^9.0.2\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "\"authToken\": \"^9.0.2\""
+     ],
+     "want": "\"authToken\": \"^9.0.2\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "  - SECRET_KEY: letmein"
+     ],
+     "want": "  - SECRET_KEY: [redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "notes.env:12: PGPASSWORD=hunter2;"
+     ],
+     "want": "notes.env:12: PGPASSWORD=[redacted secret];"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "secret_url=https://x.test/Xk29dLqPz81aBc"
+     ],
+     "want": "secret_url=https://x.test/Xk29dLqPz81aBc"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "accessKey=\"abc\""
+     ],
+     "want": "accessKey=\"abc\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "accesskey=\"Xk29dLqPz81aBc\""
+     ],
+     "want": "accesskey=\"[redacted secret]\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "API_KEY=Qx9(12)"
+     ],
+     "want": "API_KEY=[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "api_key=foo(12)"
+     ],
+     "want": "api_key=foo(12)"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password = a, b"
+     ],
+     "want": "password = a, b"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "TOKEN=abc; # note"
+     ],
+     "want": "TOKEN=[redacted secret]; # note"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password=\"a b\""
+     ],
+     "want": "password=\"a b\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password=x;"
+     ],
+     "want": "password=x;"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "PASSWORD=x;"
+     ],
+     "want": "PASSWORD=x;"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password = foo.bar.baz"
+     ],
+     "want": "password = foo.bar.baz"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "refresh-token: Xk29dLqPz81aBc # why"
+     ],
+     "want": "refresh-token: [redacted secret] # why"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "cancelToken=\"Xk29dLqPz81aBc\""
+     ],
+     "want": "cancelToken=\"[redacted secret]\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "private_key=abc)"
+     ],
+     "want": "private_key=abc)"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "token='abc'},"
+     ],
+     "want": "token='[redacted secret]'},"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "apiKeys: \"Xk29dLqPz81aBc\""
+     ],
+     "want": "apiKeys: \"[redacted secret]\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "\"Passwort\": \"Passwort?\""
+     ],
+     "want": "\"Passwort\": \"Passwort?\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "password=\"<your password>\""
+     ],
+     "want": "password=\"<your password>\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "PASSWORD=${PW}"
+     ],
+     "want": "PASSWORD=${PW}"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "﻿TOKEN=zz9"
+     ],
+     "want": "﻿TOKEN=[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "token=a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.b"
+     ],
+     "want": "token=a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.b"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "sk-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "lmcp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "ghp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA and AKIABBBBBBBBBBBBBBBB"
+     ],
+     "want": "[redacted secret] and [redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "xoxb-1234567890-abc"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "sk_live_aaaaaaaaaaaaaaaa"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "npm_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "npm_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": "npm_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "hf_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "AIzaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "glpat-aaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "github_pat_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+     ],
+     "want": "[redacted secret]"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "xsk-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+     ],
+     "want": "xsk-a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    },
+    {
+     "op": "redact",
+     "args": [
+      "🌃 TOKEN=\"🌃🌃\""
+     ],
+     "want": "🌃 TOKEN=\"🌃🌃\""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "a\n-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----\nb\n-----BEGIN PRIVATE KEY-----\nopen"
+     ],
+     "want": "a\n[redacted secret]\nb\n-----BEGIN PRIVATE KEY-----\nopen"
+    },
+    {
+     "op": "redact",
+     "args": [
+      ""
+     ],
+     "want": ""
+    },
+    {
+     "op": "redact",
+     "args": [
+      "API_KEY=Xk29dLqPz81aBc\r\nexport API_KEY=\"hunter2\"\r\ndb_password = 'swordfish'\r\npassword: string\r\npassword: Xk29dLqPz81aBc\r\npassword = getToken()\r\ntoken = os.environ[name]\r\nOPENAI_API_KEY=process.env.OPENAI_API_KEY\r\ntoken=self.password\r\nmaxTokens=4096\r\nMAX_TOKENS=Xk29dLqPz81aBc\r\ntokens=\"short\"\r\ntokens=\"Xk29dLqPz81aBc\"\r\n\"apiKey\": \"Xk29dLqPz81aBc\",\r\n{'client_secret': 'abc', \"user\": \"bob\"}\r\n\"password\": \"changeme\"\r\n\"password\":\"password\"\r\n\"jsonwebtoken\": \"^9.0.2\"\r\n\"authToken\": \"^9.0.2\"\r\n  - SECRET_KEY: letmein"
+     ],
+     "want": "API_KEY=[redacted secret]\r\nexport API_KEY=\"[redacted secret]\"\r\ndb_password = '[redacted secret]'\r\npassword: string\r\npassword: [redacted secret]\r\npassword = getToken()\r\ntoken = os.environ[name]\r\nOPENAI_API_KEY=process.env.OPENAI_API_KEY\r\ntoken=self.password\r\nmaxTokens=4096\r\nMAX_TOKENS=[redacted secret]\r\ntokens=\"short\"\r\ntokens=\"[redacted secret]\"\r\n\"apiKey\": \"[redacted secret]\",\r\n{'client_secret': '[redacted secret]', \"user\": \"bob\"}\r\n\"password\": \"changeme\"\r\n\"password\":\"password\"\r\n\"jsonwebtoken\": \"^9.0.2\"\r\n\"authToken\": \"^9.0.2\"\r\n  - SECRET_KEY: [redacted secret]"
+    }
+   ]
+  },
+  {
+   "name": "reading",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "run",
+     "args": [
+      "list_files",
+      {}
+     ],
+     "want": ".:\n(empty)"
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/notes/a.txt",
+      "One\nTwo TOKEN here\nTOKEN=abc123\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/B.md",
+      "# b\none"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/é.md",
+      "one é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/a_b",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/a-b",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/.git/config",
+      "one secret"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "outside.txt",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "../outside.txt",
+      "work/link.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "..",
+      "work/up"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "list_files",
+      {}
+     ],
+     "want": ".:\n.git/\na_b\na-b\nB.md\né.md\nlink.txt (link, not followed)\nnotes/\nup (link, not followed)"
+    },
+    {
+     "op": "run",
+     "args": [
+      "list_files",
+      {
+       "path": "notes/"
+      }
+     ],
+     "want": "notes:\na.txt"
+    },
+    {
+     "op": "run",
+     "args": [
+      "list_files",
+      {
+       "path": "./notes/."
+      }
+     ],
+     "want": "notes:\na.txt"
+    },
+    {
+     "op": "run",
+     "args": [
+      "list_files",
+      {
+       "path": "none"
+      }
+     ],
+     "error": "ENOENT: no such file or directory, scandir '<profile>/work/none'"
+    },
+    {
+     "op": "run",
+     "args": [
+      "list_files",
+      {
+       "path": "B.md"
+      }
+     ],
+     "error": "ENOTDIR: not a directory, scandir '<profile>/work/B.md'"
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "notes\\a.txt"
+      }
+     ],
+     "want": "One\nTwo TOKEN here\nTOKEN=[redacted secret]\n"
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "notes"
+      }
+     ],
+     "error": "That is not a file."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "none.txt"
+      }
+     ],
+     "error": "ENOENT: no such file or directory, open '<profile>/work/none.txt'"
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "B.md/x"
+      }
+     ],
+     "error": "ENOTDIR: not a directory, lstat '<profile>/work/B.md/x'"
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "link.txt"
+      }
+     ],
+     "error": "Symbolic links are not followed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "up/outside.txt"
+      }
+     ],
+     "error": "Symbolic links are not followed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "../outside.txt"
+      }
+     ],
+     "error": "Paths must stay inside the project workspace."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "notes/../B.md"
+      }
+     ],
+     "error": "Paths must stay inside the project workspace."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "/etc/passwd"
+      }
+     ],
+     "error": "Use a path relative to the project workspace."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "C:\\x"
+      }
+     ],
+     "error": "Use a path relative to the project workspace."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "c:x"
+      }
+     ],
+     "error": "Use a path relative to the project workspace."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "a:b"
+      }
+     ],
+     "error": "Use a path relative to the project workspace."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "x\u0001"
+      }
+     ],
+     "error": "Give a short relative path."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "con"
+      }
+     ],
+     "error": "That file name is not allowed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "NUL.txt"
+      }
+     ],
+     "error": "That file name is not allowed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "notes/com1.log"
+      }
+     ],
+     "error": "That file name is not allowed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "a?b"
+      }
+     ],
+     "error": "That file name is not allowed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "x."
+      }
+     ],
+     "error": "That file name is not allowed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "x "
+      }
+     ],
+     "error": "That file name is not allowed."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": ".git/config"
+      }
+     ],
+     "error": "The repository folder (.git) is not reached through file tools. Use the repository tools."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": ".GIT/config"
+      }
+     ],
+     "error": "The repository folder (.git) is not reached through file tools. Use the repository tools."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "git~1/config"
+      }
+     ],
+     "error": "The repository folder (.git) is not reached through file tools. Use the repository tools."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": ".g‌it/config"
+      }
+     ],
+     "error": "The repository folder (.git) is not reached through file tools. Use the repository tools."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+     ],
+     "error": "Give a short relative path."
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": ""
+      }
+     ],
+     "error": "That is not a file."
+    },
+    {
+     "op": "run",
+     "args": [
+      "search_files",
+      {
+       "query": " ONE "
+      }
+     ],
+     "want": "B.md:2: one\né.md:1: one é\nnotes/a.txt:1: One"
+    },
+    {
+     "op": "run",
+     "args": [
+      "search_files",
+      {
+       "query": "token"
+      }
+     ],
+     "want": "notes/a.txt:2: Two TOKEN here\nnotes/a.txt:3: TOKEN=[redacted secret]"
+    },
+    {
+     "op": "run",
+     "args": [
+      "search_files",
+      {
+       "query": "zzz"
+      }
+     ],
+     "want": "No matches."
+    },
+    {
+     "op": "run",
+     "args": [
+      "search_files",
+      {
+       "query": "  "
+      }
+     ],
+     "error": "Give 1–200 characters to look for."
+    },
+    {
+     "op": "run",
+     "args": [
+      "search_files",
+      {
+       "query": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+      }
+     ],
+     "error": "Give 1–200 characters to look for."
+    },
+    {
+     "op": "bytes",
+     "args": [
+      "bin",
+      "610062"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "bin"
+      }
+     ],
+     "error": "That file is not text."
+    },
+    {
+     "op": "bytes",
+     "args": [
+      "bad.txt",
+      "ff61e282"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "bad.txt"
+      }
+     ],
+     "want": "�a�"
+    },
+    {
+     "op": "big",
+     "args": [
+      "big.txt",
+      "abcdefg\n",
+      9000
+     ],
+     "want": null
+    },
+    {
+     "op": "many",
+     "args": [
+      "n",
+      230,
+      "needle"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "search_files",
+      {
+       "query": "needle"
+      }
+     ],
+     "want": "n0.txt:1: needle\nn1.txt:1: needle\nn10.txt:1: needle\nn100.txt:1: needle\nn101.txt:1: needle\nn102.txt:1: needle\nn103.txt:1: needle\nn104.txt:1: needle\nn105.txt:1: needle\nn106.txt:1: needle\nn107.txt:1: needle\nn108.txt:1: needle\nn109.txt:1: needle\nn11.txt:1: needle\nn110.txt:1: needle\nn111.txt:1: needle\nn112.txt:1: needle\nn113.txt:1: needle\nn114.txt:1: needle\nn115.txt:1: needle\nn116.txt:1: needle\nn117.txt:1: needle\nn118.txt:1: needle\nn119.txt:1: needle\nn12.txt:1: needle\nn120.txt:1: needle\nn121.txt:1: needle\nn122.txt:1: needle\nn123.txt:1: needle\nn124.txt:1: needle\nn125.txt:1: needle\nn126.txt:1: needle\nn127.txt:1: needle\nn128.txt:1: needle\nn129.txt:1: needle\nn13.txt:1: needle\nn130.txt:1: needle\nn131.txt:1: needle\nn132.txt:1: needle\nn133.txt:1: needle\nn134.txt:1: needle\nn135.txt:1: needle\nn136.txt:1: needle\nn137.txt:1: needle\nn138.txt:1: needle\nn139.txt:1: needle\nn14.txt:1: needle\nn140.txt:1: needle\nn141.txt:1: needle\nn142.txt:1: needle"
+    },
+    {
+     "op": "run",
+     "args": [
+      "nothing",
+      {}
+     ],
+     "error": "nothing does not run here."
+    },
+    {
+     "op": "run",
+     "args": [
+      "git_status",
+      {}
+     ],
+     "error": "git_status does not run here."
+    }
+   ]
+  },
+  {
+   "name": "a long file is cut",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "big",
+     "args": [
+      "big.txt",
+      "ab\n",
+      6000
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "big.txt"
+      }
+     ],
+     "want": {
+      "length": 16410,
+      "sha256": "f57c0961d71afaee29a13b105a0713cc914f878d49869187df1fe549fe5e38ea",
+      "start": "ab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab\nab"
+     }
+    },
+    {
+     "op": "big",
+     "args": [
+      "big.txt",
+      "\n",
+      70000
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": "big.txt"
+      }
+     ],
+     "want": {
+      "length": 16410,
+      "sha256": "4089d0cd8751bf44214cd302fc10ceef80d7c2dbd5f200ea26cd23835f767d69",
+      "start": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     }
+    }
+   ]
+  },
+  {
+   "name": "writing",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "a/b/c.txt",
+       "content": "hé"
+      }
+     ],
+     "want": "Wrote 3 bytes to a/b/c.txt."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "work/": null,
+      "work/a/": null,
+      "work/a/b/": null,
+      "work/a/b/c.txt": "hé"
+     }
+    },
+    {
+     "op": "state",
+     "args": [
+      "a/b/c.txt"
+     ],
+     "want": "7dfbe0eab96510b11c9a2671d83019cd52953211294db5f917ffa0b7cc84f534"
+    },
+    {
+     "op": "state",
+     "args": [
+      "none"
+     ],
+     "want": "absent"
+    },
+    {
+     "op": "state",
+     "args": [
+      "a"
+     ],
+     "want": null
+    },
+    {
+     "op": "state",
+     "args": [
+      "../x"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "a/b/c.txt",
+       "content": "x"
+      }
+     ],
+     "want": "Wrote 1 bytes to a/b/c.txt."
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "a/b/c.txt",
+       "content": "y"
+      },
+      "absent"
+     ],
+     "error": "That file changed after you asked. Read it again and propose the write again."
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "a/b/c.txt",
+       "content": "y"
+      },
+      "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+     ],
+     "want": "Wrote 1 bytes to a/b/c.txt."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "work/": null,
+      "work/a/": null,
+      "work/a/b/": null,
+      "work/a/b/c.txt": "y"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": ".",
+       "content": "x"
+      }
+     ],
+     "error": "Name a file to write."
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "a",
+       "content": "x"
+      }
+     ],
+     "error": "That is not a file."
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "a/b/c.txt/d",
+       "content": "x"
+      }
+     ],
+     "error": "ENOTDIR: not a directory, lstat '<profile>/work/a/b/c.txt/d'"
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": ".git/hooks/x",
+       "content": "x"
+      }
+     ],
+     "error": "The repository folder (.git) is not reached through file tools. Use the repository tools."
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "../x",
+       "content": "x"
+      }
+     ],
+     "error": "Paths must stay inside the project workspace."
+    },
+    {
+     "op": "large",
+     "args": [
+      "big",
+      262145
+     ],
+     "error": "A file may be at most 256 KB."
+    },
+    {
+     "op": "large",
+     "args": [
+      "big",
+      262144
+     ],
+     "want": "Wrote 262144 bytes to big."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/big"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "outside.txt",
+      "keep"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "../outside.txt",
+      "work/link.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "link.txt",
+       "content": "x"
+      }
+     ],
+     "error": "Symbolic links are not followed."
+    },
+    {
+     "op": "link",
+     "args": [
+      "..",
+      "work/up"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "up/new.txt",
+       "content": "x"
+      }
+     ],
+     "error": "Symbolic links are not followed."
+    },
+    {
+     "op": "hard",
+     "args": [
+      "outside.txt",
+      "work/hard.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": "hard.txt",
+       "content": "x"
+      }
+     ],
+     "error": "That file has another name (a hard link), so the write could reach outside the workspace. It was not changed."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/up"
+     ],
+     "want": null
+    },
+    {
+     "op": "@files",
+     "want": {
+      "outside.txt": "keep",
+      "work/": null,
+      "work/a/": null,
+      "work/a/b/": null,
+      "work/a/b/c.txt": "y",
+      "work/hard.txt": "keep",
+      "work/link.txt": "keep"
+     }
+    }
+   ]
+  },
+  {
+   "name": "a mask never replaces a secret",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/.env",
+      "API_KEY=Xk29dLqPz81aBc\nPORT=1\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "read_file",
+      {
+       "path": ".env"
+      }
+     ],
+     "want": "API_KEY=[redacted secret]\nPORT=1\n"
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": ".env",
+       "content": "API_KEY=[redacted secret]\nPORT=2\n"
+      }
+     ],
+     "error": ".env was not changed: your content has [redacted secret] where the file holds a real value. Keep those lines out of your change, or ask the user to edit them."
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": ".env",
+       "content": "PORT=2\n"
+      }
+     ],
+     "want": "Wrote 7 bytes to .env."
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": ".env",
+       "content": "API_KEY=[redacted secret]\nPORT=2\n"
+      }
+     ],
+     "want": "Wrote 33 bytes to .env."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/.env",
+      "API_KEY=Xk29dLqPz81aBc\nNOTE [redacted secret]  \n"
+     ],
+     "want": null
+    },
+    {
+     "op": "run",
+     "args": [
+      "write_file",
+      {
+       "path": ".env",
+       "content": "NOTE [redacted secret]\n"
+      }
+     ],
+     "want": "Wrote 23 bytes to .env."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "work/": null,
+      "work/.env": "NOTE [redacted secret]\n"
+     }
+    }
+   ]
+  }
+ ]
+}

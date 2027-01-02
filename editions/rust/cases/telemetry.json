@@ -1,0 +1,280 @@
+{
+ "source": "scripts/rust-cases/telemetry.mjs",
+ "cases": [
+  {
+   "name": "the numbers as they are shown",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "measure",
+     "args": [
+      {
+       "platform": "linux",
+       "arch": "x64",
+       "cpus": 16,
+       "total": 34359738368,
+       "free": 8589934592,
+       "load": [
+        1.234,
+        0.5,
+        0.245
+       ],
+       "uptime": 7200
+      },
+      [
+       {
+        "type": "Browser",
+        "cpu": {
+         "percentCPUUsage": 1.26
+        },
+        "memory": {
+         "workingSetSize": 102400
+        }
+       },
+       {
+        "type": "GPU",
+        "memory": {
+         "workingSetSize": 51200
+        }
+       }
+      ],
+      {
+       "tasks": 1
+      },
+      0
+     ],
+     "want": {
+      "measuredAt": "1970-01-01T00:00:00.000Z",
+      "system": {
+       "platform": "linux",
+       "arch": "x64",
+       "cpus": 16,
+       "totalMB": 32768,
+       "freeMB": 8192,
+       "load": [
+        1.23,
+        0.5,
+        0.25
+       ],
+       "uptimeHours": 2
+      },
+      "app": {
+       "processes": [
+        {
+         "type": "Browser",
+         "cpu": 1.3,
+         "memoryMB": 100
+        },
+        {
+         "type": "GPU",
+         "cpu": 0,
+         "memoryMB": 50
+        }
+       ],
+       "memoryMB": 150
+      },
+      "harness": {
+       "tasks": 1
+      }
+     }
+    },
+    {
+     "op": "measure",
+     "args": [
+      {
+       "platform": "linux",
+       "arch": "x64",
+       "cpus": 16,
+       "total": 34359738368,
+       "free": 8589934592,
+       "load": [
+        1.234,
+        0.5,
+        0.245
+       ],
+       "uptime": 7200
+      },
+      [],
+      null,
+      1767000000000
+     ],
+     "want": {
+      "measuredAt": "2025-12-29T09:20:00.000Z",
+      "system": {
+       "platform": "linux",
+       "arch": "x64",
+       "cpus": 16,
+       "totalMB": 32768,
+       "freeMB": 8192,
+       "load": [
+        1.23,
+        0.5,
+        0.25
+       ],
+       "uptimeHours": 2
+      },
+      "app": {
+       "processes": [],
+       "memoryMB": 0
+      },
+      "harness": null
+     }
+    },
+    {
+     "op": "measure",
+     "args": [
+      {
+       "platform": "win32",
+       "arch": "x64",
+       "cpus": 16,
+       "total": 34359738368,
+       "free": 8589934592,
+       "load": [
+        1.234,
+        0.5,
+        0.245
+       ],
+       "uptime": 179.9
+      },
+      [
+       {}
+      ],
+      null,
+      1767000000000
+     ],
+     "want": {
+      "measuredAt": "2025-12-29T09:20:00.000Z",
+      "system": {
+       "platform": "win32",
+       "arch": "x64",
+       "cpus": 16,
+       "totalMB": 32768,
+       "freeMB": 8192,
+       "load": null,
+       "uptimeHours": 0
+      },
+      "app": {
+       "processes": [
+        {
+         "type": "?",
+         "cpu": 0,
+         "memoryMB": 0
+        }
+       ],
+       "memoryMB": 0
+      },
+      "harness": null
+     }
+    },
+    {
+     "op": "measure",
+     "args": [
+      {
+       "platform": "darwin",
+       "arch": "arm64",
+       "cpus": 1,
+       "total": 1572864,
+       "free": 1048575,
+       "load": [
+        0,
+        0.005,
+        12.999
+       ],
+       "uptime": 180
+      },
+      [
+       {
+        "type": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "cpu": {},
+        "memory": {}
+       },
+       {
+        "type": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃"
+       },
+       {
+        "type": 7,
+        "cpu": {
+         "percentCPUUsage": 0.05
+        },
+        "memory": {
+         "workingSetSize": 512
+        }
+       },
+       {
+        "type": null,
+        "cpu": null,
+        "memory": null
+       },
+       {
+        "type": "",
+        "cpu": {
+         "percentCPUUsage": 99.95
+        },
+        "memory": {
+         "workingSetSize": 511
+        }
+       }
+      ],
+      {
+       "more": [
+        1
+       ]
+      },
+      1767000000007
+     ],
+     "want": {
+      "measuredAt": "2025-12-29T09:20:00.007Z",
+      "system": {
+       "platform": "darwin",
+       "arch": "arm64",
+       "cpus": 1,
+       "totalMB": 2,
+       "freeMB": 1,
+       "load": [
+        0,
+        0.01,
+        13
+       ],
+       "uptimeHours": 0.1
+      },
+      "app": {
+       "processes": [
+        {
+         "type": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+         "cpu": 0,
+         "memoryMB": 0
+        },
+        {
+         "type": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+         "cpu": 0,
+         "memoryMB": 0
+        },
+        {
+         "type": "7",
+         "cpu": 0.1,
+         "memoryMB": 1
+        },
+        {
+         "type": "?",
+         "cpu": 0,
+         "memoryMB": 0
+        },
+        {
+         "type": "",
+         "cpu": 100,
+         "memoryMB": 0
+        }
+       ],
+       "memoryMB": 1
+      },
+      "harness": {
+       "more": [
+        1
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

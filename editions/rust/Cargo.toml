@@ -1,8 +1,75 @@
-[package]
-name = "liminal-os"
+[workspace]
+members = [".", "crates/base", "crates/city", "crates/colony", "crates/core", "crates/harness", "crates/home", "crates/station", "crates/worlds"]
+resolver = "2"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "Native shared core migration for LIMINAL OS"
+
+[workspace.dependencies]
+liminal-base = { path = "crates/base" }
+liminal-core = { path = "crates/core" }
+liminal-harness = { path = "crates/harness" }
+liminal-station = { path = "crates/station" }
+liminal-worlds = { path = "crates/worlds" }
+liminal-city = { path = "crates/city" }
+liminal-colony = { path = "crates/colony" }
+liminal-home = { path = "crates/home" }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+sha2 = "0.11"
+# The sealed files only: AES-256-GCM, and the key of a passphrase.
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes"] }
+scrypt = { version = "0.12", default-features = false }
+uuid = { version = "1", features = ["v4"] }
+jiff = "1.1"
+# The arctangent the original uses, the same to the last bit on every computer.
+libm = "0.2"
+# One spelling for a passphrase or name, as JavaScript's normalize() gives.
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
+
+[package]
+name = "liminal-os"
+version.workspace = true
+edition.workspace = true
+publish = false
+license.workspace = true
+description = "LIMINAL OS as one native app: desktop tools, 2D mall and 3D view"
 
 [dependencies]
+liminal-base.workspace = true
+liminal-core.workspace = true
+liminal-city.workspace = true
+liminal-station.workspace = true
+liminal-colony.workspace = true
+liminal-home.workspace = true
+liminal-worlds.workspace = true
+liminal-harness.workspace = true
+serde_json.workspace = true
+eframe = "0.38.1"
+bytemuck = { version = "1", features = ["derive"] }
+png = "0.18"
+
+[dev-dependencies]
+liminal-base = { workspace = true, features = ["replay"] }
+rusqlite.workspace = true
+sha2.workspace = true
+pollster = "=1.0.3" # already locked by eframe; device-backed material regression only
+
+
+# The painter fills every pixel of the 2D picture, so it is optimized even in a debug build.
+[profile.dev.package.liminal-station]
+opt-level = 2
+# The same for the colony map's painter and for the city's blocks, which are built while someone walks.
+[profile.dev.package.liminal-colony]
+opt-level = 2
+[profile.dev.package.liminal-home]
+opt-level = 2
+[profile.dev.package.liminal-city]
+opt-level = 2
+# The window toolkit and the renderer are slow to run unoptimized; our own code stays debuggable.
+[profile.dev.package."*"]
+opt-level = 2
+[profile.release]
+lto = "thin"

@@ -1,0 +1,7 @@
+// What JSON.parse says about text it cannot read: some refusals of the stores quote it.
+const texts = ['', ' ', '{', '[', '[1', '[1,', '[1,]', '{"a"', '{"a":', '{"a":1', '{"a":1,', '{"a":1,}', '{a:1}', '{"a" 1}', '{"a":1 "b":2}', '[1 2]', '"abc', '"a\\', '"a\\u12', '"a\\u12g4"', '"a\\x"', '"a\nb"', '"a\u0001b"', '"a\u001fb"', '-', '-a', '01', '1.', '1.x', '1e', '1e+', '1e5x', 'nul', 'nulx', 'tru', 'truthy', 'x', 'undefined', 'NaN', 'Infinity', '[object Object]', 'null null', '1 1', '{} {}', ']', '}', ',', ':', '"a" "b"', '[,1]', '{,}', '{1:2}', '{"a":}', '{"a":,}', '{\n  "a": 1,\r\n  b: 2\r}', '[1,\n2,\n\nx]', 'no city here at all, only words', '{"buildings":[],"overrides":{},x}', '[1,2,3,4,5,6,7,8,9,10,oops,12,13]', '[1,2,3,4,5,6,7,8,9,10,11,12,oops]', '[1,2,3,4,5,6,7,8,9,10,11,12,é]', 'é', '["é\u{1f303}", \u{1f303}]', '["a"\u0001]', '{"a":"b" , }', '\ufeff{}', '\u00a0[]', "{'a':1}", '[[[[1}]]]]', '{"a":{"b":[1,{"c":2]}}', '-01', '- 1', '.5', '+1', '1.5.5', '[1..2]', '{"a":1}}', '[]]', '12345678901234567890x', '123456789012345678901x', 't', 'f', '[tru]', '[true false]', '["a","b"', '/* */ 1', '[1] // x'];
+export default {
+  open: () => ({}),
+  call: (_, op, a) => { JSON.parse(a[0]); return null; },
+  cases: [{ name: 'text that is not JSON', steps: texts.map((t) => ['parse', [t]]) }, { name: 'text that is', steps: ['{}', ' [] ', '-0', '1e5', '"\\ud83c"', '[{"a":[1.5,true,null]}]\n'].map((t) => ['parse', [t]]) }],
+};

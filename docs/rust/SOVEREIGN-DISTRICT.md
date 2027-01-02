@@ -1,0 +1,87 @@
+# LIMINAL OS — THE SOVEREIGN DISTRICT
+
+Owner expansion directive, 2026-12-30. Rust-only implementation, after migration prerequisites. The city is the interface; agents are the citizens; computing resources are the economy; orchestration and permission enforcement are governance; the user remains sovereign.
+
+Reference: [Hallmoot: Manage Your Fief](https://store.steampowered.com/app/5673310/Hallmoot_Manage_Your_Fief/) describes a settlement whose inhabitants initiate growth and bring requests to periodic court. Adapt the general concepts of petitions, organic development, resource constraints and consequential decisions independently. Do not copy its content, art, interface, code or narrative; no medieval sentencing mechanics or punitive simulation are needed in an operating environment.
+
+## 0. Integration and sequencing
+
+- Only the unified Rust edition is actively developed. Retain Electron and both Godot versions as source, behavioral references and recovery paths until verified parity and safe cutover. Do not introduce another runtime, database service, provider adapter stack or competing world state.
+- Read AGENTS.md, CLAUDE.md, [Rust roadmap](ROADMAP.md), [parity inventory](PARITY.md), [master roadmap](../master-roadmap/README.md), [Enterprise District](../enterprise/ENTERPRISE_DISTRICT.md), [Living Hypernet](../multiverse/LIVING_HYPERNET.md), [city roadmap](../city/IMPLEMENTATION_ROADMAP.md), together with the existing group-chat/transportation/graphics work. The new expansion does not displace the earlier owner-directed Rust parity and recovery work.
+- Branch from the live integration head; do not overlap active PRs. At initial audit on `7f6a03fafb47599ce949c34454e5f2c3b103ff2a`, #289 is the integration PR, #301 retirement policy and #302 primary backup space protection are in flight; #298 handles peer Godot recovery. These are not Sovereign District implementation evidence.
+- Keep feature flags off by default until a verified slice is available. Essential tools remain directly accessible from desktop menus. Use Rust-native services in the current crate boundaries. Prefer existing locked dependencies; evaluate Tokio, Serde, SQLite, tracing, Axum, Bevy and wgpu only where an actual gap justifies them. Do not add a second database or renderer to satisfy a checklist.
+- Maintain Windows x64, Linux x64/ARM64, Intel Mac and Apple Silicon native validation; Raspberry Pi lightweight target requires named-device testing. No mandatory subscriptions or live paid calls without consent.
+
+## 1. Initial architecture inventory (source-level, not acceptance)
+
+| Reuse existing Rust source | Sovereign gap |
+| --- | --- |
+| `crates/harness/src/index.rs`, `runner.rs`, `events.rs`, `db.rs`, `autonomy.rs`, `tools.rs`, `sandbox.rs` | Authoritative citizen/workload projection, petition triggers, policy gate and restart/idempotency tests. Retain actual agent identities, professions, memory and model preferences, tool rights, tasks and scoped budgets. |
+| `proposals.rs`, `approval_office.rs`, `comms.rs`, `planning.rs`, `automation.rs` and Approval/Planning/Command panels | Existing external-program proposals are not agent petitions. Add bounded agent-originated proposal records, decisions and council sessions, using the same owner approval pathway; never turn the proposal identity into execution authority. |
+| `treasury.rs`, `ledger.rs`, `economy.rs`, `models.rs`, `providers.rs` | Existing token/expense records and limits are inputs; separate measured/estimated/unknown values, add atomic budget reservation and hard admission before work. Existing spend gate alone does not prove a hard cap on in-flight calls. |
+| `hr.rs`, `org.rs`, `personnel.rs`, `crew.rs`, `office.rs`, `academy.rs` | Organizations, hiring, role/supervisor assignment, reviewed progression, workload and factual collaboration/dispute evidence. Fictional morale and social simulation are optional and never permission inputs. |
+| `memory.rs`, `library.rs`, `events.rs`, `watch.rs`, `crates/core/src/time_machine.rs` | Scoped searchable Chronicle, evidence links, retention/export/delete, verified restore with all grants disarmed. |
+| `crates/core/src/telemetry.rs`, `crates/harness/src/graphics.rs`, `src/panels/server.rs`, `src/health.rs` | Normalized resource readings with source, freshness and unknowns; actual CPU/GPU/VRAM/RAM/network/storage, model availability, provider rate limits and execution timing only when supported. |
+| `crates/city`, `crates/colony`, `crates/station`, `crates/worlds`, `src/city*`, `src/panels/city_build.rs` | Shared logical district IDs, app links, owner-approved spatial development, presentation of actual events, accessible governance chamber; no physical infrastructure provision from scenery. |
+
+The inventory identifies reusable modules, not a functioning Sovereign District. No Sovereign acceptance credit is awarded for the existence of these files.
+
+## 2. Seven delivery phases
+
+### S1 — Foundation: one durable petition and policy boundary
+
+Dependency: verified relevant R2 persistence/recovery and R3 task/approval/provider boundaries. Start in the existing harness schema using a reviewed versioned migration, transactionally linked to existing world, project, agent, department and event IDs. No mutable global cross-world catalog. Keep existing backups readable and test migration and restoration; imported petitions are inert and never restore granted authority.
+
+A citizen projection contains unique identity, assigned workplace/department, specialization, skills, tool permissions, memory and task history references, objectives, workload/availability, provider/model preference, reliability, collaboration history, resource requirements and budget. Derive status from recorded execution; no background LLM activity for appearances.
+
+A petition records requester and department, evidence references, request category, estimated costs (or unknown), expected benefit, dependencies, security implications, risk class, alternatives, approval requirements, acceptance criteria and rollback plan. Supported categories: tokens, models, compute, tools/integrations, project expansion, specialized hiring, departments, storage, research, installations, infrastructure, security, automation, repository maintenance, memory and deadlines. Introduce an original stable type registry and bounded validated data, not arbitrary executable payloads.
+
+Decisions: approve, reject, defer, request information, approve with conditions, delegate review, schedule later and approve trial. Bind precisely to petition ID, immutable revision/digest, current world and individual owner review. A decision only authorizes the reviewed scope, never automatically grants tools or raises spending/network/filesystem permissions. On change invalidate approval. Queue a real linked task for an approved executable proposal using existing task creation, permission and budget gates; retry/idempotency and restart must not duplicate the task. Never let agent-originated text approve itself.
+
+First vertical slice: derive a genuine blocked/failed project requirement from a persisted task/receipt; an authorized local/scripted agent may request a bounded non-privileged review task. Persist a structured petition with evidence, show it in a conventional accessible panel, let the owner reject or approve a zero-cost local trial, create exactly one linked real task, record outcome and reopen the same disposable profile. Label scripted work as non-AI; no live paid requests. The user can inspect all decisions through the existing approval system. Add tests for invalid/missing references, wrong world, stale evidence, duplicate request/retry, deny, crash, migration failure and restored/expired approval.
+
+Governance presets (Manual, Advisory, Supervised, Budget-Constrained, Local-Only, Enterprise) are versioned, owner-reviewed policy settings. Cover daily limits, autonomy, network/filesystem/repository access, tools, model routing, retention, security, work hours, approval thresholds, background execution and deployment. Enforce in trusted Rust before runtime dispatch and tool invocation; presets cannot silently expand earlier rights. Initially preserve manual/advisory safe defaults; future autonomous presets require tested narrow policies. Budget reservations and actual/estimated/unknown accounting are transactional, with denial at exhausted limits, no negative budget and no automatic purchases.
+
+### S2 — Executive Council and governance sessions
+
+Dependency: S1 plus R3 approved provider/runner and shared group-chat capability. Provide daily executive briefings, weekly meetings, monthly resource reviews, emergency/event-triggered/on-demand sessions, quiet hours and durable offline petition queues. A meeting keeps participants, evidence, proposals, disagreements, user decisions, action items and task receipts; group discussions expose user-visible responses, not private reasoning. Reuse actual agent tasks and existing planning/workflow/approval records. Bound tokens, concurrency, retries, time and cancellation. No unnecessary model calls during idle time. Morning briefings use actual completed/failed work, resource usage, decisions and recommendations, clearly identifying unreported or stale readings.
+
+Advisory roles: Chief Steward, Chancellor, Treasurer, Architect, Archivist, Engineer, Research Director, Security Director, HR Director, Auditor and Transportation Director. These are configured roles on existing agents, not a second workforce. Use supported configured Claude, OpenAI-compatible, Ollama and other local providers as available; no claim of a live integration without an authorized verified call. Council may request a review, not make consequential decisions for the owner.
+
+### S3 — Autonomous organizations and factual relationships
+
+Dependency: S1/S2 and relevant Enterprise parity. Agents propose software teams, research institutes, creative studios, maintenance or security teams, administrative agencies, transport or QA organizations. Integrate existing Enterprise/HR services for managers, worker records, responsibilities, objectives, budgets, performance, hiring, reassignment, promotion, retirement and replacement. Require appropriate approval for expenses and new permissions; preserve historical records.
+
+Build collaboration graph from shared project/task IDs, dependencies, verified successes, conflicting recommendations, duplicate work, blockers, resource contention and reliability. Disputes record each actual evidence-backed recommendation and an optional neutral summary; owner or explicitly authorized narrow policy determines outcome. No invented drama, system failures, consciousness or genuine feelings. Resource ledger includes input/output tokens, actual/estimated API expense and unknown, CPU/GPU/VRAM/RAM, storage/network, installed local models, concurrency, time, department spending and reported rate limits. Optional fictional currency is a separate simulation category, never real funds.
+
+### S4 — Organic city and territories
+
+Dependency: S1 approved petition exchange, S3 org scope and R5/R6 shared world/city parity. Real project growth, workloads, documents, local model inventory, research, media, servers and business activities can yield proposals for offices, archive, computing/research/studio/data center/enterprise buildings. User-approved construction uses deterministic seeded modules, persistent location IDs and existing city layout/housing stores. Visual construction cannot provision, purchase or deploy actual infrastructure. Reuse one authoritative service mapping, not duplicate data.
+
+Territories represent projects, businesses, organizations and personal workflows. District types: Central Government, Enterprise, Research, Engineering, Data Center, Archive, Creative, Residential Agent, Transportation, Security, Education, Industrial, Commercial, Underground Infrastructure and Dreamworld. Every functional location opens its actual service; unimplemented places must be identified as scenery/preview. Territory policies, quotas, permissions, budgets and dashboards are scoped to stable IDs. Collaboration across territories follows normal task and access constraints. All functions remain reachable without exploration.
+
+### S5 — Living events and Great Chronicle
+
+Dependency: S1–S4 plus tested telemetry and source adapters. Actual API outages, GitHub Actions failures, model errors, disk shortages, GPU temperatures where measured, network interruptions, expiring credentials, verified security findings, completed projects, releases, exhausted budgets and authorized deployments drive explicit events, notifications and optional visual changes. Unknown/stale data stays unknown; do not fabricate operational incidents. No automatic scan, credential disclosure, public deployment or provider access. Fictional atmosphere is separate and cannot dispatch work.
+
+Chronicle is a scoped, searchable, append-only or tamper-evident history linked to real events and memory: appointments, milestones, petition decisions, policies, departments, infrastructure, consumption, releases, incidents, recoveries and important decisions. Show timelines and evidence per building/agent/project/district, daily and weekly summaries, export/retention/privacy controls. Audit changes and deletion events without retaining content contrary to policy. No private data in public outputs.
+
+### S6 — Governance chamber and graphics
+
+Dependency: S2 council and S4–S5 spatial/event services. Build a physical headquarters with first/third-person exploration, isometric management and conventional accessible panels. Council table offers group conversation, actual presentations, collaborative discussions, project briefings, policy editor, budgets, performance review, infrastructure approvals and emergency response. Chambers must not create disconnected representations of runtime state.
+
+Architectural stages: Administrative Office → Municipal Hall → Executive Tower → Government Complex → Sovereign Citadel → Hypernet Capital → Infinite Metropolis. Optional cosmetic progress comes from actual accepted accomplishments and owner preferences, never unlocks sensitive rights or gates essential apps.
+
+Original brutalist/vintage civic architecture, empty ballrooms, gothic administrative halls, subterranean stations, liminal corporate environments, retro-futuristic terminals, atmospheric city and subdued realistic lighting, optional hand-drawn management maps. Shared first-person, third-person, isometric, regional/territory and desktop views; existing transport, opt-in real weather, day/night, idle cameras, OLED protection and adaptive GPU profiles. Preserve usable rasterized fallbacks and compatible lightweight/headless mode. Ray tracing requires measured hardware/API support and a working fallback; no unsupported graphics claim. Do not spend Meshy credits or generate assets without the separate current approval.
+
+### S7 — Production readiness, security and recovery
+
+Dependency: all earlier acceptance gates and Rust R7 cutover/release criteria. Versioned typed models, transactional persistence, documented event schemas, durable queues, cancellation/timeouts, idempotency, validated migrations, crash reconciliation, structured sanitized logs, resource accounting, least privilege, OS-level tool isolation where supported, secure credential handling, prompt-injection and untrusted input defenses, per-agent suspension, emergency stop, hard budgets, permissions, backup/recovery and user-controlled deletion/retention. Never allow agents to expand their own rights or spend money automatically.
+
+When a visual client closes, local tasks may continue only through a running approved service. Offline external tasks pause, documented schedules are honored, state reconciles on startup. Powered off means no local execution. Test restart, interrupted work, duplicate execution, failure recovery and unverified provider outage. Measure memory/CPU/GPU where supported and actual rendering on named devices; keyboard, accessibility, offline and physical platform tests remain distinct from compilation. No release or 100% claim until acceptance is fully evidenced.
+
+## 3. Definition of done and tracking
+
+The [machine-readable acceptance list](SOVEREIGN-DISTRICT-STATUS.json) is the denominator. The owner-requested end-to-end sequence is: genuine requirement → structured petition → council review → owner-approved limited budget → trusted policy check → authorized real task → actual usage → independent verification where available → city projection → Chronicle → restart with preserved state. Critical negative cases include rejected, denied, exhausted, duplicate, interrupted, provider failure and migration failure. For each criterion record exact implementation commit, focused test and all applicable integration/runtime/platform evidence; only verified criteria count. Do not count this planning document, inherited features alone, placeholder screens or synthetic AI results.
+
+Ship incrementally on isolated branches into the appropriate Rust integration branch. Require all exact-head checks and relevant approvals; apply formatting/linting where supported. Update development status, architecture and test evidence, quantify verified acceptance separately from source conversion and release readiness. Keep a usable application and recovery paths throughout. No old-edition feature forks or public release before its separate validated gates.

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { PANELS } from '../src/ui/panels.mjs';
 import { districtAt, outerName, hashText, trip, tripWords, station } from '../src/core/city/index.mjs';
 const fixture = JSON.parse(fs.readFileSync(new URL('../test/fixtures/city/contract.json', import.meta.url), 'utf8'));
-const out = fileURLToPath(new URL('../editions/rust/src/contract.rs', import.meta.url));
+const out = fileURLToPath(new URL('../editions/rust/crates/city/src/contract.rs', import.meta.url));
 const str = x => '"' + String(x).replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n').replaceAll('\r','\\r').replaceAll('\t','\\t') + '"';
 const list = x => '[' + x.map(str).join(', ') + ']';
 const d = fixture.data;

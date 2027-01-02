@@ -1,0 +1,3338 @@
+{
+ "source": "scripts/rust-cases/harness-site-files.mjs",
+ "cases": [
+  {
+   "name": "names of folders",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "types",
+     "want": [
+      {
+       "files": 200,
+       "bytes": 20971520,
+       "file": 5242880,
+       "pages": 50,
+       "depth": 6,
+       "folders": 500,
+       "skipped": 200,
+       "path": 400
+      },
+      [
+       [
+        ".html",
+        "text/html; charset=utf-8"
+       ],
+       [
+        ".htm",
+        "text/html; charset=utf-8"
+       ],
+       [
+        ".css",
+        "text/css; charset=utf-8"
+       ],
+       [
+        ".svg",
+        "image/svg+xml"
+       ],
+       [
+        ".png",
+        "image/png"
+       ],
+       [
+        ".jpg",
+        "image/jpeg"
+       ],
+       [
+        ".jpeg",
+        "image/jpeg"
+       ],
+       [
+        ".gif",
+        "image/gif"
+       ],
+       [
+        ".webp",
+        "image/webp"
+       ],
+       [
+        ".ico",
+        "image/x-icon"
+       ],
+       [
+        ".woff2",
+        "font/woff2"
+       ],
+       [
+        ".txt",
+        "text/plain; charset=utf-8"
+       ]
+      ]
+     ]
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "site"
+     ],
+     "want": "site"
+    },
+    {
+     "op": "folderName",
+     "args": [
+      " sites/quay "
+     ],
+     "want": "sites/quay"
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "a\\b"
+     ],
+     "want": "a/b"
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "a/b/c"
+     ],
+     "want": "a/b/c"
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "a/b/c/d"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "site/"
+     ],
+     "want": "site"
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "site//"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "/site"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      ""
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "."
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      ".."
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "a/../b"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      ".git"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "x/.git"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "con"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "nul.txt"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "a."
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "a b"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "-a"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "é"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "op": "folderName",
+     "args": [
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      5
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    },
+    {
+     "op": "folderName",
+     "args": [
+      null
+     ],
+     "error": "Give the site a folder inside the project, such as site or sites/quay: letters, digits, dots, dashes and underscores."
+    }
+   ]
+  },
+  {
+   "name": "a folder is listed in one order and has one hash",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "error": "There is no folder site/ in this project yet."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/file",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "file",
+      null
+     ],
+     "error": "file/ is not a real folder. A site has to be an ordinary folder inside the project, not a link or a file."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/Z.txt",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site/b",
+      null
+     ],
+     "want": {
+      "folder": "site/b",
+      "files": [
+       {
+        "rel": "Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "data.bin",
+        "bytes": 1,
+        "type": null
+       }
+      ],
+      "pages": [
+       "Page.HTM"
+      ],
+      "bytes": 3,
+      "sha": "3ef3a8fa8a83baf48f8c3003f536c044e1c0a0db1079bd4db988b19846461314",
+      "skipped": []
+     }
+    },
+    {
+     "op": "scanCase",
+     "want": "verified"
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "y"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "1adc3f251e5d745706269e2ac7aae3af107dfffe4abaa38bbfb3c7c5b184f669",
+      "skipped": []
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/b"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "index.html"
+      ],
+      "bytes": 18,
+      "sha": "7edc3e6c7abd52eddc3b03a3f548d92967815495c39f226f291d967a6f430528",
+      "skipped": []
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "error": "There is no folder site/ in this project yet."
+    }
+   ]
+  },
+  {
+   "name": "what is left out",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/Z.txt",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/.git/HEAD",
+      "site/.git/HEAD"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/.GIT/x",
+      "site/b/.GIT/x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/con.txt",
+      "site/con.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/a:b",
+      "site/a:b"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/end.",
+      "site/end."
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/end ",
+      "site/end "
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/x?.html",
+      "site/x?.html"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "~/work/site/index.html",
+      "~/work/site/link.html"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "~/work",
+      "~/work/site/up"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "nowhere",
+      "~/work/site/b/gone"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": [
+       {
+        "rel": ".git",
+        "why": "repository folder"
+       },
+       {
+        "rel": "a:b",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "b/.GIT",
+        "why": "repository folder"
+       },
+       {
+        "rel": "b/gone",
+        "why": "link"
+       },
+       {
+        "rel": "con.txt",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "end ",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "end.",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "link.html",
+        "why": "link"
+       },
+       {
+        "rel": "up",
+        "why": "link"
+       },
+       {
+        "rel": "x?.html",
+        "why": "name not allowed"
+       }
+      ]
+     }
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "skipped": 9
+      }
+     ],
+     "error": "The site folder holds more than 9 entries that are left out of a site, such as links and names that are not allowed, which is the most a site folder may hold. Take those entries out and try again."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "skipped": 10
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": [
+       {
+        "rel": ".git",
+        "why": "repository folder"
+       },
+       {
+        "rel": "a:b",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "b/.GIT",
+        "why": "repository folder"
+       },
+       {
+        "rel": "b/gone",
+        "why": "link"
+       },
+       {
+        "rel": "con.txt",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "end ",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "end.",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "link.html",
+        "why": "link"
+       },
+       {
+        "rel": "up",
+        "why": "link"
+       },
+       {
+        "rel": "x?.html",
+        "why": "name not allowed"
+       }
+      ]
+     }
+    },
+    {
+     "op": "link",
+     "args": [
+      "site",
+      "~/work/other"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "other",
+      null
+     ],
+     "error": "other/ is not a real folder. A site has to be an ordinary folder inside the project, not a link or a file."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "other/b",
+      null
+     ],
+     "error": "other/b/ is not a real folder. A site has to be an ordinary folder inside the project, not a link or a file."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/out",
+      null
+     ],
+     "want": {
+      "files": 6,
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "dest": "<profile>/out",
+      "skipped": [
+       {
+        "rel": ".git",
+        "why": "repository folder"
+       },
+       {
+        "rel": "a:b",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "b/.GIT",
+        "why": "repository folder"
+       },
+       {
+        "rel": "b/gone",
+        "why": "link"
+       },
+       {
+        "rel": "con.txt",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "end ",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "end.",
+        "why": "name not allowed"
+       },
+       {
+        "rel": "link.html",
+        "why": "link"
+       },
+       {
+        "rel": "up",
+        "why": "link"
+       },
+       {
+        "rel": "x?.html",
+        "why": "name not allowed"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "limits",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/Z.txt",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "files": 5
+      }
+     ],
+     "error": "The site has more than 5 files, which is the most a site may hold. Take some files out and try again."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "files": 6
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "bytes": 20
+      }
+     ],
+     "error": "The site holds more than 20 bytes in all, which is the most a site may hold. Take some files out or make them smaller."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "bytes": 21
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "file": 12
+      }
+     ],
+     "error": "index.html is larger than 12 bytes, which is the most one file of a site may be. Make it smaller or take it out of the site."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "file": 13
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "pages": 1
+      }
+     ],
+     "error": "The site has more than 1 pages, which is the most a site may hold. Take some pages out and try again."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "pages": 2
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "depth": 0
+      }
+     ],
+     "error": "The site has folders nested deeper than 0 levels, which is the most a site may have. Move the files in b/ closer to the top."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "folders": 0
+      }
+     ],
+     "error": "The site has more than 0 folders, which is the most a site may hold. Take some folders out and try again."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "path": 13
+      }
+     ],
+     "error": "b/Page.HTM has a path of 15 characters with the site folder in front, and 13 is the longest a file of a site may have. Give the file or the folders it is in shorter names."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "path": 15
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "path": 16
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/1/2/3/4/5/6/x",
+      "site/1/2/3/4/5/6/x"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "1/2/3/4/5/6/x",
+        "bytes": 18,
+        "type": null
+       },
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 39,
+      "sha": "7ce613e64fb0b59b5a79683443ac35eff3b8e36fc94e6ea7b6fca4937ad9771d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/1/2/3/4/5/6/7/x",
+      "site/1/2/3/4/5/6/7/x"
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "error": "The site has folders nested deeper than 6 levels, which is the most a site may have. Move the files in 1/2/3/4/5/6/7/ closer to the top."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/1"
+     ],
+     "want": null
+    },
+    {
+     "op": "many",
+     "args": [
+      "site/p",
+      194
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      {
+       "path": 40
+      }
+     ],
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "p0",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p1",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p10",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p100",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p101",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p102",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p103",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p104",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p105",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p106",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p107",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p108",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p109",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p11",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p110",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p111",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p112",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p113",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p114",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p115",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p116",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p117",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p118",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p119",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p12",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p120",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p121",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p122",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p123",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p124",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p125",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p126",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p127",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p128",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p129",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p13",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p130",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p131",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p132",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p133",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p134",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p135",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p136",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p137",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p138",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p139",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p14",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p140",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p141",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p142",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p143",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p144",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p145",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p146",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p147",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p148",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p149",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p15",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p150",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p151",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p152",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p153",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p154",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p155",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p156",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p157",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p158",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p159",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p16",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p160",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p161",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p162",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p163",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p164",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p165",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p166",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p167",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p168",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p169",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p17",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p170",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p171",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p172",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p173",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p174",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p175",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p176",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p177",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p178",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p179",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p18",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p180",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p181",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p182",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p183",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p184",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p185",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p186",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p187",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p188",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p189",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p19",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p190",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p191",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p192",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p193",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p2",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p20",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p21",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p22",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p23",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p24",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p25",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p26",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p27",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p28",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p29",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p3",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p30",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p31",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p32",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p33",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p34",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p35",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p36",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p37",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p38",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p39",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p4",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p40",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p41",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p42",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p43",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p44",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p45",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p46",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p47",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p48",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p49",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p5",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p50",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p51",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p52",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p53",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p54",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p55",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p56",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p57",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p58",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p59",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p6",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p60",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p61",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p62",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p63",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p64",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p65",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p66",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p67",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p68",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p69",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p7",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p70",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p71",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p72",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p73",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p74",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p75",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p76",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p77",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p78",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p79",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p8",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p80",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p81",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p82",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p83",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p84",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p85",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p86",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p87",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p88",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p89",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p9",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p90",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p91",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p92",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p93",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p94",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p95",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p96",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p97",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p98",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "p99",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 215,
+      "sha": "323a2f6658b6fa79e91348667c8d7ecd250e2be46054dd83bcd56959b80059a7",
+      "skipped": []
+     }
+    },
+    {
+     "op": "many",
+     "args": [
+      "site/q",
+      1
+     ],
+     "want": null
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "error": "The site has more than 200 files, which is the most a site may hold. Take some files out and try again."
+    }
+   ]
+  },
+  {
+   "name": "one file for an address",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/Z.txt",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/index.html",
+      "b"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/50%.txt",
+      "%"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "index.html",
+      "~/work/site/l.html"
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/index.html",
+      "rel": "index.html",
+      "type": "text/html; charset=utf-8",
+      "bytes": 13
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/index.html",
+      "rel": "index.html",
+      "type": "text/html; charset=utf-8",
+      "bytes": 13
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/index.html",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/index.html",
+      "rel": "index.html",
+      "type": "text/html; charset=utf-8",
+      "bytes": 13
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "index.html",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/index.html",
+      "rel": "index.html",
+      "type": "text/html; charset=utf-8",
+      "bytes": 13
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/b/",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/b/index.html",
+      "rel": "b/index.html",
+      "type": "text/html; charset=utf-8",
+      "bytes": 1
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/b",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/b/Page.HTM",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/b/Page.HTM",
+      "rel": "b/Page.HTM",
+      "type": "text/html; charset=utf-8",
+      "bytes": 2
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%62/Page.HTM",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/b/Page.HTM",
+      "rel": "b/Page.HTM",
+      "type": "text/html; charset=utf-8",
+      "bytes": 2
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/b%2fPage.HTM",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/b/Page.HTM",
+      "rel": "b/Page.HTM",
+      "type": "text/html; charset=utf-8",
+      "bytes": 2
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/b/data.bin",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%C3%A9.png",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/é.png",
+      "rel": "é.png",
+      "type": "image/png",
+      "bytes": 1
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/é.png",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/é.png",
+      "rel": "é.png",
+      "type": "image/png",
+      "bytes": 1
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%C3.png",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%E9.png",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/50%25.txt",
+      null
+     ],
+     "want": {
+      "abs": "<profile>/work/site/50%.txt",
+      "rel": "50%.txt",
+      "type": "text/plain; charset=utf-8",
+      "bytes": 1
+     }
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/50%.txt",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%2e%2e/file",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/../file",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%252e/x",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/./index.html",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "//index.html",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/b//Page.HTM",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/b\\Page.HTM",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/index.html%00",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/l.html",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/.git/x",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/none.html",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/index.html/",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/%zz",
+      null
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "site",
+      "/index.html",
+      {
+       "file": 12
+      }
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "gone",
+      "/",
+      {}
+     ],
+     "want": null
+    },
+    {
+     "op": "resolve",
+     "args": [
+      "..",
+      "/",
+      {}
+     ],
+     "want": null
+    }
+   ]
+  },
+  {
+   "name": "the copy",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "work/site/index.html",
+      "<h1>Quay</h1>"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/style.css",
+      "h1{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/Page.HTM",
+      "é"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/b/data.bin",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/Z.txt",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "work/site/é.png",
+      "p"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "out",
+      null
+     ],
+     "error": "Give the full path of a new or empty folder to copy the site into."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/out\u0000",
+      null
+     ],
+     "error": "Give the full path of a new or empty folder to copy the site into."
+    },
+    {
+     "op": "scan",
+     "args": [
+      "site",
+      null
+     ],
+     "save": "s",
+     "want": {
+      "folder": "site",
+      "files": [
+       {
+        "rel": "Z.txt",
+        "bytes": 0,
+        "type": "text/plain; charset=utf-8"
+       },
+       {
+        "rel": "b/Page.HTM",
+        "bytes": 2,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "b/data.bin",
+        "bytes": 1,
+        "type": null
+       },
+       {
+        "rel": "index.html",
+        "bytes": 13,
+        "type": "text/html; charset=utf-8"
+       },
+       {
+        "rel": "style.css",
+        "bytes": 4,
+        "type": "text/css; charset=utf-8"
+       },
+       {
+        "rel": "é.png",
+        "bytes": 1,
+        "type": "image/png"
+       }
+      ],
+      "pages": [
+       "b/Page.HTM",
+       "index.html"
+      ],
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "skipped": []
+     }
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/out",
+      {
+       "expect": "x"
+      }
+     ],
+     "error": "The files are not the ones that were approved. Nothing was copied."
+    },
+    {
+     "op": "@files",
+     "want": {
+      "work/": null,
+      "work/site/": null,
+      "work/site/Z.txt": "",
+      "work/site/b/": null,
+      "work/site/b/Page.HTM": "é",
+      "work/site/b/data.bin": "x",
+      "work/site/index.html": "<h1>Quay</h1>",
+      "work/site/style.css": "h1{}",
+      "work/site/é.png": "p"
+     }
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/a/b/../out",
+      {
+       "expect": {
+        "$": "s.sha"
+       }
+      }
+     ],
+     "want": {
+      "files": 6,
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "dest": "<profile>/a/out",
+      "skipped": []
+     }
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/a/out",
+      null
+     ],
+     "error": "<profile>/a/out is not empty. Choose a new or empty folder, so that nothing is overwritten."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "full/x",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/full",
+      null
+     ],
+     "error": "<profile>/full is not empty. Choose a new or empty folder, so that nothing is overwritten."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/full/x",
+      null
+     ],
+     "error": "<profile>/full/x is not a folder. Choose a new or empty folder."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/full/x/y",
+      null
+     ],
+     "error": "<profile>/full/x/y cannot be reached. Choose a new or empty folder."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/work/site",
+      null
+     ],
+     "error": "The copy cannot go inside the site folder itself. Choose a new or empty folder outside the site."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/work/site/new",
+      null
+     ],
+     "error": "The copy cannot go inside the site folder itself. Choose a new or empty folder outside the site."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/work",
+      null
+     ],
+     "error": "<profile>/work holds the site folder, so the copy cannot go there. Choose a new or empty folder somewhere else."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~",
+      null
+     ],
+     "error": "<profile> holds the site folder, so the copy cannot go there. Choose a new or empty folder somewhere else."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "/",
+      null
+     ],
+     "error": "/ is not empty. Choose a new or empty folder, so that nothing is overwritten."
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/work/beside",
+      null
+     ],
+     "want": {
+      "files": 6,
+      "bytes": 21,
+      "sha": "10fcc251b6eaca74d600252765eea191332811e75188edb91f26a04fbd52042d",
+      "dest": "<profile>/work/beside",
+      "skipped": []
+     }
+    },
+    {
+     "op": "link",
+     "args": [
+      "~/work/site",
+      "~/way"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/way/in",
+      null
+     ],
+     "error": "The copy cannot go inside the site folder itself. Choose a new or empty folder outside the site."
+    },
+    {
+     "op": "link",
+     "args": [
+      "~/nowhere",
+      "~/dead"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/dead",
+      null
+     ],
+     "error": "<profile>/dead is not a folder. Choose a new or empty folder."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "dead"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "way"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/out3",
+      {
+       "files": 1
+      }
+     ],
+     "error": "The site has more than 1 files, which is the most a site may hold. Take some files out and try again."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/index.html"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/style.css"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/b/Page.HTM"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/b/data.bin"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/Z.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/é.png"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "work/site/b"
+     ],
+     "want": null
+    },
+    {
+     "op": "exportTo",
+     "args": [
+      "site",
+      "~/empty",
+      null
+     ],
+     "want": {
+      "files": 0,
+      "bytes": 0,
+      "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "dest": "<profile>/empty",
+      "skipped": []
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "a/": null,
+      "a/out/": null,
+      "a/out/Z.txt": "",
+      "a/out/b/": null,
+      "a/out/b/Page.HTM": "é",
+      "a/out/b/data.bin": "x",
+      "a/out/index.html": "<h1>Quay</h1>",
+      "a/out/style.css": "h1{}",
+      "a/out/é.png": "p",
+      "empty/": null,
+      "full/": null,
+      "full/x": "x",
+      "work/": null,
+      "work/beside/": null,
+      "work/beside/Z.txt": "",
+      "work/beside/b/": null,
+      "work/beside/b/Page.HTM": "é",
+      "work/beside/b/data.bin": "x",
+      "work/beside/index.html": "<h1>Quay</h1>",
+      "work/beside/style.css": "h1{}",
+      "work/beside/é.png": "p",
+      "work/site/": null
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "worlds": [
+    {
+      "id": "mall",
+      "name": "LIMINAL OS",
+      "description": "The original mall, Archive and project hub.",
+      "accent": "#cdb3ee"
+    },
+    {
+      "id": "eternal-transit",
+      "name": "ETERNAL TRANSIT",
+      "description": "Transfer between the mall and SOMNIA from this midnight station.",
+      "accent": "#e5bd8c"
+    },
+    {
+      "id": "somnia",
+      "name": "SOMNIA",
+      "description": "A pastel dream colony with its own local expedition records.",
+      "accent": "#9fe0cd"
+    },
+    {
+      "id": "afterhours",
+      "name": "AFTERHOURS",
+      "description": "The Midnight Corporation: a shared department floor for organizing crew, local briefs and actual existing work.",
+      "accent": "#f5c399"
+    },
+    {
+      "id": "dead-signal",
+      "name": "DEAD SIGNAL",
+      "description": "The Infinite Network: a local review terminal for a selected Archive note. No network or repository changes.",
+      "accent": "#8bdbad"
+    },
+    {
+      "id": "crossroads",
+      "name": "CROSSROADS",
+      "description": "A frontier depot keeping creative universes, canon and character knowledge apart.",
+      "accent": "#f1ab88"
+    },
+    {
+      "id": "abyssal",
+      "name": "ABYSSAL",
+      "description": "A deep-sea evidence archive for claims and pinned local sources.",
+      "accent": "#80d9e2"
+    },
+    {
+      "id": "poolnet",
+      "name": "POOLNET",
+      "description": "A quiet poolroom for private focus sessions that survive restart.",
+      "accent": "#9aeccf"
+    }
+  ],
+  "links": [
+    [
+      "mall",
+      "eternal-transit"
+    ],
+    [
+      "eternal-transit",
+      "somnia"
+    ],
+    [
+      "eternal-transit",
+      "afterhours"
+    ],
+    [
+      "eternal-transit",
+      "dead-signal"
+    ],
+    [
+      "eternal-transit",
+      "crossroads"
+    ],
+    [
+      "eternal-transit",
+      "abyssal"
+    ],
+    [
+      "eternal-transit",
+      "poolnet"
+    ]
+  ]
+}

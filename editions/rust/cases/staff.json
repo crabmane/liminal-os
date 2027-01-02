@@ -1,0 +1,6840 @@
+{
+ "source": "scripts/rust-cases/staff.mjs",
+ "cases": [
+  {
+   "name": "a fresh desk",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "summary",
+     "args": [
+      null
+     ],
+     "want": {
+      "profiles": [],
+      "sessions": [],
+      "receipts": []
+     }
+    },
+    {
+     "op": "summary",
+     "args": [
+      "bogus"
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "summary",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "profiles": [],
+      "sessions": [],
+      "receipts": []
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "staff.db"
+     ],
+     "want": {
+      "staff_history": {
+       "sql": "CREATE TABLE staff_history(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        at INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('assigned','status','handoff')),\n        staff TEXT NOT NULL REFERENCES staff_profiles(id), status TEXT NOT NULL,\n        receipt INTEGER NOT NULL, note TEXT NOT NULL, prior TEXT REFERENCES staff_profiles(id)\n      )",
+       "rows": []
+      },
+      "staff_profiles": {
+       "sql": "CREATE TABLE staff_profiles(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, label TEXT NOT NULL COLLATE NOCASE,\n        role TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(project,label)\n      )",
+       "rows": []
+      },
+      "staff_sessions": {
+       "sql": "CREATE TABLE staff_sessions(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL REFERENCES staff_profiles(id),\n        title TEXT NOT NULL, scope TEXT NOT NULL, receipt INTEGER NOT NULL, status TEXT NOT NULL\n          CHECK(status IN ('queued','active','blocked','review','done')), created INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "staff_trace_summaries": {
+       "sql": "CREATE TABLE staff_trace_summaries(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        history INTEGER NOT NULL REFERENCES staff_history(id), imported INTEGER NOT NULL,\n        aggregate TEXT NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "profiles",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "status": "choice"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "Reviewer"
+      }
+     ],
+     "save": "jo",
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Researcher"
+      }
+     ],
+     "save": "far",
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "sam",
+       "role": "Builder"
+      }
+     ],
+     "error": "That profile name is already used here."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": " Jo ",
+       "role": "Builder"
+      }
+     ],
+     "error": "That profile name is already used here."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "shell agent"
+      }
+     ],
+     "error": "Choose a staff role."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Test",
+       "role": "Reviewer",
+       "cmd": "anything"
+      }
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "",
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "  ",
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "a\nb",
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "a",
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "\n",
+       "role": "nobody"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": 5,
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Kim"
+      }
+     ],
+     "error": "Choose a staff role."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Kim",
+       "role": [
+        "Builder"
+       ]
+      }
+     ],
+     "error": "Choose a staff role."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      null
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      []
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      "x"
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+       "role": "Builder"
+      }
+     ],
+     "error": "Enter a profile name (1–44 characters)."
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "  yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy ",
+       "role": "Coordinator"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "JOSÉ",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000008"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "josé",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000009"
+    },
+    {
+     "op": "create",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      {
+       "label": "A",
+       "role": "Builder"
+      }
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "create",
+     "args": [
+      null,
+      {
+       "label": "A",
+       "role": "Builder"
+      }
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "create",
+     "args": [
+      "x",
+      {
+       "label": "A",
+       "role": "Builder"
+      }
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "Sam",
+        "role": "Builder"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "label": "Jo",
+        "role": "Reviewer"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "label": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+        "role": "Builder"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "label": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "role": "Coordinator"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "label": "JOSÉ",
+        "role": "Builder"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "label": "josé",
+        "role": "Builder"
+       }
+      ],
+      "sessions": [],
+      "receipts": [
+       {
+        "id": 2,
+        "status": "review"
+       },
+       {
+        "id": 1,
+        "status": "review"
+       }
+      ]
+     }
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "label": "Sam",
+        "role": "Researcher"
+       }
+      ],
+      "sessions": [],
+      "receipts": [
+       {
+        "id": 3,
+        "status": "choice"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "staff.db"
+     ],
+     "want": {
+      "staff_history": {
+       "sql": "CREATE TABLE staff_history(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        at INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('assigned','status','handoff')),\n        staff TEXT NOT NULL REFERENCES staff_profiles(id), status TEXT NOT NULL,\n        receipt INTEGER NOT NULL, note TEXT NOT NULL, prior TEXT REFERENCES staff_profiles(id)\n      )",
+       "rows": []
+      },
+      "staff_profiles": {
+       "sql": "CREATE TABLE staff_profiles(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, label TEXT NOT NULL COLLATE NOCASE,\n        role TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(project,label)\n      )",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "Sam",
+         "role": "Builder",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000004",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "Jo",
+         "role": "Reviewer",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000005",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "label": "Sam",
+         "role": "Researcher",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000006",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃🌃",
+         "role": "Builder",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000007",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+         "role": "Coordinator",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000008",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "JOSÉ",
+         "role": "Builder",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000009",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "josé",
+         "role": "Builder",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "staff_sessions": {
+       "sql": "CREATE TABLE staff_sessions(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL REFERENCES staff_profiles(id),\n        title TEXT NOT NULL, scope TEXT NOT NULL, receipt INTEGER NOT NULL, status TEXT NOT NULL\n          CHECK(status IN ('queued','active','blocked','review','done')), created INTEGER NOT NULL\n      )",
+       "rows": []
+      },
+      "staff_trace_summaries": {
+       "sql": "CREATE TABLE staff_trace_summaries(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        history INTEGER NOT NULL REFERENCES staff_history(id), imported INTEGER NOT NULL,\n        aggregate TEXT NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "twenty-four profiles and no more",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n0",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000002"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n1",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n2",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n3",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n4",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n5",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n6",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000008"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n7",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000009"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n8",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-00000000000a"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n9",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-00000000000b"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n10",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-00000000000c"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n11",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-00000000000d"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n12",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-00000000000e"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n13",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-00000000000f"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n14",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000010"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n15",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000011"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n16",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000012"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n17",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000013"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n18",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000014"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n19",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000015"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n20",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000016"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n21",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000017"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n22",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000018"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n23",
+       "role": "Builder"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000019"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "n24",
+       "role": "Builder"
+      }
+     ],
+     "error": "This project already has 24 staff profiles."
+    }
+   ]
+  },
+  {
+   "name": "work that is assigned or refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "status": "choice"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "Reviewer"
+      }
+     ],
+     "save": "jo",
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Researcher"
+      }
+     ],
+     "save": "far",
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "far"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Choose a staff profile from this project."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": "00000000-0000-4000-8000-0000000000ff",
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Choose a staff profile from this project."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": "sam",
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Choose a staff profile from this project."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": null,
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Choose a staff profile from this project."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "o.id"
+       }
+      }
+     ],
+     "error": "Evidence must belong to this project."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": 99999
+      }
+     ],
+     "error": "Choose an existing evidence receipt."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": 0
+      }
+     ],
+     "error": "Choose an existing evidence receipt."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": 1.5
+      }
+     ],
+     "error": "Choose an existing evidence receipt."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": "1"
+      }
+     ],
+     "error": "Choose an existing evidence receipt."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": null
+      }
+     ],
+     "error": "Choose an existing evidence receipt."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Enter a task title (1–72 characters)."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Enter a task title (1–72 characters)."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "a\tb",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Enter a bounded scope (1–240 characters)."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Enter a bounded scope (1–240 characters)."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       },
+       "more": 1
+      }
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "scope": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      null
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Choose a staff profile from this project."
+    },
+    {
+     "op": "assign",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "Sam",
+        "role": "Builder"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "label": "Jo",
+        "role": "Reviewer"
+       }
+      ],
+      "sessions": [
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000003",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "scope": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "receipt": 1,
+        "status": "queued",
+        "created": 1767000000000,
+        "version": 2,
+        "next": [
+         "active",
+         "blocked"
+        ],
+        "history": [
+         {
+          "id": 2,
+          "at": 1767000000000,
+          "kind": "assigned",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "queued",
+          "receipt": 1,
+          "note": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "prior": null
+         }
+        ],
+        "traces": []
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000003",
+        "title": "Verify docs",
+        "scope": "Review patch only",
+        "receipt": 1,
+        "status": "queued",
+        "created": 1767000000000,
+        "version": 1,
+        "next": [
+         "active",
+         "blocked"
+        ],
+        "history": [
+         {
+          "id": 1,
+          "at": 1767000000000,
+          "kind": "assigned",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "queued",
+          "receipt": 1,
+          "note": "Review patch only",
+          "prior": null
+         }
+        ],
+        "traces": []
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "status": "review"
+       },
+       {
+        "id": 1,
+        "status": "review"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "thirty-two open sessions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "status": "choice"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "Reviewer"
+      }
+     ],
+     "save": "jo",
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Researcher"
+      }
+     ],
+     "save": "far",
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n0",
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n1",
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n2",
+     "want": "00000000-0000-4000-8000-000000000008"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n3",
+     "want": "00000000-0000-4000-8000-000000000009"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n4",
+     "want": "00000000-0000-4000-8000-00000000000a"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n5",
+     "want": "00000000-0000-4000-8000-00000000000b"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n6",
+     "want": "00000000-0000-4000-8000-00000000000c"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n7",
+     "want": "00000000-0000-4000-8000-00000000000d"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n8",
+     "want": "00000000-0000-4000-8000-00000000000e"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n9",
+     "want": "00000000-0000-4000-8000-00000000000f"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n10",
+     "want": "00000000-0000-4000-8000-000000000010"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n11",
+     "want": "00000000-0000-4000-8000-000000000011"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n12",
+     "want": "00000000-0000-4000-8000-000000000012"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n13",
+     "want": "00000000-0000-4000-8000-000000000013"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n14",
+     "want": "00000000-0000-4000-8000-000000000014"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n15",
+     "want": "00000000-0000-4000-8000-000000000015"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n16",
+     "want": "00000000-0000-4000-8000-000000000016"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n17",
+     "want": "00000000-0000-4000-8000-000000000017"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n18",
+     "want": "00000000-0000-4000-8000-000000000018"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n19",
+     "want": "00000000-0000-4000-8000-000000000019"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n20",
+     "want": "00000000-0000-4000-8000-00000000001a"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n21",
+     "want": "00000000-0000-4000-8000-00000000001b"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n22",
+     "want": "00000000-0000-4000-8000-00000000001c"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n23",
+     "want": "00000000-0000-4000-8000-00000000001d"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n24",
+     "want": "00000000-0000-4000-8000-00000000001e"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n25",
+     "want": "00000000-0000-4000-8000-00000000001f"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n26",
+     "want": "00000000-0000-4000-8000-000000000020"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n27",
+     "want": "00000000-0000-4000-8000-000000000021"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n28",
+     "want": "00000000-0000-4000-8000-000000000022"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n29",
+     "want": "00000000-0000-4000-8000-000000000023"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n30",
+     "want": "00000000-0000-4000-8000-000000000024"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "n31",
+     "want": "00000000-0000-4000-8000-000000000025"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Finish an open session before adding more."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "n0"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "n0"
+       },
+       "expected": 33,
+       "next": "review",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "n0"
+       },
+       "expected": 34,
+       "next": "done",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000026"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "error": "Finish an open session before adding more."
+    }
+   ]
+  },
+  {
+   "name": "a session from start to end",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "status": "choice"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "Reviewer"
+      }
+     ],
+     "save": "jo",
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Researcher"
+      }
+     ],
+     "save": "far",
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "one",
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000001000
+     ],
+     "want": null
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "jo"
+       },
+       "title": "Review dependencies",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "s.id"
+       }
+      }
+     ],
+     "save": "two",
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "done",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "That status change does not follow the session workflow."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "review",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "That status change does not follow the session workflow."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "queued",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "That status change does not follow the session workflow."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "casino",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "That status change does not follow the session workflow."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": null,
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "That status change does not follow the session workflow."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes",
+       "receipt": {
+        "$": "o.id"
+       }
+      }
+     ],
+     "error": "Evidence must belong to this project."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes",
+       "receipt": "x"
+      }
+     ],
+     "error": "Choose an existing evidence receipt."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes",
+       "staff": {
+        "$": "jo"
+       }
+      }
+     ],
+     "error": "That status change does not follow the session workflow."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "handoff",
+       "note": "checked receipt; no writes",
+       "staff": {
+        "$": "far"
+       }
+      }
+     ],
+     "error": "Choose a staff profile from this project."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "handoff",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "Choose a staff profile from this project."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "handoff",
+       "note": "checked receipt; no writes",
+       "staff": {
+        "$": "sam"
+       }
+      }
+     ],
+     "error": "Choose a different staff profile."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": " "
+      }
+     ],
+     "error": "Enter a status or handoff note (1–240 characters)."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "Enter a status or handoff note (1–240 characters)."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes",
+       "cmd": "x"
+      }
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 0,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "Choose a current session."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": "1",
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "Choose a current session."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 2,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "This session changed. Refresh before applying another update."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "nobody"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "Choose a current session."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": "00000000-0000-4000-8000-0000000000ff",
+       "expected": 1,
+       "next": "active",
+       "note": "n"
+      }
+     ],
+     "error": "Choose a session from this project."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "n"
+      }
+     ],
+     "error": "Choose a session from this project."
+    },
+    {
+     "op": "transition",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      {}
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      []
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes",
+       "staff": null
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1767000002000
+     ],
+     "want": null
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "blocked",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "This session changed. Refresh before applying another update."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3,
+       "next": "blocked",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 4,
+       "next": "queued",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 5,
+       "next": "blocked",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 6,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 7,
+       "next": "review",
+       "note": "checked receipt; no writes",
+       "receipt": {
+        "$": "s.id"
+       }
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 8,
+       "next": "active",
+       "note": "checked receipt; no writes",
+       "receipt": null
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 9,
+       "next": "review",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 10,
+       "next": "handoff",
+       "note": "Apply reviewer checklist only",
+       "staff": {
+        "$": "jo"
+       },
+       "receipt": {
+        "$": "s.id"
+       }
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "two"
+       },
+       "expected": 2,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "two"
+       },
+       "expected": 12,
+       "next": "review",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "two"
+       },
+       "expected": 13,
+       "next": "done",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "two"
+       },
+       "expected": 14,
+       "next": "handoff",
+       "note": "checked receipt; no writes",
+       "staff": {
+        "$": "sam"
+       }
+      }
+     ],
+     "error": "This session is closed."
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "two"
+       },
+       "expected": 14,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "error": "This session is closed."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "Sam",
+        "role": "Builder"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "label": "Jo",
+        "role": "Reviewer"
+       }
+      ],
+      "sessions": [
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000004",
+        "title": "Verify docs",
+        "scope": "Review patch only",
+        "receipt": 2,
+        "status": "queued",
+        "created": 1767000000000,
+        "version": 11,
+        "next": [
+         "active",
+         "blocked"
+        ],
+        "history": [
+         {
+          "id": 1,
+          "at": 1767000000000,
+          "kind": "assigned",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "queued",
+          "receipt": 1,
+          "note": "Review patch only",
+          "prior": null
+         },
+         {
+          "id": 3,
+          "at": 1767000001000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "active",
+          "receipt": 1,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 4,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 5,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "queued",
+          "receipt": 1,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 6,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 7,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "active",
+          "receipt": 1,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 8,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "review",
+          "receipt": 2,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 9,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "active",
+          "receipt": 2,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 10,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "review",
+          "receipt": 2,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 11,
+          "at": 1767000002000,
+          "kind": "handoff",
+          "staff": "00000000-0000-4000-8000-000000000004",
+          "status": "queued",
+          "receipt": 2,
+          "note": "Apply reviewer checklist only",
+          "prior": "00000000-0000-4000-8000-000000000003"
+         }
+        ],
+        "traces": []
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000004",
+        "title": "Review dependencies",
+        "scope": "Review patch only",
+        "receipt": 2,
+        "status": "done",
+        "created": 1767000001000,
+        "version": 14,
+        "next": [],
+        "history": [
+         {
+          "id": 2,
+          "at": 1767000001000,
+          "kind": "assigned",
+          "staff": "00000000-0000-4000-8000-000000000004",
+          "status": "queued",
+          "receipt": 2,
+          "note": "Review patch only",
+          "prior": null
+         },
+         {
+          "id": 12,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000004",
+          "status": "active",
+          "receipt": 2,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 13,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000004",
+          "status": "review",
+          "receipt": 2,
+          "note": "checked receipt; no writes",
+          "prior": null
+         },
+         {
+          "id": 14,
+          "at": 1767000002000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000004",
+          "status": "done",
+          "receipt": 2,
+          "note": "checked receipt; no writes",
+          "prior": null
+         }
+        ],
+        "traces": []
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "status": "review"
+       },
+       {
+        "id": 1,
+        "status": "review"
+       }
+      ]
+     }
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "label": "Sam",
+        "role": "Researcher"
+       }
+      ],
+      "sessions": [],
+      "receipts": [
+       {
+        "id": 3,
+        "status": "choice"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "staff.db"
+     ],
+     "want": {
+      "staff_history": {
+       "sql": "CREATE TABLE staff_history(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        at INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('assigned','status','handoff')),\n        staff TEXT NOT NULL REFERENCES staff_profiles(id), status TEXT NOT NULL,\n        receipt INTEGER NOT NULL, note TEXT NOT NULL, prior TEXT REFERENCES staff_profiles(id)\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000000000,
+         "kind": "assigned",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "queued",
+         "receipt": 1,
+         "note": "Review patch only",
+         "prior": null
+        },
+        {
+         "id": 2,
+         "session": "00000000-0000-4000-8000-000000000007",
+         "at": 1767000001000,
+         "kind": "assigned",
+         "staff": "00000000-0000-4000-8000-000000000004",
+         "status": "queued",
+         "receipt": 2,
+         "note": "Review patch only",
+         "prior": null
+        },
+        {
+         "id": 3,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000001000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "active",
+         "receipt": 1,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 4,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "blocked",
+         "receipt": 1,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 5,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "queued",
+         "receipt": 1,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 6,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "blocked",
+         "receipt": 1,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 7,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "active",
+         "receipt": 1,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 8,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "review",
+         "receipt": 2,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 9,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "active",
+         "receipt": 2,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 10,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "review",
+         "receipt": 2,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 11,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000002000,
+         "kind": "handoff",
+         "staff": "00000000-0000-4000-8000-000000000004",
+         "status": "queued",
+         "receipt": 2,
+         "note": "Apply reviewer checklist only",
+         "prior": "00000000-0000-4000-8000-000000000003"
+        },
+        {
+         "id": 12,
+         "session": "00000000-0000-4000-8000-000000000007",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000004",
+         "status": "active",
+         "receipt": 2,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 13,
+         "session": "00000000-0000-4000-8000-000000000007",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000004",
+         "status": "review",
+         "receipt": 2,
+         "note": "checked receipt; no writes",
+         "prior": null
+        },
+        {
+         "id": 14,
+         "session": "00000000-0000-4000-8000-000000000007",
+         "at": 1767000002000,
+         "kind": "status",
+         "staff": "00000000-0000-4000-8000-000000000004",
+         "status": "done",
+         "receipt": 2,
+         "note": "checked receipt; no writes",
+         "prior": null
+        }
+       ]
+      },
+      "staff_profiles": {
+       "sql": "CREATE TABLE staff_profiles(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, label TEXT NOT NULL COLLATE NOCASE,\n        role TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(project,label)\n      )",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "Sam",
+         "role": "Builder",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000004",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "Jo",
+         "role": "Reviewer",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000005",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "label": "Sam",
+         "role": "Researcher",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "staff_sessions": {
+       "sql": "CREATE TABLE staff_sessions(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL REFERENCES staff_profiles(id),\n        title TEXT NOT NULL, scope TEXT NOT NULL, receipt INTEGER NOT NULL, status TEXT NOT NULL\n          CHECK(status IN ('queued','active','blocked','review','done')), created INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000006",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "staff": "00000000-0000-4000-8000-000000000004",
+         "title": "Verify docs",
+         "scope": "Review patch only",
+         "receipt": 2,
+         "status": "queued",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000007",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "staff": "00000000-0000-4000-8000-000000000004",
+         "title": "Review dependencies",
+         "scope": "Review patch only",
+         "receipt": 2,
+         "status": "done",
+         "created": 1767000001000
+        }
+       ]
+      },
+      "staff_trace_summaries": {
+       "sql": "CREATE TABLE staff_trace_summaries(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        history INTEGER NOT NULL REFERENCES staff_history(id), imported INTEGER NOT NULL,\n        aggregate TEXT NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "counts from a transcript",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "status": "choice"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "Reviewer"
+      }
+     ],
+     "save": "jo",
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Researcher"
+      }
+     ],
+     "save": "far",
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "one",
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "two",
+     "want": "00000000-0000-4000-8000-000000000007"
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": "yes",
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Approve a metadata-only import first."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Approve a metadata-only import first."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "The selected transcript could not be read."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"private-provider-id\",\"cwd\":\"/credential-dir\"}\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Choose a session from this project."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 2
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "This session changed. Refresh before attaching evidence."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": "x",
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Choose a current staff session."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "more": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Invalid staff desk action."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff",
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Choose an existing mall project."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Codex events found. Choose a Codex JSONL stdout capture."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "gemini",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Choose Claude Code or Codex."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": null,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Choose Claude Code or Codex."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "save": "first",
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1,
+       "next": "active",
+       "note": "checked receipt; no writes"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "This session changed. Refresh before attaching evidence."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "successfulResults": 0,
+      "errorResults": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 3
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "This session already has 12 transcript summaries."
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "Sam",
+        "role": "Builder"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "label": "Jo",
+        "role": "Reviewer"
+       }
+      ],
+      "sessions": [
+       {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000003",
+        "title": "Verify docs",
+        "scope": "Review patch only",
+        "receipt": 1,
+        "status": "queued",
+        "created": 1767000000000,
+        "version": 2,
+        "next": [
+         "active",
+         "blocked"
+        ],
+        "history": [
+         {
+          "id": 2,
+          "at": 1767000000000,
+          "kind": "assigned",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "queued",
+          "receipt": 1,
+          "note": "Review patch only",
+          "prior": null
+         }
+        ],
+        "traces": []
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000003",
+        "title": "Verify docs",
+        "scope": "Review patch only",
+        "receipt": 1,
+        "status": "active",
+        "created": 1767000000000,
+        "version": 3,
+        "next": [
+         "blocked",
+         "review"
+        ],
+        "history": [
+         {
+          "id": 1,
+          "at": 1767000000000,
+          "kind": "assigned",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "queued",
+          "receipt": 1,
+          "note": "Review patch only",
+          "prior": null
+         },
+         {
+          "id": 3,
+          "at": 1767000000000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "active",
+          "receipt": 1,
+          "note": "checked receipt; no writes",
+          "prior": null
+         }
+        ],
+        "traces": [
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 3,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         },
+         {
+          "revision": 1,
+          "at": 1767000000000,
+          "summary": {
+           "format": "claude-stream-jsonl",
+           "events": {
+            "system": 1
+           },
+           "unknownEvents": 0,
+           "totalEvents": 1,
+           "timestampCount": 0,
+           "successfulResults": 0,
+           "errorResults": 0,
+           "firstTimestamp": null,
+           "lastTimestamp": null
+          }
+         }
+        ]
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "status": "review"
+       },
+       {
+        "id": 1,
+        "status": "review"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "what a transcript may hold",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "status": "choice"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "Reviewer"
+      }
+     ],
+     "save": "jo",
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Researcher"
+      }
+     ],
+     "save": "far",
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "one",
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"private-provider-id\",\"cwd\":\"/credential-dir\"}\n\r\n  \n{\"type\":\"assistant\",\"timestamp\":\"2026-01-31T10:20:30.5Z\",\"text\":\"secret\"}\n{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"session_id\":\"s\",\"timestamp\":\"2026-01-31T10:20:29Z\"}\n{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"session_id\":\"s\"}\n{\"type\":\"result\",\"subtype\":\"other\",\"is_error\":false,\"session_id\":\"s\",\"timestamp\":\"2026-02-30T10:20:29Z\"}\n{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":\"no\",\"session_id\":\"s\",\"timestamp\":5}\n{\"type\":\"future\",\"timestamp\":\"2026-01-31T10:20:30Z\"}\n{\"type\":\"user\",\"half\":\"\\ud83c\",\"big\":1e999,\"timestamp\":\"2026-01-31T10:20:30.1234Z\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "claude-stream-jsonl",
+      "events": {
+       "system": 1,
+       "assistant": 1,
+       "result": 4,
+       "user": 1
+      },
+      "unknownEvents": 1,
+      "totalEvents": 8,
+      "timestampCount": 2,
+      "successfulResults": 1,
+      "errorResults": 1,
+      "firstTimestamp": "2026-01-31T10:20:29.000Z",
+      "lastTimestamp": "2026-01-31T10:20:30.500Z"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "﻿{\"type\":\"thread.started\",\"timestamp\":\"2024-02-29T23:59:59.999Z\"}\n{\"type\":\"item.completed\"}\n{\"type\":\"item.completed\",\"timestamp\":\"2024-02-29T24:00:00Z\"}\n{\"type\":\"error\",\"timestamp\":\"2024-02-29T23:59:60Z\"}\n{\"type\":\"toString\"}\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl",
+       "provider": "codex"
+      }
+     ],
+     "want": {
+      "format": "codex-exec-jsonl",
+      "events": {
+       "thread.started": 1,
+       "item.completed": 2,
+       "error": 1
+      },
+      "unknownEvents": 1,
+      "totalEvents": 5,
+      "timestampCount": 1,
+      "firstTimestamp": "2024-02-29T23:59:59.999Z",
+      "lastTimestamp": "2024-02-29T23:59:59.999Z"
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Codex events found. Choose a Codex JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Codex events found. Choose a Codex JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "\n\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Codex events found. Choose a Codex JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"assistant\"}\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Claude Code events found. Choose a Claude Code JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"system\",\"subtype\":\"init\"}\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Claude Code events found. Choose a Claude Code JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"result\",\"session_id\":\"s\"}\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "provider": "claude",
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Claude Code events found. Choose a Claude Code JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"nothing\"}\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Codex events found. Choose a Codex JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"error\"}\n{\"type\":"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Invalid JSONL record on line 2."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "7"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Expected a typed JSONL event on line 1."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Expected a typed JSONL event on line 1."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "[]"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Expected a typed JSONL event on line 1."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{}"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Expected a typed JSONL event on line 1."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":5}"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Expected a typed JSONL event on line 1."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "{\"type\":\"error\"}\n\n{\"kind\":1}"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "Expected a typed JSONL event on line 3."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "No supported Codex events found. Choose a Codex JSONL stdout capture."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "The transcript exceeds the line or record limit."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n{\"type\":\"error\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "want": {
+      "format": "codex-exec-jsonl",
+      "events": {
+       "error": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "a.jsonl",
+      "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n{\"type\":\"error\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl"
+      }
+     ],
+     "error": "The transcript exceeds the line or record limit."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "b.txt",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "c.JSONL",
+      "{\"type\":\"error\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "b.txt"
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "gone.jsonl"
+      }
+     ],
+     "error": "The selected transcript could not be read."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "c.JSONL"
+      }
+     ],
+     "want": {
+      "format": "codex-exec-jsonl",
+      "events": {
+       "error": 1
+      },
+      "unknownEvents": 0,
+      "totalEvents": 1,
+      "timestampCount": 0,
+      "firstTimestamp": null,
+      "lastTimestamp": null
+     }
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": ".jsonl"
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "a.jsonl.bak"
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "../nowhere/a.jsonl"
+      }
+     ],
+     "error": "The selected transcript could not be read."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "pickedPath": "a.jsonl"
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "pickedPath": "//host/a.jsonl"
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "pickedPath": ""
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "pickedPath": 5
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "pickedPath": null
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "pickedPath": "/a\u0000.jsonl"
+      }
+     ],
+     "error": "Choose a local .jsonl transcript in the file picker."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "dir.jsonl/x",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "attachTrace",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 1
+      },
+      {
+       "approved": true,
+       "file": "dir.jsonl"
+      }
+     ],
+     "error": "Choose a regular local JSONL file."
+    }
+   ]
+  },
+  {
+   "name": "long histories and many sessions",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000002"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "one",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "staff.db",
+      "WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i+1 FROM n WHERE i<62) INSERT INTO staff_history SELECT i,'00000000-0000-4000-8000-000000000003',i,'status',staff,'blocked',1,'note',NULL FROM n,staff_history WHERE staff_history.id=1"
+     ],
+     "want": null
+    },
+    {
+     "op": "transition",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "session": {
+        "$": "one"
+       },
+       "expected": 62,
+       "next": "active",
+       "note": "n"
+      }
+     ],
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "label": "Sam",
+        "role": "Builder"
+       }
+      ],
+      "sessions": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000002",
+        "title": "Verify docs",
+        "scope": "Review patch only",
+        "receipt": 1,
+        "status": "active",
+        "created": 1767000000000,
+        "version": 63,
+        "next": [
+         "blocked",
+         "review"
+        ],
+        "history": [
+         {
+          "id": 4,
+          "at": 4,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 5,
+          "at": 5,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 6,
+          "at": 6,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 7,
+          "at": 7,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 8,
+          "at": 8,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 9,
+          "at": 9,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 10,
+          "at": 10,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 11,
+          "at": 11,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 12,
+          "at": 12,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 13,
+          "at": 13,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 14,
+          "at": 14,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 15,
+          "at": 15,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 16,
+          "at": 16,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 17,
+          "at": 17,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 18,
+          "at": 18,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 19,
+          "at": 19,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 20,
+          "at": 20,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 21,
+          "at": 21,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 22,
+          "at": 22,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 23,
+          "at": 23,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 24,
+          "at": 24,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 25,
+          "at": 25,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 26,
+          "at": 26,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 27,
+          "at": 27,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 28,
+          "at": 28,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 29,
+          "at": 29,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 30,
+          "at": 30,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 31,
+          "at": 31,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 32,
+          "at": 32,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 33,
+          "at": 33,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 34,
+          "at": 34,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 35,
+          "at": 35,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 36,
+          "at": 36,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 37,
+          "at": 37,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 38,
+          "at": 38,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 39,
+          "at": 39,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 40,
+          "at": 40,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 41,
+          "at": 41,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 42,
+          "at": 42,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 43,
+          "at": 43,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 44,
+          "at": 44,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 45,
+          "at": 45,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 46,
+          "at": 46,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 47,
+          "at": 47,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 48,
+          "at": 48,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 49,
+          "at": 49,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 50,
+          "at": 50,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 51,
+          "at": 51,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 52,
+          "at": 52,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 53,
+          "at": 53,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 54,
+          "at": 54,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 55,
+          "at": 55,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 56,
+          "at": 56,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 57,
+          "at": 57,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 58,
+          "at": 58,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 59,
+          "at": 59,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 60,
+          "at": 60,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 61,
+          "at": 61,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 62,
+          "at": 62,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "blocked",
+          "receipt": 1,
+          "note": "note",
+          "prior": null
+         },
+         {
+          "id": 63,
+          "at": 1767000000000,
+          "kind": "status",
+          "staff": "00000000-0000-4000-8000-000000000002",
+          "status": "active",
+          "receipt": 1,
+          "note": "n",
+          "prior": null
+         }
+        ],
+        "traces": []
+       }
+      ],
+      "receipts": [
+       {
+        "id": 1,
+        "status": "review"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a desk from before transcripts",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "claim",
+     "args": [
+      "single"
+     ],
+     "save": "p",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "label": "Relay Electronics",
+      "mode": "single",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "claim",
+     "args": [
+      "two"
+     ],
+     "save": "q",
+     "want": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "label": "After Hours Annex",
+      "mode": "two",
+      "created": 1767000000000
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "r",
+     "want": {
+      "id": 1,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "save": "s",
+     "want": {
+      "id": 2,
+      "project": "00000000-0000-4000-8000-000000000001",
+      "status": "review"
+     }
+    },
+    {
+     "op": "run",
+     "args": [
+      {
+       "$": "q.id"
+      }
+     ],
+     "save": "o",
+     "want": {
+      "id": 3,
+      "project": "00000000-0000-4000-8000-000000000002",
+      "status": "choice"
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Builder"
+      }
+     ],
+     "save": "sam",
+     "want": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "label": "Jo",
+       "role": "Reviewer"
+      }
+     ],
+     "save": "jo",
+     "want": "00000000-0000-4000-8000-000000000004"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "$": "q.id"
+      },
+      {
+       "label": "Sam",
+       "role": "Researcher"
+      }
+     ],
+     "save": "far",
+     "want": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+     "op": "assign",
+     "args": [
+      {
+       "$": "p.id"
+      },
+      {
+       "staff": {
+        "$": "sam"
+       },
+       "title": "Verify docs",
+       "scope": "Review patch only",
+       "receipt": {
+        "$": "r.id"
+       }
+      }
+     ],
+     "save": "one",
+     "want": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "staff.db",
+      "DROP TABLE staff_trace_summaries"
+     ],
+     "want": null
+    },
+    {
+     "op": "@reopen",
+     "want": null
+    },
+    {
+     "op": "summary",
+     "args": [
+      {
+       "$": "p.id"
+      }
+     ],
+     "want": {
+      "profiles": [
+       {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "label": "Sam",
+        "role": "Builder"
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "label": "Jo",
+        "role": "Reviewer"
+       }
+      ],
+      "sessions": [
+       {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "project": "00000000-0000-4000-8000-000000000001",
+        "staff": "00000000-0000-4000-8000-000000000003",
+        "title": "Verify docs",
+        "scope": "Review patch only",
+        "receipt": 1,
+        "status": "queued",
+        "created": 1767000000000,
+        "version": 1,
+        "next": [
+         "active",
+         "blocked"
+        ],
+        "history": [
+         {
+          "id": 1,
+          "at": 1767000000000,
+          "kind": "assigned",
+          "staff": "00000000-0000-4000-8000-000000000003",
+          "status": "queued",
+          "receipt": 1,
+          "note": "Review patch only",
+          "prior": null
+         }
+        ],
+        "traces": []
+       }
+      ],
+      "receipts": [
+       {
+        "id": 2,
+        "status": "review"
+       },
+       {
+        "id": 1,
+        "status": "review"
+       }
+      ]
+     }
+    },
+    {
+     "op": "@db",
+     "args": [
+      "staff.db"
+     ],
+     "want": {
+      "staff_history": {
+       "sql": "CREATE TABLE staff_history(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        at INTEGER NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('assigned','status','handoff')),\n        staff TEXT NOT NULL REFERENCES staff_profiles(id), status TEXT NOT NULL,\n        receipt INTEGER NOT NULL, note TEXT NOT NULL, prior TEXT REFERENCES staff_profiles(id)\n      )",
+       "rows": [
+        {
+         "id": 1,
+         "session": "00000000-0000-4000-8000-000000000006",
+         "at": 1767000000000,
+         "kind": "assigned",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "status": "queued",
+         "receipt": 1,
+         "note": "Review patch only",
+         "prior": null
+        }
+       ]
+      },
+      "staff_profiles": {
+       "sql": "CREATE TABLE staff_profiles(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, label TEXT NOT NULL COLLATE NOCASE,\n        role TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(project,label)\n      )",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000003",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "Sam",
+         "role": "Builder",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000004",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "label": "Jo",
+         "role": "Reviewer",
+         "created": 1767000000000
+        },
+        {
+         "id": "00000000-0000-4000-8000-000000000005",
+         "project": "00000000-0000-4000-8000-000000000002",
+         "label": "Sam",
+         "role": "Researcher",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "staff_sessions": {
+       "sql": "CREATE TABLE staff_sessions(\n        id TEXT PRIMARY KEY, project TEXT NOT NULL, staff TEXT NOT NULL REFERENCES staff_profiles(id),\n        title TEXT NOT NULL, scope TEXT NOT NULL, receipt INTEGER NOT NULL, status TEXT NOT NULL\n          CHECK(status IN ('queued','active','blocked','review','done')), created INTEGER NOT NULL\n      )",
+       "rows": [
+        {
+         "id": "00000000-0000-4000-8000-000000000006",
+         "project": "00000000-0000-4000-8000-000000000001",
+         "staff": "00000000-0000-4000-8000-000000000003",
+         "title": "Verify docs",
+         "scope": "Review patch only",
+         "receipt": 1,
+         "status": "queued",
+         "created": 1767000000000
+        }
+       ]
+      },
+      "staff_trace_summaries": {
+       "sql": "CREATE TABLE staff_trace_summaries(\n        id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES staff_sessions(id),\n        history INTEGER NOT NULL REFERENCES staff_history(id), imported INTEGER NOT NULL,\n        aggregate TEXT NOT NULL\n      )",
+       "rows": []
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

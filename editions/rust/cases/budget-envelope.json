@@ -1,0 +1,1872 @@
+{
+ "source": "scripts/rust-cases/budget-envelope.mjs",
+ "cases": [
+  {
+   "name": "limits that are taken or refused",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 1
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 1,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 1.01
+      }
+     ],
+     "error": "createEnvelope: warnAt must be a number between 0 and 1"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": null
+      }
+     ],
+     "error": "createEnvelope: warnAt must be a number between 0 and 1"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": "0.5"
+      }
+     ],
+     "error": "createEnvelope: warnAt must be a number between 0 and 1"
+    },
+    {
+     "op": "create",
+     "args": [
+      null
+     ],
+     "error": "createEnvelope: options object is required"
+    },
+    {
+     "op": "create",
+     "args": [
+      5
+     ],
+     "error": "createEnvelope: options object is required"
+    },
+    {
+     "op": "create",
+     "args": [
+      "x"
+     ],
+     "error": "createEnvelope: options object is required"
+    },
+    {
+     "op": "create",
+     "args": [
+      []
+     ],
+     "error": "createEnvelope: id must be a non-empty string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {}
+     ],
+     "error": "createEnvelope: id must be a non-empty string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": " ",
+       "limitCents": 1
+      }
+     ],
+     "error": "createEnvelope: id must be a non-empty string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "a"
+      }
+     ],
+     "error": "createEnvelope: limitCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "a",
+       "limitCents": 1.5
+      }
+     ],
+     "error": "createEnvelope: limitCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "a",
+       "limitCents": -1
+      }
+     ],
+     "error": "createEnvelope: limitCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "a",
+       "limitCents": "5"
+      }
+     ],
+     "error": "createEnvelope: limitCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "a",
+       "limitCents": true
+      }
+     ],
+     "error": "createEnvelope: limitCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "a",
+       "limitCents": 9007199254740992
+      }
+     ],
+     "error": "createEnvelope: limitCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "now": true
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "now": {}
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    },
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "now": " "
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    }
+   ]
+  },
+  {
+   "name": "spending up to the limit and past it",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "estimatedCents": 79,
+       "label": "a"
+      }
+     ],
+     "want": {
+      "estimatedCents": 79,
+      "label": "a",
+      "limitCents": 100,
+      "spentCents": 0,
+      "remainingCents": 100,
+      "projectedRemainingCents": 21,
+      "allowed": true,
+      "reasonCode": "within-limit",
+      "reason": "estimate 79c fits within remaining 100c in envelope \"week\"",
+      "warning": false
+     }
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "estimatedCents": 80,
+       "label": "a"
+      }
+     ],
+     "want": {
+      "estimatedCents": 80,
+      "label": "a",
+      "limitCents": 100,
+      "spentCents": 0,
+      "remainingCents": 100,
+      "projectedRemainingCents": 20,
+      "allowed": true,
+      "reasonCode": "within-limit",
+      "reason": "estimate 80c fits within remaining 100c in envelope \"week\"",
+      "warning": true
+     }
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "estimatedCents": 101,
+       "label": "a"
+      }
+     ],
+     "want": {
+      "estimatedCents": 101,
+      "label": "a",
+      "limitCents": 100,
+      "spentCents": 0,
+      "remainingCents": 100,
+      "projectedRemainingCents": -1,
+      "allowed": false,
+      "reasonCode": "insufficient-remaining",
+      "reason": "estimate 101c exceeds remaining 100c in envelope \"week\"",
+      "warning": true
+     }
+    },
+    {
+     "op": "authorize",
+     "args": [
+      null
+     ],
+     "error": "authorize: request object is required"
+    },
+    {
+     "op": "authorize",
+     "args": [
+      5
+     ],
+     "error": "authorize: request object is required"
+    },
+    {
+     "op": "authorize",
+     "args": [
+      []
+     ],
+     "error": "authorize: label must be a non-empty string"
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "label": " ",
+       "estimatedCents": 1
+      }
+     ],
+     "error": "authorize: label must be a non-empty string"
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "label": "a"
+      }
+     ],
+     "error": "authorize: estimatedCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "label": "a",
+       "estimatedCents": 0.1
+      }
+     ],
+     "error": "authorize: estimatedCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "label": "a",
+       "estimatedCents": 0
+      }
+     ],
+     "want": {
+      "estimatedCents": 0,
+      "label": "a",
+      "limitCents": 100,
+      "spentCents": 0,
+      "remainingCents": 100,
+      "projectedRemainingCents": 100,
+      "allowed": true,
+      "reasonCode": "within-limit",
+      "reason": "estimate 0c fits within remaining 100c in envelope \"week\"",
+      "warning": false
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "x",
+       "actualCents": 60,
+       "kind": "model"
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 1,
+       "label": "x",
+       "kind": "model",
+       "actualCents": 60,
+       "at": null
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 60,
+      "spentCents": 60,
+      "remainingCents": 40,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.6,
+      "warning": false,
+      "lineCount": 1
+     }
+    },
+    {
+     "op": "receipt",
+     "want": {
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 60,
+      "spentCents": 60,
+      "remainingCents": 40,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.6,
+      "warning": false,
+      "lineCount": 1,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "x",
+        "kind": "model",
+        "actualCents": 60,
+        "at": null
+       }
+      ],
+      "completedOutcomes": null,
+      "costPerOutcomeCents": null
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "y",
+       "actualCents": 70
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 2,
+       "label": "y",
+       "kind": "unspecified",
+       "actualCents": 70,
+       "at": null
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 130,
+      "spentCents": 130,
+      "remainingCents": -30,
+      "overByCents": 30,
+      "overLimit": true,
+      "utilization": 1.3,
+      "warning": true,
+      "lineCount": 2
+     }
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "estimatedCents": 0,
+       "label": "a"
+      }
+     ],
+     "want": {
+      "estimatedCents": 0,
+      "label": "a",
+      "limitCents": 100,
+      "spentCents": 130,
+      "remainingCents": -30,
+      "projectedRemainingCents": -30,
+      "allowed": false,
+      "reasonCode": "insufficient-remaining",
+      "reason": "estimate 0c exceeds remaining -30c in envelope \"week\"",
+      "warning": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      null
+     ],
+     "error": "record: entry object is required"
+    },
+    {
+     "op": "record",
+     "args": [
+      "x"
+     ],
+     "error": "record: entry object is required"
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": ""
+      }
+     ],
+     "error": "record: label must be a non-empty string"
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": -1
+      }
+     ],
+     "error": "record: actualCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "kind": " "
+      }
+     ],
+     "error": "record: kind must be a non-empty string when given"
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "kind": null
+      }
+     ],
+     "error": "record: kind must be a non-empty string when given"
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "now": true
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    },
+    {
+     "op": "receipt",
+     "args": [
+      3
+     ],
+     "want": {
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 130,
+      "spentCents": 130,
+      "remainingCents": -30,
+      "overByCents": 30,
+      "overLimit": true,
+      "utilization": 1.3,
+      "warning": true,
+      "lineCount": 2,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "x",
+        "kind": "model",
+        "actualCents": 60,
+        "at": null
+       },
+       {
+        "seq": 2,
+        "label": "y",
+        "kind": "unspecified",
+        "actualCents": 70,
+        "at": null
+       }
+      ],
+      "completedOutcomes": 3,
+      "costPerOutcomeCents": 43.333333333333336
+     }
+    },
+    {
+     "op": "receipt",
+     "args": [
+      {
+       "completedOutcomes": 0
+      }
+     ],
+     "want": {
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 130,
+      "spentCents": 130,
+      "remainingCents": -30,
+      "overByCents": 30,
+      "overLimit": true,
+      "utilization": 1.3,
+      "warning": true,
+      "lineCount": 2,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "x",
+        "kind": "model",
+        "actualCents": 60,
+        "at": null
+       },
+       {
+        "seq": 2,
+        "label": "y",
+        "kind": "unspecified",
+        "actualCents": 70,
+        "at": null
+       }
+      ],
+      "completedOutcomes": 0,
+      "costPerOutcomeCents": null
+     }
+    },
+    {
+     "op": "receipt",
+     "args": [
+      {}
+     ],
+     "want": {
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 130,
+      "spentCents": 130,
+      "remainingCents": -30,
+      "overByCents": 30,
+      "overLimit": true,
+      "utilization": 1.3,
+      "warning": true,
+      "lineCount": 2,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "x",
+        "kind": "model",
+        "actualCents": 60,
+        "at": null
+       },
+       {
+        "seq": 2,
+        "label": "y",
+        "kind": "unspecified",
+        "actualCents": 70,
+        "at": null
+       }
+      ],
+      "completedOutcomes": null,
+      "costPerOutcomeCents": null
+     }
+    },
+    {
+     "op": "receipt",
+     "args": [
+      null
+     ],
+     "error": "receipt: expected no argument, a count, or { completedOutcomes }"
+    },
+    {
+     "op": "receipt",
+     "args": [
+      "3"
+     ],
+     "error": "receipt: expected no argument, a count, or { completedOutcomes }"
+    },
+    {
+     "op": "receipt",
+     "args": [
+      {
+       "completedOutcomes": "3"
+      }
+     ],
+     "error": "costPerOutcome: completedOutcomes must be a non-negative integer"
+    },
+    {
+     "op": "receipt",
+     "args": [
+      {
+       "completedOutcomes": null
+      }
+     ],
+     "want": {
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 130,
+      "spentCents": 130,
+      "remainingCents": -30,
+      "overByCents": 30,
+      "overLimit": true,
+      "utilization": 1.3,
+      "warning": true,
+      "lineCount": 2,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "x",
+        "kind": "model",
+        "actualCents": 60,
+        "at": null
+       },
+       {
+        "seq": 2,
+        "label": "y",
+        "kind": "unspecified",
+        "actualCents": 70,
+        "at": null
+       }
+      ],
+      "completedOutcomes": null,
+      "costPerOutcomeCents": null
+     }
+    },
+    {
+     "op": "costPerOutcome",
+     "args": [
+      7
+     ],
+     "want": 18.571428571428573
+    },
+    {
+     "op": "costPerOutcome",
+     "args": [
+      0
+     ],
+     "want": null
+    },
+    {
+     "op": "costPerOutcome",
+     "args": [
+      -1
+     ],
+     "error": "costPerOutcome: completedOutcomes must be a non-negative integer"
+    },
+    {
+     "op": "costPerOutcome",
+     "args": [
+      null
+     ],
+     "error": "costPerOutcome: completedOutcomes must be a non-negative integer"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "spentCents": 130,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "x",
+        "kind": "model",
+        "actualCents": 60,
+        "at": null
+       },
+       {
+        "seq": 2,
+        "label": "y",
+        "kind": "unspecified",
+        "actualCents": 70,
+        "at": null
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a limit of nothing",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "stop",
+       "limitCents": 0
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "stop",
+      "limitCents": 0,
+      "warnAt": 0.8,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "estimatedCents": 0,
+       "label": "a"
+      }
+     ],
+     "want": {
+      "estimatedCents": 0,
+      "label": "a",
+      "limitCents": 0,
+      "spentCents": 0,
+      "remainingCents": 0,
+      "projectedRemainingCents": 0,
+      "allowed": false,
+      "reasonCode": "kill-switch",
+      "reason": "envelope \"stop\" has limit 0 (kill switch); all spend refused",
+      "warning": true
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 1,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 5,
+       "at": null
+      },
+      "id": "stop",
+      "limitCents": 0,
+      "warnAt": 0.8,
+      "totalCents": 5,
+      "spentCents": 5,
+      "remainingCents": -5,
+      "overByCents": 5,
+      "overLimit": true,
+      "utilization": null,
+      "warning": true,
+      "lineCount": 1
+     }
+    },
+    {
+     "op": "receipt",
+     "want": {
+      "id": "stop",
+      "limitCents": 0,
+      "warnAt": 0.8,
+      "totalCents": 5,
+      "spentCents": 5,
+      "remainingCents": -5,
+      "overByCents": 5,
+      "overLimit": true,
+      "utilization": null,
+      "warning": true,
+      "lineCount": 1,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": null
+       }
+      ],
+      "completedOutcomes": null,
+      "costPerOutcomeCents": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "when it was spent",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 1,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 5,
+       "at": "2025-12-29T09:20:00.000Z"
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 5,
+      "spentCents": 5,
+      "remainingCents": 95,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.05,
+      "warning": false,
+      "lineCount": 1
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "now": "2026-01-01"
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 2,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 5,
+       "at": "2026-01-01"
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 10,
+      "spentCents": 10,
+      "remainingCents": 90,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.1,
+      "warning": false,
+      "lineCount": 2
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "now": 1767000000000.9
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 3,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 5,
+       "at": "2025-12-29T09:20:00.000Z"
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 15,
+      "spentCents": 15,
+      "remainingCents": 85,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.15,
+      "warning": false,
+      "lineCount": 3
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "now": -1.5
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 4,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 5,
+       "at": "1969-12-31T23:59:59.999Z"
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 20,
+      "spentCents": 20,
+      "remainingCents": 80,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.2,
+      "warning": false,
+      "lineCount": 4
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "now": null
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 5,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 5,
+       "at": null
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "totalCents": 25,
+      "spentCents": 25,
+      "remainingCents": 75,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.25,
+      "warning": false,
+      "lineCount": 5
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "now": " "
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5,
+       "now": 9000000000000000
+      }
+     ],
+     "error": "Invalid time value"
+    },
+    {
+     "op": "toJSON",
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "spentCents": 25,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": "2025-12-29T09:20:00.000Z"
+       },
+       {
+        "seq": 2,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": "2026-01-01"
+       },
+       {
+        "seq": 3,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": "2025-12-29T09:20:00.000Z"
+       },
+       {
+        "seq": 4,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": "1969-12-31T23:59:59.999Z"
+       },
+       {
+        "seq": 5,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": null
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "very large sums",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "create",
+     "args": [
+      {
+       "id": "big",
+       "limitCents": 9007199254740991
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "big",
+      "limitCents": 9007199254740991,
+      "warnAt": 0.8,
+      "spentCents": 0,
+      "lines": []
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 9007199254740991
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 1,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 9007199254740991,
+       "at": null
+      },
+      "id": "big",
+      "limitCents": 9007199254740991,
+      "warnAt": 0.8,
+      "totalCents": 9007199254740991,
+      "spentCents": 9007199254740991,
+      "remainingCents": 0,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 1,
+      "warning": true,
+      "lineCount": 1
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 9007199254740991
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 2,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 9007199254740991,
+       "at": null
+      },
+      "id": "big",
+      "limitCents": 9007199254740991,
+      "warnAt": 0.8,
+      "totalCents": 18014398509481982,
+      "spentCents": 18014398509481982,
+      "remainingCents": -9007199254740991,
+      "overByCents": 9007199254740991,
+      "overLimit": true,
+      "utilization": 2,
+      "warning": true,
+      "lineCount": 2
+     }
+    },
+    {
+     "op": "authorize",
+     "args": [
+      {
+       "estimatedCents": 5,
+       "label": "a"
+      }
+     ],
+     "want": {
+      "estimatedCents": 5,
+      "label": "a",
+      "limitCents": 9007199254740991,
+      "spentCents": 18014398509481982,
+      "remainingCents": -9007199254740991,
+      "projectedRemainingCents": -9007199254740996,
+      "allowed": false,
+      "reasonCode": "insufficient-remaining",
+      "reason": "estimate 5c exceeds remaining -9007199254740991c in envelope \"big\"",
+      "warning": true
+     }
+    },
+    {
+     "op": "receipt",
+     "args": [
+      2
+     ],
+     "want": {
+      "id": "big",
+      "limitCents": 9007199254740991,
+      "warnAt": 0.8,
+      "totalCents": 18014398509481982,
+      "spentCents": 18014398509481982,
+      "remainingCents": -9007199254740991,
+      "overByCents": 9007199254740991,
+      "overLimit": true,
+      "utilization": 2,
+      "warning": true,
+      "lineCount": 2,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 9007199254740991,
+        "at": null
+       },
+       {
+        "seq": 2,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 9007199254740991,
+        "at": null
+       }
+      ],
+      "completedOutcomes": 2,
+      "costPerOutcomeCents": 9007199254740991
+     }
+    }
+   ]
+  },
+  {
+   "name": "an envelope read back",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.5,
+      "spentCents": 5,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "{\"version\":1,\"id\":\"week\",\"limitCents\":100,\"warnAt\":0.5,\"spentCents\":5,\"lines\":[{\"label\":\"a\",\"actualCents\":5}]}"
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.5,
+      "spentCents": 5,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "{"
+     ],
+     "error": "fromJSON: string is not valid JSON"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      "null"
+     ],
+     "error": "fromJSON: state object is required"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      null
+     ],
+     "error": "fromJSON: state object is required"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      []
+     ],
+     "error": "fromJSON: state object is required"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 2,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: unsupported state version 2"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": "1",
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: unsupported state version \"1\""
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.5,
+      "spentCents": 5,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": {}
+      }
+     ],
+     "error": "fromJSON: lines must be an array"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        5
+       ]
+      }
+     ],
+     "error": "fromJSON: line 1 must be an object"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        },
+        null
+       ]
+      }
+     ],
+     "error": "fromJSON: line 2 must be an object"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: line 1: label must be a non-empty string"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 1.5
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: line 1 actualCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5,
+         "kind": ""
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: line 1 kind must be a non-empty string"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5,
+         "seq": 1,
+         "kind": "k",
+         "at": "then"
+        }
+       ]
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.5,
+      "spentCents": 5,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "k",
+        "actualCents": 5,
+        "at": "then"
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5,
+         "seq": 2
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: line 1 has seq 2, expected 1"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5,
+         "seq": null
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: line 1 has seq null, expected 1"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5,
+         "at": 5
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: line 1 at must be a string or null"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 6,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: spentCents 6 does not match lines total 5; refusing corrupt state"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": -6,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "fromJSON: spentCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.8,
+      "spentCents": 5,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "createEnvelope: warnAt must be a number between 0 and 1"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "createEnvelope: id must be a non-empty string"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": null,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      }
+     ],
+     "error": "createEnvelope: limitCents must be a non-negative integer number of cents"
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      },
+      {
+       "now": 1767000000000
+      }
+     ],
+     "want": {
+      "version": 1,
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.5,
+      "spentCents": 5,
+      "lines": [
+       {
+        "seq": 1,
+        "label": "a",
+        "kind": "unspecified",
+        "actualCents": 5,
+        "at": null
+       }
+      ]
+     }
+    },
+    {
+     "op": "record",
+     "args": [
+      {
+       "label": "a",
+       "actualCents": 5
+      }
+     ],
+     "want": {
+      "line": {
+       "seq": 2,
+       "label": "a",
+       "kind": "unspecified",
+       "actualCents": 5,
+       "at": "2025-12-29T09:20:00.000Z"
+      },
+      "id": "week",
+      "limitCents": 100,
+      "warnAt": 0.5,
+      "totalCents": 10,
+      "spentCents": 10,
+      "remainingCents": 90,
+      "overByCents": 0,
+      "overLimit": false,
+      "utilization": 0.1,
+      "warning": false,
+      "lineCount": 2
+     }
+    },
+    {
+     "op": "fromJSON",
+     "args": [
+      {
+       "version": 1,
+       "id": "week",
+       "limitCents": 100,
+       "warnAt": 0.5,
+       "spentCents": 5,
+       "lines": [
+        {
+         "label": "a",
+         "actualCents": 5
+        }
+       ]
+      },
+      {
+       "now": false
+      }
+     ],
+     "error": "now must be a function, ms epoch, Date, or ISO string"
+    }
+   ]
+  }
+ ]
+}

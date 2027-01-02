@@ -1,0 +1,4061 @@
+{
+ "source": "scripts/rust-cases/city-prefs.mjs",
+ "cases": [
+  {
+   "name": "choices saved and read",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "preset": "cine",
+       "mode": "iso",
+       "fov": 90,
+       "sensitivity": 11,
+       "invertY": true,
+       "minimap": "no",
+       "clock": "night",
+       "weather": "hail",
+       "season": "winter",
+       "streetLife": "busy",
+       "overlay": "usage",
+       "more": 1
+      }
+     ],
+     "want": {
+      "preset": "cine",
+      "mode": "iso",
+      "fov": 90,
+      "sensitivity": 5,
+      "invertY": true,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "night",
+      "weather": "auto",
+      "season": "winter",
+      "streetLife": "busy",
+      "overlay": "usage",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "city-view.json": "{\n  \"made\": 2,\n  \"preset\": \"cine\",\n  \"mode\": \"iso\",\n  \"fov\": 90,\n  \"sensitivity\": 5,\n  \"invertY\": true,\n  \"toggleSprint\": false,\n  \"minimap\": true,\n  \"labels\": true,\n  \"gamepad\": true,\n  \"passersBy\": true,\n  \"reactions\": true,\n  \"traffic\": true,\n  \"ambience\": true,\n  \"strange\": false,\n  \"clock\": \"night\",\n  \"weather\": \"auto\",\n  \"season\": \"winter\",\n  \"streetLife\": \"busy\",\n  \"overlay\": \"usage\",\n  \"keys\": {\n    \"forward\": [\n      \"w\",\n      \"ArrowUp\"\n    ],\n    \"back\": [\n      \"s\",\n      \"ArrowDown\"\n    ],\n    \"left\": [\n      \"a\"\n    ],\n    \"right\": [\n      \"d\"\n    ],\n    \"turnLeft\": [\n      \"ArrowLeft\"\n    ],\n    \"turnRight\": [\n      \"ArrowRight\"\n    ],\n    \"sprint\": [\n      \"Shift\"\n    ],\n    \"use\": [\n      \"e\",\n      \"Enter\"\n    ],\n    \"enter\": [\n      \"r\"\n    ],\n    \"camera\": [\n      \"v\"\n    ],\n    \"map\": [\n      \"m\"\n    ],\n    \"travel\": [\n      \"t\"\n    ],\n    \"zoomIn\": [\n      \"+\",\n      \"=\"\n    ],\n    \"zoomOut\": [\n      \"-\",\n      \"_\"\n    ],\n    \"home\": [\n      \"Home\"\n    ],\n    \"rise\": [\n      \" \"\n    ],\n    \"sink\": [\n      \"x\"\n    ]\n  }\n}\n"
+     }
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "cine",
+      "mode": "iso",
+      "fov": 90,
+      "sensitivity": 5,
+      "invertY": true,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "night",
+      "weather": "auto",
+      "season": "winter",
+      "streetLife": "busy",
+      "overlay": "usage",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      null
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      []
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      "x"
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "fov": 50.5,
+       "keys": 5
+      }
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "save",
+     "args": [
+      {
+       "preset": "ps2"
+      }
+     ],
+     "want": {
+      "preset": "ps2",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "ps2",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "files that are old or damaged",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "5"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "[]"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{\"preset\":\"ps2\"}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{\"preset\":\"ps2\",\"made\":2}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "ps2",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{\"preset\":\"ps2\",\"made\":null}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "ps2",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "﻿{\"fov\":60}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{\"fov\":60,\"keys\":{\"forward\":[\"w\"]}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 60,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{\"keys\":{\"forward\":[\"w\",\"ArrowUp\"],\"back\":[\"s\",\"ArrowDown\"],\"left\":[\"a\"],\"right\":[\"d\"],\"turnLeft\":[\"ArrowLeft\"],\"turnRight\":[\"ArrowRight\"],\"sprint\":[\"Shift\"],\"use\":[\"e\",\"Enter\"],\"camera\":[\"v\"],\"map\":[\"m\"],\"travel\":[\"t\"],\"zoomIn\":[\"+\",\"=\"],\"zoomOut\":[\"-\",\"_\"],\"home\":[\"Home\"],\"rise\":[\" \"],\"sink\":[\"x\"]}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{\"keys\":{\"forward\":[\"w\",\"ArrowUp\"],\"back\":[\"s\",\"ArrowDown\"],\"left\":[\"a\"],\"right\":[\"d\"],\"turnLeft\":[\"ArrowLeft\"],\"turnRight\":[\"ArrowRight\"],\"sprint\":[\"Shift\"],\"use\":[\"e\",\"Enter\"],\"camera\":[\"v\"],\"map\":[\"m\"],\"travel\":[\"t\"],\"zoomIn\":[\"+\",\"=\"],\"zoomOut\":[\"-\",\"_\"],\"home\":[\"Home\"],\"rise\":[\" \"],\"sink\":[\"r\"]}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "city-view.json",
+      "{\"keys\":{\"forward\":[\"w\",\"ArrowUp\"],\"back\":[\"s\",\"ArrowDown\"],\"left\":[\"a\"],\"right\":[\"d\"],\"turnLeft\":[\"ArrowLeft\"],\"turnRight\":[\"ArrowRight\"],\"sprint\":[\"Shift\"],\"use\":[\"e\",\"Enter\"],\"enter\":[\"r\"],\"camera\":[\"v\"],\"map\":[\"m\"],\"travel\":[\"t\"],\"zoomIn\":[\"+\",\"=\"],\"zoomOut\":[\"-\",\"_\"],\"home\":[\"Home\"],\"rise\":[\" \"],\"sink\":[\"z\"]}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "load",
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 70,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "z"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a change from the window",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "save",
+     "args": [
+      {
+       "fov": 60,
+       "keys": {
+        "forward": [
+         "w",
+         "ArrowUp"
+        ],
+        "back": [
+         "s",
+         "ArrowDown"
+        ],
+        "left": [
+         "a"
+        ],
+        "right": [
+         "d"
+        ],
+        "turnLeft": [
+         "ArrowLeft"
+        ],
+        "turnRight": [
+         "ArrowRight"
+        ],
+        "sprint": [
+         "Shift"
+        ],
+        "use": [
+         "e",
+         "Enter"
+        ],
+        "enter": [
+         "r"
+        ],
+        "camera": [
+         "v"
+        ],
+        "map": [
+         "m"
+        ],
+        "travel": [
+         "t"
+        ],
+        "zoomIn": [
+         "+",
+         "="
+        ],
+        "zoomOut": [
+         "-",
+         "_"
+        ],
+        "home": [
+         "Home"
+        ],
+        "rise": [
+         " "
+        ],
+        "sink": [
+         "z"
+        ]
+       }
+      }
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 60,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "z"
+       ]
+      }
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "fov": 80
+      }
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 80,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "z"
+       ]
+      }
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "fov": 5,
+       "labels": false
+      }
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 60,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": false,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "z"
+       ]
+      }
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      null
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 60,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "z"
+       ]
+      }
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      []
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 60,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "z"
+       ]
+      }
+     }
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "keys": {
+        "forward": [
+         "w",
+         "ArrowUp"
+        ],
+        "back": [
+         "s",
+         "ArrowDown"
+        ],
+        "left": [
+         "a"
+        ],
+        "right": [
+         "d"
+        ],
+        "turnLeft": [
+         "ArrowLeft"
+        ],
+        "turnRight": [
+         "ArrowRight"
+        ],
+        "sprint": [
+         "Shift"
+        ],
+        "use": [
+         "e",
+         "Enter"
+        ],
+        "camera": [
+         "v"
+        ],
+        "map": [
+         "m"
+        ],
+        "travel": [
+         "t"
+        ],
+        "zoomIn": [
+         "+",
+         "="
+        ],
+        "zoomOut": [
+         "-",
+         "_"
+        ],
+        "home": [
+         "Home"
+        ],
+        "rise": [
+         " "
+        ],
+        "sink": [
+         "x"
+        ]
+       }
+      }
+     ],
+     "error": "“Go inside the nearest building” needs 1 to 3 keys."
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "keys": null
+      }
+     ],
+     "error": "Controls must list the keys of every action."
+    },
+    {
+     "op": "merge",
+     "args": [
+      {
+       "keys": {
+        "forward": [
+         "w",
+         "ArrowUp"
+        ],
+        "back": [
+         "s",
+         "ArrowDown"
+        ],
+        "left": [
+         "a"
+        ],
+        "right": [
+         "d"
+        ],
+        "turnLeft": [
+         "ArrowLeft"
+        ],
+        "turnRight": [
+         "ArrowRight"
+        ],
+        "sprint": [
+         "Shift"
+        ],
+        "use": [
+         "e",
+         "Enter"
+        ],
+        "enter": [
+         "r"
+        ],
+        "camera": [
+         "v"
+        ],
+        "map": [
+         "m"
+        ],
+        "travel": [
+         "t"
+        ],
+        "zoomIn": [
+         "+",
+         "="
+        ],
+        "zoomOut": [
+         "-",
+         "_"
+        ],
+        "home": [
+         "Home"
+        ],
+        "rise": [
+         " "
+        ],
+        "sink": [
+         "q",
+         "Delete"
+        ]
+       }
+      }
+     ],
+     "want": {
+      "preset": "auto",
+      "mode": "first",
+      "fov": 60,
+      "sensitivity": 5,
+      "invertY": false,
+      "toggleSprint": false,
+      "minimap": true,
+      "labels": true,
+      "gamepad": true,
+      "passersBy": true,
+      "reactions": true,
+      "traffic": true,
+      "ambience": true,
+      "strange": false,
+      "clock": "local",
+      "weather": "auto",
+      "season": "auto",
+      "streetLife": "usual",
+      "overlay": "none",
+      "keys": {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "q",
+        "Delete"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "key maps and keys",
+   "now": 1767000000000,
+   "steps": [
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "want": {
+      "forward": [
+       "w",
+       "ArrowUp"
+      ],
+      "back": [
+       "s",
+       "ArrowDown"
+      ],
+      "left": [
+       "a"
+      ],
+      "right": [
+       "d"
+      ],
+      "turnLeft": [
+       "ArrowLeft"
+      ],
+      "turnRight": [
+       "ArrowRight"
+      ],
+      "sprint": [
+       "Shift"
+      ],
+      "use": [
+       "e",
+       "Enter"
+      ],
+      "enter": [
+       "r"
+      ],
+      "camera": [
+       "v"
+      ],
+      "map": [
+       "m"
+      ],
+      "travel": [
+       "t"
+      ],
+      "zoomIn": [
+       "+",
+       "="
+      ],
+      "zoomOut": [
+       "-",
+       "_"
+      ],
+      "home": [
+       "Home"
+      ],
+      "rise": [
+       " "
+      ],
+      "sink": [
+       "x"
+      ]
+     }
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      null
+     ],
+     "error": "Controls must list the keys of every action."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      []
+     ],
+     "error": "Controls must list the keys of every action."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {}
+     ],
+     "error": "“Walk forward” needs 1 to 3 keys."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” needs 1 to 3 keys."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "1",
+        "2",
+        "3",
+        "4"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” needs 1 to 3 keys."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "M"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” has a key that cannot be used."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "?"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” has a key that cannot be used."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "é"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” has a key that cannot be used."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "Escape"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” has a key that cannot be used."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        5
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” has a key that cannot be used."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "1",
+        "1"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "“Map from above” lists a key twice."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "w"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      }
+     ],
+     "error": "W is already used for “Walk forward”."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        " "
+       ]
+      }
+     ],
+     "error": "Space is already used for “Rise (free camera)”."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "ArrowUp"
+       ]
+      }
+     ],
+     "error": "Arrow Up is already used for “Walk forward”."
+    },
+    {
+     "op": "validKeys",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ],
+       "dance": [
+        "1"
+       ]
+      }
+     ],
+     "error": "Unknown city action."
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "w"
+     ],
+     "want": "w"
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "W"
+     ],
+     "want": "w"
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      " "
+     ],
+     "want": " "
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "ArrowUp"
+     ],
+     "want": "ArrowUp"
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "Tab"
+     ],
+     "want": null
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "?"
+     ],
+     "want": null
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "ab"
+     ],
+     "want": null
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "🌃"
+     ],
+     "want": null
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "É"
+     ],
+     "want": null
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "~"
+     ],
+     "want": "~"
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "keyOf",
+     "args": [
+      "K"
+     ],
+     "want": "k"
+    },
+    {
+     "op": "keyLabel",
+     "args": [
+      " "
+     ],
+     "want": "Space"
+    },
+    {
+     "op": "keyLabel",
+     "args": [
+      "w"
+     ],
+     "want": "W"
+    },
+    {
+     "op": "keyLabel",
+     "args": [
+      "ArrowUp"
+     ],
+     "want": "Arrow Up"
+    },
+    {
+     "op": "keyLabel",
+     "args": [
+      "Shift"
+     ],
+     "want": "Shift"
+    },
+    {
+     "op": "keyLabel",
+     "args": [
+      "+"
+     ],
+     "want": "+"
+    },
+    {
+     "op": "actionFor",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      },
+      "W"
+     ],
+     "want": "forward"
+    },
+    {
+     "op": "actionFor",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      },
+      "Enter"
+     ],
+     "want": "use"
+    },
+    {
+     "op": "actionFor",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      },
+      "r"
+     ],
+     "want": "enter"
+    },
+    {
+     "op": "actionFor",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      },
+      "q"
+     ],
+     "want": null
+    },
+    {
+     "op": "actionFor",
+     "args": [
+      {
+       "forward": [
+        "w",
+        "ArrowUp"
+       ],
+       "back": [
+        "s",
+        "ArrowDown"
+       ],
+       "left": [
+        "a"
+       ],
+       "right": [
+        "d"
+       ],
+       "turnLeft": [
+        "ArrowLeft"
+       ],
+       "turnRight": [
+        "ArrowRight"
+       ],
+       "sprint": [
+        "Shift"
+       ],
+       "use": [
+        "e",
+        "Enter"
+       ],
+       "enter": [
+        "r"
+       ],
+       "camera": [
+        "v"
+       ],
+       "map": [
+        "m"
+       ],
+       "travel": [
+        "t"
+       ],
+       "zoomIn": [
+        "+",
+        "="
+       ],
+       "zoomOut": [
+        "-",
+        "_"
+       ],
+       "home": [
+        "Home"
+       ],
+       "rise": [
+        " "
+       ],
+       "sink": [
+        "x"
+       ]
+      },
+      "Tab"
+     ],
+     "want": null
+    },
+    {
+     "op": "actionFor",
+     "args": [
+      {},
+      "w"
+     ],
+     "want": null
+    }
+   ]
+  }
+ ]
+}

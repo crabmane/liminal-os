@@ -1,0 +1,8043 @@
+{
+ "source": "scripts/rust-cases/time-machine.mjs",
+ "cases": [
+  {
+   "name": "what rotation takes and when a copy is due",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n7",
+        "made": 1798539552000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n8",
+        "made": 1798538688000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": [
+      {
+       "file": "n7",
+       "why": "rotation"
+      },
+      {
+       "file": "n8",
+       "why": "rotation"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n7",
+        "made": 1798539552000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n8",
+        "made": 1798538688000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "n7",
+       "why": "rotation"
+      },
+      {
+       "file": "n8",
+       "why": "rotation"
+      },
+      {
+       "file": "n6",
+       "why": "limit"
+      },
+      {
+       "file": "n5",
+       "why": "limit"
+      },
+      {
+       "file": "n4",
+       "why": "limit"
+      },
+      {
+       "file": "n3",
+       "why": "limit"
+      },
+      {
+       "file": "n2",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "sun",
+        "made": 1797768000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "mon",
+        "made": 1797249600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "earlier",
+        "made": 1796558400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": [
+      {
+       "file": "mon",
+       "why": "rotation"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "sun",
+        "made": 1797768000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "mon",
+        "made": 1797249600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "earlier",
+        "made": 1796558400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "mon",
+       "why": "rotation"
+      },
+      {
+       "file": "earlier",
+       "why": "limit"
+      },
+      {
+       "file": "sun",
+       "why": "limit"
+      },
+      {
+       "file": "n6",
+       "why": "limit"
+      },
+      {
+       "file": "n5",
+       "why": "limit"
+      },
+      {
+       "file": "n4",
+       "why": "limit"
+      },
+      {
+       "file": "n3",
+       "why": "limit"
+      },
+      {
+       "file": "n2",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "oct-a",
+        "made": 1792497600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "oct-b",
+        "made": 1792065600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "old",
+        "made": 1755345600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": [
+      {
+       "file": "oct-b",
+       "why": "rotation"
+      },
+      {
+       "file": "old",
+       "why": "rotation"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "oct-a",
+        "made": 1792497600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "oct-b",
+        "made": 1792065600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "old",
+        "made": 1755345600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "oct-b",
+       "why": "rotation"
+      },
+      {
+       "file": "old",
+       "why": "rotation"
+      },
+      {
+       "file": "oct-a",
+       "why": "limit"
+      },
+      {
+       "file": "n6",
+       "why": "limit"
+      },
+      {
+       "file": "n5",
+       "why": "limit"
+      },
+      {
+       "file": "n4",
+       "why": "limit"
+      },
+      {
+       "file": "n3",
+       "why": "limit"
+      },
+      {
+       "file": "n2",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "named",
+        "made": 1755345600000,
+        "bytes": 100,
+        "label": "x",
+        "pinned": false
+       },
+       {
+        "file": "pinned",
+        "made": 1755345600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       }
+      ],
+      1000000000000
+     ],
+     "want": []
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "named",
+        "made": 1755345600000,
+        "bytes": 100,
+        "label": "x",
+        "pinned": false
+       },
+       {
+        "file": "pinned",
+        "made": 1755345600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "named",
+       "why": "limit"
+      },
+      {
+       "file": "n6",
+       "why": "limit"
+      },
+      {
+       "file": "n5",
+       "why": "limit"
+      },
+      {
+       "file": "n4",
+       "why": "limit"
+      },
+      {
+       "file": "n3",
+       "why": "limit"
+      },
+      {
+       "file": "n2",
+       "why": "limit"
+      },
+      {
+       "file": "n1",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "new",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "mid",
+        "made": 1798459200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "pinned",
+        "made": 1797768000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "oldest",
+        "made": 1798113600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": []
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "new",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "mid",
+        "made": 1798459200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "pinned",
+        "made": 1797768000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "oldest",
+        "made": 1798113600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "oldest",
+       "why": "limit"
+      },
+      {
+       "file": "mid",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "new",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "old",
+        "made": 1798459200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": []
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "new",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "old",
+        "made": 1798459200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": []
+    },
+    {
+     "op": "plan",
+     "args": [
+      [],
+      1000000000000
+     ],
+     "want": []
+    },
+    {
+     "op": "plan",
+     "args": [
+      [],
+      250
+     ],
+     "want": []
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "d0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d1",
+        "made": 1798001280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d2",
+        "made": 1797456960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d3",
+        "made": 1796912640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d4",
+        "made": 1796368320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d5",
+        "made": 1795824000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d6",
+        "made": 1795279680000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d7",
+        "made": 1794735360000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d8",
+        "made": 1794191040000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d9",
+        "made": 1793646720000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d10",
+        "made": 1793102400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d11",
+        "made": 1792558080000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d12",
+        "made": 1792013760000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d13",
+        "made": 1791469440000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d14",
+        "made": 1790925120000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d15",
+        "made": 1790380800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d16",
+        "made": 1789836480000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d17",
+        "made": 1789292160000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d18",
+        "made": 1788747840000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d19",
+        "made": 1788203520000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d20",
+        "made": 1787659200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d21",
+        "made": 1787114880000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d22",
+        "made": 1786570560000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d23",
+        "made": 1786026240000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d24",
+        "made": 1785481920000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d25",
+        "made": 1784937600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d26",
+        "made": 1784393280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d27",
+        "made": 1783848960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d28",
+        "made": 1783304640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d29",
+        "made": 1782760320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d30",
+        "made": 1782216000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d31",
+        "made": 1781671680000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d32",
+        "made": 1781127360000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d33",
+        "made": 1780583040000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d34",
+        "made": 1780038720000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d35",
+        "made": 1779494400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d36",
+        "made": 1778950080000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d37",
+        "made": 1778405760000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d38",
+        "made": 1777861440000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d39",
+        "made": 1777317120000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d40",
+        "made": 1776772800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d41",
+        "made": 1776228480000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d42",
+        "made": 1775684160000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d43",
+        "made": 1775139840000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d44",
+        "made": 1774595520000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d45",
+        "made": 1774051200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d46",
+        "made": 1773506880000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d47",
+        "made": 1772962560000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d48",
+        "made": 1772418240000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d49",
+        "made": 1771873920000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d50",
+        "made": 1771329600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d51",
+        "made": 1770785280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d52",
+        "made": 1770240960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d53",
+        "made": 1769696640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d54",
+        "made": 1769152320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d55",
+        "made": 1768608000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d56",
+        "made": 1768063680000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d57",
+        "made": 1767519360000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d58",
+        "made": 1766975040000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d59",
+        "made": 1766430720000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d60",
+        "made": 1765886400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d61",
+        "made": 1765342080000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d62",
+        "made": 1764797760000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d63",
+        "made": 1764253440000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d64",
+        "made": 1763709120000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d65",
+        "made": 1763164800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d66",
+        "made": 1762620480000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d67",
+        "made": 1762076160000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d68",
+        "made": 1761531840000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d69",
+        "made": 1760987520000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d70",
+        "made": 1760443200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d71",
+        "made": 1759898880000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d72",
+        "made": 1759354560000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d73",
+        "made": 1758810240000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d74",
+        "made": 1758265920000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d75",
+        "made": 1757721600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d76",
+        "made": 1757177280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d77",
+        "made": 1756632960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d78",
+        "made": 1756088640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d79",
+        "made": 1755544320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": [
+      {
+       "file": "d8",
+       "why": "rotation"
+      },
+      {
+       "file": "d11",
+       "why": "rotation"
+      },
+      {
+       "file": "d12",
+       "why": "rotation"
+      },
+      {
+       "file": "d13",
+       "why": "rotation"
+      },
+      {
+       "file": "d14",
+       "why": "rotation"
+      },
+      {
+       "file": "d16",
+       "why": "rotation"
+      },
+      {
+       "file": "d17",
+       "why": "rotation"
+      },
+      {
+       "file": "d18",
+       "why": "rotation"
+      },
+      {
+       "file": "d20",
+       "why": "rotation"
+      },
+      {
+       "file": "d21",
+       "why": "rotation"
+      },
+      {
+       "file": "d22",
+       "why": "rotation"
+      },
+      {
+       "file": "d23",
+       "why": "rotation"
+      },
+      {
+       "file": "d25",
+       "why": "rotation"
+      },
+      {
+       "file": "d26",
+       "why": "rotation"
+      },
+      {
+       "file": "d27",
+       "why": "rotation"
+      },
+      {
+       "file": "d28",
+       "why": "rotation"
+      },
+      {
+       "file": "d30",
+       "why": "rotation"
+      },
+      {
+       "file": "d31",
+       "why": "rotation"
+      },
+      {
+       "file": "d32",
+       "why": "rotation"
+      },
+      {
+       "file": "d33",
+       "why": "rotation"
+      },
+      {
+       "file": "d35",
+       "why": "rotation"
+      },
+      {
+       "file": "d36",
+       "why": "rotation"
+      },
+      {
+       "file": "d37",
+       "why": "rotation"
+      },
+      {
+       "file": "d38",
+       "why": "rotation"
+      },
+      {
+       "file": "d40",
+       "why": "rotation"
+      },
+      {
+       "file": "d41",
+       "why": "rotation"
+      },
+      {
+       "file": "d42",
+       "why": "rotation"
+      },
+      {
+       "file": "d43",
+       "why": "rotation"
+      },
+      {
+       "file": "d45",
+       "why": "rotation"
+      },
+      {
+       "file": "d46",
+       "why": "rotation"
+      },
+      {
+       "file": "d47",
+       "why": "rotation"
+      },
+      {
+       "file": "d48",
+       "why": "rotation"
+      },
+      {
+       "file": "d50",
+       "why": "rotation"
+      },
+      {
+       "file": "d51",
+       "why": "rotation"
+      },
+      {
+       "file": "d52",
+       "why": "rotation"
+      },
+      {
+       "file": "d54",
+       "why": "rotation"
+      },
+      {
+       "file": "d55",
+       "why": "rotation"
+      },
+      {
+       "file": "d56",
+       "why": "rotation"
+      },
+      {
+       "file": "d57",
+       "why": "rotation"
+      },
+      {
+       "file": "d59",
+       "why": "rotation"
+      },
+      {
+       "file": "d60",
+       "why": "rotation"
+      },
+      {
+       "file": "d61",
+       "why": "rotation"
+      },
+      {
+       "file": "d62",
+       "why": "rotation"
+      },
+      {
+       "file": "d64",
+       "why": "rotation"
+      },
+      {
+       "file": "d65",
+       "why": "rotation"
+      },
+      {
+       "file": "d66",
+       "why": "rotation"
+      },
+      {
+       "file": "d67",
+       "why": "rotation"
+      },
+      {
+       "file": "d68",
+       "why": "rotation"
+      },
+      {
+       "file": "d69",
+       "why": "rotation"
+      },
+      {
+       "file": "d70",
+       "why": "rotation"
+      },
+      {
+       "file": "d71",
+       "why": "rotation"
+      },
+      {
+       "file": "d72",
+       "why": "rotation"
+      },
+      {
+       "file": "d73",
+       "why": "rotation"
+      },
+      {
+       "file": "d74",
+       "why": "rotation"
+      },
+      {
+       "file": "d75",
+       "why": "rotation"
+      },
+      {
+       "file": "d76",
+       "why": "rotation"
+      },
+      {
+       "file": "d77",
+       "why": "rotation"
+      },
+      {
+       "file": "d78",
+       "why": "rotation"
+      },
+      {
+       "file": "d79",
+       "why": "rotation"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "d0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d1",
+        "made": 1798001280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d2",
+        "made": 1797456960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d3",
+        "made": 1796912640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d4",
+        "made": 1796368320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d5",
+        "made": 1795824000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d6",
+        "made": 1795279680000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d7",
+        "made": 1794735360000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d8",
+        "made": 1794191040000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d9",
+        "made": 1793646720000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d10",
+        "made": 1793102400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d11",
+        "made": 1792558080000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d12",
+        "made": 1792013760000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d13",
+        "made": 1791469440000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d14",
+        "made": 1790925120000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d15",
+        "made": 1790380800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d16",
+        "made": 1789836480000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d17",
+        "made": 1789292160000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d18",
+        "made": 1788747840000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d19",
+        "made": 1788203520000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d20",
+        "made": 1787659200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d21",
+        "made": 1787114880000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d22",
+        "made": 1786570560000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d23",
+        "made": 1786026240000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d24",
+        "made": 1785481920000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d25",
+        "made": 1784937600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d26",
+        "made": 1784393280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d27",
+        "made": 1783848960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d28",
+        "made": 1783304640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d29",
+        "made": 1782760320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d30",
+        "made": 1782216000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d31",
+        "made": 1781671680000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d32",
+        "made": 1781127360000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d33",
+        "made": 1780583040000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d34",
+        "made": 1780038720000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d35",
+        "made": 1779494400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d36",
+        "made": 1778950080000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d37",
+        "made": 1778405760000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d38",
+        "made": 1777861440000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d39",
+        "made": 1777317120000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d40",
+        "made": 1776772800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d41",
+        "made": 1776228480000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d42",
+        "made": 1775684160000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d43",
+        "made": 1775139840000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d44",
+        "made": 1774595520000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d45",
+        "made": 1774051200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d46",
+        "made": 1773506880000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d47",
+        "made": 1772962560000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d48",
+        "made": 1772418240000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d49",
+        "made": 1771873920000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d50",
+        "made": 1771329600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d51",
+        "made": 1770785280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d52",
+        "made": 1770240960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d53",
+        "made": 1769696640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d54",
+        "made": 1769152320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d55",
+        "made": 1768608000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d56",
+        "made": 1768063680000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d57",
+        "made": 1767519360000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d58",
+        "made": 1766975040000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d59",
+        "made": 1766430720000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d60",
+        "made": 1765886400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d61",
+        "made": 1765342080000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d62",
+        "made": 1764797760000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d63",
+        "made": 1764253440000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d64",
+        "made": 1763709120000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d65",
+        "made": 1763164800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d66",
+        "made": 1762620480000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d67",
+        "made": 1762076160000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d68",
+        "made": 1761531840000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d69",
+        "made": 1760987520000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d70",
+        "made": 1760443200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d71",
+        "made": 1759898880000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d72",
+        "made": 1759354560000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d73",
+        "made": 1758810240000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d74",
+        "made": 1758265920000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d75",
+        "made": 1757721600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d76",
+        "made": 1757177280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d77",
+        "made": 1756632960000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d78",
+        "made": 1756088640000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "d79",
+        "made": 1755544320000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "d8",
+       "why": "rotation"
+      },
+      {
+       "file": "d11",
+       "why": "rotation"
+      },
+      {
+       "file": "d12",
+       "why": "rotation"
+      },
+      {
+       "file": "d13",
+       "why": "rotation"
+      },
+      {
+       "file": "d14",
+       "why": "rotation"
+      },
+      {
+       "file": "d16",
+       "why": "rotation"
+      },
+      {
+       "file": "d17",
+       "why": "rotation"
+      },
+      {
+       "file": "d18",
+       "why": "rotation"
+      },
+      {
+       "file": "d20",
+       "why": "rotation"
+      },
+      {
+       "file": "d21",
+       "why": "rotation"
+      },
+      {
+       "file": "d22",
+       "why": "rotation"
+      },
+      {
+       "file": "d23",
+       "why": "rotation"
+      },
+      {
+       "file": "d25",
+       "why": "rotation"
+      },
+      {
+       "file": "d26",
+       "why": "rotation"
+      },
+      {
+       "file": "d27",
+       "why": "rotation"
+      },
+      {
+       "file": "d28",
+       "why": "rotation"
+      },
+      {
+       "file": "d30",
+       "why": "rotation"
+      },
+      {
+       "file": "d31",
+       "why": "rotation"
+      },
+      {
+       "file": "d32",
+       "why": "rotation"
+      },
+      {
+       "file": "d33",
+       "why": "rotation"
+      },
+      {
+       "file": "d35",
+       "why": "rotation"
+      },
+      {
+       "file": "d36",
+       "why": "rotation"
+      },
+      {
+       "file": "d37",
+       "why": "rotation"
+      },
+      {
+       "file": "d38",
+       "why": "rotation"
+      },
+      {
+       "file": "d40",
+       "why": "rotation"
+      },
+      {
+       "file": "d41",
+       "why": "rotation"
+      },
+      {
+       "file": "d42",
+       "why": "rotation"
+      },
+      {
+       "file": "d43",
+       "why": "rotation"
+      },
+      {
+       "file": "d45",
+       "why": "rotation"
+      },
+      {
+       "file": "d46",
+       "why": "rotation"
+      },
+      {
+       "file": "d47",
+       "why": "rotation"
+      },
+      {
+       "file": "d48",
+       "why": "rotation"
+      },
+      {
+       "file": "d50",
+       "why": "rotation"
+      },
+      {
+       "file": "d51",
+       "why": "rotation"
+      },
+      {
+       "file": "d52",
+       "why": "rotation"
+      },
+      {
+       "file": "d54",
+       "why": "rotation"
+      },
+      {
+       "file": "d55",
+       "why": "rotation"
+      },
+      {
+       "file": "d56",
+       "why": "rotation"
+      },
+      {
+       "file": "d57",
+       "why": "rotation"
+      },
+      {
+       "file": "d59",
+       "why": "rotation"
+      },
+      {
+       "file": "d60",
+       "why": "rotation"
+      },
+      {
+       "file": "d61",
+       "why": "rotation"
+      },
+      {
+       "file": "d62",
+       "why": "rotation"
+      },
+      {
+       "file": "d64",
+       "why": "rotation"
+      },
+      {
+       "file": "d65",
+       "why": "rotation"
+      },
+      {
+       "file": "d66",
+       "why": "rotation"
+      },
+      {
+       "file": "d67",
+       "why": "rotation"
+      },
+      {
+       "file": "d68",
+       "why": "rotation"
+      },
+      {
+       "file": "d69",
+       "why": "rotation"
+      },
+      {
+       "file": "d70",
+       "why": "rotation"
+      },
+      {
+       "file": "d71",
+       "why": "rotation"
+      },
+      {
+       "file": "d72",
+       "why": "rotation"
+      },
+      {
+       "file": "d73",
+       "why": "rotation"
+      },
+      {
+       "file": "d74",
+       "why": "rotation"
+      },
+      {
+       "file": "d75",
+       "why": "rotation"
+      },
+      {
+       "file": "d76",
+       "why": "rotation"
+      },
+      {
+       "file": "d77",
+       "why": "rotation"
+      },
+      {
+       "file": "d78",
+       "why": "rotation"
+      },
+      {
+       "file": "d79",
+       "why": "rotation"
+      },
+      {
+       "file": "d63",
+       "why": "limit"
+      },
+      {
+       "file": "d58",
+       "why": "limit"
+      },
+      {
+       "file": "d53",
+       "why": "limit"
+      },
+      {
+       "file": "d49",
+       "why": "limit"
+      },
+      {
+       "file": "d44",
+       "why": "limit"
+      },
+      {
+       "file": "d39",
+       "why": "limit"
+      },
+      {
+       "file": "d34",
+       "why": "limit"
+      },
+      {
+       "file": "d29",
+       "why": "limit"
+      },
+      {
+       "file": "d24",
+       "why": "limit"
+      },
+      {
+       "file": "d19",
+       "why": "limit"
+      },
+      {
+       "file": "d15",
+       "why": "limit"
+      },
+      {
+       "file": "d10",
+       "why": "limit"
+      },
+      {
+       "file": "d9",
+       "why": "limit"
+      },
+      {
+       "file": "d7",
+       "why": "limit"
+      },
+      {
+       "file": "d6",
+       "why": "limit"
+      },
+      {
+       "file": "d5",
+       "why": "limit"
+      },
+      {
+       "file": "d4",
+       "why": "limit"
+      },
+      {
+       "file": "d3",
+       "why": "limit"
+      },
+      {
+       "file": "d2",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "e0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": true
+       },
+       {
+        "file": "e1",
+        "made": 1795348800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e2",
+        "made": 1795608000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e3",
+        "made": 1795867200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e4",
+        "made": 1796126400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e5",
+        "made": 1796385600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e6",
+        "made": 1796644800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e7",
+        "made": 1796904000000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e8",
+        "made": 1797163200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e9",
+        "made": 1797422400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e10",
+        "made": 1797681600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e11",
+        "made": 1797940800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e12",
+        "made": 1798200000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e13",
+        "made": 1798459200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e14",
+        "made": 1795262400000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e15",
+        "made": 1795521600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e16",
+        "made": 1795780800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e17",
+        "made": 1796040000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e18",
+        "made": 1796299200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e19",
+        "made": 1796558400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e20",
+        "made": 1796817600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e21",
+        "made": 1797076800000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e22",
+        "made": 1797336000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e23",
+        "made": 1797595200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e24",
+        "made": 1797854400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e25",
+        "made": 1798113600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e26",
+        "made": 1798372800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e27",
+        "made": 1795176000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e28",
+        "made": 1795435200000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e29",
+        "made": 1795694400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e30",
+        "made": 1795953600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e31",
+        "made": 1796212800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e32",
+        "made": 1796472000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e33",
+        "made": 1796731200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e34",
+        "made": 1796990400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e35",
+        "made": 1797249600000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e36",
+        "made": 1797508800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e37",
+        "made": 1797768000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e38",
+        "made": 1798027200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e39",
+        "made": 1798286400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": [
+      {
+       "file": "e24",
+       "why": "rotation"
+      },
+      {
+       "file": "e10",
+       "why": "rotation"
+      },
+      {
+       "file": "e23",
+       "why": "rotation"
+      },
+      {
+       "file": "e22",
+       "why": "rotation"
+      },
+      {
+       "file": "e34",
+       "why": "rotation"
+      },
+      {
+       "file": "e20",
+       "why": "rotation"
+      },
+      {
+       "file": "e33",
+       "why": "rotation"
+      },
+      {
+       "file": "e6",
+       "why": "rotation"
+      },
+      {
+       "file": "e32",
+       "why": "rotation"
+      },
+      {
+       "file": "e5",
+       "why": "rotation"
+      },
+      {
+       "file": "e31",
+       "why": "rotation"
+      },
+      {
+       "file": "e4",
+       "why": "rotation"
+      },
+      {
+       "file": "e17",
+       "why": "rotation"
+      },
+      {
+       "file": "e3",
+       "why": "rotation"
+      },
+      {
+       "file": "e16",
+       "why": "rotation"
+      },
+      {
+       "file": "e29",
+       "why": "rotation"
+      },
+      {
+       "file": "e2",
+       "why": "rotation"
+      },
+      {
+       "file": "e15",
+       "why": "rotation"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "e0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": true
+       },
+       {
+        "file": "e1",
+        "made": 1795348800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e2",
+        "made": 1795608000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e3",
+        "made": 1795867200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e4",
+        "made": 1796126400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e5",
+        "made": 1796385600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e6",
+        "made": 1796644800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e7",
+        "made": 1796904000000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e8",
+        "made": 1797163200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e9",
+        "made": 1797422400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e10",
+        "made": 1797681600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e11",
+        "made": 1797940800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e12",
+        "made": 1798200000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e13",
+        "made": 1798459200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e14",
+        "made": 1795262400000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e15",
+        "made": 1795521600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e16",
+        "made": 1795780800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e17",
+        "made": 1796040000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e18",
+        "made": 1796299200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e19",
+        "made": 1796558400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e20",
+        "made": 1796817600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e21",
+        "made": 1797076800000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e22",
+        "made": 1797336000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e23",
+        "made": 1797595200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e24",
+        "made": 1797854400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e25",
+        "made": 1798113600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e26",
+        "made": 1798372800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e27",
+        "made": 1795176000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e28",
+        "made": 1795435200000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e29",
+        "made": 1795694400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e30",
+        "made": 1795953600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e31",
+        "made": 1796212800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e32",
+        "made": 1796472000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e33",
+        "made": 1796731200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e34",
+        "made": 1796990400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e35",
+        "made": 1797249600000,
+        "bytes": 100,
+        "label": "l",
+        "pinned": false
+       },
+       {
+        "file": "e36",
+        "made": 1797508800000,
+        "bytes": 100,
+        "label": "",
+        "pinned": true
+       },
+       {
+        "file": "e37",
+        "made": 1797768000000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e38",
+        "made": 1798027200000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "e39",
+        "made": 1798286400000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "e24",
+       "why": "rotation"
+      },
+      {
+       "file": "e10",
+       "why": "rotation"
+      },
+      {
+       "file": "e23",
+       "why": "rotation"
+      },
+      {
+       "file": "e22",
+       "why": "rotation"
+      },
+      {
+       "file": "e34",
+       "why": "rotation"
+      },
+      {
+       "file": "e20",
+       "why": "rotation"
+      },
+      {
+       "file": "e33",
+       "why": "rotation"
+      },
+      {
+       "file": "e6",
+       "why": "rotation"
+      },
+      {
+       "file": "e32",
+       "why": "rotation"
+      },
+      {
+       "file": "e5",
+       "why": "rotation"
+      },
+      {
+       "file": "e31",
+       "why": "rotation"
+      },
+      {
+       "file": "e4",
+       "why": "rotation"
+      },
+      {
+       "file": "e17",
+       "why": "rotation"
+      },
+      {
+       "file": "e3",
+       "why": "rotation"
+      },
+      {
+       "file": "e16",
+       "why": "rotation"
+      },
+      {
+       "file": "e29",
+       "why": "rotation"
+      },
+      {
+       "file": "e2",
+       "why": "rotation"
+      },
+      {
+       "file": "e15",
+       "why": "rotation"
+      },
+      {
+       "file": "e14",
+       "why": "limit"
+      },
+      {
+       "file": "e1",
+       "why": "limit"
+      },
+      {
+       "file": "e28",
+       "why": "limit"
+      },
+      {
+       "file": "e30",
+       "why": "limit"
+      },
+      {
+       "file": "e19",
+       "why": "limit"
+      },
+      {
+       "file": "e7",
+       "why": "limit"
+      },
+      {
+       "file": "e21",
+       "why": "limit"
+      },
+      {
+       "file": "e8",
+       "why": "limit"
+      },
+      {
+       "file": "e35",
+       "why": "limit"
+      },
+      {
+       "file": "e37",
+       "why": "limit"
+      },
+      {
+       "file": "e11",
+       "why": "limit"
+      },
+      {
+       "file": "e38",
+       "why": "limit"
+      },
+      {
+       "file": "e25",
+       "why": "limit"
+      },
+      {
+       "file": "e12",
+       "why": "limit"
+      },
+      {
+       "file": "e39",
+       "why": "limit"
+      },
+      {
+       "file": "e26",
+       "why": "limit"
+      },
+      {
+       "file": "e13",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "odd",
+        "made": null,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      1000000000000
+     ],
+     "want": [
+      {
+       "file": "odd",
+       "why": "rotation"
+      }
+     ]
+    },
+    {
+     "op": "plan",
+     "args": [
+      [
+       {
+        "file": "n0",
+        "made": 1798545600000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n1",
+        "made": 1798544736000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n2",
+        "made": 1798543872000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n3",
+        "made": 1798543008000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n4",
+        "made": 1798542144000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n5",
+        "made": 1798541280000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "n6",
+        "made": 1798540416000,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       },
+       {
+        "file": "odd",
+        "made": null,
+        "bytes": 100,
+        "label": "",
+        "pinned": false
+       }
+      ],
+      250
+     ],
+     "want": [
+      {
+       "file": "odd",
+       "why": "rotation"
+      },
+      {
+       "file": "n6",
+       "why": "limit"
+      },
+      {
+       "file": "n5",
+       "why": "limit"
+      },
+      {
+       "file": "n4",
+       "why": "limit"
+      },
+      {
+       "file": "n3",
+       "why": "limit"
+      },
+      {
+       "file": "n2",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "due",
+     "args": [
+      "off",
+      null
+     ],
+     "want": false
+    },
+    {
+     "op": "due",
+     "args": [
+      "day",
+      null
+     ],
+     "want": true
+    },
+    {
+     "op": "due",
+     "args": [
+      "day",
+      1798459200001
+     ],
+     "want": false
+    },
+    {
+     "op": "due",
+     "args": [
+      "day",
+      1798459200000
+     ],
+     "want": true
+    },
+    {
+     "op": "due",
+     "args": [
+      "day",
+      1798286400000
+     ],
+     "want": true
+    },
+    {
+     "op": "due",
+     "args": [
+      "day",
+      1798545600001
+     ],
+     "want": true
+    },
+    {
+     "op": "due",
+     "args": [
+      "week",
+      1798027200000
+     ],
+     "want": false
+    },
+    {
+     "op": "due",
+     "args": [
+      "week",
+      1797940800000
+     ],
+     "want": true
+    },
+    {
+     "op": "due",
+     "args": [
+      "month",
+      null
+     ],
+     "want": false
+    },
+    {
+     "op": "due",
+     "args": [
+      "toString",
+      null
+     ],
+     "want": false
+    }
+   ]
+  },
+  {
+   "name": "settings",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": false
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "day"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "day",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "day",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": false
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 5,
+       "extra": "kept"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "day",
+      "unsealed": "open",
+      "limitGB": 5,
+      "second": null,
+      "lastRun": {},
+      "extra": "kept"
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "lastRun": {
+        "default": 1798545600000
+       }
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "day",
+      "unsealed": "open",
+      "limitGB": 5,
+      "second": null,
+      "lastRun": {
+       "default": 1798545600000
+      },
+      "extra": "kept"
+     }
+    },
+    {
+     "op": "@files",
+     "want": {
+      "profile/": null,
+      "profile/time-machine.json": "{\"version\":1,\"every\":\"day\",\"unsealed\":\"open\",\"limitGB\":5,\"second\":null,\"lastRun\":{\"default\":1798545600000},\"extra\":\"kept\"}\n",
+      "source/": null,
+      "source/00000000-0000-4000-8000-000000000001/": null,
+      "source/00000000-0000-4000-8000-000000000001/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+      "source/00000000-0000-4000-8000-000000000001/docs/": null,
+      "source/00000000-0000-4000-8000-000000000001/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+      "source/harness/": null
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "hour"
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "unsealed": "x"
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 0
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 10001
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 1.5
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": "5"
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "second": "relative"
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "second": "/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "second": 5
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "lastRun": null
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "lastRun": {
+        "x": 1
+       }
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "lastRun": {
+        "default": 1.5
+       }
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "version": 2
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "{\"version\":1,\"every\":\"day\",\"unsealed\":\"open\",\"limitGB\":3,\"second\":null,\"lastRun\":{\"default\":5,\"11111111-2222-3333-4444-555555555555\":6}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "day",
+      "unsealed": "open",
+      "limitGB": 3,
+      "second": null,
+      "lastRun": {
+       "default": 5,
+       "11111111-2222-3333-4444-555555555555": 6
+      },
+      "damaged": false
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "week",
+      "unsealed": "open",
+      "limitGB": 3,
+      "second": null,
+      "lastRun": {
+       "default": 5,
+       "11111111-2222-3333-4444-555555555555": 6
+      }
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "{\"version\":2,\"every\":\"day\",\"unsealed\":\"open\",\"limitGB\":3,\"second\":null,\"lastRun\":{\"default\":5,\"11111111-2222-3333-4444-555555555555\":6}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "The Time Machine settings file is damaged and is left as it is. Move it aside to choose again."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "{\"version\":1,\"every\":\"day\",\"unsealed\":\"open\",\"limitGB\":3,\"second\":null,\"lastRun\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "day",
+      "unsealed": "open",
+      "limitGB": 3,
+      "second": null,
+      "lastRun": [],
+      "damaged": false
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "week",
+      "unsealed": "open",
+      "limitGB": 3,
+      "second": null,
+      "lastRun": []
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "{\"version\":1,\"every\":\"day\",\"unsealed\":\"open\",\"limitGB\":3,\"lastRun\":{\"default\":5,\"11111111-2222-3333-4444-555555555555\":6}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "The Time Machine settings file is damaged and is left as it is. Move it aside to choose again."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "{broken"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "The Time Machine settings file is damaged and is left as it is. Move it aside to choose again."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "The Time Machine settings file is damaged and is left as it is. Move it aside to choose again."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "null"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": false
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "week",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "0"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "damaged": false
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "\"\""
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "damaged": false
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "Choose from the settings offered."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "[]"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "The Time Machine settings file is damaged and is left as it is. Move it aside to choose again."
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json",
+      "﻿{\"version\":1,\"every\":\"day\",\"unsealed\":\"open\",\"limitGB\":3,\"second\":null,\"lastRun\":{\"default\":5,\"11111111-2222-3333-4444-555555555555\":6}}"
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "every": "week"
+      }
+     ],
+     "error": "The Time Machine settings file is damaged and is left as it is. Move it aside to choose again."
+    },
+    {
+     "op": "large",
+     "args": [
+      "profile/time-machine.json",
+      262145
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "profile/time-machine.json"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/time-machine.json/x",
+      ""
+     ],
+     "want": null
+    },
+    {
+     "op": "settings",
+     "want": {
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10,
+      "second": null,
+      "lastRun": {},
+      "damaged": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "copies that are listed",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": []
+    },
+    {
+     "op": "list",
+     "args": [
+      "../x"
+     ],
+     "error": "Unknown world."
+    },
+    {
+     "op": "folder",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": "profile/snapshots/11111111-2222-3333-4444-555555555555"
+    },
+    {
+     "op": "folder",
+     "args": [
+      "x"
+     ],
+     "error": "Unknown world."
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z-.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z-a b.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/x2026-12-29T12-00-00-000Z.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z.liminalbackupx",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/.writing-1",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T11-59-59-997Z.liminalbackup/inside",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z.liminalbackup",
+      "profile/snapshots/default/2026-12-29T11-59-59-996Z.liminalbackup"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+       "made": 1798545600000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      },
+      {
+       "file": "2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup",
+       "made": 1798545599999,
+       "label": "Before the_party",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      },
+      {
+       "file": "2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+       "made": 1798545599998,
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{\"2026-12-29T12-00-00-000Z.liminalbackup\":{\"label\":\"Named\",\"sealed\":true,\"pinned\":true,\"checked\":{\"at\":1,\"ok\":true}},\"2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup\":{\"label\":\"\",\"sealed\":\"x\",\"pinned\":1}},\"history\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+       "made": 1798545600000,
+       "label": "Named",
+       "sealed": true,
+       "pinned": true,
+       "checked": {
+        "at": 1,
+        "ok": true
+       },
+       "bytes": 1
+      },
+      {
+       "file": "2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup",
+       "made": 1798545599999,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      },
+      {
+       "file": "2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+       "made": 1798545599998,
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555/2026-02-31T00-00-00-000Z.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": [
+      {
+       "file": "2026-02-31T00-00-00-000Z.liminalbackup",
+       "made": 1772496000000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555/2026-13-01T00-00-00-000Z.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": [
+      {
+       "file": "2026-13-01T00-00-00-000Z.liminalbackup",
+       "made": null,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555/2026-01-01T24-00-00-000Z.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": [
+      {
+       "file": "2026-01-01T24-00-00-000Z.liminalbackup",
+       "made": 1767312000000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555/2026-01-01T24-00-00-001Z.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": [
+      {
+       "file": "2026-01-01T24-00-00-001Z.liminalbackup",
+       "made": null,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555/2026-01-01T23-60-00-000Z.liminalbackup",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "list",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": [
+      {
+       "file": "2026-01-01T23-60-00-000Z.liminalbackup",
+       "made": null,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "profile/snapshots/11111111-2222-3333-4444-555555555555"
+     ],
+     "want": null
+    },
+    {
+     "op": "pathOf",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "want": "profile/snapshots/default/2026-12-29T12-00-00-000Z.liminalbackup"
+    },
+    {
+     "op": "pathOf",
+     "args": [
+      "default",
+      "../../x"
+     ],
+     "error": "That backup is not there any more."
+    },
+    {
+     "op": "pathOf",
+     "args": [
+      "11111111-2222-3333-4444-555555555555",
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "error": "That backup is not there any more."
+    },
+    {
+     "op": "pin",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      false
+     ],
+     "want": null
+    },
+    {
+     "op": "pin",
+     "args": [
+      "default",
+      "2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "pin",
+     "args": [
+      "default",
+      "none",
+      true
+     ],
+     "error": "That backup is not there any more."
+    },
+    {
+     "op": "note",
+     "args": [
+      "default",
+      "A line."
+     ],
+     "want": true
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {
+       "2026-12-29T12-00-00-000Z.liminalbackup": {
+        "label": "Named",
+        "sealed": true,
+        "pinned": false,
+        "checked": {
+         "at": 1,
+         "ok": true
+        }
+       },
+       "2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup": {
+        "label": "",
+        "sealed": "x",
+        "pinned": 1
+       },
+       "2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup": {
+        "label": "",
+        "pinned": true
+       }
+      },
+      "history": [
+       {
+        "at": 1798545600000,
+        "line": "A line."
+       }
+      ]
+     }
+    },
+    {
+     "op": "index",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": []
+     }
+    },
+    {
+     "op": "note",
+     "args": [
+      "11111111-2222-3333-4444-555555555555",
+      "First."
+     ],
+     "want": true
+    },
+    {
+     "op": "@files",
+     "want": {
+      "profile/": null,
+      "profile/snapshots/": null,
+      "profile/snapshots/11111111-2222-3333-4444-555555555555/": null,
+      "profile/snapshots/11111111-2222-3333-4444-555555555555/index.json": "{\"version\":1,\"files\":{},\"history\":[{\"at\":1798545600000,\"line\":\"First.\"}]}\n",
+      "profile/snapshots/default/": null,
+      "profile/snapshots/default/.writing-1": "x",
+      "profile/snapshots/default/2026-12-29T11-59-59-996Z.liminalbackup": "x",
+      "profile/snapshots/default/2026-12-29T11-59-59-997Z.liminalbackup/": null,
+      "profile/snapshots/default/2026-12-29T11-59-59-997Z.liminalbackup/inside": "x",
+      "profile/snapshots/default/2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup": "x",
+      "profile/snapshots/default/2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup": "x",
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z-.liminalbackup": "x",
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z-a b.liminalbackup": "x",
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup": "x",
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z.liminalbackup": "x",
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z.liminalbackupx": "x",
+      "profile/snapshots/default/index.json": "{\"version\":1,\"files\":{\"2026-12-29T12-00-00-000Z.liminalbackup\":{\"label\":\"Named\",\"sealed\":true,\"pinned\":false,\"checked\":{\"at\":1,\"ok\":true}},\"2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup\":{\"label\":\"\",\"sealed\":\"x\",\"pinned\":1},\"2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup\":{\"label\":\"\",\"pinned\":true}},\"history\":[{\"at\":1798545600000,\"line\":\"A line.\"}]}\n",
+      "profile/snapshots/default/x2026-12-29T12-00-00-000Z.liminalbackup": "x",
+      "source/": null,
+      "source/00000000-0000-4000-8000-000000000001/": null,
+      "source/00000000-0000-4000-8000-000000000001/README.md": "# Closing Shift\n\nThe service desk opens at 11.\n[Opening checklist](docs/start.md)\n",
+      "source/00000000-0000-4000-8000-000000000001/docs/": null,
+      "source/00000000-0000-4000-8000-000000000001/docs/getting-started.md": "# Getting Started\n\nWalk from the atrium to the shop.\n",
+      "source/harness/": null
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1}"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{\"x\":{\"label\":\"\"}},\"history\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{\"2026-12-29T12-00-00-000Z.liminalbackup\":{\"label\":5}},\"history\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{\"2026-12-29T12-00-00-000Z.liminalbackup\":{\"label\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}},\"history\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{},\"history\":[{\"at\":\"x\",\"line\":\"\"}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{},\"history\":[null]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":2,\"files\":{},\"history\":[]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{broken"
+     ],
+     "want": null
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {},
+      "history": [],
+      "damaged": true
+     }
+    },
+    {
+     "op": "note",
+     "args": [
+      "default",
+      "x"
+     ],
+     "want": false
+    },
+    {
+     "op": "pin",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      true
+     ],
+     "error": "The list of backups is damaged and is left as it is."
+    },
+    {
+     "op": "rotate",
+     "args": [
+      "default"
+     ],
+     "want": []
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+       "made": 1798545600000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      },
+      {
+       "file": "2026-12-29T11-59-59-999Z-Before-the_party.liminalbackup",
+       "made": 1798545599999,
+       "label": "Before the_party",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      },
+      {
+       "file": "2026-12-29T11-59-59-998Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+       "made": 1798545599998,
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rotation on the disk",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 1
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 1,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-29T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-23T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-17T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-11T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-12-05T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-11-29T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-11-23T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-11-17T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-11-11T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-11-05T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-10-30T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-10-24T12-00-00-000Z.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "profile/snapshots/default/2026-03-04T12-00-00-000Z-kept.liminalbackup",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ],
+     "want": null
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{\"2026-10-24T12-00-00-000Z.liminalbackup\":{\"label\":\"\",\"pinned\":true}},\"history\":[{\"at\":196,\"line\":\"n196\"},{\"at\":197,\"line\":\"n197\"},{\"at\":198,\"line\":\"n198\"}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "rotate",
+     "args": [
+      "default",
+      [
+       "2026-10-30T12-00-00-000Z.liminalbackup"
+      ]
+     ],
+     "want": [
+      {
+       "file": "2026-03-04T12-00-00-000Z-kept.liminalbackup",
+       "why": "limit"
+      },
+      {
+       "file": "2026-11-05T12-00-00-000Z.liminalbackup",
+       "why": "limit"
+      },
+      {
+       "file": "2026-11-11T12-00-00-000Z.liminalbackup",
+       "why": "limit"
+      }
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+       "made": 1798545600000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 90
+      },
+      {
+       "file": "2026-12-23T12-00-00-000Z.liminalbackup",
+       "made": 1798027200000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 91
+      },
+      {
+       "file": "2026-12-17T12-00-00-000Z.liminalbackup",
+       "made": 1797508800000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 92
+      },
+      {
+       "file": "2026-12-11T12-00-00-000Z.liminalbackup",
+       "made": 1796990400000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 93
+      },
+      {
+       "file": "2026-12-05T12-00-00-000Z.liminalbackup",
+       "made": 1796472000000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 94
+      },
+      {
+       "file": "2026-11-29T12-00-00-000Z.liminalbackup",
+       "made": 1795953600000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 95
+      },
+      {
+       "file": "2026-11-23T12-00-00-000Z.liminalbackup",
+       "made": 1795435200000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 96
+      },
+      {
+       "file": "2026-11-17T12-00-00-000Z.liminalbackup",
+       "made": 1794916800000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 97
+      },
+      {
+       "file": "2026-10-30T12-00-00-000Z.liminalbackup",
+       "made": 1793361600000,
+       "label": "",
+       "sealed": null,
+       "pinned": false,
+       "checked": null,
+       "bytes": 100
+      },
+      {
+       "file": "2026-10-24T12-00-00-000Z.liminalbackup",
+       "made": 1792843200000,
+       "label": "",
+       "sealed": null,
+       "pinned": true,
+       "checked": null,
+       "bytes": 101
+      }
+     ]
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {
+       "2026-10-24T12-00-00-000Z.liminalbackup": {
+        "label": "",
+        "pinned": true
+       }
+      },
+      "history": [
+       {
+        "at": 196,
+        "line": "n196"
+       },
+       {
+        "at": 197,
+        "line": "n197"
+       },
+       {
+        "at": 198,
+        "line": "n198"
+       },
+       {
+        "at": 1798545600000,
+        "line": "Removed 2026-03-04T12-00-00-000Z-kept.liminalbackup (over the 1 GB limit)."
+       },
+       {
+        "at": 1798545600000,
+        "line": "Removed 2026-11-05T12-00-00-000Z.liminalbackup (over the 1 GB limit)."
+       },
+       {
+        "at": 1798545600000,
+        "line": "Removed 2026-11-11T12-00-00-000Z.liminalbackup (over the 1 GB limit)."
+       }
+      ]
+     }
+    },
+    {
+     "op": "rotate",
+     "args": [
+      "default"
+     ],
+     "want": []
+    },
+    {
+     "op": "rotate",
+     "args": [
+      "11111111-2222-3333-4444-555555555555"
+     ],
+     "want": []
+    },
+    {
+     "op": "@write",
+     "args": [
+      "profile/snapshots/default/index.json",
+      "{\"version\":1,\"files\":{},\"history\":[{\"at\":0,\"line\":\"n\"},{\"at\":1,\"line\":\"n\"},{\"at\":2,\"line\":\"n\"},{\"at\":3,\"line\":\"n\"},{\"at\":4,\"line\":\"n\"},{\"at\":5,\"line\":\"n\"},{\"at\":6,\"line\":\"n\"},{\"at\":7,\"line\":\"n\"},{\"at\":8,\"line\":\"n\"},{\"at\":9,\"line\":\"n\"},{\"at\":10,\"line\":\"n\"},{\"at\":11,\"line\":\"n\"},{\"at\":12,\"line\":\"n\"},{\"at\":13,\"line\":\"n\"},{\"at\":14,\"line\":\"n\"},{\"at\":15,\"line\":\"n\"},{\"at\":16,\"line\":\"n\"},{\"at\":17,\"line\":\"n\"},{\"at\":18,\"line\":\"n\"},{\"at\":19,\"line\":\"n\"},{\"at\":20,\"line\":\"n\"},{\"at\":21,\"line\":\"n\"},{\"at\":22,\"line\":\"n\"},{\"at\":23,\"line\":\"n\"},{\"at\":24,\"line\":\"n\"},{\"at\":25,\"line\":\"n\"},{\"at\":26,\"line\":\"n\"},{\"at\":27,\"line\":\"n\"},{\"at\":28,\"line\":\"n\"},{\"at\":29,\"line\":\"n\"},{\"at\":30,\"line\":\"n\"},{\"at\":31,\"line\":\"n\"},{\"at\":32,\"line\":\"n\"},{\"at\":33,\"line\":\"n\"},{\"at\":34,\"line\":\"n\"},{\"at\":35,\"line\":\"n\"},{\"at\":36,\"line\":\"n\"},{\"at\":37,\"line\":\"n\"},{\"at\":38,\"line\":\"n\"},{\"at\":39,\"line\":\"n\"},{\"at\":40,\"line\":\"n\"},{\"at\":41,\"line\":\"n\"},{\"at\":42,\"line\":\"n\"},{\"at\":43,\"line\":\"n\"},{\"at\":44,\"line\":\"n\"},{\"at\":45,\"line\":\"n\"},{\"at\":46,\"line\":\"n\"},{\"at\":47,\"line\":\"n\"},{\"at\":48,\"line\":\"n\"},{\"at\":49,\"line\":\"n\"},{\"at\":50,\"line\":\"n\"},{\"at\":51,\"line\":\"n\"},{\"at\":52,\"line\":\"n\"},{\"at\":53,\"line\":\"n\"},{\"at\":54,\"line\":\"n\"},{\"at\":55,\"line\":\"n\"},{\"at\":56,\"line\":\"n\"},{\"at\":57,\"line\":\"n\"},{\"at\":58,\"line\":\"n\"},{\"at\":59,\"line\":\"n\"},{\"at\":60,\"line\":\"n\"},{\"at\":61,\"line\":\"n\"},{\"at\":62,\"line\":\"n\"},{\"at\":63,\"line\":\"n\"},{\"at\":64,\"line\":\"n\"},{\"at\":65,\"line\":\"n\"},{\"at\":66,\"line\":\"n\"},{\"at\":67,\"line\":\"n\"},{\"at\":68,\"line\":\"n\"},{\"at\":69,\"line\":\"n\"},{\"at\":70,\"line\":\"n\"},{\"at\":71,\"line\":\"n\"},{\"at\":72,\"line\":\"n\"},{\"at\":73,\"line\":\"n\"},{\"at\":74,\"line\":\"n\"},{\"at\":75,\"line\":\"n\"},{\"at\":76,\"line\":\"n\"},{\"at\":77,\"line\":\"n\"},{\"at\":78,\"line\":\"n\"},{\"at\":79,\"line\":\"n\"},{\"at\":80,\"line\":\"n\"},{\"at\":81,\"line\":\"n\"},{\"at\":82,\"line\":\"n\"},{\"at\":83,\"line\":\"n\"},{\"at\":84,\"line\":\"n\"},{\"at\":85,\"line\":\"n\"},{\"at\":86,\"line\":\"n\"},{\"at\":87,\"line\":\"n\"},{\"at\":88,\"line\":\"n\"},{\"at\":89,\"line\":\"n\"},{\"at\":90,\"line\":\"n\"},{\"at\":91,\"line\":\"n\"},{\"at\":92,\"line\":\"n\"},{\"at\":93,\"line\":\"n\"},{\"at\":94,\"line\":\"n\"},{\"at\":95,\"line\":\"n\"},{\"at\":96,\"line\":\"n\"},{\"at\":97,\"line\":\"n\"},{\"at\":98,\"line\":\"n\"},{\"at\":99,\"line\":\"n\"},{\"at\":100,\"line\":\"n\"},{\"at\":101,\"line\":\"n\"},{\"at\":102,\"line\":\"n\"},{\"at\":103,\"line\":\"n\"},{\"at\":104,\"line\":\"n\"},{\"at\":105,\"line\":\"n\"},{\"at\":106,\"line\":\"n\"},{\"at\":107,\"line\":\"n\"},{\"at\":108,\"line\":\"n\"},{\"at\":109,\"line\":\"n\"},{\"at\":110,\"line\":\"n\"},{\"at\":111,\"line\":\"n\"},{\"at\":112,\"line\":\"n\"},{\"at\":113,\"line\":\"n\"},{\"at\":114,\"line\":\"n\"},{\"at\":115,\"line\":\"n\"},{\"at\":116,\"line\":\"n\"},{\"at\":117,\"line\":\"n\"},{\"at\":118,\"line\":\"n\"},{\"at\":119,\"line\":\"n\"},{\"at\":120,\"line\":\"n\"},{\"at\":121,\"line\":\"n\"},{\"at\":122,\"line\":\"n\"},{\"at\":123,\"line\":\"n\"},{\"at\":124,\"line\":\"n\"},{\"at\":125,\"line\":\"n\"},{\"at\":126,\"line\":\"n\"},{\"at\":127,\"line\":\"n\"},{\"at\":128,\"line\":\"n\"},{\"at\":129,\"line\":\"n\"},{\"at\":130,\"line\":\"n\"},{\"at\":131,\"line\":\"n\"},{\"at\":132,\"line\":\"n\"},{\"at\":133,\"line\":\"n\"},{\"at\":134,\"line\":\"n\"},{\"at\":135,\"line\":\"n\"},{\"at\":136,\"line\":\"n\"},{\"at\":137,\"line\":\"n\"},{\"at\":138,\"line\":\"n\"},{\"at\":139,\"line\":\"n\"},{\"at\":140,\"line\":\"n\"},{\"at\":141,\"line\":\"n\"},{\"at\":142,\"line\":\"n\"},{\"at\":143,\"line\":\"n\"},{\"at\":144,\"line\":\"n\"},{\"at\":145,\"line\":\"n\"},{\"at\":146,\"line\":\"n\"},{\"at\":147,\"line\":\"n\"},{\"at\":148,\"line\":\"n\"},{\"at\":149,\"line\":\"n\"},{\"at\":150,\"line\":\"n\"},{\"at\":151,\"line\":\"n\"},{\"at\":152,\"line\":\"n\"},{\"at\":153,\"line\":\"n\"},{\"at\":154,\"line\":\"n\"},{\"at\":155,\"line\":\"n\"},{\"at\":156,\"line\":\"n\"},{\"at\":157,\"line\":\"n\"},{\"at\":158,\"line\":\"n\"},{\"at\":159,\"line\":\"n\"},{\"at\":160,\"line\":\"n\"},{\"at\":161,\"line\":\"n\"},{\"at\":162,\"line\":\"n\"},{\"at\":163,\"line\":\"n\"},{\"at\":164,\"line\":\"n\"},{\"at\":165,\"line\":\"n\"},{\"at\":166,\"line\":\"n\"},{\"at\":167,\"line\":\"n\"},{\"at\":168,\"line\":\"n\"},{\"at\":169,\"line\":\"n\"},{\"at\":170,\"line\":\"n\"},{\"at\":171,\"line\":\"n\"},{\"at\":172,\"line\":\"n\"},{\"at\":173,\"line\":\"n\"},{\"at\":174,\"line\":\"n\"},{\"at\":175,\"line\":\"n\"},{\"at\":176,\"line\":\"n\"},{\"at\":177,\"line\":\"n\"},{\"at\":178,\"line\":\"n\"},{\"at\":179,\"line\":\"n\"},{\"at\":180,\"line\":\"n\"},{\"at\":181,\"line\":\"n\"},{\"at\":182,\"line\":\"n\"},{\"at\":183,\"line\":\"n\"},{\"at\":184,\"line\":\"n\"},{\"at\":185,\"line\":\"n\"},{\"at\":186,\"line\":\"n\"},{\"at\":187,\"line\":\"n\"},{\"at\":188,\"line\":\"n\"},{\"at\":189,\"line\":\"n\"},{\"at\":190,\"line\":\"n\"},{\"at\":191,\"line\":\"n\"},{\"at\":192,\"line\":\"n\"},{\"at\":193,\"line\":\"n\"},{\"at\":194,\"line\":\"n\"},{\"at\":195,\"line\":\"n\"},{\"at\":196,\"line\":\"n\"},{\"at\":197,\"line\":\"n\"},{\"at\":198,\"line\":\"n\"},{\"at\":199,\"line\":\"n\"},{\"at\":200,\"line\":\"n\"},{\"at\":201,\"line\":\"n\"},{\"at\":202,\"line\":\"n\"},{\"at\":203,\"line\":\"n\"},{\"at\":204,\"line\":\"n\"}]}"
+     ],
+     "want": null
+    },
+    {
+     "op": "note",
+     "args": [
+      "default",
+      "the last"
+     ],
+     "want": true
+    },
+    {
+     "op": "tree",
+     "args": [
+      "profile/snapshots"
+     ],
+     "want": [
+      [
+       "default/",
+       null
+      ],
+      [
+       "default/index.json",
+       "df5025a8552866cb694296f0d74c5740cc573347810a6095cec74fd554080612"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a copy is made and checked",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "project",
+     "args": [
+      "Atlas"
+     ],
+     "want": "atlas"
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "first"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "echo",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 10000
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10000,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600010
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "label": "  Before the party! \u0007 "
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "label": "Before the party"
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600020
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "passphrase": ""
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600030
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "label": "!!!"
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-030Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-030Z.liminalbackup",
+       "made": 1798545600030,
+       "label": "!!!",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600030,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+       "made": 1798545600020,
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600020,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup",
+       "made": 1798545600011,
+       "label": "Before the party",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600010,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup",
+       "made": 1798545600010,
+       "label": "Before the party!",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600010,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+       "made": 1798545600000,
+       "label": "",
+       "sealed": true,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600000,
+        "ok": true
+       },
+       "bytes": "more"
+      }
+     ]
+    },
+    {
+     "op": "tree",
+     "args": [
+      "profile"
+     ],
+     "want": [
+      [
+       "backups.json",
+       "{\"last\":{\"at\":1798545600030,\"file\":\"2026-12-29T12-00-00-030Z.liminalbackup\",\"verified\":true}}\n"
+      ],
+      [
+       "snapshots/",
+       null
+      ],
+      [
+       "snapshots/default/",
+       null
+      ],
+      [
+       "snapshots/default/index.json",
+       "{\"version\":1,\"files\":{\"2026-12-29T12-00-00-000Z.liminalbackup\":{\"label\":\"\",\"sealed\":true,\"pinned\":false,\"checked\":{\"at\":1798545600000,\"ok\":true}},\"2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup\":{\"label\":\"Before the party!\",\"sealed\":false,\"pinned\":false,\"checked\":{\"at\":1798545600010,\"ok\":true}},\"2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup\":{\"label\":\"Before the party\",\"sealed\":false,\"pinned\":false,\"checked\":{\"at\":1798545600010,\"ok\":true}},\"2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup\":{\"label\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"sealed\":false,\"pinned\":false,\"checked\":{\"at\":1798545600020,\"ok\":true}},\"2026-12-29T12-00-00-030Z.liminalbackup\":{\"label\":\"!!!\",\"sealed\":false,\"pinned\":false,\"checked\":{\"at\":1798545600030,\"ok\":true}}},\"history\":[{\"at\":1798545600000,\"line\":\"Made 2026-12-29T12-00-00-000Z.liminalbackup.\"},{\"at\":1798545600010,\"line\":\"Made 2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup.\"},{\"at\":1798545600010,\"line\":\"Made 2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup.\"},{\"at\":1798545600020,\"line\":\"Made 2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup.\"},{\"at\":1798545600030,\"line\":\"Made 2026-12-29T12-00-00-030Z.liminalbackup.\"}]}\n"
+      ],
+      [
+       "time-machine.json",
+       "{\"version\":1,\"every\":\"off\",\"unsealed\":\"open\",\"limitGB\":10000,\"second\":null,\"lastRun\":{}}\n"
+      ]
+     ]
+    },
+    {
+     "op": "sealed",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "want": true
+    },
+    {
+     "op": "sealed",
+     "args": [
+      "default",
+      "none"
+     ],
+     "error": "That backup is not there any more."
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600050
+     ],
+     "want": null
+    },
+    {
+     "op": "check",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      "correct horse battery"
+     ],
+     "want": {
+      "at": 1798545600050,
+      "ok": true
+     }
+    },
+    {
+     "op": "check",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "error": "This backup is sealed. Give its passphrase."
+    },
+    {
+     "op": "check",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      "not the passphrase at all"
+     ],
+     "want": {
+      "at": 1798545600050,
+      "ok": null,
+      "why": "The passphrase is wrong, or the file was changed. These two cannot be told apart, so nothing was recorded against the backup."
+     }
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {
+       "2026-12-29T12-00-00-000Z.liminalbackup": {
+        "label": "",
+        "pinned": false,
+        "sealed": true,
+        "checked": {
+         "at": 1798545600050,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup": {
+        "label": "Before the party!",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600010,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup": {
+        "label": "Before the party",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600010,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup": {
+        "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600020,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-030Z.liminalbackup": {
+        "label": "!!!",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600030,
+         "ok": true
+        }
+       }
+      },
+      "history": [
+       {
+        "at": 1798545600000,
+        "line": "Made 2026-12-29T12-00-00-000Z.liminalbackup."
+       },
+       {
+        "at": 1798545600010,
+        "line": "Made 2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup."
+       },
+       {
+        "at": 1798545600010,
+        "line": "Made 2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup."
+       },
+       {
+        "at": 1798545600020,
+        "line": "Made 2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup."
+       },
+       {
+        "at": 1798545600030,
+        "line": "Made 2026-12-29T12-00-00-030Z.liminalbackup."
+       },
+       {
+        "at": 1798545600050,
+        "line": "Checked 2026-12-29T12-00-00-000Z.liminalbackup: whole."
+       }
+      ]
+     }
+    },
+    {
+     "op": "flip",
+     "args": [
+      "2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup"
+     ],
+     "want": null
+    },
+    {
+     "op": "check",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup"
+     ],
+     "want": {
+      "at": 1798545600050,
+      "ok": false,
+      "why": "The backup file is damaged or incomplete."
+     }
+    },
+    {
+     "op": "flip",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "want": null
+    },
+    {
+     "op": "check",
+     "args": [
+      "default",
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      "correct horse battery"
+     ],
+     "want": {
+      "at": 1798545600050,
+      "ok": null,
+      "why": "The passphrase is wrong, or the file was changed. These two cannot be told apart, so nothing was recorded against the backup."
+     }
+    },
+    {
+     "op": "check",
+     "args": [
+      "default",
+      "none"
+     ],
+     "error": "That backup is not there any more."
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-030Z.liminalbackup",
+       "made": 1798545600030,
+       "label": "!!!",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600030,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+       "made": 1798545600020,
+       "label": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600020,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup",
+       "made": 1798545600011,
+       "label": "Before the party",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600010,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup",
+       "made": 1798545600010,
+       "label": "Before the party!",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600050,
+        "ok": false,
+        "why": "The backup file is damaged or incomplete."
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+       "made": 1798545600000,
+       "label": "",
+       "sealed": true,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600050,
+        "ok": true
+       },
+       "bytes": "more"
+      }
+     ]
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "passphrase": "short"
+      }
+     ],
+     "error": "A passphrase needs 12 characters or more."
+    },
+    {
+     "op": "names",
+     "args": [
+      "profile/snapshots/default"
+     ],
+     "want": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      "2026-12-29T12-00-00-010Z-Before-the-party.liminalbackup",
+      "2026-12-29T12-00-00-011Z-Before-the-party.liminalbackup",
+      "2026-12-29T12-00-00-020Z-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.liminalbackup",
+      "2026-12-29T12-00-00-030Z.liminalbackup",
+      "index.json"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a second copy",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "project",
+     "args": [
+      "Atlas"
+     ],
+     "want": "atlas"
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "first"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "echo",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 10000,
+       "second": "<second>"
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10000,
+      "second": "<profile>/disk",
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": {
+       "ok": false,
+       "why": "the second folder was not found"
+      },
+      "removed": [],
+      "bytes": true,
+      "heard": 1
+     }
+    },
+    {
+     "op": "file",
+     "args": [
+      "disk/keep",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600001
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-001Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": {
+       "ok": true,
+       "why": null
+      },
+      "removed": [],
+      "bytes": true,
+      "heard": 1
+     }
+    },
+    {
+     "op": "same",
+     "args": [
+      "disk/liminal-default/2026-12-29T12-00-00-001Z.liminalbackup",
+      "profile/snapshots/default/2026-12-29T12-00-00-001Z.liminalbackup"
+     ],
+     "want": true
+    },
+    {
+     "op": "names",
+     "args": [
+      "disk/liminal-default"
+     ],
+     "want": [
+      "2026-12-29T12-00-00-001Z.liminalbackup"
+     ]
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600002
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "disk/liminal-default/2026-12-29T12-00-00-002Z.liminalbackup",
+      "mine"
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-002Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": {
+       "ok": false,
+       "why": "a file of that name is already there"
+      },
+      "removed": [],
+      "bytes": true,
+      "heard": 1
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "disk"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "disk",
+      "a file"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600003
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-003Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": {
+       "ok": false,
+       "why": "the second folder is not a folder"
+      },
+      "removed": [],
+      "bytes": true,
+      "heard": 1
+     }
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {
+       "2026-12-29T12-00-00-000Z.liminalbackup": {
+        "label": "",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600000,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-001Z.liminalbackup": {
+        "label": "",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600001,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-002Z.liminalbackup": {
+        "label": "",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600002,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-003Z.liminalbackup": {
+        "label": "",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600003,
+         "ok": true
+        }
+       }
+      },
+      "history": [
+       {
+        "at": 1798545600000,
+        "line": "Made 2026-12-29T12-00-00-000Z.liminalbackup."
+       },
+       {
+        "at": 1798545600000,
+        "line": "The second copy of 2026-12-29T12-00-00-000Z.liminalbackup failed: the second folder was not found. The first copy is kept."
+       },
+       {
+        "at": 1798545600001,
+        "line": "Made 2026-12-29T12-00-00-001Z.liminalbackup."
+       },
+       {
+        "at": 1798545600002,
+        "line": "Made 2026-12-29T12-00-00-002Z.liminalbackup."
+       },
+       {
+        "at": 1798545600002,
+        "line": "The second copy of 2026-12-29T12-00-00-002Z.liminalbackup failed: a file of that name is already there. The first copy is kept."
+       },
+       {
+        "at": 1798545600003,
+        "line": "Made 2026-12-29T12-00-00-003Z.liminalbackup."
+       },
+       {
+        "at": 1798545600003,
+        "line": "The second copy of 2026-12-29T12-00-00-003Z.liminalbackup failed: the second folder is not a folder. The first copy is kept."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "the limit after a copy",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "project",
+     "args": [
+      "Atlas"
+     ],
+     "want": "atlas"
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "first"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "echo",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 1
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 1,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600001
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-001Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [
+       "2026-12-29T12-00-00-000Z.liminalbackup"
+      ],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600002
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "keep": [
+        "2026-12-29T12-00-00-001Z.liminalbackup"
+       ]
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-002Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-002Z.liminalbackup",
+       "made": 1798545600002,
+       "label": "",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600002,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-001Z.liminalbackup",
+       "made": 1798545600001,
+       "label": "",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600001,
+        "ok": true
+       },
+       "bytes": "more"
+      }
+     ]
+    },
+    {
+     "op": "index",
+     "args": [
+      "default"
+     ],
+     "want": {
+      "version": 1,
+      "files": {
+       "2026-12-29T12-00-00-001Z.liminalbackup": {
+        "label": "",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600001,
+         "ok": true
+        }
+       },
+       "2026-12-29T12-00-00-002Z.liminalbackup": {
+        "label": "",
+        "sealed": false,
+        "pinned": false,
+        "checked": {
+         "at": 1798545600002,
+         "ok": true
+        }
+       }
+      },
+      "history": [
+       {
+        "at": 1798545600000,
+        "line": "Made 2026-12-29T12-00-00-000Z.liminalbackup."
+       },
+       {
+        "at": 1798545600001,
+        "line": "Made 2026-12-29T12-00-00-001Z.liminalbackup."
+       },
+       {
+        "at": 1798545600001,
+        "line": "Removed 2026-12-29T12-00-00-000Z.liminalbackup (over the 1 GB limit)."
+       },
+       {
+        "at": 1798545600002,
+        "line": "Made 2026-12-29T12-00-00-002Z.liminalbackup."
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "looking inside",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "project",
+     "args": [
+      "Atlas"
+     ],
+     "want": "atlas"
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "first"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "echo",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 10000
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10000,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600001
+     ],
+     "want": null
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-001Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "second"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/new.txt",
+      "n"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/.git/x",
+      "n"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js"
+     ],
+     "want": null
+    },
+    {
+     "op": "look",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      "correct horse battery"
+     ],
+     "want": {
+      "made": "2026-12-29T12:00:00.000Z",
+      "sealed": true,
+      "world": "Closing Shift",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Atlas",
+        "folder": "atlas",
+        "files": 3,
+        "bytes": 12,
+        "here": "Atlas",
+        "list": [
+         {
+          "path": "notes.txt",
+          "size": 5
+         },
+         {
+          "path": "run.sh",
+          "size": 4
+         },
+         {
+          "path": "src/a.js",
+          "size": 3
+         }
+        ],
+        "added": {
+         "count": 1,
+         "names": [
+          "new.txt"
+         ]
+        },
+        "changed": {
+         "count": 1,
+         "names": [
+          "notes.txt"
+         ]
+        },
+        "gone": {
+         "count": 1,
+         "names": [
+          "src/a.js"
+         ]
+        }
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "look",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "error": "This backup is sealed. Give its passphrase."
+    },
+    {
+     "op": "look",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup"
+     ],
+     "want": {
+      "made": "2026-12-29T12:00:00.001Z",
+      "sealed": false,
+      "world": "Closing Shift",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Atlas",
+        "folder": "atlas",
+        "files": 3,
+        "bytes": 12,
+        "here": "Atlas",
+        "list": [
+         {
+          "path": "notes.txt",
+          "size": 5
+         },
+         {
+          "path": "run.sh",
+          "size": 4
+         },
+         {
+          "path": "src/a.js",
+          "size": 3
+         }
+        ],
+        "added": {
+         "count": 1,
+         "names": [
+          "new.txt"
+         ]
+        },
+        "changed": {
+         "count": 1,
+         "names": [
+          "notes.txt"
+         ]
+        },
+        "gone": {
+         "count": 1,
+         "names": [
+          "src/a.js"
+         ]
+        }
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "look",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      null,
+      true
+     ],
+     "want": {
+      "made": "2026-12-29T12:00:00.001Z",
+      "sealed": false,
+      "world": "Closing Shift",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Atlas",
+        "folder": "atlas",
+        "files": 3,
+        "bytes": 12,
+        "here": null,
+        "list": [
+         {
+          "path": "notes.txt",
+          "size": 5
+         },
+         {
+          "path": "run.sh",
+          "size": 4
+         },
+         {
+          "path": "src/a.js",
+          "size": 3
+         }
+        ],
+        "added": {
+         "count": 0,
+         "names": []
+        },
+        "changed": {
+         "count": 0,
+         "names": []
+        },
+        "gone": {
+         "count": 3,
+         "names": [
+          "notes.txt",
+          "run.sh",
+          "src/a.js"
+         ]
+        }
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "notes.txt"
+     ],
+     "want": {
+      "path": "notes.txt",
+      "project": "Atlas",
+      "state": "changed",
+      "then": "first",
+      "now": "second"
+     }
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "run.sh"
+     ],
+     "want": {
+      "path": "run.sh",
+      "project": "Atlas",
+      "state": "same",
+      "then": "echo",
+      "now": "echo"
+     }
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "src/a.js"
+     ],
+     "want": {
+      "path": "src/a.js",
+      "project": "Atlas",
+      "state": "gone",
+      "then": "one",
+      "now": null
+     }
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "none"
+     ],
+     "error": "That file is not in this backup."
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "other",
+      "notes.txt"
+     ],
+     "error": "That file is not in this backup."
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "a\u0000b"
+     ],
+     "want": null
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "notes.txt"
+     ],
+     "want": {
+      "path": "notes.txt",
+      "project": "Atlas",
+      "state": "changed",
+      "then": "first",
+      "now": null
+     }
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "password = \"hunter2-horse\""
+     ],
+     "want": null
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "notes.txt"
+     ],
+     "want": {
+      "path": "notes.txt",
+      "project": "Atlas",
+      "state": "changed",
+      "then": "first",
+      "now": "password = \"[redacted secret]\""
+     }
+    },
+    {
+     "op": "large",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      204801
+     ],
+     "want": null
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "notes.txt"
+     ],
+     "want": {
+      "path": "notes.txt",
+      "project": "Atlas",
+      "state": "changed",
+      "then": "first",
+      "now": null
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "source/harness/workspaces/atlas/notes.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "look",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup"
+     ],
+     "want": {
+      "made": "2026-12-29T12:00:00.001Z",
+      "sealed": false,
+      "world": "Closing Shift",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Atlas",
+        "folder": "atlas",
+        "files": 3,
+        "bytes": 12,
+        "here": "Atlas",
+        "list": [
+         {
+          "path": "notes.txt",
+          "size": 5
+         },
+         {
+          "path": "run.sh",
+          "size": 4
+         },
+         {
+          "path": "src/a.js",
+          "size": 3
+         }
+        ],
+        "added": {
+         "count": 1,
+         "names": [
+          "new.txt"
+         ]
+        },
+        "changed": {
+         "count": 0,
+         "names": []
+        },
+        "gone": {
+         "count": 2,
+         "names": [
+          "notes.txt",
+          "src/a.js"
+         ]
+        }
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "notes.txt"
+     ],
+     "error": "Symbolic links are not followed."
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt/inside",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "notes.txt"
+     ],
+     "want": {
+      "path": "notes.txt",
+      "project": "Atlas",
+      "state": "gone",
+      "then": "first",
+      "now": null
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE projects SET name='Moved', folder='moved'"
+     ],
+     "want": null
+    },
+    {
+     "op": "look",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup"
+     ],
+     "want": {
+      "made": "2026-12-29T12:00:00.001Z",
+      "sealed": false,
+      "world": "Closing Shift",
+      "counts": {
+       "projects": 1,
+       "agents": 0,
+       "tasks": 0,
+       "memories": 0,
+       "documents": 0,
+       "workflows": 0,
+       "pluginsRemoved": 0,
+       "checksRemoved": 0
+      },
+      "projects": [
+       {
+        "name": "Atlas",
+        "folder": "atlas",
+        "files": 3,
+        "bytes": 12,
+        "here": null,
+        "list": [
+         {
+          "path": "notes.txt",
+          "size": 5
+         },
+         {
+          "path": "run.sh",
+          "size": 4
+         },
+         {
+          "path": "src/a.js",
+          "size": 3
+         }
+        ],
+        "added": {
+         "count": 0,
+         "names": []
+        },
+        "changed": {
+         "count": 0,
+         "names": []
+        },
+        "gone": {
+         "count": 3,
+         "names": [
+          "notes.txt",
+          "run.sh",
+          "src/a.js"
+         ]
+        }
+       }
+      ],
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "note": "Project files are included. Git repositories are not: a restored project has its files and no history, and branches that were never merged are not in the backup."
+     }
+    },
+    {
+     "op": "compare",
+     "args": [
+      "2026-12-29T12-00-00-001Z.liminalbackup",
+      "atlas",
+      "notes.txt"
+     ],
+     "want": {
+      "path": "notes.txt",
+      "project": "Atlas",
+      "state": "gone",
+      "then": "first",
+      "now": null
+     }
+    }
+   ]
+  },
+  {
+   "name": "files are brought back",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "project",
+     "args": [
+      "Atlas"
+     ],
+     "want": "atlas"
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "first"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "echo",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "INSERT INTO agents(id,name,profession,provider,avatar,state,created_at,updated_at) VALUES('a','Kit','Engineer','{\"kind\":\"scripted\"}','{}','idle',1,1); INSERT INTO tasks(id,project_id,agent_id,title,goal,status,budget,usage,created_at,updated_at) SELECT 't',id,'a','T','G','done','{}','{}',1,1 FROM projects WHERE name='Atlas'"
+     ],
+     "want": null
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 10000
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10000,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600001
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas"
+      }
+     ],
+     "want": {
+      "project": "Atlas",
+      "written": 0,
+      "kept": {
+       "count": 0,
+       "names": []
+      },
+      "refused": [],
+      "safety": null,
+      "asked": []
+     }
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "second"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/new.txt",
+      "keep me"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh"
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "safe": "fail"
+      }
+     ],
+     "error": "disk full"
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE tasks SET status='running'"
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas"
+      }
+     ],
+     "error": "An agent’s task of this project is running. Wait for it to end or stop it, then bring the files back."
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE tasks SET status='done'"
+     ],
+     "want": null
+    },
+    {
+     "op": "tree",
+     "args": [
+      "source/harness/workspaces"
+     ],
+     "want": [
+      [
+       "atlas/",
+       null
+      ],
+      [
+       "atlas/new.txt",
+       "keep me"
+      ],
+      [
+       "atlas/notes.txt",
+       "second"
+      ],
+      [
+       "atlas/src/",
+       null
+      ],
+      [
+       "atlas/src/a.js",
+       "one"
+      ]
+     ]
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas"
+      }
+     ],
+     "want": {
+      "project": "Atlas",
+      "written": 2,
+      "kept": {
+       "count": 1,
+       "names": [
+        "new.txt"
+       ]
+      },
+      "refused": [],
+      "safety": "2026-12-29T12-00-00-001Z-before-bringing-back-Atlas.liminalbackup",
+      "asked": [
+       "Atlas"
+      ]
+     }
+    },
+    {
+     "op": "tree",
+     "args": [
+      "source/harness/workspaces"
+     ],
+     "want": [
+      [
+       "atlas/",
+       null
+      ],
+      [
+       "atlas/new.txt",
+       "keep me"
+      ],
+      [
+       "atlas/notes.txt",
+       "first"
+      ],
+      [
+       "atlas/run.sh",
+       "echo",
+       "x"
+      ],
+      [
+       "atlas/src/",
+       null
+      ],
+      [
+       "atlas/src/a.js",
+       "one"
+      ]
+     ]
+    },
+    {
+     "op": "list",
+     "args": [
+      "default"
+     ],
+     "want": [
+      {
+       "file": "2026-12-29T12-00-00-001Z-before-bringing-back-Atlas.liminalbackup",
+       "made": 1798545600001,
+       "label": "before bringing back Atlas",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600001,
+        "ok": true
+       },
+       "bytes": "more"
+      },
+      {
+       "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+       "made": 1798545600000,
+       "label": "",
+       "sealed": false,
+       "pinned": false,
+       "checked": {
+        "at": 1798545600000,
+        "ok": true
+       },
+       "bytes": "more"
+      }
+     ]
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "third"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600002
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "rel": "src/a.js"
+      }
+     ],
+     "want": {
+      "project": "Atlas",
+      "written": 1,
+      "kept": {
+       "count": 1,
+       "names": [
+        "new.txt"
+       ]
+      },
+      "refused": [],
+      "safety": "2026-12-29T12-00-00-002Z-before-bringing-back-Atlas.liminalbackup",
+      "asked": [
+       "Atlas"
+      ]
+     }
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "rel": "none"
+      }
+     ],
+     "error": "That file is not in this backup."
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "none"
+      }
+     ],
+     "error": "That project is not in this backup."
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "asNew": true
+      }
+     ],
+     "want": {
+      "project": "Atlas (brought back)",
+      "written": 3,
+      "kept": {
+       "count": 0,
+       "names": []
+      },
+      "refused": [],
+      "safety": null,
+      "asked": []
+     }
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "asNew": true,
+       "rel": "notes.txt"
+      }
+     ],
+     "want": {
+      "project": "Atlas (brought back 2)",
+      "written": 1,
+      "kept": {
+       "count": 0,
+       "names": []
+      },
+      "refused": [],
+      "safety": null,
+      "asked": []
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js"
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "rel": "src/a.js"
+      }
+     ],
+     "want": {
+      "project": "Atlas",
+      "written": 1,
+      "kept": {
+       "count": 1,
+       "names": [
+        "new.txt"
+       ]
+      },
+      "refused": [],
+      "safety": null,
+      "asked": []
+     }
+    },
+    {
+     "op": "tree",
+     "args": [
+      "source/harness/workspaces"
+     ],
+     "want": [
+      [
+       "atlas-brought-back-2/",
+       null
+      ],
+      [
+       "atlas-brought-back-2/notes.txt",
+       "first"
+      ],
+      [
+       "atlas-brought-back/",
+       null
+      ],
+      [
+       "atlas-brought-back/notes.txt",
+       "first"
+      ],
+      [
+       "atlas-brought-back/run.sh",
+       "echo",
+       "x"
+      ],
+      [
+       "atlas-brought-back/src/",
+       null
+      ],
+      [
+       "atlas-brought-back/src/a.js",
+       "one"
+      ],
+      [
+       "atlas/",
+       null
+      ],
+      [
+       "atlas/new.txt",
+       "keep me"
+      ],
+      [
+       "atlas/notes.txt",
+       "third"
+      ],
+      [
+       "atlas/run.sh",
+       "echo",
+       "x"
+      ],
+      [
+       "atlas/src/",
+       null
+      ],
+      [
+       "atlas/src/a.js",
+       "one"
+      ]
+     ]
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "UPDATE projects SET name='Moved', folder='moved' WHERE folder='atlas'"
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas"
+      }
+     ],
+     "error": "There is no project like “Atlas” here any more. Bring its files into a new project instead."
+    }
+   ]
+  },
+  {
+   "name": "what is not in the safety backup is not replaced",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "project",
+     "args": [
+      "Atlas"
+     ],
+     "want": "atlas"
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "first"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "echo",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 10000
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10000,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "make",
+     "args": [
+      {
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600001
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "a hard link is never copied"
+     ],
+     "want": null
+    },
+    {
+     "op": "twin",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "other-name"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "two"
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "passphrase": "correct horse battery",
+       "safe": "source/harness/workspaces/atlas/src/a.js"
+      }
+     ],
+     "want": {
+      "project": "Atlas",
+      "written": 0,
+      "kept": {
+       "count": 0,
+       "names": []
+      },
+      "refused": [
+       {
+        "path": "notes.txt",
+        "why": "what is there now is not in the safety backup"
+       },
+       {
+        "path": "src/a.js",
+        "why": "what is there now is not in the safety backup"
+       }
+      ],
+      "safety": "2026-12-29T12-00-00-001Z-before-bringing-back-Atlas.liminalbackup",
+      "asked": [
+       "Atlas"
+      ]
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/src"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src",
+      "a file where a folder was"
+     ],
+     "want": null
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh/inside",
+      "x"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600002
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "passphrase": "correct horse battery"
+      }
+     ],
+     "want": {
+      "project": "Atlas",
+      "written": 0,
+      "kept": {
+       "count": 2,
+       "names": [
+        "run.sh/inside",
+        "src"
+       ]
+      },
+      "refused": [
+       {
+        "path": "notes.txt",
+        "why": "what is there now is not in the safety backup"
+       },
+       {
+        "path": "run.sh",
+        "why": "what is there now is not in the safety backup"
+       },
+       {
+        "path": "src/a.js",
+        "why": "ENOTDIR"
+       }
+      ],
+      "safety": "2026-12-29T12-00-00-002Z-before-bringing-back-Atlas.liminalbackup",
+      "asked": [
+       "Atlas"
+      ]
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/src"
+     ],
+     "want": null
+    },
+    {
+     "op": "link",
+     "args": [
+      "source",
+      "source/harness/workspaces/atlas/src"
+     ],
+     "want": null
+    },
+    {
+     "op": "@clock",
+     "args": [
+      1798545600003
+     ],
+     "want": null
+    },
+    {
+     "op": "restoreFiles",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      {
+       "folder": "atlas",
+       "passphrase": "correct horse battery",
+       "rel": "src/a.js"
+      }
+     ],
+     "want": {
+      "project": "Atlas",
+      "written": 0,
+      "kept": {
+       "count": 1,
+       "names": [
+        "run.sh/inside"
+       ]
+      },
+      "refused": [
+       {
+        "path": "src/a.js",
+        "why": "Symbolic links are not followed."
+       }
+      ],
+      "safety": null,
+      "asked": []
+     }
+    },
+    {
+     "op": "@remove",
+     "args": [
+      "source/harness/workspaces/atlas/src"
+     ],
+     "want": null
+    },
+    {
+     "op": "tree",
+     "args": [
+      "source/harness/workspaces"
+     ],
+     "want": [
+      [
+       "atlas/",
+       null
+      ],
+      [
+       "atlas/notes.txt",
+       "a hard link is never copied"
+      ],
+      [
+       "atlas/run.sh/",
+       null
+      ],
+      [
+       "atlas/run.sh/inside",
+       "x"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "memories are taken in",
+   "now": 1798545600000,
+   "steps": [
+    {
+     "op": "project",
+     "args": [
+      "Atlas"
+     ],
+     "want": "atlas"
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/notes.txt",
+      "first"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/src/a.js",
+      "one"
+     ],
+     "want": null
+    },
+    {
+     "op": "file",
+     "args": [
+      "source/harness/workspaces/atlas/run.sh",
+      "echo",
+      true
+     ],
+     "want": null
+    },
+    {
+     "op": "saveSettings",
+     "args": [
+      {
+       "limitGB": 10000
+      }
+     ],
+     "want": {
+      "version": 1,
+      "every": "off",
+      "unsealed": "open",
+      "limitGB": 10000,
+      "second": null,
+      "lastRun": {}
+     }
+    },
+    {
+     "op": "remember",
+     "args": [
+      "Door code",
+      "Blue"
+     ],
+     "want": "Door code"
+    },
+    {
+     "op": "remember",
+     "args": [
+      "Lamp",
+      "Dim"
+     ],
+     "want": "Lamp"
+    },
+    {
+     "op": "make",
+     "args": [
+      {}
+     ],
+     "want": {
+      "file": "2026-12-29T12-00-00-000Z.liminalbackup",
+      "files": 7,
+      "left": {
+       "links": 0,
+       "repositories": 0,
+       "names": 0,
+       "named": [],
+       "tooBig": [],
+       "changed": [],
+       "unreadable": []
+      },
+      "second": null,
+      "removed": [],
+      "bytes": true,
+      "heard": 0
+     }
+    },
+    {
+     "op": "memories",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "want": {
+      "added": 0,
+      "skipped": 2
+     }
+    },
+    {
+     "op": "@sql",
+     "args": [
+      "source/harness/harness.db",
+      "DELETE FROM memories WHERE title='Lamp'"
+     ],
+     "want": null
+    },
+    {
+     "op": "memories",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup"
+     ],
+     "want": {
+      "added": 1,
+      "skipped": 1
+     }
+    },
+    {
+     "op": "storeless",
+     "args": [
+      "2026-12-29T12-00-00-000Z.liminalbackup",
+      "2026-12-29T12-00-00-009Z.liminalbackup"
+     ],
+     "want": null
+    },
+    {
+     "op": "memories",
+     "args": [
+      "2026-12-29T12-00-00-009Z.liminalbackup"
+     ],
+     "error": "This backup holds no agent records."
+    }
+   ]
+  }
+ ]
+}
