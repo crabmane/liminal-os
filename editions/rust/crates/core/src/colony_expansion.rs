@@ -1,7 +1,6 @@
 //! The blocks behind the colony's four gates (src/core/colony-expansion.js). Their shape is drawn
 //! again from the seed every time and never saved; what is saved is which were visited, which rooms
 //! were surveyed and what the owner named them.
-use crate::multiverse::hidden;
 use liminal_base::{fail, js, json, Db, Res, Value};
 
 const SIZE: usize = 32;
@@ -43,9 +42,14 @@ pub fn generate_wing(seed: &Value, side: &Value, block: &Value) -> Res<Value> {
     Ok(json!({"version": VERSION, "size": SIZE, "block": block, "side": side, "name": name, "landmark": landmark, "color": color, "uses": uses, "rooms": rooms, "tiles": tiles, "back": [16, 0], "out": [16, 31]}))
 }
 
-/// `\p{C}`, but for code points no Unicode version has given a meaning: the original refuses those
-/// in a name, and the standard library cannot tell them.
-fn other(c: char) -> bool { hidden(c) || matches!(c as u32, 0xe000..=0xf8ff | 0xf_0000..) || c as u32 & 0xfffe == 0xfffe || matches!(c as u32, 0xfdd0..=0xfdef) }
+// Match the original Unicode Other rule, including unassigned scalar values.
+include!("colony_name_other.rs");
+
+fn other(c: char) -> bool {
+    let cp = c as u32;
+    let i = OTHER_RANGES.partition_point(|&(_, end)| end < cp);
+    OTHER_RANGES.get(i).is_some_and(|&(start, _)| start <= cp)
+}
 
 pub struct ColonyExpansion<'a>(&'a Db);
 impl<'a> ColonyExpansion<'a> {
@@ -97,5 +101,23 @@ impl<'a> ColonyExpansion<'a> {
       ON CONFLICT(seed,side,block,version,room) DO UPDATE SET name=excluded.name,use=excluded.use", &[&k[..], &[json!(room), json!(name), json!(usage)]].concat())?;
         }
         self.open(seed, side, block, false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn colony_name_other_matches_original_unicode_scalar_digest() {
+        assert!(OTHER_RANGES.windows(2).all(|w| w[0].1 < w[1].0));
+        let bytes: Vec<u8> = (0..=0x10ffff).filter_map(char::from_u32)
+            .map(|c| u8::from(other(c))).collect();
+        assert_eq!(bytes.len(), 0x110000 - 0x800);
+        assert_eq!(js::sha256(&bytes), OTHER_SCALAR_DIGEST);
+        assert!(other('\u{0378}'));
+        assert!(other('\u{10ffff}'));
+        assert!(!other('🌃'));
+        assert!(!other('\u{2028}'));
     }
 }

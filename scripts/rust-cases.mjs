@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { colonyNameRanges } from './rust-cases/lib/colony-name-ranges.mjs';
 
 process.env.TZ = 'America/Chicago'; // a zone with clock changes; the replay sets the same one
 let now = 0, ids = 0, drawn = 0;
@@ -104,5 +105,15 @@ for (const name of names) {
     if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text) { stale++; console.error('Out of date: editions/rust/cases/' + suite + '.json'); }
   } else { fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(file, text); }
   console.log(suite + ': ' + JSON.parse(text).cases.length + ' cases, ' + JSON.parse(text).cases.reduce((n, c) => n + c.steps.length, 0) + ' steps');
+}
+// Also record the exact Unicode predicate as a compact native table, without adding a runtime dependency.
+if (!only.length || only.includes('colony-gates')) {
+  const file = path.join(root, 'editions/rust/crates/core/src/colony_name_other.rs');
+  const text = colonyNameRanges();
+  if (process.argv.includes('--check')) {
+    if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== text) {
+      stale++; console.error('Out of date: editions/rust/crates/core/src/colony_name_other.rs');
+    }
+  } else { fs.writeFileSync(file, text); }
 }
 if (stale) process.exit(1);
