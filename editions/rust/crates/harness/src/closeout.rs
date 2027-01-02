@@ -62,15 +62,21 @@ fn retrospective_data(receipt: &Value) -> Res<Value> {
     }))
 }
 
+/// The fixed procedure candidates, selected only by recorded retrospective flags.
+pub const LESSONS: &[(&str, &str, &str)] = &[
+    ("acceptance", "Confirm deliverable acceptance", "Confirm acceptance criteria against actual deliverables; a closeout is not proof of quality."),
+    ("reviewFailures", "Review failed work", "Review failed tasks or workflow runs and reproduce the observed failure before changing the approach."),
+    ("reviewCancellations", "Review cancelled work", "Review cancelled work and scope before retrying it. No previous approval carries over."),
+    ("reviewChecks", "Review non-passing checks", "Review non-passing checks and keep their assertions intact."),
+    ("reviewPlans", "Review unfinished plans", "Review stopped or draft plans before assigning dependent work."),
+    ("reviewUsage", "Review usage provenance", "Check missing or estimated usage before forecasting costs."),
+];
+pub fn lesson_options(data: &Value) -> impl Iterator<Item = (&'static str, &'static str, &'static str)> + '_ {
+    LESSONS.iter().copied().filter(move |(code, _, _)| *code == "acceptance" || data[*code] == true)
+}
 /// Human-readable suggestions from only the fixed rule set, never arbitrary stored prose.
 pub fn lesson_text(data: &Value) -> Vec<&'static str> {
-    let mut out = vec!["Confirm acceptance criteria against actual deliverables; a closeout is not proof of quality."];
-    if data["reviewFailures"] == true { out.push("Review failed tasks or workflow runs and reproduce the observed failure before changing the approach."); }
-    if data["reviewCancellations"] == true { out.push("Review cancelled work and scope before retrying it. No previous approval carries over."); }
-    if data["reviewChecks"] == true { out.push("Review non-passing checks and keep their assertions intact."); }
-    if data["reviewPlans"] == true { out.push("Review stopped or draft plans before assigning dependent work."); }
-    if data["reviewUsage"] == true { out.push("Check missing or estimated usage before forecasting costs."); }
-    out
+    lesson_options(data).map(|(_, _, body)| body).collect()
 }
 
 impl Harness {
