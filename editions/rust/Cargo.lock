@@ -2141,6 +2141,7 @@ dependencies = [
  "liminal-station",
  "liminal-worlds",
  "png",
+ "pollster",
  "rusqlite",
  "serde_json",
  "sha2",

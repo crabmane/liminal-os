@@ -105,6 +105,8 @@ struct Shadow { m: Mat, texel: f32, range: f32, stamp: [i64; 8] }
 enum Making { Programs(usize), Surfaces(usize), Done }
 pub struct Cine {
     making: Making, modules: Option<(wgpu::ShaderModule, wgpu::ShaderModule)>, made: Vec<Program>, bakery: Vec<wgpu::RenderPipeline>, tile: u32,
+    bake_heights: Option<View>,
+    #[cfg(test)] scratch_creations: usize,
     shapes: Vec<(wgpu::Buffer, u32)>, surfaces: [wgpu::Texture; 2], surface_views: [View; 2], samplers: [wgpu::Sampler; 4], frame: wgpu::Buffer, turns: wgpu::Buffer,
     noise: View, air: View, pano: wgpu::Texture, pano_view: View, around: View, roofs: View, meters: [View; 2], lamp_table: LampTable, lamps: (wgpu::Texture, View), tiles: (wgpu::Texture, View),
     level: usize, shadow_map: Option<(View, Vec<View>)>, shadows: [Shadow; 3], targets: Option<Targets>, picture: Option<((u32, u32), View, TextureId)>, texture: Option<TextureId>,
@@ -197,7 +199,9 @@ impl Cine {
             let (pano, lamps, tiles) = (picture(device, (512, 256), 1, 9, HDR), picture(device, (MAX_LAMPS as u32 * 3, 1), 1, 1, Fmt::Rgba32Float), picture(device, ((TILES[0] * PER_TILE) as u32, TILES[1] as u32), 1, 1, Fmt::R16Uint));
             let shapes = make_shapes().iter().map(|v| (device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("shape"), contents: bytemuck::cast_slice(v), usage: wgpu::BufferUsages::VERTEX }), (v.len() / CORNER) as u32)).collect();
             Self {
-                making: Making::Programs(0), modules, made: vec![], bakery: vec![], tile, shapes, surface_views: [array_of(&surfaces[0]), array_of(&surfaces[1])], surfaces,
+                making: Making::Programs(0), modules, made: vec![], bakery: vec![], tile, bake_heights: None,
+                #[cfg(test)] scratch_creations: 0,
+                shapes, surface_views: [array_of(&surfaces[0]), array_of(&surfaces[1])], surfaces,
                 samplers: [sampler(clamp, None, false), sampler(repeat, None, false), sampler(repeat, None, true), sampler(clamp, Some(wgpu::CompareFunction::LessEqual), false)],
                 frame: buffer(FRAME, wgpu::BufferUsages::UNIFORM), turns: buffer(TURNS * TURN, wgpu::BufferUsages::UNIFORM), noise: seen(&noise), air: seen(&picture(device, (192, 96), 1, 1, HDR)), pano_view: seen(&pano), pano, around: seen(&picture(device, (32, 16), 1, 1, HDR)), roofs: seen(&picture(device, (512, 512), 1, 1, DEPTH)),
                 meters: [0, 1].map(|_| seen(&picture(device, (1, 1), 1, 1, HDR))), lamp_table: LampTable::default(), lamps: (lamps.clone(), seen(&lamps)), tiles: (tiles.clone(), seen(&tiles)),
@@ -233,20 +237,33 @@ impl Cine {
                 self.bakery.push(cover(&state.device, bake, "quad", &entry, targets, None));
                 self.making = if k == LAYERS.len() + 2 { Making::Surfaces(0) } else { Making::Programs(n + 1) };
             }
-            Making::Surfaces(n) => { self.surface(state, n); if n + 1 < LAYERS.len() { self.making = Making::Surfaces(n + 1); } else { self.making = Making::Done; self.modules = None; let last = self.bakery.pop(); self.bakery = last.into_iter().collect(); } }
+            Making::Surfaces(n) => {
+                // The same cleared height target is used for each layer. Each submission reads
+                // it for relief before the next layer writes it, on the same ordered queue.
+                // Keep it only while making the material arrays, never for normal drawing.
+                if self.bake_heights.is_none() {
+                    self.bake_heights = Some(seen(&picture(&state.device, (self.tile, self.tile), 1, 1, HDR)));
+                    #[cfg(test)] { self.scratch_creations += 1; }
+                }
+                self.surface(state, n, self.bake_heights.as_ref().expect("height scratch created"));
+                if n + 1 < LAYERS.len() { self.making = Making::Surfaces(n + 1); }
+                else {
+                    self.bake_heights = None; self.making = Making::Done; self.modules = None;
+                    let last = self.bakery.pop(); self.bakery = last.into_iter().collect();
+                }
+            }
             Making::Done => {}
         }
     }
     /// One layer of both maps, and its smaller copies.
-    fn surface(&self, state: &RenderState, n: usize) {
+    fn surface(&self, state: &RenderState, n: usize, heights: &View) {
         let (device, layer) = (&state.device, n as u32);
-        let heights = seen(&picture(device, (self.tile, self.tile), 1, 1, HDR));
         let slope = (DEPTHS[n] * f64::from(self.tile) / (2.0 * LAYERS[n].1)) as f32;
         let slope = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: None, contents: bytemuck::cast_slice(&[slope, 0.0, 0.0, 0.0]), usage: wgpu::BufferUsages::UNIFORM });
         let mut e = device.create_command_encoder(&Default::default());
-        draw_over(&mut e, &self.bakery[n], &[&one(&self.surfaces[0], layer, 0), &heights], None, wgpu::LoadOp::Clear(wgpu::Color::BLACK));
+        draw_over(&mut e, &self.bakery[n], &[&one(&self.surfaces[0], layer, 0), heights], None, wgpu::LoadOp::Clear(wgpu::Color::BLACK));
         let relief = &self.bakery[LAYERS.len()];
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &relief.get_bind_group_layout(0), entries: &[wgpu::BindGroupEntry { binding: 0, resource: Res::TextureView(&heights) }, wgpu::BindGroupEntry { binding: 1, resource: slope.as_entire_binding() }] });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &relief.get_bind_group_layout(0), entries: &[wgpu::BindGroupEntry { binding: 0, resource: Res::TextureView(heights) }, wgpu::BindGroupEntry { binding: 1, resource: slope.as_entire_binding() }] });
         draw_over(&mut e, relief, &[&one(&self.surfaces[1], layer, 0)], Some(&group), wgpu::LoadOp::Clear(wgpu::Color::BLACK));
         for t in &self.surfaces { self.smaller(device, &mut e, &self.bakery[LAYERS.len() + 1], t, layer); }
         state.queue.submit([e.finish()]);
@@ -259,7 +276,7 @@ impl Cine {
     }
     /// Gives back what it draws into while another look is on: at a large window that is hundreds of
     /// megabytes of the card's memory. Its programs and surfaces stay, so it is back at once.
-    pub fn rest(&mut self) { self.targets = None; self.shadow_map = None; self.level = usize::MAX; self.has_last = false; }
+    pub fn rest(&mut self) { self.bake_heights = None; self.targets = None; self.shadow_map = None; self.level = usize::MAX; self.has_last = false; }
     fn set_level(&mut self, device: &wgpu::Device, n: usize) {
         if n == self.level { return; }
         let (was, now) = (LEVELS.get(self.level), &LEVELS[n]);
@@ -503,6 +520,119 @@ mod tests {
         t.record(PrepStage::Surface, Duration::from_micros(80));
         let counts = t.stages.map(|s| (s.count, s.sum_us, s.max_us));
         assert_eq!(counts, [(1, 19, 19), (2, 140, 110), (1, 45, 45), (1, 80, 80)]);
+    }
+    // This explicitly invoked integration test uses the real material shaders, queue and
+    // readback. Ordinary cross-platform tests remain device-independent.
+    #[test]
+    #[ignore = "requires a real Vulkan graphics adapter (CI uses Mesa software Vulkan)"]
+    fn cinematic_material_scratch_reuse_preserves_every_texel() {
+        use eframe::egui_wgpu::{RendererOptions, WgpuConfiguration};
+        let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+        desc.backends = wgpu::Backends::VULKAN;
+        let instance = wgpu::Instance::new(desc);
+        let state = pollster::block_on(RenderState::create(&WgpuConfiguration::default(), &instance, None, RendererOptions::default()))
+            .expect("a functioning test adapter and device");
+        let info = state.adapter.get_info();
+        assert_eq!(info.backend, wgpu::Backend::Vulkan);
+        println!("MATERIAL_SCRATCH_ADAPTER name={:?} device_type={:?} driver={:?} driver_info={:?}", info.name, info.device_type, info.driver, info.driver_info);
+        for tile in [256, 1024] { material_scratch_pairs(&state, tile); }
+    }
+    fn material_scratch_pairs(state: &RenderState, tile: u32) {
+        use sha2::{Digest, Sha256};
+        let wait = || { state.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(Duration::from_secs(30)) }).expect("material work completes"); };
+        let read = |cine: &Cine| -> Vec<u8> {
+            // Collect active texels only, never compare unused row padding or read profile data.
+            let mut spans = Vec::new();
+            let mut total = 0u64;
+            for which in 0..cine.surfaces.len() {
+                for layer in 0..LAYERS.len() as u32 {
+                    for mip in 0..cine.surfaces[which].mip_level_count() {
+                        let side = (tile >> mip).max(1);
+                        let row = side * 4; // both production material arrays are RGBA8
+                        let pitch = row.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+                        spans.push((which, layer, mip, side, row, pitch, total));
+                        total += u64::from(pitch) * u64::from(side);
+                    }
+                }
+            }
+            assert_eq!(spans.len(), 2 * LAYERS.len() * (tile.ilog2() as usize + 1));
+            let out = state.device.create_buffer(&wgpu::BufferDescriptor { label: Some("material equality test"), size: total, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
+            let mut e = state.device.create_command_encoder(&Default::default());
+            for &(which, layer, mip, side, _, pitch, offset) in &spans {
+                e.copy_texture_to_buffer(
+                    wgpu::TexelCopyTextureInfo { texture: &cine.surfaces[which], mip_level: mip, origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, aspect: wgpu::TextureAspect::All },
+                    wgpu::TexelCopyBufferInfo { buffer: &out, layout: wgpu::TexelCopyBufferLayout { offset, bytes_per_row: Some(pitch), rows_per_image: Some(side) } },
+                    wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 });
+            }
+            state.queue.submit([e.finish()]);
+            let (tx, rx) = std::sync::mpsc::channel();
+            out.slice(..).map_async(wgpu::MapMode::Read, move |r| { let _ = tx.send(r); });
+            wait();
+            rx.recv_timeout(Duration::from_secs(5)).expect("map callback").expect("read buffer");
+            let mapped = out.slice(..).get_mapped_range().expect("mapped material bytes");
+            let mut pixels = Vec::new();
+            let mut nonuniform = [false; 2];
+            for &(which, _, mip, side, row, pitch, offset) in &spans {
+                let begin = pixels.len();
+                for y in 0..side as usize {
+                    let from = offset as usize + y * pitch as usize;
+                    pixels.extend_from_slice(&mapped[from..from + row as usize]);
+                }
+                if mip == 0 {
+                    let layer = &pixels[begin..];
+                    nonuniform[which] |= layer.chunks_exact(4).any(|px| px != &layer[..4]);
+                }
+            }
+            drop(mapped); out.unmap();
+            let expected = (0..=tile.ilog2()).map(|m| { let s = (tile >> m).max(1) as usize; s * s * 4 }).sum::<usize>() * 2 * LAYERS.len();
+            assert_eq!(pixels.len(), expected);
+            assert_eq!(nonuniform, [true, true], "each actual material array must contain varying base texels");
+            pixels
+        };
+        let bake = |reuse: bool, pause_midway: bool| -> (Vec<u8>, u128, usize) {
+            let mut cine = Cine::new(state, tile).expect("real Cinematic materials");
+            // COPY_SRC is test-only and identical for both variants; production usage is unchanged.
+            cine.surfaces = [0, 1].map(|_| state.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("copyable material test array"),
+                size: wgpu::Extent3d { width: tile, height: tile, depth_or_array_layers: LAYERS.len() as u32 },
+                mip_level_count: tile.ilog2() + 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
+                format: PICTURE, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC, view_formats: &[]
+            }));
+            cine.surface_views = [array_of(&cine.surfaces[0]), array_of(&cine.surfaces[1])];
+            // Exclude device and pipeline creation from the material-operation timing.
+            while matches!(cine.making, Making::Programs(_)) { tried(&state.device, || cine.one_more(state)).expect("build actual pipeline"); }
+            state.queue.submit([]); wait();
+            let began = Instant::now();
+            while !cine.ready() {
+                tried(&state.device, || cine.one_more(state)).expect("bake actual material");
+                if !reuse { cine.bake_heights = None; } // original per-layer lifetime, no alternate shader path
+                if pause_midway && matches!(cine.making, Making::Surfaces(8)) {
+                    assert!(cine.bake_heights.is_some());
+                    cine.rest();
+                    assert!(cine.bake_heights.is_none(), "leaving a partly prepared look releases scratch");
+                }
+            }
+            wait();
+            let time = began.elapsed().as_micros();
+            assert!(cine.bake_heights.is_none(), "scratch must not survive finished materials");
+            let count = cine.scratch_creations;
+            assert_eq!(count, if !reuse { LAYERS.len() } else if pause_midway { 2 } else { 1 });
+            (read(&cine), time, count)
+        };
+        // One warm-up of each path, then 3 alternating paired trials on the same device.
+        let (warm_a, _, _) = bake(false, false);
+        let (warm_b, _, _) = bake(true, false);
+        assert!(warm_a == warm_b, "warm-up material bytes differ");
+        drop(warm_b);
+        let (resumed, _, _) = bake(true, true);
+        assert!(resumed == warm_a, "resumed setup changes material bytes");
+        drop(resumed);
+        for pair in 0..3 {
+            let (a, b) = if pair % 2 == 0 { let a = bake(false, false); let b = bake(true, false); (a, b) } else { let b = bake(true, false); let a = bake(false, false); (a, b) };
+            assert!(a.0 == b.0 && a.0 == warm_a, "material texels differ in pair {}", pair + 1);
+            println!("MATERIAL_SCRATCH_PAIR tile={tile} pair={} order={} fresh_us={} reuse_us={} fresh_creations={} reuse_creations={} matched_bytes={} sha256={}",
+                pair + 1, if pair % 2 == 0 { "AB" } else { "BA" }, a.1, b.1, a.2, b.2, a.0.len(), Sha256::digest(&a.0).iter().map(|b| format!("{b:02x}")).collect::<String>());
+        }
     }
     #[test]
     fn a_matrix_and_its_inverse_undo_each_other() {

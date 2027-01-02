@@ -73,3 +73,38 @@ Exact diagnostic head `36ed63461f2ba8c69b2d6d6409f1b936ab6d9fb8` passed all six 
 | Material layers including mip preparation | 17 | 2,306.823 ms | 338.697 ms |
 
 The 17 material preparation operations account for about 83.3% of the measured preparation CPU-side time on this software renderer. There is no demonstrated shader-compilation or geometry-scheduling bottleneck of comparable size in this run. Surface preparation performs height-map and slope resource creation, base/relief rendering, mip encoding and submission. The next investigation should distinguish allocation/encoding/submission and validate any scratch-resource reuse with identical material outputs and paired timings; no skipping mip levels, smaller textures, reduced precision or lower quality. Driver behavior and running time can differ on actual hardware. The reported CPU elapsed time includes submission, not proof that GPU work completed, and no GPU FPS, VRAM or energy improvement is claimed. No timing comparison between differently instrumented builds is a valid speedup result.
+
+## Candidate: reuse the temporary material height target
+
+The prior measured material step (17 operations) creates a new same-sized Rgba16Float height map each layer, clears it before drawing and samples it for relief within that layer's command buffer. The narrowly scoped candidate reuses one temporary height view across those sequential submissions on the same queue, drops it after the final layer, and retains the existing color/normal arrays, slope buffers, shader code, mip levels, precision, lighting, budgets and error scopes. Leaving the Cinematic renderer, a failed setup or destruction releases the scratch view; a later resumed setup may recreate it. The one-creation expectation applies to an uninterrupted preparation. Expected allocation churn is 17 to one height texture creation; this is **not** a claim of actual VRAM savings or faster frames.
+
+A device-backed, explicitly invoked test uses the actual existing shader and material preparation path. Both variants use identical test-only copyable output textures at both existing production tile sizes (256 for software and 1024 for hardware), same adapter and pipeline sequence; the original policy drops scratch after each layer. Texture creation counts occur at actual creation, not a formula. The test waits for submitted work with a bound, excludes startup/pipeline setup and readback from the material interval, reads every active texel of every mip and layer in the two RGBA8 material arrays (excludes padding), requires byte equality across both variants and all trials, and measures one warm-up each, a leave/resume equality case, and three alternating paired runs. The elapsed interval includes CPU encoding and waiting for queue completion, not isolated GPU time or interactive FPS. The extra dev-only pollster is already locked by the UI toolkit; no new runtime dependency or user profile access. The existing graphical smoke remains intact.
+
+The initial candidate passed all six checks at the software-renderer tile size. The repeat test below covers both production dimensions on the same software adapter. Retain this candidate only as an allocation-churn reduction, not as a demonstrated latency improvement; physical GPU measurements remain outstanding.
+
+### First device-backed material results
+
+Exact candidate `c9294d1529f0c9bcc99725de16be219eaec268ab` passed all six checks ([run 53242031607](https://github.com/crabmane/liminal-os/actions/runs/53242031607)); the explicit [Linux x64 Vulkan material test](https://github.com/crabmane/liminal-os/actions/runs/53242031607/job/164879341477) passed using llvmpipe (Mesa 25.2.8-0ubuntu0.24.04.5, LLVM 20.1.2). All original/candidate material bytes matched across warm-up, leave/resume and all three paired runs, 11,883,816 active bytes across 306 subresources, SHA256 `47419cd13d676810dc445c929b3bf7c56124981ef534413085f5b3c90dd5e31b`. The actual scratch texture creation count was 17 versus 1, a 94.1% reduction in creation operations for uninterrupted preparation.
+
+| Pair | Order | Original wall time | Reused texture wall time |
+| --- | --- | ---: | ---: |
+| 1 | AB | 100.662 ms | 98.914 ms |
+| 2 | BA | 99.552 ms | 103.872 ms |
+| 3 | AB | 98.699 ms | 100.153 ms |
+
+The median was 99.552 versus 100.153 ms; total over three pairs was 298.913 versus 302.939 ms (1.35% longer). These small mixed differences do **not** show a speedup. They also do not establish a reproducible slowdown. A repeat at both production tile dimensions, including exact 1024 material texels, is recorded below. Both test dimensions use the same software adapter; 1024 is the existing hardware-path material dimension, not a hardware performance measurement. The candidate does not change shader quality, material sizes or selection. No physical VRAM claim is made (texture creation count is not physical allocated memory). 
+
+### Repeat: both production material dimensions
+
+The explicit [Linux x64 Vulkan test](https://github.com/crabmane/liminal-os/actions/runs/53248287523/job/164899407592) passed on exact head `2b6f289b2b67d6f6bccb7d5ca7b6e90bd32e6f8c`, using the same llvmpipe CPU adapter (Mesa 25.2.8, LLVM 20.1.2). Every tested active byte matched across the warm-up, leave/resume and paired runs. The 256 tile produced the same 11,883,816-byte SHA256 as the first run. The 1024 tile matched 190,141,736 active bytes, SHA256 `169919c4d401e52eff528a192c8ff3f21b5f96c377723f704f40300afd8c693c`. Both dimensions recorded 17 versus 1 actual scratch creations on every uninterrupted pair.
+
+| Tile | Pair / order | Original wall time | Reused texture wall time |
+| --- | --- | ---: | ---: |
+| 256 | 1 / AB | 75.072 ms | 73.254 ms |
+| 256 | 2 / BA | 73.645 ms | 77.714 ms |
+| 256 | 3 / AB | 74.209 ms | 74.703 ms |
+| 1024 | 1 / AB | 757.807 ms | 758.470 ms |
+| 1024 | 2 / BA | 761.739 ms | 754.868 ms |
+| 1024 | 3 / AB | 755.937 ms | 783.143 ms |
+
+The 256 median was 74.209 versus 74.703 ms (+0.67%); the 1024 median was 757.807 versus 758.470 ms (+0.09%). Aggregate wall times were 222.926 versus 225.671 ms (+1.23%) and 2,275.483 versus 2,296.481 ms (+0.92%), respectively. Mixed trial differences and tiny median changes do not establish improved latency or a reproducible material slowdown; no statistical equivalence is claimed. The verified benefit is **94.1% fewer temporary height texture creation operations**, with identical tested color and normal material bytes. This is an allocation-churn optimization only. No FPS, energy, physical VRAM, or hardware startup improvement is established. The larger dimension is tested for quality parity, not target-adapter performance. Keep existing texture resolution, mip levels, shader precision, queue order, budgets and lighting. Rollback is a revert of the focused change (no data migration). Measure on physical GPUs before any stronger performance claim.
