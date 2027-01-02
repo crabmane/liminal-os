@@ -526,9 +526,7 @@ mod tests {
     #[test]
     #[ignore = "requires a real Vulkan graphics adapter (CI uses Mesa software Vulkan)"]
     fn cinematic_material_scratch_reuse_preserves_every_texel() {
-        use sha2::{Digest, Sha256};
         use eframe::egui_wgpu::{RendererOptions, WgpuConfiguration};
-        const TILE: u32 = 256; // the unchanged software-renderer material resolution
         let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
         desc.backends = wgpu::Backends::VULKAN;
         let instance = wgpu::Instance::new(desc);
@@ -536,7 +534,11 @@ mod tests {
             .expect("a functioning test adapter and device");
         let info = state.adapter.get_info();
         assert_eq!(info.backend, wgpu::Backend::Vulkan);
-        println!("MATERIAL_SCRATCH_ADAPTER name={:?} device_type={:?} driver={:?} driver_info={:?} tile={TILE}", info.name, info.device_type, info.driver, info.driver_info);
+        println!("MATERIAL_SCRATCH_ADAPTER name={:?} device_type={:?} driver={:?} driver_info={:?}", info.name, info.device_type, info.driver, info.driver_info);
+        for tile in [256, 1024] { material_scratch_pairs(&state, tile); }
+    }
+    fn material_scratch_pairs(state: &RenderState, tile: u32) {
+        use sha2::{Digest, Sha256};
         let wait = || { state.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(Duration::from_secs(30)) }).expect("material work completes"); };
         let read = |cine: &Cine| -> Vec<u8> {
             // Collect active texels only, never compare unused row padding or read profile data.
@@ -545,7 +547,7 @@ mod tests {
             for which in 0..cine.surfaces.len() {
                 for layer in 0..LAYERS.len() as u32 {
                     for mip in 0..cine.surfaces[which].mip_level_count() {
-                        let side = (TILE >> mip).max(1);
+                        let side = (tile >> mip).max(1);
                         let row = side * 4; // both production material arrays are RGBA8
                         let pitch = row.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
                         spans.push((which, layer, mip, side, row, pitch, total));
@@ -553,7 +555,7 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(spans.len(), 2 * LAYERS.len() * (TILE.ilog2() as usize + 1));
+            assert_eq!(spans.len(), 2 * LAYERS.len() * (tile.ilog2() as usize + 1));
             let out = state.device.create_buffer(&wgpu::BufferDescriptor { label: Some("material equality test"), size: total, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
             let mut e = state.device.create_command_encoder(&Default::default());
             for &(which, layer, mip, side, _, pitch, offset) in &spans {
@@ -582,27 +584,27 @@ mod tests {
                 }
             }
             drop(mapped); out.unmap();
-            let expected = (0..=TILE.ilog2()).map(|m| { let s = (TILE >> m).max(1) as usize; s * s * 4 }).sum::<usize>() * 2 * LAYERS.len();
+            let expected = (0..=tile.ilog2()).map(|m| { let s = (tile >> m).max(1) as usize; s * s * 4 }).sum::<usize>() * 2 * LAYERS.len();
             assert_eq!(pixels.len(), expected);
             assert_eq!(nonuniform, [true, true], "each actual material array must contain varying base texels");
             pixels
         };
         let bake = |reuse: bool, pause_midway: bool| -> (Vec<u8>, u128, usize) {
-            let mut cine = Cine::new(&state, TILE).expect("real Cinematic materials");
+            let mut cine = Cine::new(state, tile).expect("real Cinematic materials");
             // COPY_SRC is test-only and identical for both variants; production usage is unchanged.
             cine.surfaces = [0, 1].map(|_| state.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("copyable material test array"),
-                size: wgpu::Extent3d { width: TILE, height: TILE, depth_or_array_layers: LAYERS.len() as u32 },
-                mip_level_count: TILE.ilog2() + 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
+                size: wgpu::Extent3d { width: tile, height: tile, depth_or_array_layers: LAYERS.len() as u32 },
+                mip_level_count: tile.ilog2() + 1, sample_count: 1, dimension: wgpu::TextureDimension::D2,
                 format: PICTURE, usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC, view_formats: &[]
             }));
             cine.surface_views = [array_of(&cine.surfaces[0]), array_of(&cine.surfaces[1])];
             // Exclude device and pipeline creation from the material-operation timing.
-            while matches!(cine.making, Making::Programs(_)) { tried(&state.device, || cine.one_more(&state)).expect("build actual pipeline"); }
+            while matches!(cine.making, Making::Programs(_)) { tried(&state.device, || cine.one_more(state)).expect("build actual pipeline"); }
             state.queue.submit([]); wait();
             let began = Instant::now();
             while !cine.ready() {
-                tried(&state.device, || cine.one_more(&state)).expect("bake actual material");
+                tried(&state.device, || cine.one_more(state)).expect("bake actual material");
                 if !reuse { cine.bake_heights = None; } // original per-layer lifetime, no alternate shader path
                 if pause_midway && matches!(cine.making, Making::Surfaces(8)) {
                     assert!(cine.bake_heights.is_some());
@@ -621,12 +623,14 @@ mod tests {
         let (warm_a, _, _) = bake(false, false);
         let (warm_b, _, _) = bake(true, false);
         assert!(warm_a == warm_b, "warm-up material bytes differ");
+        drop(warm_b);
         let (resumed, _, _) = bake(true, true);
         assert!(resumed == warm_a, "resumed setup changes material bytes");
+        drop(resumed);
         for pair in 0..3 {
             let (a, b) = if pair % 2 == 0 { let a = bake(false, false); let b = bake(true, false); (a, b) } else { let b = bake(true, false); let a = bake(false, false); (a, b) };
             assert!(a.0 == b.0 && a.0 == warm_a, "material texels differ in pair {}", pair + 1);
-            println!("MATERIAL_SCRATCH_PAIR pair={} order={} fresh_us={} reuse_us={} fresh_creations={} reuse_creations={} matched_bytes={} sha256={}",
+            println!("MATERIAL_SCRATCH_PAIR tile={tile} pair={} order={} fresh_us={} reuse_us={} fresh_creations={} reuse_creations={} matched_bytes={} sha256={}",
                 pair + 1, if pair % 2 == 0 { "AB" } else { "BA" }, a.1, b.1, a.2, b.2, a.0.len(), Sha256::digest(&a.0).iter().map(|b| format!("{b:02x}")).collect::<String>());
         }
     }
