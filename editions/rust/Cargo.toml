@@ -55,6 +55,7 @@ png = "0.18"
 liminal-base = { workspace = true, features = ["replay"] }
 rusqlite.workspace = true
 sha2.workspace = true
+pollster = "=1.0.3" # already locked by eframe; device-backed material regression only
 
 
 # The painter fills every pixel of the 2D picture, so it is optimized even in a debug build.

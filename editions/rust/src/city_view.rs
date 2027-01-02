@@ -3,7 +3,7 @@
 //! a key or a press is decided in `city.rs` and `city_life.rs`; a building's tool is opened by `App::open_tool` alone.
 use crate::app::{ink, App, PAPER, QUIET};
 use crate::city::{chunk_of, closed_reason, flat_map, label_clear, missing, At, City, Goal, Mode, NATIVE_RASTER_FALLBACK};
-use crate::cine::{Cine, FineSet, Shot};
+use crate::cine::{Cine, FineSet, PrepStage, PrepTiming, Shot};
 use crate::gpu::{picture_size, Air, Gpu, Look, Set};
 use crate::maps::{edged, no_card};
 use crate::safe_start::SAFE_CITY;
@@ -11,7 +11,7 @@ use crate::view3d::{city_eye, Eye};
 use eframe::egui_wgpu::RenderState;
 use eframe::egui::{self, TextureId, pos2, vec2, Align2, Color32, FontId, Key, Pos2, Rect, RichText, Sense};
 use liminal_city::atmosphere::{CLOCKS, WEATHERS};
-use liminal_city::live::pulse_key;
+use liminal_city::live::Pulse;
 use liminal_city::records::{record_of, Record, Sources};
 use liminal_city::scenes::OVERLAYS;
 use liminal_core::city_model::Mesh;
@@ -32,11 +32,53 @@ use std::time::{Duration, Instant};
 
 /// How long one frame may spend on building blocks. At least one is built, so the city always arrives.
 const BUILD: Duration = Duration::from_millis(6);
+/// Opt-in, bounded CPU stage timing for a disposable interactive city session.
+/// Does not time GPU completion, change budgets, force frames or write profile data.
+struct CityTiming {
+    start: Option<Instant>, frames: u32, preparing: u32, overlap: u32, overlap_over_16667: u32,
+    fine_frames: u32, built: usize, max_prep_us: u128, max_build_us: u128,
+    max_overlap_us: u128, sum_prep_us: u128, sum_build_us: u128,
+    setup: PrepTiming,
+}
+impl CityTiming {
+    fn requested() -> Option<Self> {
+        if std::env::var_os("LIMINAL_CITY_TIMINGS").as_deref() != Some(std::ffi::OsStr::new("1")) || std::env::var_os("LIMINAL_NATIVE_PROFILE").is_none() { return None; }
+        Some(Self::new())
+    }
+    fn new() -> Self {
+        Self { start: None, frames: 0, preparing: 0, overlap: 0, overlap_over_16667: 0, fine_frames: 0, built: 0,
+            max_prep_us: 0, max_build_us: 0, max_overlap_us: 0, sum_prep_us: 0, sum_build_us: 0, setup: PrepTiming::default() }
+    }
+    fn begin(&mut self, now: Instant) { self.start.get_or_insert(now); }
+    fn sample(&mut self, preparing: bool, prep: Duration, built: usize, build: Duration, fine: bool) {
+        self.frames += 1;
+        self.preparing += preparing as u32;
+        self.fine_frames += fine as u32;
+        self.built += built;
+        let (prep, build) = (prep.as_micros(), build.as_micros());
+        self.sum_prep_us += prep; self.sum_build_us += build;
+        self.max_prep_us = self.max_prep_us.max(prep); self.max_build_us = self.max_build_us.max(build);
+        if preparing && built > 0 {
+            self.overlap += 1;
+            let sum = prep + build;
+            self.max_overlap_us = self.max_overlap_us.max(sum);
+            self.overlap_over_16667 += (sum > 16_667) as u32;
+        }
+    }
+    fn finished(&self, now: Instant) -> bool { self.frames >= 240 || self.start.is_some_and(|start| now.saturating_duration_since(start) >= Duration::from_secs(45)) }
+    fn report(&self, state: &RenderState, c: &City, rect: Rect, waiting: usize) {
+        let a = state.adapter.get_info();
+        println!("CITY_TIMINGS adapter={:?} backend={:?} device_type={:?} driver={:?} driver_info={:?} preset={} shown={} viewport_points={}x{} frames={} preparing={} overlap={} overlap_over_16667={} fine_frames={} blocks={} waiting={} max_prep_us={} max_build_us={} max_overlap_us={} sum_prep_us={} sum_build_us={}",
+            a.name, a.backend, a.device_type, a.driver, a.driver_info, c.asked, c.preset.id, rect.width(), rect.height(),
+            self.frames, self.preparing, self.overlap, self.overlap_over_16667, self.fine_frames, self.built, waiting, self.max_prep_us, self.max_build_us, self.max_overlap_us, self.sum_prep_us, self.sum_build_us);
+        self.setup.report();
+    }
+}
 /// The Cinematic look as it is made, drawn and judged here.
 #[derive(Default)]
 struct Fine { cine: Option<Cine>, set: FineSet, room: FineSet, detail: Option<Detail>, /** How long the last frames of a lighter look took. */ beats: Vec<f64>, waited: f64, told: bool, /** The frame before asked for this one at once, so the time between them says how fast this device is. */ ran: bool, /** Frames still to draw of a picture that stands still: it settles over a few. */ settle: u32, from: [f32; 16] }
-pub struct CityView { fine: Fine, city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, /** The words of a layout that is walked and not kept, in place of the saved city. */ visit: Option<String>, measured: crate::measured::Measured, /** The PCI number of the maker of the card this window draws with. */ maker: Option<u32>, pub waiting: usize }
-impl Default for CityView { fn default() -> Self { Self { fine: Fine::default(), city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, visit: None, measured: Default::default(), maker: None, waiting: 1 } } }
+pub struct CityView { fine: Fine, city: City, set: Set, room: Set, look: (&'static str, &'static str), read: Option<(usize, u64)>, /** The saved city drawn now: its world and revision. */ saved: Option<(String, i64)>, /** The triangles of the imported models that stand in it, until they are with the renderer. */ meshes: Option<Vec<(String, Mesh)>>, /** What is on record about the agent whose card is open. */ about: Option<(String, Record)>, /** The words of a layout that is walked and not kept, in place of the saved city. */ visit: Option<String>, measured: crate::measured::Measured, /** The PCI number of the maker of the card this window draws with. */ maker: Option<u32>, pub waiting: usize, timing: Option<CityTiming> }
+impl Default for CityView { fn default() -> Self { Self { fine: Fine::default(), city: City::new(), set: Set::default(), room: Set::default(), look: ("", ""), read: None, saved: None, meshes: None, about: None, visit: None, measured: Default::default(), maker: None, waiting: 1, timing: CityTiming::requested() } } }
 
 impl CityView {
     /// The saved city is read again where there is one, else the city as it is generated.
@@ -80,6 +122,16 @@ fn record(r: &Reading) -> Value {
 impl CityView {
     /// Every block is built again: its light, its look or the city itself changed.
     fn rebuild(&mut self) { self.set.drop_blocks(|_| false); self.fine.set.drop_blocks(|_| false); }
+    /// A record changed, not the city. Only blocks whose effective facade light has changed
+    /// are discarded. Geometry, rooms, models, quality and full invalidation are otherwise unchanged.
+    fn relight(&mut self, before: Option<&Pulse>) {
+        if before == self.city.record.pulse.as_ref() { return; }
+        let shares = std::cell::RefCell::new(std::collections::HashMap::new());
+        let city = &self.city;
+        let keep = |at| city.block_lights_match(at, before, &mut shares.borrow_mut());
+        self.set.drop_blocks(&keep);
+        self.fine.set.drop_blocks(keep);
+    }
     /// The Cinematic look gives back its largest pictures while something else is shown.
     pub(crate) fn rest(&mut self) { if let Some(c) = &mut self.fine.cine { c.rest(); } self.fine.ran = false; }
     /// Takes up the Cinematic look once it is made, and lets it go when another is chosen. A device may be
@@ -89,10 +141,16 @@ impl CityView {
         let want = self.city.wants_fine(&card);
         if want == self.city.fine { if !want && dt > 0.0 && self.fine.ran { self.fine.beats.push(dt); if self.fine.beats.len() > 48 { self.fine.beats.remove(0); } } return; }
         if want {
+            let setup = if shot { None } else { self.timing.as_mut().map(|t| &mut t.setup) };
             let made = match &mut self.fine.cine {
-                Some(c) => c.make(state, shot),
+                Some(c) => c.make(state, shot, setup),
                 // A processor that draws everything itself gets smaller surfaces: they are made in seconds, not minutes.
-                None => Cine::new(state, if draws_in_software(&card) == Some(false) { 1024 } else { 256 }).map(|c| { self.fine.cine = Some(c); false }),
+                None => {
+                    let began = setup.is_some().then(Instant::now);
+                    let result = Cine::new(state, if draws_in_software(&card) == Some(false) { 1024 } else { 256 });
+                    if let (Some(t), Some(began)) = (setup, began) { t.record(PrepStage::Initial, began.elapsed()); }
+                    result.map(|c| { self.fine.cine = Some(c); false })
+                }
             };
             match made {
                 Ok(true) => self.fine.detail = Some(Detail::new(4, if worth_trying(&card) { 2 } else { 0 }, beat_of(&self.fine.beats).unwrap_or(1.0 / 60.0))),
@@ -214,10 +272,10 @@ impl App {
             } }
         }
         let state = match &self.desk { Some(d) => whole_record(d).unwrap_or(Value::Null), None => self.reading.as_ref().map_or(Value::Null, record) };
-        let was = pulse_key(v.city.record.pulse.as_ref());
+        let was = v.city.record.pulse.clone();
         let machine = v.measured.take(self.desk.as_ref(), now_ms() as i64, v.maker);
         v.city.read(state, &machine, now_ms());
-        if pulse_key(v.city.record.pulse.as_ref()) != was { v.rebuild(); } // windows are lit by what was recorded
+        v.relight(was.as_ref()); // windows are lit by what was recorded
         v.about = None;
     }
     /// A choice made in the view: checked, shown at once and kept for this computer where there is a profile.
@@ -255,7 +313,14 @@ impl App {
         let aspect = rect.width() / rect.height().max(1.0);
         let at = |p: Pos2| ((p.x - rect.center().x) / rect.width() * 2.0, (rect.center().y - p.y) / rect.height() * 2.0);
         let (dt, shot) = (ui.input(|i| f64::from(i.unstable_dt)), self.start.shot.is_some());
+        // A screenshot deliberately takes another setup path and is never sampled.
+        let measure = !shot && v.timing.is_some();
+        let preparing = measure && !v.city.fine && v.city.wants_fine(&state.adapter.get_info().name);
+        let prep_start = measure.then(Instant::now);
+        if let (Some(t), Some(began)) = (&mut v.timing, prep_start) { t.begin(began); }
         v.ready_look(&state, dt, shot);
+        let prep_time = prep_start.map_or(Duration::ZERO, |t| t.elapsed());
+        let (mut measured_blocks, mut build_time) = (0, Duration::ZERO);
         let c = &mut v.city;
         let eye_of = |c: &City| { let (camera, focus, reach) = c.camera(aspect); let far = (reach as f32 + 1.5) * CHUNK as f32; (city_eye(camera, (focus.0 as f32, focus.1 as f32), aspect, if c.room().is_some() { 120.0 } else { far }, c.fov as f32), focus, reach) };
         if r.dragged() {
@@ -287,6 +352,7 @@ impl App {
                 else { let (bounds, lists) = c.build(*id, *full); v.set.block(&state.device, *id, *full, bounds, &lists); }
                 done += 1;
             }
+            if measure && done > 0 { measured_blocks = done; build_time = from.elapsed(); }
             v.waiting = list.len() - done;
             let near = |(x, z): At| (x - middle.0).abs().max((z - middle.1).abs()) <= reach + 1;
             v.set.drop_blocks(near);
@@ -329,6 +395,12 @@ impl App {
                     paint.galley(plate.min + vec2(5.0, 2.0), words, ink(if opens_of(b).is_some() { 0xffe7a8 } else { 0xc7cad3 }));
                     taken.push(plate);
                 }
+            }
+        }
+        if measure {
+            if let Some(t) = &mut v.timing {
+                t.sample(preparing, prep_time, measured_blocks, build_time, c.fine);
+                if t.finished(Instant::now()) { t.report(&state, c, rect, v.waiting); v.timing = None; }
             }
         }
         v.fine.ran = !c.still;
@@ -547,6 +619,147 @@ fn hud(ui: &mut egui::Ui, v: &mut CityView, rect: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use liminal_city::live::pulse_key;
+    #[test]
+    fn city_timing_counts_overlap_without_claiming_gpu_time() {
+        let mut t = CityTiming::new();
+        let ms = Duration::from_millis;
+        let now = Instant::now();
+        t.begin(now);
+        t.sample(true, ms(12), 2, ms(6), false);
+        t.sample(true, ms(3), 0, Duration::ZERO, false);
+        t.sample(false, ms(1), 4, ms(6), true);
+        assert_eq!((t.frames, t.preparing, t.overlap, t.overlap_over_16667, t.fine_frames, t.built), (3, 2, 1, 1, 1, 6));
+        assert_eq!((t.max_prep_us, t.max_build_us, t.max_overlap_us, t.sum_prep_us, t.sum_build_us), (12_000, 6_000, 18_000, 16_000, 12_000));
+        for _ in 3..240 { t.sample(false, Duration::ZERO, 0, Duration::ZERO, true); }
+        assert!(t.finished(now));
+    }
+    #[test]
+    fn city_timing_window_begins_at_first_render_not_construction() {
+        let mut t = CityTiming::new();
+        let first = Instant::now() + Duration::from_secs(60);
+        assert!(!t.finished(first));
+        t.begin(first);
+        t.sample(true, Duration::from_millis(1), 0, Duration::ZERO, false);
+        assert!(!t.finished(first + Duration::from_secs(44)));
+        t.begin(first + Duration::from_secs(44));
+        assert!(t.finished(first + Duration::from_secs(45)));
+    }
+    /// Fixed headless fixture: count geometry invalidation separately from GPU timing.
+    /// Both render builders run against the same seeded city and exact state transitions.
+    #[test]
+    fn city_activity_rebuild_baseline_counts() {
+        use liminal_city::atmosphere::When;
+        let mut c = City::at(liminal_city::DEFAULT_SEED, When { year: 2026, month: 5, day: 14, hour: 23, minute: 0 });
+        c.preset = preset("modern").unwrap();
+        let approval = liminal_city::generate::directory(&c.world.seed, None).into_iter()
+            .find(|b| type_of(&b.kind).is_some_and(|k| k.live.as_deref() == Some("approvals")))
+            .expect("a real approval office is in the city");
+        let middle = (chunk_of(approval.x as f64), chunk_of(approval.z as f64));
+        let blocks = missing(|_| None, middle, 3);
+        assert_eq!(blocks.len(), 49);
+        let read = |c: &mut City, status: &str, approvals: i64| {
+            c.read(json!({"agents": [], "tasks": [{"id":"fixture-task","status":status}], "approvals":approvals}), &Value::Null, 0.0);
+        };
+        type Frame = ((liminal_city::cull::Bounds, liminal_city::scene::Lists), (liminal_city::cull::Bounds, Made));
+        let geometry = |c: &City| blocks.iter().map(|(at, full)| (c.build(*at, *full), c.build_fine(*at, *full))).collect::<Vec<Frame>>();
+        let raster_bytes = |g: &[Frame]| -> usize { g.iter().map(|((_, lists), _)| lists.iter().map(|l: &Vec<f32>| l.len() * 4).sum::<usize>()).sum() };
+        let fine_bytes = |g: &[Frame]| -> usize { g.iter().map(|(_, (_, made))| made.lists.iter().map(|l| l.len() * 4).sum::<usize>()).sum() };
+        let invalidated = |c: &City, before: Option<&Pulse>| {
+            let mut shares = std::collections::HashMap::new();
+            blocks.iter().map(|(at, _)| !c.block_lights_match(*at, before, &mut shares)).collect::<Vec<_>>()
+        };
+        let same = |a: &Frame, b: &Frame| a.0 == b.0 && a.1.0 == b.1.0 && a.1.1.lists == b.1.1.lists && a.1.1.lamps == b.1.1.lamps;
+        let verify = |a: &[Frame], b: &[Frame], dirty: &[bool]| {
+            assert_eq!(a.len(), dirty.len());
+            assert_eq!(a.len(), b.len());
+            for ((old, new), changed) in a.iter().zip(b).zip(dirty) {
+                assert!(*changed || same(old, new), "a retained block differs from a full rebuild");
+            }
+        };
+        read(&mut c, "cancelled", 0);
+        let start = geometry(&c);
+        let first = c.record.pulse.clone();
+        let first_key = pulse_key(first.as_ref());
+        read(&mut c, "cancelled", 0);
+        assert_eq!(first_key, pulse_key(c.record.pulse.as_ref()));
+        let unchanged_dirty = invalidated(&c, first.as_ref());
+        assert!(unchanged_dirty.iter().all(|dirty| !dirty));
+        read(&mut c, "done", 0);
+        let done_key = pulse_key(c.record.pulse.as_ref());
+        assert_ne!(first_key, done_key, "the previous renderer invalidates every loaded block");
+        let done = geometry(&c);
+        let done_dirty = invalidated(&c, first.as_ref());
+        verify(&start, &done, &done_dirty);
+        assert!(done_dirty.iter().all(|dirty| !dirty));
+        assert!(start.iter().zip(&done).all(|(a, b)| same(a, b)), "terminal-count-only update cannot change geometry");
+        let before_approval = c.record.pulse.clone();
+        read(&mut c, "done", 1);
+        let active = geometry(&c);
+        assert_ne!(done_key, pulse_key(c.record.pulse.as_ref()));
+        let active_dirty = invalidated(&c, before_approval.as_ref());
+        verify(&done, &active, &active_dirty);
+        let n = active_dirty.iter().filter(|d| **d).count();
+        assert_eq!(n, 1, "the measured fixture has only one block needing new geometry");
+        assert_eq!(done.iter().zip(&active).filter(|(a, b)| a.0 != b.0).count(), 1);
+        assert_eq!(done.iter().zip(&active).filter(|(a, b)| a.1.0 != b.1.0 || a.1.1.lists != b.1.1.lists || a.1.1.lamps != b.1.1.lamps).count(), 1);
+        let selected = active.iter().zip(&active_dirty).filter_map(|(g, d)| d.then_some((*g).clone())).collect::<Vec<_>>();
+        // Only the instance payload of the rebuilt blocks, not a GPU traffic measurement.
+        let (active_raster, active_fine) = (raster_bytes(&selected), fine_bytes(&selected));
+        let old_active = c.record.pulse.clone();
+        read(&mut c, "done", 0);
+        let cleared = geometry(&c);
+        let cleared_dirty = invalidated(&c, old_active.as_ref());
+        verify(&active, &cleared, &cleared_dirty);
+        assert_eq!(cleared_dirty, active_dirty);
+        assert!(done.iter().zip(&cleared).all(|(a, b)| same(a, b)), "clearing approval restores the previous geometry");
+        // Run the same nearest-first streaming policy after selective retention: new blocks and
+        // changes to near/far detail must still be requested, including when walking back.
+        let mut have: std::collections::HashMap<At, bool> = blocks.iter().copied().collect();
+        have.retain(|at, _| c.block_lights_match(*at, old_active.as_ref(), &mut std::collections::HashMap::new()));
+        assert_eq!(missing(|at| have.get(&at).copied(), middle, 3).len(), 1);
+        let next = (middle.0 + 1, middle.1);
+        let arriving = missing(|at| have.get(&at).copied(), next, 3);
+        assert!(arriving.iter().any(|(at, _)| !have.contains_key(at)));
+        have.extend(arriving);
+        have.retain(|at, _| (at.0 - next.0).abs().max((at.1 - next.1).abs()) <= 4);
+        assert!(missing(|at| have.get(&at).copied(), middle, 3).iter().all(|(at, full)| have.get(at) != Some(full)));
+        println!("CITY_CANDIDATE loaded={} unchanged={} terminal_change_discarded={} approval_discarded={} approval_clear_discarded={} full_modern_instance_bytes={} full_cinematic_instance_bytes={} approval_modern_instance_bytes={} approval_cinematic_instance_bytes={}", blocks.len(), unchanged_dirty.iter().filter(|d| **d).count(), done_dirty.iter().filter(|d| **d).count(), n, cleared_dirty.iter().filter(|d| **d).count(), raster_bytes(&done), fine_bytes(&done), active_raster, active_fine);
+    }
+    #[test]
+    fn city_activity_relights_even_within_old_key_bucket_and_on_missing_reading() {
+        use liminal_city::atmosphere::When;
+        let mut c = City::at(liminal_city::DEFAULT_SEED, When { year: 2026, month: 5, day: 14, hour: 23, minute: 0 });
+        c.preset = preset("modern").unwrap();
+        let machine = liminal_city::generate::directory(&c.world.seed, None).into_iter()
+            .find(|b| type_of(&b.kind).is_some_and(|k| k.live.as_deref() == Some("machine"))).expect("server room");
+        let at = (chunk_of(machine.x as f64), chunk_of(machine.z as f64));
+        let read = |c: &mut City, load: f64| c.read(json!({}), &json!({"system":{"cpus":4,"load":[load]}}), 0.0);
+        read(&mut c, 1.04);
+        let before = c.record.pulse.clone();
+        let old = c.build(at, true);
+        let old_fine = c.build_fine(at, true);
+        read(&mut c, 1.16);
+        assert_eq!(pulse_key(before.as_ref()), pulse_key(c.record.pulse.as_ref()), "legacy tenth bucket hid this change");
+        assert!(!c.block_lights_match(at, before.as_ref(), &mut std::collections::HashMap::new()));
+        assert_ne!(old, c.build(at, true));
+        assert_ne!(old_fine.1.lists, c.build_fine(at, true).1.lists);
+        let measured = c.record.pulse.clone();
+        c.read(Value::Null, &Value::Null, 0.0);
+        let missing = c.build(at, true);
+        let missing_fine = c.build_fine(at, true);
+        read(&mut c, 1.16);
+        let reappeared = c.build(at, true);
+        let reappeared_fine = c.build_fine(at, true);
+        let mut shares = std::collections::HashMap::new();
+        if missing != reappeared || missing_fine.1.lists != reappeared_fine.1.lists || missing_fine.1.lamps != reappeared_fine.1.lamps {
+            assert!(!c.block_lights_match(at, None, &mut shares));
+            c.read(Value::Null, &Value::Null, 0.0);
+            assert!(!c.block_lights_match(at, measured.as_ref(), &mut std::collections::HashMap::new()));
+            read(&mut c, 1.16);
+        }
+        assert!(c.block_lights_match(at, measured.as_ref(), &mut std::collections::HashMap::new()), "same lighting after a fresh read");
+    }
     #[test]
     fn agents_stand_where_their_record_puts_them() {
         let row = |v: Value| if let Value::Object(m) = v { m } else { unreachable!() };

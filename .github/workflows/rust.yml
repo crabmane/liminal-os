@@ -97,6 +97,10 @@ jobs:
       - name: Compile and test every crate (offline from here)
         working-directory: editions/rust
         run: cargo test --offline --locked --workspace --all-targets --no-fail-fast
+      - name: Record fixed city invalidation counts (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        run: cargo test --offline --locked -p liminal-os city_activity_rebuild_baseline_counts -- --nocapture
       - name: Build optimized native executable
         working-directory: editions/rust
         run: cargo build --offline --locked --release
@@ -160,6 +164,40 @@ jobs:
             timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view $view --shot "$RUNNER_TEMP/$view.png"
             test -s "$RUNNER_TEMP/$view.png"
           done
+      - name: Compare actual material texels and temporary texture reuse (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          WGPU_BACKEND=vulkan timeout --kill-after=5s 240 cargo test --offline --locked -p liminal-os cinematic_material_scratch_reuse_preserves_every_texel -- --ignored --nocapture | tee "$RUNNER_TEMP/material-scratch.txt"
+          for tile in 256 1024; do
+            test "$(grep -c "^MATERIAL_SCRATCH_PAIR tile=$tile " "$RUNNER_TEMP/material-scratch.txt")" -eq 3
+          done
+          test "$(grep -c '^MATERIAL_SCRATCH_PAIR ' "$RUNNER_TEMP/material-scratch.txt")" -eq 6
+      - name: Measure separate interactive city setup and block stages (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The initial screenshot only creates a fresh native profile. Timing is a separate
+          # interactive launch with the same saved quality; never use a real user profile.
+          profile="$(mktemp -d "$RUNNER_TEMP/city-timing.XXXXXX")"
+          LIMINAL_NATIVE_PROFILE="$profile" timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view 2d --shot "$RUNNER_TEMP/city-timing-init.png"
+          test -s "$RUNNER_TEMP/city-timing-init.png"
+          printf '%s\n' '{"made":2,"preset":"cine","clock":"night","weather":"rain","mode":"first"}' > "$profile/city-view.json"
+          printf '%s\n' '{"opening":false,"openingSeen":true,"closing":false}' > "$profile/cinematic.json"
+          # The bounded timing probe emits once; end only the disposable instance after 90s.
+          set +e
+          LIMINAL_NATIVE_PROFILE="$profile" LIMINAL_CITY_TIMINGS=1 timeout --kill-after=5s 90 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view city > "$RUNNER_TEMP/city-timing.txt" 2>&1
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/city-timing.txt"
+          test "$status" -eq 124
+          test "$(grep -c '^CITY_TIMINGS ' "$RUNNER_TEMP/city-timing.txt")" -eq 1
+          test "$(grep -c '^CINE_PREP_TIMINGS ' "$RUNNER_TEMP/city-timing.txt")" -eq 1
+          grep -Eq '^CINE_PREP_TIMINGS init_count=1 .*pipeline_count=[1-9][0-9]* .*bake_pipeline_count=[1-9][0-9]* .*surface_count=[1-9][0-9]* ' "$RUNNER_TEMP/city-timing.txt"
   godot:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     name: What the Godot edition answers

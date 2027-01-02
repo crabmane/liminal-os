@@ -86,6 +86,6 @@ impl Tool for Approvals {
             heading(ui, &format!("Proposals of outside clients, decided ({})", o.proposals.len()));
             for r in &o.proposals { ui.label(comms::ended(c.desk, &o.clients, r)); }
         }
-        ui.horizontal_wrapped(|ui| { c.door(ui, "Open Command Mode", "command"); c.door(ui, "Open the Automation Plant", "automation"); });
+        ui.horizontal_wrapped(|ui| { c.door(ui, "Open Command Mode", "command"); c.door(ui, "Open the Automation Plant", "automation"); c.door(ui, "Open the Sovereign District", "sovereign"); });
     }
 }
