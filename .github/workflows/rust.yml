@@ -164,6 +164,14 @@ jobs:
             timeout 120 xvfb-run -a -s "-screen 0 1280x800x24" target/release/liminal-os --view $view --shot "$RUNNER_TEMP/$view.png"
             test -s "$RUNNER_TEMP/$view.png"
           done
+      - name: Compare actual material texels and temporary texture reuse (Linux x64)
+        if: matrix.arch == 'linux-x64'
+        working-directory: editions/rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          WGPU_BACKEND=vulkan timeout --kill-after=5s 240 cargo test --offline --locked -p liminal-os cinematic_material_scratch_reuse_preserves_every_texel -- --ignored --nocapture | tee "$RUNNER_TEMP/material-scratch.txt"
+          test "$(grep -c '^MATERIAL_SCRATCH_PAIR ' "$RUNNER_TEMP/material-scratch.txt")" -eq 3
       - name: Measure separate interactive city setup and block stages (Linux x64)
         if: matrix.arch == 'linux-x64'
         working-directory: editions/rust
