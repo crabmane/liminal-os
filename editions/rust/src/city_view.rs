@@ -3,7 +3,7 @@
 //! a key or a press is decided in `city.rs` and `city_life.rs`; a building's tool is opened by `App::open_tool` alone.
 use crate::app::{ink, App, PAPER, QUIET};
 use crate::city::{chunk_of, closed_reason, flat_map, label_clear, missing, At, City, Goal, Mode, NATIVE_RASTER_FALLBACK};
-use crate::cine::{Cine, FineSet, Shot};
+use crate::cine::{Cine, FineSet, PrepStage, PrepTiming, Shot};
 use crate::gpu::{picture_size, Air, Gpu, Look, Set};
 use crate::maps::{edged, no_card};
 use crate::safe_start::SAFE_CITY;
@@ -35,9 +35,10 @@ const BUILD: Duration = Duration::from_millis(6);
 /// Opt-in, bounded CPU stage timing for a disposable interactive city session.
 /// Does not time GPU completion, change budgets, force frames or write profile data.
 struct CityTiming {
-    start: Instant, frames: u32, preparing: u32, overlap: u32, overlap_over_16667: u32,
+    start: Option<Instant>, frames: u32, preparing: u32, overlap: u32, overlap_over_16667: u32,
     fine_frames: u32, built: usize, max_prep_us: u128, max_build_us: u128,
     max_overlap_us: u128, sum_prep_us: u128, sum_build_us: u128,
+    setup: PrepTiming,
 }
 impl CityTiming {
     fn requested() -> Option<Self> {
@@ -45,9 +46,10 @@ impl CityTiming {
         Some(Self::new())
     }
     fn new() -> Self {
-        Self { start: Instant::now(), frames: 0, preparing: 0, overlap: 0, overlap_over_16667: 0, fine_frames: 0, built: 0,
-            max_prep_us: 0, max_build_us: 0, max_overlap_us: 0, sum_prep_us: 0, sum_build_us: 0 }
+        Self { start: None, frames: 0, preparing: 0, overlap: 0, overlap_over_16667: 0, fine_frames: 0, built: 0,
+            max_prep_us: 0, max_build_us: 0, max_overlap_us: 0, sum_prep_us: 0, sum_build_us: 0, setup: PrepTiming::default() }
     }
+    fn begin(&mut self, now: Instant) { self.start.get_or_insert(now); }
     fn sample(&mut self, preparing: bool, prep: Duration, built: usize, build: Duration, fine: bool) {
         self.frames += 1;
         self.preparing += preparing as u32;
@@ -63,12 +65,13 @@ impl CityTiming {
             self.overlap_over_16667 += (sum > 16_667) as u32;
         }
     }
-    fn finished(&self) -> bool { self.frames >= 240 || self.start.elapsed() >= Duration::from_secs(45) }
+    fn finished(&self, now: Instant) -> bool { self.frames >= 240 || self.start.is_some_and(|start| now.saturating_duration_since(start) >= Duration::from_secs(45)) }
     fn report(&self, state: &RenderState, c: &City, rect: Rect, waiting: usize) {
         let a = state.adapter.get_info();
         println!("CITY_TIMINGS adapter={:?} backend={:?} device_type={:?} driver={:?} driver_info={:?} preset={} shown={} viewport_points={}x{} frames={} preparing={} overlap={} overlap_over_16667={} fine_frames={} blocks={} waiting={} max_prep_us={} max_build_us={} max_overlap_us={} sum_prep_us={} sum_build_us={}",
             a.name, a.backend, a.device_type, a.driver, a.driver_info, c.asked, c.preset.id, rect.width(), rect.height(),
             self.frames, self.preparing, self.overlap, self.overlap_over_16667, self.fine_frames, self.built, waiting, self.max_prep_us, self.max_build_us, self.max_overlap_us, self.sum_prep_us, self.sum_build_us);
+        self.setup.report();
     }
 }
 /// The Cinematic look as it is made, drawn and judged here.
@@ -138,10 +141,16 @@ impl CityView {
         let want = self.city.wants_fine(&card);
         if want == self.city.fine { if !want && dt > 0.0 && self.fine.ran { self.fine.beats.push(dt); if self.fine.beats.len() > 48 { self.fine.beats.remove(0); } } return; }
         if want {
+            let setup = if shot { None } else { self.timing.as_mut().map(|t| &mut t.setup) };
             let made = match &mut self.fine.cine {
-                Some(c) => c.make(state, shot),
+                Some(c) => c.make(state, shot, setup),
                 // A processor that draws everything itself gets smaller surfaces: they are made in seconds, not minutes.
-                None => Cine::new(state, if draws_in_software(&card) == Some(false) { 1024 } else { 256 }).map(|c| { self.fine.cine = Some(c); false }),
+                None => {
+                    let began = setup.is_some().then(Instant::now);
+                    let result = Cine::new(state, if draws_in_software(&card) == Some(false) { 1024 } else { 256 });
+                    if let (Some(t), Some(began)) = (setup, began) { t.record(PrepStage::Initial, began.elapsed()); }
+                    result.map(|c| { self.fine.cine = Some(c); false })
+                }
             };
             match made {
                 Ok(true) => self.fine.detail = Some(Detail::new(4, if worth_trying(&card) { 2 } else { 0 }, beat_of(&self.fine.beats).unwrap_or(1.0 / 60.0))),
@@ -308,6 +317,7 @@ impl App {
         let measure = !shot && v.timing.is_some();
         let preparing = measure && !v.city.fine && v.city.wants_fine(&state.adapter.get_info().name);
         let prep_start = measure.then(Instant::now);
+        if let (Some(t), Some(began)) = (&mut v.timing, prep_start) { t.begin(began); }
         v.ready_look(&state, dt, shot);
         let prep_time = prep_start.map_or(Duration::ZERO, |t| t.elapsed());
         let (mut measured_blocks, mut build_time) = (0, Duration::ZERO);
@@ -390,7 +400,7 @@ impl App {
         if measure {
             if let Some(t) = &mut v.timing {
                 t.sample(preparing, prep_time, measured_blocks, build_time, c.fine);
-                if t.finished() { t.report(&state, c, rect, v.waiting); v.timing = None; }
+                if t.finished(Instant::now()) { t.report(&state, c, rect, v.waiting); v.timing = None; }
             }
         }
         v.fine.ran = !c.still;
@@ -614,14 +624,26 @@ mod tests {
     fn city_timing_counts_overlap_without_claiming_gpu_time() {
         let mut t = CityTiming::new();
         let ms = Duration::from_millis;
+        let now = Instant::now();
+        t.begin(now);
         t.sample(true, ms(12), 2, ms(6), false);
         t.sample(true, ms(3), 0, Duration::ZERO, false);
         t.sample(false, ms(1), 4, ms(6), true);
         assert_eq!((t.frames, t.preparing, t.overlap, t.overlap_over_16667, t.fine_frames, t.built), (3, 2, 1, 1, 1, 6));
         assert_eq!((t.max_prep_us, t.max_build_us, t.max_overlap_us, t.sum_prep_us, t.sum_build_us), (12_000, 6_000, 18_000, 16_000, 12_000));
-        assert_eq!(t.frames, 3);
         for _ in 3..240 { t.sample(false, Duration::ZERO, 0, Duration::ZERO, true); }
-        assert!(t.finished());
+        assert!(t.finished(now));
+    }
+    #[test]
+    fn city_timing_window_begins_at_first_render_not_construction() {
+        let mut t = CityTiming::new();
+        let first = Instant::now() + Duration::from_secs(60);
+        assert!(!t.finished(first));
+        t.begin(first);
+        t.sample(true, Duration::from_millis(1), 0, Duration::ZERO, false);
+        assert!(!t.finished(first + Duration::from_secs(44)));
+        t.begin(first + Duration::from_secs(44));
+        assert!(t.finished(first + Duration::from_secs(45)));
     }
     /// Fixed headless fixture: count geometry invalidation separately from GPU timing.
     /// Both render builders run against the same seeded city and exact state transitions.

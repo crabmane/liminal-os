@@ -185,6 +185,8 @@ jobs:
           cat "$RUNNER_TEMP/city-timing.txt"
           test "$status" -eq 124
           test "$(grep -c '^CITY_TIMINGS ' "$RUNNER_TEMP/city-timing.txt")" -eq 1
+          test "$(grep -c '^CINE_PREP_TIMINGS ' "$RUNNER_TEMP/city-timing.txt")" -eq 1
+          grep -Eq '^CINE_PREP_TIMINGS init_count=1 .*pipeline_count=[1-9][0-9]* .*bake_pipeline_count=[1-9][0-9]* .*surface_count=[1-9][0-9]* ' "$RUNNER_TEMP/city-timing.txt"
   godot:
     if: github.repository == 'crabmane/liminal-os' && !github.event.repository.private
     name: What the Godot edition answers

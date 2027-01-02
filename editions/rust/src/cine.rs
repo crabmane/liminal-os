@@ -32,6 +32,30 @@ const LEVELS: [Level; 4] = [
 const DEPTHS: [f64; LAYERS.len()] = [0.006, 0.012, 0.016, 0.004, 0.006, 0.004, 0.008, 0.010, 0.05, 0.03, 0.024, 0.016, 0.0016, 0.003, 0.006, 0.022, 0.0];
 /// The most time one frame gives to making the look.
 const MAKE: Duration = Duration::from_millis(12);
+
+/// Optional counts and CPU-side durations of the actual setup operations. No driver fence,
+/// scheduling change, disk cache or shader contents are involved in these measurements.
+#[derive(Clone, Copy)]
+pub(crate) enum PrepStage { Initial, Pipeline, BakePipeline, Surface }
+#[derive(Default)]
+struct StageTiming { count: u32, sum_us: u128, max_us: u128 }
+#[derive(Default)]
+pub(crate) struct PrepTiming { stages: [StageTiming; 4] }
+impl PrepTiming {
+    pub(crate) fn record(&mut self, stage: PrepStage, took: Duration) {
+        let s = &mut self.stages[stage as usize];
+        let us = took.as_micros();
+        s.count += 1;
+        s.sum_us += us;
+        s.max_us = s.max_us.max(us);
+    }
+    pub(crate) fn report(&self) {
+        let [init, pipe, bake, surf] = &self.stages;
+        println!("CINE_PREP_TIMINGS init_count={} init_sum_us={} init_max_us={} pipeline_count={} pipeline_sum_us={} pipeline_max_us={} bake_pipeline_count={} bake_pipeline_sum_us={} bake_pipeline_max_us={} surface_count={} surface_sum_us={} surface_max_us={}",
+            init.count, init.sum_us, init.max_us, pipe.count, pipe.sum_us, pipe.max_us, bake.count, bake.sum_us, bake.max_us, surf.count, surf.sum_us, surf.max_us);
+    }
+}
+
 const HDR: Fmt = Fmt::Rgba16Float;
 const DEPTH: Fmt = Fmt::Depth32Float;
 const PICTURE: Fmt = Fmt::Rgba8Unorm;
@@ -183,9 +207,20 @@ impl Cine {
     }
     pub fn ready(&self) -> bool { matches!(self.making, Making::Done) }
     /// Goes on with the making for a few milliseconds, or to the end. True once the look can be drawn.
-    pub fn make(&mut self, state: &RenderState, all: bool) -> Result<bool, String> {
+    pub(crate) fn make(&mut self, state: &RenderState, all: bool, mut timing: Option<&mut PrepTiming>) -> Result<bool, String> {
         let from = Instant::now();
-        while !self.ready() && (all || from.elapsed() < MAKE) { tried(&state.device, || self.one_more(state))?; }
+        while !self.ready() && (all || from.elapsed() < MAKE) {
+            let stage = match self.making {
+                Making::Programs(n) if n < PROGRAMS => PrepStage::Pipeline,
+                Making::Programs(_) => PrepStage::BakePipeline,
+                Making::Surfaces(_) => PrepStage::Surface,
+                Making::Done => break,
+            };
+            let began = timing.is_some().then(Instant::now);
+            let result = tried(&state.device, || self.one_more(state));
+            if let (Some(t), Some(began)) = (timing.as_deref_mut(), began) { t.record(stage, began.elapsed()); }
+            result?;
+        }
         Ok(self.ready())
     }
     fn one_more(&mut self, state: &RenderState) {
@@ -458,6 +493,17 @@ fn program(device: &wgpu::Device, module: &wgpu::ShaderModule, n: usize) -> Prog
 mod tests {
     use super::*;
     use liminal_city::cine::materials::layer;
+    #[test]
+    fn preparation_timing_keeps_operation_counts_and_maxima_separate() {
+        let mut t = PrepTiming::default();
+        t.record(PrepStage::Initial, Duration::from_micros(19));
+        t.record(PrepStage::Pipeline, Duration::from_micros(110));
+        t.record(PrepStage::Pipeline, Duration::from_micros(30));
+        t.record(PrepStage::BakePipeline, Duration::from_micros(45));
+        t.record(PrepStage::Surface, Duration::from_micros(80));
+        let counts = t.stages.map(|s| (s.count, s.sum_us, s.max_us));
+        assert_eq!(counts, [(1, 19, 19), (2, 140, 110), (1, 45, 45), (1, 80, 80)]);
+    }
     #[test]
     fn a_matrix_and_its_inverse_undo_each_other() {
         let m = mul(&crate::view3d::perspective(1.2, 1.6, 0.25, 400.0), &crate::view3d::look_at([3.0, 2.0, 9.0], [0.0, 1.0, 0.0]));
